@@ -3,6 +3,8 @@
 import { createCryptoPayment } from "@/lib/data/crypto-payment"
 import { prisma } from "@/lib/prisma"
 import { recentDunningWhere } from "@/lib/services/billing-dunning"
+import { entitlingSubscriptionWhere } from "@/lib/subscription-entitlement"
+import { ConflictError, ValidationError } from "@/lib/api-error-utils"
 import { redirect } from "next/navigation"
 import { nanoid } from "nanoid"
 import { getNOWPaymentsClient } from "@/lib/nowpayments"
@@ -33,12 +35,12 @@ export async function createCryptoCheckout(params: CryptoCheckoutParams) {
                 || !isValidCryptoTier(params.tier)
                 || !isValidCryptoInterval(params.interval)
             ) {
-                throw new Error("Invalid plan selection")
+                throw new ValidationError("Invalid plan selection")
             }
 
             const price = getCryptoPrice(params.product, params.tier, params.interval)
             if (!price) {
-                throw new Error("Invalid price configuration")
+                throw new ValidationError("Invalid plan selection")
             }
 
             // A running card subscription (or one in dunning) would be billed
@@ -50,19 +52,16 @@ export async function createCryptoCheckout(params: CryptoCheckoutParams) {
                     userId,
                     organizationId: null,
                     provider: { not: "crypto" },
-                    OR: [
-                        { status: { in: ["active", "trialing"] }, currentPeriodEnd: { gt: new Date() } },
-                        recentDunningWhere(),
-                    ],
+                    OR: [entitlingSubscriptionWhere(), recentDunningWhere()],
                 },
                 select: { status: true },
             })
 
             if (existingSub?.status === "past_due") {
-                throw new Error("Your subscription has a failed payment. Update your payment method from the billing portal instead of starting a new subscription.")
+                throw new ConflictError("Your subscription has a failed payment. Update your payment method from the billing portal instead of starting a new subscription.")
             }
             if (existingSub) {
-                throw new Error("You already have an active subscription. Please wait for it to expire or cancel it first.")
+                throw new ConflictError("You already have an active subscription. Please wait for it to expire or cancel it first.")
             }
 
             const orderId = `crypto_${nanoid(21)}`

@@ -1,4 +1,5 @@
 import { auth } from "@/auth"
+import type { AppSession } from "@/lib/auth-session"
 import { getAuthUserState, getOrganizationSuspension } from "@/lib/data/auth"
 import { isRateLimitOutage, rateLimit, rateLimiters } from "@/lib/rate-limit"
 import { logError } from "@/lib/logger"
@@ -14,6 +15,12 @@ export type ActionState<D = unknown> = {
   data?: D
   code?: string
   upgrade?: UpgradeRequiredDetails
+}
+
+/** Extra request context passed to secure/scoped action handlers. */
+export type ActionContext = {
+  /** The verified session (2FA gate, ban check, and rate limit already passed). */
+  session: AppSession
 }
 
 type SecureActionOptions<T> = {
@@ -111,7 +118,7 @@ export async function runAdminAction<T = void, R = unknown>(
 
 export async function runSecureAction<T = void, R = unknown>(
   options: SecureActionOptions<T>,
-  handler: (validatedData: T, userId: string) => Promise<R>
+  handler: (validatedData: T, userId: string, context: ActionContext) => Promise<R>
 ): Promise<ActionState<R>> {
   const session = await auth()
   if (!session?.user?.id) {
@@ -142,7 +149,7 @@ export async function runSecureAction<T = void, R = unknown>(
   const validatedData = parsed.data
 
   try {
-    const result = await handler(validatedData, userId)
+    const result = await handler(validatedData, userId, { session })
     return { success: true, data: result ?? undefined }
   } catch (error) {
     return actionErrorState("SecureAction", error)
@@ -170,7 +177,7 @@ type ScopedActionOptions<T> = {
  */
 export async function runScopedAction<T = void, R = unknown>(
   options: ScopedActionOptions<T>,
-  handler: (validatedData: T, scope: OwnerScope) => Promise<R>
+  handler: (validatedData: T, scope: OwnerScope, context: ActionContext) => Promise<R>
 ): Promise<ActionState<R>> {
   const session = await auth()
   if (!session?.user?.id) {
@@ -228,7 +235,7 @@ export async function runScopedAction<T = void, R = unknown>(
   const validatedData = parsed.data
 
   try {
-    const result = await handler(validatedData, scope)
+    const result = await handler(validatedData, scope, { session })
     return { success: true, data: result ?? undefined }
   } catch (error) {
     return actionErrorState("ScopedAction", error)

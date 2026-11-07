@@ -40,16 +40,22 @@ const createCryptoPayment = vi.hoisted(() => vi.fn())
 vi.mock("@/auth", () => ({ auth: authMock }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 vi.mock("@/lib/safe-action", () => ({
-    runSecureAction: vi.fn(async (_opts: unknown, cb: (data: undefined, userId: string) => Promise<string>) => {
+    runSecureAction: vi.fn(async (_opts: unknown, cb: (data: undefined, userId: string, ctx: unknown) => Promise<string>) => {
         try {
-            return { data: await cb(undefined, "user-1") }
+            return { data: await cb(undefined, "user-1", { session: { user: { id: "user-1", email: "user@example.com" } } }) }
         } catch (error) {
             return { error: (error as Error).message }
         }
     }),
-    runScopedAction: vi.fn(async (_opts: unknown, cb: (data: undefined, scope: unknown) => Promise<string>) => {
+    runScopedAction: vi.fn(async (_opts: unknown, cb: (data: undefined, scope: unknown, ctx: unknown) => Promise<string>) => {
         try {
-            return { data: await cb(undefined, { userId: "user-1", organizationId: "org-1", role: "owner" }) }
+            return {
+                data: await cb(
+                    undefined,
+                    { userId: "user-1", organizationId: "org-1", role: "owner" },
+                    { session: { user: { id: "user-1", email: "user@example.com" } } },
+                ),
+            }
         } catch (error) {
             return { error: (error as Error).message }
         }

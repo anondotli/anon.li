@@ -5,7 +5,7 @@ import { isOrgRole, type OrgRole } from "@/lib/auth-permissions"
 import { orgScope, personalScope, type OwnerScope } from "@/lib/ownership"
 import { headers } from "next/headers"
 
-interface AppSession {
+export interface AppSession {
     user: {
         id: string
         name?: string | null

@@ -304,7 +304,12 @@ describe("personal-only v1 endpoints", () => {
                 organizationId: null,
                 // A subscription in dunning is still live at Stripe.
                 OR: [
-                    { status: { in: ["active", "trialing"] }, currentPeriodEnd: { gt: expect.any(Date) } },
+                    // Same entitlement predicate as plan resolution (grace
+                    // window, null period end for manual grants).
+                    {
+                        status: { in: ["active", "trialing"] },
+                        OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: expect.any(Date) } }],
+                    },
                     {
                         provider: "stripe",
                         status: "past_due",

@@ -1,6 +1,5 @@
 "use server"
 
-import { auth } from "@/auth"
 import { stripe } from "@/lib/stripe"
 import { redirect } from "next/navigation"
 import Stripe from "stripe"
@@ -13,10 +12,12 @@ import {
     type Tier,
     type BillingFrequency
 } from "@/lib/stripe-prices"
-import { runSecureAction, type ActionState } from "@/lib/safe-action"
+import { runSecureAction } from "@/lib/safe-action"
+import { ConflictError, ServiceUnavailableError, ValidationError } from "@/lib/api-error-utils"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { recentDunningWhere } from "@/lib/services/billing-dunning"
+import { entitlingSubscriptionWhere } from "@/lib/subscription-entitlement"
 import { trackServerEvent } from "@/lib/posthog.server"
 
 const logger = createLogger("StripeCheckout")
@@ -71,17 +72,14 @@ function parseCheckoutParams(params: unknown): {
  * Create a Stripe checkout session for a subscription.
  */
 export async function createCheckoutSession(params: CheckoutParams) {
-    const session = await auth()
-
-    if (!session?.user?.id || !session?.user?.email) {
-        return { error: "Unauthorized" } as ActionState
-    }
-
-    const email = session.user.email
-
     const result = await runSecureAction<void, string>(
         { rateLimitKey: "stripeOps" },
-        async (_data, userId) => {
+        async (_data, userId, { session }) => {
+            const email = session.user.email
+            if (!email) {
+                throw new ValidationError("Your account needs an email address before you can subscribe.")
+            }
+
             let priceId: string | null = null
             let promoCode: string | undefined
 
@@ -92,7 +90,7 @@ export async function createCheckoutSession(params: CheckoutParams) {
             }
 
             if (!priceId) {
-                throw new Error("Invalid Price Configuration")
+                throw new ValidationError("Invalid plan selection")
             }
 
             // A subscription in dunning (past_due/unpaid) is still live at
@@ -102,19 +100,16 @@ export async function createCheckoutSession(params: CheckoutParams) {
                 where: {
                     userId,
                     organizationId: null,
-                    OR: [
-                        { status: { in: ["active", "trialing"] }, currentPeriodEnd: { gt: new Date() } },
-                        recentDunningWhere(),
-                    ],
+                    OR: [entitlingSubscriptionWhere(), recentDunningWhere()],
                 },
                 select: { status: true },
             })
 
             if (existingSub?.status === "past_due") {
-                throw new Error("Your subscription has a failed payment. Update your payment method from the billing portal instead of starting a new subscription.")
+                throw new ConflictError("Your subscription has a failed payment. Update your payment method from the billing portal instead of starting a new subscription.")
             }
             if (existingSub) {
-                throw new Error("You already have an active subscription. Manage it from your billing page.")
+                throw new ConflictError("You already have an active subscription. Manage it from your billing page.")
             }
 
             // Base checkout session config
@@ -191,7 +186,7 @@ export async function createCheckoutSession(params: CheckoutParams) {
             const checkoutSession = await stripe.checkout.sessions.create(checkoutConfig)
 
             if (!checkoutSession.url) {
-                throw new Error("Failed to create checkout session")
+                throw new ServiceUnavailableError("Checkout is temporarily unavailable. Please try again.")
             }
 
             // Authoritative checkout funnel event (server-side — the client-side

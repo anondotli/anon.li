@@ -1,11 +1,10 @@
 "use server"
 
-import { auth } from "@/auth"
 import { stripe } from "@/lib/stripe"
 import { redirect } from "next/navigation"
-import { runScopedAction, type ActionState } from "@/lib/safe-action"
+import { runScopedAction } from "@/lib/safe-action"
 import { isOrgScope } from "@/lib/ownership"
-import { ValidationError } from "@/lib/api-error-utils"
+import { ConflictError, ServiceUnavailableError, ValidationError } from "@/lib/api-error-utils"
 import { BUSINESS_PLAN } from "@/config/plans"
 import { prisma } from "@/lib/prisma"
 import { recentDunningWhere } from "@/lib/services/billing-dunning"
@@ -26,15 +25,13 @@ interface TeamCheckoutParams {
  * the plan.
  */
 export async function createTeamCheckoutSession(params: TeamCheckoutParams) {
-    const session = await auth()
-    if (!session?.user?.email) {
-        return { error: "Unauthorized" } as ActionState
-    }
-    const email = session.user.email
-
     const result = await runScopedAction<void, string>(
         { rateLimitKey: "stripeOps", minRole: "owner" },
-        async (_data, scope) => {
+        async (_data, scope, { session }) => {
+            const email = session.user.email
+            if (!email) {
+                throw new ValidationError("Your account needs an email address before you can subscribe.")
+            }
             // minRole: "owner" guarantees an active org context; narrow to a string id.
             if (!isOrgScope(scope)) throw new Error("Organization context required")
             const { organizationId } = scope
@@ -42,7 +39,7 @@ export async function createTeamCheckoutSession(params: TeamCheckoutParams) {
             const frequency = params.frequency === "yearly" ? "yearly" : "monthly"
             const priceId = BUSINESS_PLAN.priceIds?.[frequency]
             if (!priceId) {
-                throw new Error("The Business plan is not configured. Set STRIPE_BUSINESS_*_PRICE_ID.")
+                throw new ServiceUnavailableError("Team plans are not available right now.", "BUSINESS_PRICE_NOT_CONFIGURED")
             }
 
             // One live subscription per org. One in dunning (past_due/unpaid)
@@ -57,10 +54,10 @@ export async function createTeamCheckoutSession(params: TeamCheckoutParams) {
                 select: { status: true },
             })
             if (existing?.status === "past_due") {
-                throw new ValidationError("Your team's subscription has a failed payment. Update the payment method from the billing portal instead of starting a new subscription.")
+                throw new ConflictError("Your team's subscription has a failed payment. Update the payment method from the billing portal instead of starting a new subscription.")
             }
             if (existing) {
-                throw new ValidationError("Your team already has an active subscription. Manage it from billing.")
+                throw new ConflictError("Your team already has an active subscription. Manage it from billing.")
             }
 
             // Owner chooses how many seats to buy (default 2); never below the
@@ -94,7 +91,7 @@ export async function createTeamCheckoutSession(params: TeamCheckoutParams) {
             })
 
             if (!checkoutSession.url) {
-                throw new Error("Failed to create checkout session")
+                throw new ServiceUnavailableError("Checkout is temporarily unavailable. Please try again.")
             }
 
             // Authoritative checkout funnel event (server-side).

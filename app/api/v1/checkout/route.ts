@@ -11,6 +11,7 @@ import { getUserBillingState } from "@/lib/data/user"
 import { isOrgScope } from "@/lib/ownership"
 import { prisma } from "@/lib/prisma"
 import { recentDunningWhere } from "@/lib/services/billing-dunning"
+import { entitlingSubscriptionWhere } from "@/lib/subscription-entitlement"
 import { scopeFromContext, withPolicy } from "@/lib/route-policy"
 import { stripe } from "@/lib/stripe"
 import { getStripePriceId } from "@/lib/stripe-prices"
@@ -63,10 +64,7 @@ export const POST = withPolicy(
             where: {
                 userId: ctx.userId,
                 organizationId: null,
-                OR: [
-                    { status: { in: ["active", "trialing"] }, currentPeriodEnd: { gt: new Date() } },
-                    recentDunningWhere(),
-                ],
+                OR: [entitlingSubscriptionWhere(), recentDunningWhere()],
             },
             select: { id: true, status: true },
         })
