@@ -1,4 +1,4 @@
-"use client"
+import "client-only"
 
 interface AuthorizedDropFileOptions {
     recipientToken?: string | null

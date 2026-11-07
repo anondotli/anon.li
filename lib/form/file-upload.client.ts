@@ -1,4 +1,4 @@
-"use client"
+import "client-only"
 
 import { pMapLimit } from "@/lib/async-utils"
 import { CryptoConfig, calculateEncryptedSize, cryptoService } from "@/lib/crypto/service.client"

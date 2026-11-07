@@ -1,4 +1,4 @@
-"use client"
+import "client-only"
 
 import { z } from "zod"
 

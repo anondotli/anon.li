@@ -1,3 +1,5 @@
+import "client-only"
+
 import {
     MAX_CHUNKS_PER_FILE,
     MIN_CHUNK_SIZE,

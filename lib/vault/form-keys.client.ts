@@ -1,4 +1,4 @@
-"use client"
+import "client-only"
 
 import { parseVaultData, WrappedFormKeyRecordSchema } from "@/lib/vault/client-schemas"
 

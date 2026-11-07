@@ -1,4 +1,4 @@
-"use client"
+import "client-only"
 
 /**
  * Blob downloads require the browser to hold the complete plaintext file in

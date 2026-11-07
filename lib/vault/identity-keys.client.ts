@@ -1,4 +1,4 @@
-"use client"
+import "client-only"
 
 import { IdentityMaterialSchema, parseVaultData } from "@/lib/vault/client-schemas"
 import {

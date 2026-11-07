@@ -1,4 +1,4 @@
-"use client"
+import "client-only"
 
 import posthog from "posthog-js"
 

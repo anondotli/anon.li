@@ -1,4 +1,4 @@
-"use client"
+import "client-only"
 
 /**
  * Client orchestration for org shared-team E2EE (ORG-E2EE-DESIGN.md §3b/§5/§9).

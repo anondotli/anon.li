@@ -1,3 +1,5 @@
+import "client-only"
+
 /**
  * Client-side Drop API
  */
