@@ -60,7 +60,7 @@ function captured(event: string) {
 describe("domain_added", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        process.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_test"
+        vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test")
         userFindUnique.mockResolvedValue({
             id: "user-1",
             subscriptions: [
@@ -125,7 +125,7 @@ describe("form_created", () => {
 
     beforeEach(() => {
         vi.clearAllMocks()
-        process.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_test"
+        vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test")
         formFindUnique.mockResolvedValue(null) // generated id is free
         getFormOwnerEntitlements.mockResolvedValue({
             limits: { forms: 3, removeBranding: false, customKey: false, maxSubmissionFileSize: 0 },

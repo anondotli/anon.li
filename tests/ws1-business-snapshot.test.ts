@@ -36,7 +36,7 @@ import { handleBusinessSnapshotCron } from "@/lib/services/cron-business-snapsho
 describe("business_snapshot cron", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        process.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_test"
+        vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test")
         userCount.mockResolvedValue(594)
         aliasGroupBy.mockResolvedValue([{ userId: "u1" }, { userId: "u2" }])
     })

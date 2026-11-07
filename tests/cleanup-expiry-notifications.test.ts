@@ -1,7 +1,6 @@
 /**
  * Expiring-drop notifications in the cleanup cron: only standalone drops are
  * announced, and a drop is only marked notified when the email actually went out.
- * @vitest-environment node
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -54,7 +53,7 @@ const run = () =>
 describe("cleanup cron expiring-drop notifications", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        process.env.CRON_SECRET = "test-cron-secret"
+        vi.stubEnv("CRON_SECRET", "test-cron-secret")
         mocks.dropUpdateMany.mockResolvedValue({ count: 1 })
         mocks.dropFindMany.mockResolvedValue([
             { id: "drop_1", expiresAt: new Date(Date.now() + 30 * 3600_000), user: { email: "a@example.com" } },

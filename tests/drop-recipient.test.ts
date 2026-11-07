@@ -173,7 +173,7 @@ describe("consumeRecipientDownload (atomic cap)", () => {
 describe("recordAccessEvent", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        process.env.IP_HASH_PEPPER = "test-pepper"
+        vi.stubEnv("IP_HASH_PEPPER", "test-pepper")
     })
 
     it("stores a hashed IP (never the raw IP) and truncates the user agent", async () => {

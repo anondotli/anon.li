@@ -107,7 +107,7 @@ function capturedEvents() {
 describe("checkout funnel events", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        process.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_test"
+        vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test")
         authMock.mockResolvedValue({ user: { id: "user-1", email: "user@example.com" } })
         subscriptionFindFirst.mockResolvedValue(null)
         memberCount.mockResolvedValue(1)

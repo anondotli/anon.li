@@ -18,7 +18,7 @@ describe("auth link emails outside production", () => {
     beforeEach(() => {
         vi.resetModules()
         send.mockReset()
-        process.env.AUTH_RESEND_KEY = "re_test"
+        vi.stubEnv("AUTH_RESEND_KEY", "re_test")
         stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
     })
 

@@ -1,31 +1,24 @@
-/**
- * @vitest-environment node
- */
 import crypto from "node:crypto"
 
-import { afterEach, describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { validateCronAuth } from "@/lib/cron-auth"
 
-const originalSecret = process.env.CRON_SECRET
-
-afterEach(() => {
-    process.env.CRON_SECRET = originalSecret
-})
+const SECRET = "a-production-length-test-cron-secret"
 
 describe("validateCronAuth", () => {
     it("accepts the base secret Vercel sends", () => {
-        process.env.CRON_SECRET = "a-production-length-test-cron-secret"
+        vi.stubEnv("CRON_SECRET", SECRET)
         const request = new Request("https://example.com/api/cron/cleanup", {
-            headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
+            headers: { authorization: `Bearer ${SECRET}` },
         })
 
         expect(validateCronAuth(request, "cleanup")).toBe(true)
     })
 
     it("accepts only the matching scope-derived token", () => {
-        process.env.CRON_SECRET = "a-production-length-test-cron-secret"
-        const token = crypto.createHmac("sha256", process.env.CRON_SECRET).update("cron:cleanup").digest("hex")
+        vi.stubEnv("CRON_SECRET", SECRET)
+        const token = crypto.createHmac("sha256", SECRET).update("cron:cleanup").digest("hex")
         const request = new Request("https://example.com/api/cron/cleanup", {
             headers: { authorization: `Bearer ${token}` },
         })
@@ -40,7 +33,7 @@ describe("validateCronAuth", () => {
         "Bearer  a-production-length-test-cron-secret",
         "Bearer ",
     ])("rejects malformed authorization header: %s", (authorization) => {
-        process.env.CRON_SECRET = "a-production-length-test-cron-secret"
+        vi.stubEnv("CRON_SECRET", SECRET)
         const request = new Request("https://example.com/api/cron/cleanup", {
             headers: { authorization },
         })

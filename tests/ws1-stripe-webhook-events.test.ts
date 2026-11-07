@@ -131,7 +131,7 @@ function captured(event: string) {
 describe("stripe webhook revenue events", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        process.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_test"
+        vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test")
         upsertStripeSubscription.mockResolvedValue(true)
         subscriptionFindUnique.mockResolvedValue(localRow)
         dropUpdateMany.mockResolvedValue({ count: 0 })

@@ -1,22 +1,10 @@
 /**
  * Tests for the /api/cron/daily aggregator (Vercel Hobby caps vercel.json
  * at three cron entries; this route fans out to the dedicated job routes).
- * @vitest-environment node
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { GET as runDaily } from "@/app/api/cron/daily/route"
-
-const originalSecret = process.env.CRON_SECRET
-const originalAppUrl = process.env.NEXT_PUBLIC_APP_URL
-const originalVercelUrl = process.env.VERCEL_URL
-const originalVercelEnv = process.env.VERCEL_ENV
-const originalProductionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
-
-function restoreEnv(key: string, value: string | undefined) {
-    if (value === undefined) delete process.env[key]
-    else process.env[key] = value
-}
 
 const DAILY_JOB_PATHS = [
     "https://example.com/api/cron/domains",
@@ -41,22 +29,14 @@ const authorizedRequest = () =>
 
 describe("daily cron aggregator", () => {
     beforeEach(() => {
-        process.env.CRON_SECRET = "test-cron-secret"
-        process.env.NEXT_PUBLIC_APP_URL = "https://example.com"
-        delete process.env.VERCEL_URL
-        delete process.env.VERCEL_ENV
-        delete process.env.VERCEL_PROJECT_PRODUCTION_URL
+        vi.stubEnv("CRON_SECRET", "test-cron-secret")
+        vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://example.com")
+        vi.stubEnv("VERCEL_URL", undefined)
+        vi.stubEnv("VERCEL_ENV", undefined)
+        vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", undefined)
     })
 
     afterEach(() => {
-        if (originalSecret === undefined) delete process.env.CRON_SECRET
-        else process.env.CRON_SECRET = originalSecret
-        if (originalAppUrl === undefined) delete process.env.NEXT_PUBLIC_APP_URL
-        else process.env.NEXT_PUBLIC_APP_URL = originalAppUrl
-        if (originalVercelUrl === undefined) delete process.env.VERCEL_URL
-        else process.env.VERCEL_URL = originalVercelUrl
-        restoreEnv("VERCEL_ENV", originalVercelEnv)
-        restoreEnv("VERCEL_PROJECT_PRODUCTION_URL", originalProductionUrl)
         vi.unstubAllGlobals()
     })
 
@@ -132,8 +112,8 @@ describe("daily cron aggregator", () => {
     })
 
     it("dispatches to the canonical URL in production, not the protected deployment URL", async () => {
-        process.env.VERCEL_ENV = "production"
-        process.env.VERCEL_URL = "anon-li-abc123.vercel.app"
+        vi.stubEnv("VERCEL_ENV", "production")
+        vi.stubEnv("VERCEL_URL", "anon-li-abc123.vercel.app")
         const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { success: true }))
         vi.stubGlobal("fetch", fetchMock)
 
@@ -144,10 +124,10 @@ describe("daily cron aggregator", () => {
     })
 
     it("falls back to the production project URL when no app URL is configured", async () => {
-        process.env.VERCEL_ENV = "production"
-        process.env.VERCEL_URL = "anon-li-abc123.vercel.app"
-        process.env.VERCEL_PROJECT_PRODUCTION_URL = "anon.li"
-        delete process.env.NEXT_PUBLIC_APP_URL
+        vi.stubEnv("VERCEL_ENV", "production")
+        vi.stubEnv("VERCEL_URL", "anon-li-abc123.vercel.app")
+        vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "anon.li")
+        vi.stubEnv("NEXT_PUBLIC_APP_URL", undefined)
         const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { success: true }))
         vi.stubGlobal("fetch", fetchMock)
 
@@ -157,8 +137,8 @@ describe("daily cron aggregator", () => {
     })
 
     it("keeps preview deployments self-contained on their own deployment URL", async () => {
-        process.env.VERCEL_ENV = "preview"
-        process.env.VERCEL_URL = "anon-li-preview.vercel.app"
+        vi.stubEnv("VERCEL_ENV", "preview")
+        vi.stubEnv("VERCEL_URL", "anon-li-preview.vercel.app")
         const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { success: true }))
         vi.stubGlobal("fetch", fetchMock)
 

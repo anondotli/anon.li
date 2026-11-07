@@ -1,11 +1,10 @@
 /**
- * @vitest-environment node
  *
  * WS1 instrumentation: the shared server-side event helpers that every new
  * call site uses (captureServerEvent timestamp passthrough, trackServerEvent
  * capture+flush with a fallback for non-request scopes).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const postHog = vi.hoisted(() => ({
     capture: vi.fn(),
@@ -28,19 +27,12 @@ vi.mock("next/server", () => ({
 import { captureServerEvent, trackServerEvent } from "@/lib/posthog.server"
 
 describe("server-side event helpers", () => {
-    const originalKey = process.env.NEXT_PUBLIC_POSTHOG_KEY
-
     beforeEach(() => {
-        process.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_test"
+        vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test")
         postHog.capture.mockClear()
         postHog.flush.mockClear()
         afterMock.mockReset()
         afterMock.mockImplementation((cb: () => Promise<void>) => cb())
-    })
-
-    afterEach(() => {
-        if (originalKey === undefined) delete process.env.NEXT_PUBLIC_POSTHOG_KEY
-        else process.env.NEXT_PUBLIC_POSTHOG_KEY = originalKey
     })
 
     it("forwards event name and sanitized properties", () => {

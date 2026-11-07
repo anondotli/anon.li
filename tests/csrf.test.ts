@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ForbiddenError } from "@/lib/api-error-utils"
 import { validateCsrf } from "@/lib/csrf"
@@ -6,19 +6,9 @@ import { validateCsrf } from "@/lib/csrf"
 describe("validateCsrf", () => {
     const validUrl = "https://example.com"
     const validOrigin = "https://example.com"
-    let originalAppUrl: string | undefined
 
     beforeEach(() => {
-        originalAppUrl = process.env.NEXT_PUBLIC_APP_URL
-        process.env.NEXT_PUBLIC_APP_URL = validUrl
-    })
-
-    afterEach(() => {
-        if (originalAppUrl === undefined) {
-            delete process.env.NEXT_PUBLIC_APP_URL
-        } else {
-            process.env.NEXT_PUBLIC_APP_URL = originalAppUrl
-        }
+        vi.stubEnv("NEXT_PUBLIC_APP_URL", validUrl)
     })
 
     describe("Success cases", () => {
@@ -45,7 +35,7 @@ describe("validateCsrf", () => {
     })
 
     it("should fail if NEXT_PUBLIC_APP_URL is not set", () => {
-        process.env.NEXT_PUBLIC_APP_URL = ""
+        vi.stubEnv("NEXT_PUBLIC_APP_URL", "")
         const req = new Request("https://example.com/api", {
             headers: { Origin: validOrigin },
         })

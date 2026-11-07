@@ -1,8 +1,7 @@
 /**
  * Tests for Billing Cron Endpoint
- * @vitest-environment node
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
+import { describe, it, expect, vi, beforeEach } from "vitest"
 
 // Mock prisma so the real BillingDowngradeService uses mocked DB
 vi.mock("@/lib/prisma", () => ({
@@ -82,16 +81,8 @@ vi.mock("@/lib/cron-lock", () => ({
 import { GET, POST } from "@/app/api/cron/billing/route"
 
 describe("Billing Cron Endpoint", () => {
-    let savedCronSecret: string | undefined
-
     beforeEach(() => {
-        vi.clearAllMocks()
-        savedCronSecret = process.env.CRON_SECRET
-        process.env.CRON_SECRET = "test-cron-secret"
-    })
-
-    afterEach(() => {
-        process.env.CRON_SECRET = savedCronSecret
+        vi.stubEnv("CRON_SECRET", "test-cron-secret")
     })
 
     for (const [method, handler] of [

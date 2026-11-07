@@ -1,6 +1,5 @@
 /**
  * Tests for Drop API route limits
- * @vitest-environment node
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 
@@ -198,20 +197,9 @@ describe("GET /api/v1/drop storage limit", () => {
 
 describe("POST /api/v1/drop validation", () => {
     const validUrl = "http://localhost"
-    let originalAppUrl: string | undefined
 
     beforeEach(() => {
-        vi.clearAllMocks()
-        originalAppUrl = process.env.NEXT_PUBLIC_APP_URL
-        process.env.NEXT_PUBLIC_APP_URL = validUrl
-    })
-
-    afterEach(() => {
-        if (originalAppUrl === undefined) {
-            delete process.env.NEXT_PUBLIC_APP_URL
-        } else {
-            process.env.NEXT_PUBLIC_APP_URL = originalAppUrl
-        }
+        vi.stubEnv("NEXT_PUBLIC_APP_URL", validUrl)
     })
 
     it("should fail if customKey is true but missing crypto fields", async () => {

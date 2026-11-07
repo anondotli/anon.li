@@ -1,6 +1,3 @@
-/**
- * @vitest-environment node
- */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const {
@@ -69,7 +66,7 @@ const HOUR = 60 * 60 * 1000
 describe("crypto recovery cron", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        process.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_test"
+        vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test")
         redisGet.mockResolvedValue(null)
         redisSet.mockResolvedValue("OK")
         sendExpiredEmail.mockResolvedValue({ success: true })

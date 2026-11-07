@@ -5,7 +5,7 @@
  * can still hard-delete any drop it owns.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest"
+import { beforeEach, describe, expect, it, vi, type MockInstance } from "vitest"
 
 const { dropFindFirst, dropFindUnique, dropUpdate, dropDeleteMany, dropFindMany, dropCount } = vi.hoisted(() => ({
     dropFindMany: vi.fn(),
@@ -39,18 +39,15 @@ function ownedDrop(overrides: Record<string, unknown> = {}) {
     return { id: "drop-1", userId: "user-1", organizationId: null, disabled: false, ...overrides }
 }
 
+type ReclaimHost = { deleteFilesAndReclaimQuota: (id: string) => Promise<void> }
+
 // The storage/quota side effect is covered elsewhere; here we only need to
-// know whether the delete went ahead.
-const reclaim = vi
-    .spyOn(
-        DropService as unknown as { deleteFilesAndReclaimQuota: (id: string) => Promise<void> },
-        "deleteFilesAndReclaimQuota",
-    )
-    .mockResolvedValue(undefined)
+// know whether the delete went ahead. Re-created per test: restoreMocks
+// restores spies before each one.
+let reclaim: MockInstance<ReclaimHost["deleteFilesAndReclaimQuota"]>
 
 beforeEach(() => {
-    vi.clearAllMocks()
-    reclaim.mockResolvedValue(undefined)
+    reclaim = vi.spyOn(DropService as unknown as ReclaimHost, "deleteFilesAndReclaimQuota").mockResolvedValue(undefined)
 })
 
 describe("DropService.toggleDrop", () => {

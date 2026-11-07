@@ -41,7 +41,7 @@ describe("NOWPaymentsClient.verifyIPNSignature", () => {
     })
 
     it("should return false when IPN secret is not configured", () => {
-        delete process.env.NOWPAYMENTS_IPN_SECRET
+        vi.stubEnv("NOWPAYMENTS_IPN_SECRET", undefined)
         const payload = { payment_id: 123 }
         expect(NOWPaymentsClient.verifyIPNSignature(payload, "abc")).toBe(false)
     })

@@ -124,7 +124,7 @@ function captured(event: string) {
 describe("nowpayments webhook revenue events", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        process.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_test"
+        vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test")
         cryptoPaymentFindUnique.mockResolvedValue(payment)
         cryptoPaymentUpdateMany.mockResolvedValue({ count: 1 })
         subscriptionUpdateMany.mockResolvedValue({ count: 1 })

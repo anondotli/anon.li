@@ -1,7 +1,4 @@
-/**
- * @vitest-environment node
- */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { billingCron, cryptoRecoveryCron, domainsCron, dripCron, heavyUserCron, lockNames } = vi.hoisted(() => ({
     billingCron: vi.fn(),
@@ -30,7 +27,6 @@ import { GET as runDomains } from "@/app/api/cron/domains/route"
 import { GET as runDrip } from "@/app/api/cron/drip/route"
 import { GET as runHeavyUserUpsell } from "@/app/api/cron/heavy-user-upsell/route"
 
-const originalSecret = process.env.CRON_SECRET
 const authorizedRequest = (path: string) =>
     new Request(`https://example.com${path}`, {
         headers: { authorization: "Bearer test-cron-secret" },
@@ -38,9 +34,8 @@ const authorizedRequest = (path: string) =>
 
 describe("dedicated cron routes", () => {
     beforeEach(() => {
-        vi.clearAllMocks()
         lockNames.length = 0
-        process.env.CRON_SECRET = "test-cron-secret"
+        vi.stubEnv("CRON_SECRET", "test-cron-secret")
         billingCron.mockResolvedValue({
             scheduling: { processed: 0, errors: 0 },
             deletion: { processed: 0, errors: 0 },
@@ -54,10 +49,6 @@ describe("dedicated cron routes", () => {
         })
         dripCron.mockResolvedValue({ day1: { sent: 0, skipped: 0, errors: 0 } })
         heavyUserCron.mockResolvedValue({ sent: 0, skipped: 0, errors: 0 })
-    })
-
-    afterEach(() => {
-        process.env.CRON_SECRET = originalSecret
     })
 
     it("uses an independent distributed lock for each workload", async () => {

@@ -1,26 +1,18 @@
 import type { DeleteObjectsCommandOutput } from "@aws-sdk/client-s3"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const originalEnv = process.env
-
 describe("storage configuration", () => {
     beforeEach(() => {
         vi.resetModules()
-        process.env = {
-            ...originalEnv,
-            NODE_ENV: "test",
-            R2_ACCESS_KEY_ID: "test-access-key",
-            R2_SECRET_ACCESS_KEY: "test-secret-key",
-            R2_ENDPOINT: "https://account-id.r2.cloudflarestorage.com",
-            // A stale/public endpoint must never be used for signed object access.
-            R2_PUBLIC_ENDPOINT: "https://r2.anon.li",
-            R2_BUCKET_NAME: "anon-li-files",
-        }
+        vi.stubEnv("R2_ACCESS_KEY_ID", "test-access-key")
+        vi.stubEnv("R2_SECRET_ACCESS_KEY", "test-secret-key")
+        vi.stubEnv("R2_ENDPOINT", "https://account-id.r2.cloudflarestorage.com")
+        // A stale/public endpoint must never be used for signed object access.
+        vi.stubEnv("R2_PUBLIC_ENDPOINT", "https://r2.anon.li")
+        vi.stubEnv("R2_BUCKET_NAME", "anon-li-files")
     })
 
     afterEach(() => {
-        vi.restoreAllMocks()
-        process.env = originalEnv
         vi.resetModules()
     })
 
@@ -37,7 +29,7 @@ describe("storage configuration", () => {
     })
 
     it("does not require a public bucket endpoint", async () => {
-        delete process.env.R2_PUBLIC_ENDPOINT
+        vi.stubEnv("R2_PUBLIC_ENDPOINT", undefined)
 
         const { getPresignedDownloadUrl } = await import("@/lib/storage")
         const presignedUrl = await getPresignedDownloadUrl("drop/file-123", 60)
@@ -69,7 +61,7 @@ describe("storage configuration", () => {
     })
 
     it("throws a service-unavailable error when the private S3 endpoint is missing", async () => {
-        delete process.env.R2_ENDPOINT
+        vi.stubEnv("R2_ENDPOINT", undefined)
 
         const { getPresignedDownloadUrl } = await import("@/lib/storage")
 
@@ -85,7 +77,7 @@ describe("storage configuration", () => {
         const initialUrl = await getPresignedDownloadUrl("drop/file-123", 60)
         expect(new URL(initialUrl).origin).toBe("https://account-id.r2.cloudflarestorage.com")
 
-        process.env.R2_ENDPOINT = "https://other-account.r2.cloudflarestorage.com"
+        vi.stubEnv("R2_ENDPOINT", "https://other-account.r2.cloudflarestorage.com")
 
         const nextUrl = await getPresignedDownloadUrl("drop/file-123", 60)
         expect(new URL(nextUrl).origin).toBe("https://other-account.r2.cloudflarestorage.com")

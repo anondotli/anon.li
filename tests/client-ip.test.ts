@@ -1,6 +1,3 @@
-/**
- * @vitest-environment node
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const { headerValues } = vi.hoisted(() => ({
@@ -29,8 +26,8 @@ describe("getClientIp trusted proxy handling", () => {
             UPSTASH_REDIS_REST_URL: "https://redis.invalid",
             UPSTASH_REDIS_REST_TOKEN: "test-token",
         }
-        delete process.env.VERCEL
-        delete process.env.TRUSTED_PROXY_PROVIDER
+        vi.stubEnv("VERCEL", undefined)
+        vi.stubEnv("TRUSTED_PROXY_PROVIDER", undefined)
     })
 
     afterEach(() => {
@@ -39,7 +36,7 @@ describe("getClientIp trusted proxy handling", () => {
     })
 
     it("prefers Vercel's edge-owned header over a spoofable Cloudflare header", async () => {
-        process.env.VERCEL = "1"
+        vi.stubEnv("VERCEL", "1")
         headerValues.set("x-vercel-forwarded-for", "203.0.113.8")
         headerValues.set("cf-connecting-ip", "198.51.100.99")
 
@@ -48,7 +45,7 @@ describe("getClientIp trusted proxy handling", () => {
     })
 
     it("accepts Cloudflare's header only after explicit proxy configuration", async () => {
-        process.env.TRUSTED_PROXY_PROVIDER = "cloudflare"
+        vi.stubEnv("TRUSTED_PROXY_PROVIDER", "cloudflare")
         headerValues.set("cf-connecting-ip", "2001:db8::8")
 
         const getClientIp = await loadClientIp()
@@ -64,7 +61,7 @@ describe("getClientIp trusted proxy handling", () => {
     })
 
     it("rejects malformed addresses from the configured edge", async () => {
-        process.env.TRUSTED_PROXY_PROVIDER = "cloudflare"
+        vi.stubEnv("TRUSTED_PROXY_PROVIDER", "cloudflare")
         headerValues.set("cf-connecting-ip", "not-an-ip")
 
         const getClientIp = await loadClientIp()

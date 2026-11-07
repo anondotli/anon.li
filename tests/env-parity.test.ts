@@ -14,10 +14,7 @@ import { describe, it, expect } from "vitest"
 // Variables managed by Next.js/Node.js runtime — not ours to validate
 const FRAMEWORK_VARS = new Set(["NODE_ENV", "NEXT_RUNTIME", "NEXT_PHASE", "VERCEL", "VERCEL_ENV", "VERCEL_URL", "CI"])
 
-// Variables only used in test setup files
-const TEST_ONLY_VARS = new Set(["RESEND_API_KEY"])
-
-const ALLOWLIST = new Set([...FRAMEWORK_VARS, ...TEST_ONLY_VARS])
+const ALLOWLIST = FRAMEWORK_VARS
 // Build output, dependencies, tests, and gitignored local-only directories.
 // `scripts/` is gitignored (maintainers' local ops scripts): it is absent in CI,
 // so scanning it locally would make this test disagree with CI. ESLint

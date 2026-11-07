@@ -8,6 +8,11 @@ export default defineConfig({
     // ~0.5s per file to create, so only component tests get one (see projects).
     environment: "node",
     setupFiles: ["./vitest.setup.ts"],
+    // Reset per-test state automatically: mock call history, vi.spyOn spies,
+    // and env vars stubbed with vi.stubEnv.
+    clearMocks: true,
+    restoreMocks: true,
+    unstubEnvs: true,
     // The suite includes real Argon2id/WebCrypto integration work. Under the
     // full parallel CI load, otherwise-healthy tests can exceed Vitest's 5s
     // default even though focused runs complete normally.

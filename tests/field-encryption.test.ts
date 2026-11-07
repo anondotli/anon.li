@@ -1,6 +1,6 @@
 import crypto from "crypto"
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 import { encryptField } from "@/lib/field-encryption"
 
@@ -66,12 +66,12 @@ describe("encryptField", () => {
     })
 
     it("rejects a missing or malformed key env var", () => {
-        delete process.env[ENV]
+        vi.stubEnv(ENV, undefined)
         expect(() => encryptField("x", ENV)).toThrow(/required/)
 
-        process.env[ENV] = "not-hex"
+        vi.stubEnv(ENV, "not-hex")
         expect(() => encryptField("x", ENV)).toThrow(/64-character hex/)
 
-        process.env[ENV] = TEST_KEY_HEX // restore for any later cases
+        vi.stubEnv(ENV, TEST_KEY_HEX) // restore for any later cases
     })
 })

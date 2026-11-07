@@ -14,25 +14,34 @@ vi.mock("@/lib/prisma", () => ({
 // Mock @/lib/resend globally so tests that transitively import it never render
 // React Email templates or construct a Resend client. Per-file mocks override it.
 vi.mock("@/lib/resend", () => ({
-  getResendClient: vi.fn(),
   sendWelcomeEmail: vi.fn().mockResolvedValue({ success: true }),
   sendAccountVerificationEmail: vi.fn().mockResolvedValue({ success: true }),
   sendPasswordResetEmail: vi.fn().mockResolvedValue({ success: true }),
   sendSubscriptionCanceledEmail: vi.fn().mockResolvedValue({ success: true }),
   sendPaymentActionRequiredEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendFileExpiringEmail: vi.fn().mockResolvedValue({ success: true }),
   sendDropExpiringEmail: vi.fn().mockResolvedValue({ success: true }),
   sendDownloadLimitReachedEmail: vi.fn().mockResolvedValue({ success: true }),
   sendDomainDeletedEmail: vi.fn().mockResolvedValue({ success: true }),
   sendDomainUnverifiedEmail: vi.fn().mockResolvedValue({ success: true }),
   sendMagicLinkEmail: vi.fn().mockResolvedValue({ success: true }),
+  sendOrganizationInvitationEmail: vi.fn().mockResolvedValue({ success: true }),
+  sendDropSharedEmail: vi.fn().mockResolvedValue({ success: true }),
   sendEmail: vi.fn().mockResolvedValue({ success: true }),
   sendRecipientVerificationEmail: vi.fn().mockResolvedValue({ success: true }),
   sendDowngradeWarningEmail: vi.fn().mockResolvedValue({ success: true }),
   sendResourcesScheduledForRemovalEmail: vi.fn().mockResolvedValue({ success: true }),
   sendResourcesDeletedEmail: vi.fn().mockResolvedValue({ success: true }),
   sendCryptoPaymentConfirmationEmail: vi.fn().mockResolvedValue({ success: true }),
+  sendDripDay1Email: vi.fn().mockResolvedValue({ success: true }),
+  sendDripDay3Email: vi.fn().mockResolvedValue({ success: true }),
+  sendDripDay7Email: vi.fn().mockResolvedValue({ success: true }),
+  sendDripDay14Email: vi.fn().mockResolvedValue({ success: true }),
+  sendCryptoInvoiceReminderEmail: vi.fn().mockResolvedValue({ success: true }),
+  sendCryptoInvoiceExpiredEmail: vi.fn().mockResolvedValue({ success: true }),
+  sendPowerUserUpsellEmail: vi.fn().mockResolvedValue({ success: true }),
   sendCryptoRenewalReminderEmail: vi.fn().mockResolvedValue({ success: true }),
+  sendCheckoutRecoveryEmail: vi.fn().mockResolvedValue({ success: true }),
+  sendAbuseReportNotificationEmail: vi.fn().mockResolvedValue({ success: true }),
 }))
 
 // Set Stripe price ID env vars globally so config/plans.ts (which reads them at
@@ -41,7 +50,6 @@ vi.mock("@/lib/resend", () => ({
 // vi.stubEnv('LOG_LEVEL', 'debug').
 process.env.LOG_LEVEL ??= "silent"
 process.env.NEXT_PUBLIC_APP_URL ??= "http://localhost:3000"
-process.env.RESEND_API_KEY ??= "re_123456789"
 // Infra/crypto config is required in all environments (see lib/env.ts). Seed
 // fake-but-valid values so modules that read them at import/use don't break. The
 // Upstash REST client makes no network call at construction, and tests that
@@ -66,6 +74,12 @@ process.env.STRIPE_DROP_PLUS_MONTHLY_PRICE_ID ??= "price_drop_plus_monthly"
 process.env.STRIPE_DROP_PLUS_YEARLY_PRICE_ID ??= "price_drop_plus_yearly"
 process.env.STRIPE_DROP_PRO_MONTHLY_PRICE_ID ??= "price_drop_pro_monthly"
 process.env.STRIPE_DROP_PRO_YEARLY_PRICE_ID ??= "price_drop_pro_yearly"
+process.env.STRIPE_FORM_PLUS_MONTHLY_PRICE_ID ??= "price_form_plus_monthly"
+process.env.STRIPE_FORM_PLUS_YEARLY_PRICE_ID ??= "price_form_plus_yearly"
+process.env.STRIPE_FORM_PRO_MONTHLY_PRICE_ID ??= "price_form_pro_monthly"
+process.env.STRIPE_FORM_PRO_YEARLY_PRICE_ID ??= "price_form_pro_yearly"
+process.env.STRIPE_BUSINESS_MONTHLY_PRICE_ID ??= "price_business_monthly"
+process.env.STRIPE_BUSINESS_YEARLY_PRICE_ID ??= "price_business_yearly"
 
 // Node 25+ ships its own Web Storage globals, which are unusable (undefined)
 // without --localstorage-file and shadow jsdom's implementation. Point the

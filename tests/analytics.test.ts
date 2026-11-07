@@ -15,7 +15,7 @@ describe("analytics payloads", () => {
         if (typeof window === "undefined") {
             ;(globalThis as { window?: object }).window = {} as object
         }
-        process.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_test"
+        vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test")
     })
 
     it("omits identifiers from sensitive events", () => {

@@ -1,19 +1,11 @@
 /**
  * Tests for the one-click unsubscribe token and route.
- * @vitest-environment node
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-
-const originalEnv = process.env
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 beforeEach(() => {
     vi.resetModules()
-    process.env = { ...originalEnv, AUTH_SECRET: "test-secret-for-unsubscribe" }
-})
-
-afterEach(() => {
-    process.env = originalEnv
-    vi.restoreAllMocks()
+    vi.stubEnv("AUTH_SECRET", "test-secret-for-unsubscribe")
 })
 
 async function buildUnsubscribeToken(userId: string) {
@@ -56,14 +48,14 @@ describe("unsubscribe token verification", () => {
 
     it("changes token when secret changes", async () => {
         const token = await buildUnsubscribeToken("user_abc")
-        process.env.AUTH_SECRET = "rotated-secret"
+        vi.stubEnv("AUTH_SECRET", "rotated-secret")
         vi.resetModules()
         const rotated = await import("@/lib/email-unsubscribe")
         expect(rotated.verifyUnsubscribeToken(token)).toBeNull()
     })
 
     it("fails closed when AUTH_SECRET is missing", async () => {
-        delete process.env.AUTH_SECRET
+        vi.stubEnv("AUTH_SECRET", undefined)
         const { verifyUnsubscribeToken } = await import("@/lib/email-unsubscribe")
         expect(() => verifyUnsubscribeToken("user_abc.invalid")).toThrow(
             "AUTH_SECRET is required for unsubscribe tokens",

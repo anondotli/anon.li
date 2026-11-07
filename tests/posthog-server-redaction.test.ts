@@ -18,21 +18,14 @@ import { createLogger, setErrorSink } from "@/lib/logger"
 import { initPostHogServer } from "@/lib/posthog.server"
 
 describe("PostHog server redaction", () => {
-    const originalKey = process.env.NEXT_PUBLIC_POSTHOG_KEY
-
     beforeEach(() => {
-        process.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_test"
+        vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test")
         postHog.captureException.mockClear()
         setErrorSink(null)
     })
 
     afterEach(() => {
         setErrorSink(null)
-        if (originalKey === undefined) {
-            delete process.env.NEXT_PUBLIC_POSTHOG_KEY
-        } else {
-            process.env.NEXT_PUBLIC_POSTHOG_KEY = originalKey
-        }
     })
 
     it("never sends raw secrets from exception messages, stacks, or properties", () => {

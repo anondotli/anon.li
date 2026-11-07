@@ -1,7 +1,4 @@
-/**
- * @vitest-environment node
- */
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { validateClientEnv, validateServerEnv } from "@/lib/env"
 
@@ -52,7 +49,7 @@ describe("environment validation", () => {
         }
         expect(validateClientEnv().NEXT_PUBLIC_APP_URL).toBe("http://localhost:3000")
 
-        process.env.NEXT_PUBLIC_APP_URL = "http://example.com"
+        vi.stubEnv("NEXT_PUBLIC_APP_URL", "http://example.com")
         expect(() => validateClientEnv()).toThrow("must use HTTPS")
     })
 
