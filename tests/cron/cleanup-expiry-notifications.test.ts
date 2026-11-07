@@ -4,13 +4,14 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const mocks = vi.hoisted(() => ({
-    dropFindMany: vi.fn(),
-    dropUpdateMany: vi.fn(),
-    sendDropExpiringEmail: vi.fn(),
+const { mocks, emptyTask } = vi.hoisted(() => ({
+    mocks: {
+        dropFindMany: vi.fn(),
+        dropUpdateMany: vi.fn(),
+        sendDropExpiringEmail: vi.fn(),
+    },
+    emptyTask: { found: 0, deleted: 0, errors: [] },
 }))
-
-const emptyTask = { found: 0, deleted: 0, errors: [] }
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {
@@ -19,7 +20,6 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 vi.mock("@/lib/email/send", () => ({ sendDropExpiringEmail: mocks.sendDropExpiringEmail }))
-vi.mock("@/lib/drop/utils", () => ({ cleanupExpiredSessions: vi.fn().mockResolvedValue(0) }))
 vi.mock("@/lib/services/drop/cleanup", () => ({
     DropCleanupService: {
         cleanupExpiredDrops: vi.fn().mockResolvedValue(emptyTask),

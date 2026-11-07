@@ -1,31 +1,14 @@
-import { NextResponse } from "next/server"
-
-import { validateCronAuth } from "@/lib/infra/cron-auth"
-import { withCronLock } from "@/lib/infra/cron-lock"
-import { createLogger } from "@/lib/logger"
+import { cronRoute } from "@/lib/infra/cron-route"
 import { handleDomainsCron } from "@/lib/services/cron/domains"
-
-const logger = createLogger("CronDomains")
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 300
 
-async function handleCron(req: Request) {
-    if (!validateCronAuth(req, "domains")) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
+const handler = cronRoute({
+    scope: "domains",
+    lockSeconds: 15 * 60,
+    run: handleDomainsCron,
+    errorCount: (result) => result.cleanup.errors + result.reverify.errors,
+})
 
-    try {
-        const results = await withCronLock("domains", 15 * 60, () => handleDomainsCron())
-        if (results === null) {
-            return NextResponse.json({ success: true, skipped: "lock-held" })
-        }
-        const errorCount = results.cleanup.errors + results.reverify.errors
-        return NextResponse.json({ success: errorCount === 0, results }, { status: errorCount === 0 ? 200 : 500 })
-    } catch (error) {
-        logger.error("Cron domain job error", error)
-        return NextResponse.json({ error: "Internal Server Error" }, { status: 500 })
-    }
-}
-
-export { handleCron as GET, handleCron as POST }
+export { handler as GET, handler as POST }

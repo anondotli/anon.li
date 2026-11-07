@@ -1,31 +1,14 @@
-import { type NextRequest, NextResponse } from "next/server"
-
-import { validateCronAuth } from "@/lib/infra/cron-auth"
-import { withCronLock } from "@/lib/infra/cron-lock"
-import { createLogger } from "@/lib/logger"
+import { cronRoute } from "@/lib/infra/cron-route"
 import { handleDripCron } from "@/lib/services/cron/drip"
-
-const logger = createLogger("CronDrip")
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 300
 
-async function handleCron(req: NextRequest) {
-    if (!validateCronAuth(req, "drip")) {
-        return new NextResponse("Unauthorized", { status: 401 })
-    }
+const handler = cronRoute({
+    scope: "drip",
+    lockSeconds: 15 * 60,
+    run: handleDripCron,
+    errorCount: (result) => Object.values(result).reduce((sum, stage) => sum + stage.errors, 0),
+})
 
-    try {
-        const results = await withCronLock("drip", 15 * 60, () => handleDripCron())
-        if (results === null) {
-            return NextResponse.json({ success: true, skipped: "lock-held" })
-        }
-        const errorCount = Object.values(results).reduce((sum, stage) => sum + stage.errors, 0)
-        return NextResponse.json({ success: errorCount === 0, results }, { status: errorCount === 0 ? 200 : 500 })
-    } catch (error) {
-        logger.error("Drip cron failed", error)
-        return new NextResponse("Internal Server Error", { status: 500 })
-    }
-}
-
-export { handleCron as GET, handleCron as POST }
+export { handler as GET, handler as POST }

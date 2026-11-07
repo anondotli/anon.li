@@ -110,7 +110,7 @@ async function dispatchJob(origin: string, job: string, token: string): Promise<
 
 async function handleCron(req: NextRequest) {
     if (!validateCronAuth(req, "daily")) {
-        return new NextResponse("Unauthorized", { status: 401 })
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
     const token = env.CRON_SECRET
@@ -119,7 +119,7 @@ async function handleCron(req: NextRequest) {
         // reachable on a misconfigured env race; fail loudly rather than
         // dispatch unauthenticated requests.
         logger.error("CRON_SECRET is not configured; cannot dispatch daily jobs")
-        return new NextResponse("Internal Server Error", { status: 500 })
+        return NextResponse.json({ error: "Internal Server Error" }, { status: 500 })
     }
 
     let origin: string
@@ -127,7 +127,7 @@ async function handleCron(req: NextRequest) {
         origin = getDispatchOrigin()
     } catch (error) {
         logger.error("Unable to resolve trusted daily cron dispatch origin", error)
-        return new NextResponse("Internal Server Error", { status: 500 })
+        return NextResponse.json({ error: "Internal Server Error" }, { status: 500 })
     }
     const settled = await Promise.all(
         DAILY_JOBS.map(async (job) => [job, await dispatchJob(origin, job, token)] as const),
