@@ -10,7 +10,7 @@ import { getUserById } from "@/lib/data/user"
 import { generateDkimKeys } from "@/lib/dkim"
 import { createLogger } from "@/lib/logger"
 import { Prisma } from "@prisma/client"
-import { ValidationError, NotFoundError, ForbiddenError, ConflictError } from "@/lib/api-error-utils"
+import { ValidationError, NotFoundError, ForbiddenError, ConflictError, ServiceUnavailableError } from "@/lib/api-error-utils"
 import { ownerWhere, assertCanAccess, assertCanManage, isWithinScope, type OwnerScope } from "@/lib/ownership"
 import { encryptField } from "@/lib/field-encryption"
 import { audit } from "@/lib/services/audit"
@@ -219,7 +219,7 @@ export class DomainService {
             }
         } catch (error) {
             logger.error("DNS lookup error during verification", error)
-            throw new Error("Failed to verify DNS records. Please try again later.")
+            throw new ServiceUnavailableError("Failed to verify DNS records. Please try again later.", "DNS_LOOKUP_FAILED")
         }
 
         const { verified } = dnsResult

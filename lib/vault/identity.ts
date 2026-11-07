@@ -1,5 +1,6 @@
 import type { NextResponse } from "next/server"
 
+import { ConflictError, NotFoundError } from "@/lib/api-error-utils"
 import { apiError, ErrorCodes } from "@/lib/api-response"
 import { prisma } from "@/lib/prisma"
 
@@ -43,7 +44,8 @@ export function checkVaultIdentity(
 
 /**
  * Fetch the user's security record and assert it matches the claimed vault.
- * Throws an `Error` on mismatch — for use inside server actions.
+ * Throws `NotFoundError` (no vault) or `ConflictError` (stale/foreign vault) —
+ * for use inside server actions, where the message reaches the user.
  */
 export async function assertVaultIdentity(
     userId: string,
@@ -55,7 +57,10 @@ export async function assertVaultIdentity(
         select: { id: true, vaultGeneration: true },
     })
     const result = checkVaultIdentity(security, { vaultId, vaultGeneration })
-    if (!result.ok) throw new Error(vaultIdentityMessage(result.reason))
+    if (!result.ok) {
+        const message = vaultIdentityMessage(result.reason)
+        throw result.reason === "missing" ? new NotFoundError(message) : new ConflictError(message)
+    }
 }
 
 /**
