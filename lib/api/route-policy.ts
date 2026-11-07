@@ -33,20 +33,14 @@ import { getAuthUserState, getOrganizationAccessState } from "@/lib/data/auth"
 import { evaluateBan } from "@/lib/data/user-bans"
 import { ApiError, ForbiddenError } from "@/lib/errors"
 import { type rateLimiters, rateLimit } from "@/lib/infra/rate-limit"
+import { runWithRequestId } from "@/lib/infra/request-context"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 
 import { validateApiKey, hasExplicitApiKey } from "./auth"
 import { createRateLimitHeaders, type ApiQuotaType } from "./quota"
-import {
-    generateRequestId,
-    apiError,
-    apiRateLimitError,
-    apiErrorFromUnknown,
-    withApiHeaders,
-    withNoStore,
-    ErrorCodes,
-} from "./response"
+import { requestIdFrom } from "./request-id"
+import { apiError, apiRateLimitError, apiErrorFromUnknown, withApiHeaders, withNoStore, ErrorCodes } from "./response"
 
 const logger = createLogger("RoutePolicy")
 
@@ -187,8 +181,10 @@ export function withPolicy<TRouteContext>(
 ): (request: Request, routeContext: TRouteContext) => Promise<Response>
 export function withPolicy<TRouteContext = void>(policy: RoutePolicy, handler: PolicyHandler<TRouteContext>) {
     return async (request: Request, routeContext: TRouteContext): Promise<Response> => {
-        const requestId = generateRequestId()
-        const response = await runPolicy(policy, handler, request, routeContext, requestId)
+        const requestId = requestIdFrom(request)
+        const response = await runWithRequestId(requestId, () =>
+            runPolicy(policy, handler, request, routeContext, requestId),
+        )
         // Every response — handler result, early rejection, or error — carries
         // the request id. Authenticated payloads routinely contain
         // tenant-private metadata and occasionally one-time credentials, so they

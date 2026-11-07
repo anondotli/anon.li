@@ -7,11 +7,23 @@
  * - `LOG_LEVEL` (debug | info | warn | error | silent) sets the minimum level.
  *   Defaults: debug in development, info elsewhere; the test setup silences it.
  *
+ * Inside a route handler run by withPolicy, vaultRoute or cronRoute, every
+ * entry carries the request's id (see lib/api/request-id.ts).
+ *
  * Attaching errors: `logger.error(message, error, data)` takes the error
  * positionally. At every level an `error` key inside `data` is lifted into the
  * entry's error field, so `logger.warn("…", { dropId, error })` records the
  * error's message and code instead of serializing an Error as `{}`.
  */
+
+// Supplies the current request's id on the server (lib/infra/request-context.ts
+// registers itself). The logger also ships in client bundles, so it must not
+// import Node's async context itself.
+let requestIdSource: () => string | undefined = () => undefined
+
+export function setRequestIdSource(source: () => string | undefined): void {
+    requestIdSource = source
+}
 
 // Patterns that indicate sensitive data
 const SENSITIVE_PATTERNS = [
@@ -259,6 +271,9 @@ function createLogEntry(level: LogLevel, context: string, message: string, data?
         timestamp: new Date().toISOString(),
     }
 
+    const requestId = requestIdSource()
+    if (requestId) entry.requestId = requestId
+
     const normalized = splitErrorAndData(error, data)
 
     if (normalized.data !== undefined) {
@@ -276,7 +291,7 @@ function createLogEntry(level: LogLevel, context: string, message: string, data?
  * Format log entry for console output
  */
 function formatForConsole(entry: LogEntry): string {
-    const prefix = `[${entry.timestamp}] [${entry.level.toUpperCase()}] [${entry.context}]`
+    const prefix = `[${entry.timestamp}] [${entry.level.toUpperCase()}] [${entry.context}]${entry.requestId ? ` [${entry.requestId}]` : ""}`
     let output = `${prefix} ${entry.message}`
 
     if (entry.data) {

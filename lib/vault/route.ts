@@ -2,9 +2,11 @@ import "server-only"
 
 import type { z } from "zod"
 
-import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api/response"
+import { requestIdFrom } from "@/lib/api/request-id"
+import { apiError, apiSuccess, ErrorCodes, withNoStore } from "@/lib/api/response"
 import { ApiError, ValidationError } from "@/lib/errors"
 import type { RateLimitKey } from "@/lib/infra/rate-limit"
+import { runWithRequestId } from "@/lib/infra/request-context"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
 import { enforceVaultRequestGuards } from "@/lib/vault/http"
 import { getVaultSession, type VaultSessionResult } from "@/lib/vault/server"
@@ -45,8 +47,12 @@ export function vaultRoute<TBody = undefined>(
     options: VaultRouteOptions<TBody>,
     handler: (ctx: VaultRouteContext<TBody>) => Promise<unknown>,
 ): (request: Request) => Promise<Response> {
-    return async (request) => {
-        const requestId = generateRequestId()
+    return (request) => {
+        const requestId = requestIdFrom(request)
+        return runWithRequestId(requestId, () => handleVaultRequest(request, requestId))
+    }
+
+    async function handleVaultRequest(request: Request, requestId: string): Promise<Response> {
         let userId: string | null = null
         try {
             const require2FA = options.require2FA ?? true

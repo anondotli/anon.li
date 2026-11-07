@@ -2,10 +2,12 @@ import "server-only"
 
 import { NextResponse } from "next/server"
 
+import { requestIdFrom } from "@/lib/api/request-id"
 import { createLogger } from "@/lib/logger"
 
 import { validateCronAuth } from "./cron-auth"
 import { withCronLock } from "./cron-lock"
+import { runWithRequestId } from "./request-context"
 
 interface CronJob<T extends object> {
     /** Auth scope: the job's derived secret is HMAC(CRON_SECRET, "cron:<scope>"). */
@@ -29,7 +31,9 @@ interface CronJob<T extends object> {
  */
 export function cronRoute<T extends object>(job: CronJob<T>): (request: Request) => Promise<Response> {
     const logger = createLogger(`Cron:${job.scope}`)
-    return async (request) => {
+    return (request) => runWithRequestId(requestIdFrom(request), () => runJob(request))
+
+    async function runJob(request: Request): Promise<Response> {
         if (!validateCronAuth(request, job.scope)) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
         }

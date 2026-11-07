@@ -12,7 +12,8 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 
-import { apiError, ErrorCodes, generateRequestId } from "@/lib/api/response"
+import { requestIdFrom } from "@/lib/api/request-id"
+import { apiError, ErrorCodes } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
 import type { OwnerScope } from "@/lib/auth/ownership"
 import { getPublicDropMetadata } from "@/lib/drop/metadata"
@@ -165,11 +166,11 @@ export async function PATCH(request: Request, routeContext: RouteParams) {
         return toggleHandler(request, routeContext)
     }
 
-    // Outside withPolicy, so mint the request id here.
+    // Outside withPolicy, so read the request id here.
     return apiError(
         "Invalid action. Use ?action=complete, ?action=toggle, or ?action=finish",
         ErrorCodes.INVALID_REQUEST,
-        generateRequestId(),
+        requestIdFrom(request),
         400,
     )
 }

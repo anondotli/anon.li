@@ -31,6 +31,17 @@ describe("proxy auth guard", () => {
         expect(response.headers.get("x-middleware-request-x-pathname")).toBe("/login?x=1")
     })
 
+    it("assigns one request id, forwards it, and replaces a client-supplied one", async () => {
+        const response = await proxy(
+            new NextRequest("http://localhost/login", { headers: { "x-request-id": "req_0000000000000000" } }),
+        )
+
+        const forwarded = response.headers.get("x-middleware-request-x-request-id")
+        expect(forwarded).toMatch(/^req_[0-9a-f]{16}$/)
+        expect(forwarded).not.toBe("req_0000000000000000")
+        expect(response.headers.get("X-Request-Id")).toBe(forwarded)
+    })
+
     it("allows the 2FA page when a pending two-factor cookie exists", async () => {
         const response = await proxy(
             new NextRequest("http://localhost/2fa", {

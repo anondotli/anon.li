@@ -6,7 +6,8 @@
 
 import { NextResponse } from "next/server"
 
-import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore, zodErrorToDetails } from "@/lib/api/response"
+import { requestIdFrom } from "@/lib/api/request-id"
+import { apiError, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
 import { GoneError, NotFoundError, UpgradeRequiredError } from "@/lib/errors"
 import { getClientIp, rateLimit } from "@/lib/infra/rate-limit"
@@ -157,6 +158,6 @@ export async function PATCH(request: Request, routeContext: RouteParams) {
     const action = new URL(request.url).searchParams.get("action")
     if (action === "toggle") return toggleHandler(request, routeContext)
     if (!action || action === "update") return updateHandler(request, routeContext)
-    const requestId = generateRequestId()
+    const requestId = requestIdFrom(request)
     return apiError("Invalid action. Use ?action=update or ?action=toggle", ErrorCodes.INVALID_REQUEST, requestId, 400)
 }

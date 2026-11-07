@@ -19,13 +19,6 @@ const logger = createLogger("APIResponse")
 const NO_STORE_HEADER_VALUE = "no-store, max-age=0"
 
 /**
- * Generate a unique request ID for tracing
- */
-export function generateRequestId(): string {
-    return `req_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`
-}
-
-/**
  * Standard metadata included in all responses
  */
 interface ResponseMeta {

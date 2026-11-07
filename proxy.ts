@@ -1,9 +1,9 @@
 import crypto from "crypto"
 
 import { getSessionCookie } from "better-auth/cookies"
-import { nanoid } from "nanoid"
 import { NextResponse, type NextRequest } from "next/server"
 
+import { generateRequestId, REQUEST_ID_HEADER } from "@/lib/api/request-id"
 import {
     appendVaryHeader,
     createMarkdownRewriteUrl,
@@ -151,8 +151,9 @@ export default async function proxy(req: NextRequest) {
         return new NextResponse("Not Found", { status: 404 })
     }
 
-    // Generate unique request ID for tracing
-    const requestId = nanoid(21)
+    // One id per request, forwarded to route handlers and their logs; a
+    // client-supplied x-request-id is always replaced.
+    const requestId = generateRequestId()
 
     const needsAuth = pathname.startsWith("/dashboard") || pathname.startsWith("/admin") || pathname === "/2fa"
 
@@ -185,6 +186,7 @@ export default async function proxy(req: NextRequest) {
     // carry the destination through /login and /2fa. Always overwritten here, so a
     // client-supplied value never survives (and consumers still sanitize it).
     requestHeaders.set("x-pathname", `${pathname}${req.nextUrl.search}`)
+    requestHeaders.set(REQUEST_ID_HEADER, requestId)
     // Only the proxy may mark a request as a negotiated markdown rewrite.
     requestHeaders.delete(MARKDOWN_REWRITE_HEADER)
 
@@ -272,7 +274,7 @@ export default async function proxy(req: NextRequest) {
 
 // Skip middleware on Next internals, /public static files, .well-known/*, and
 // /api/health. These don't need CSP/nonce/CORS handling, and skipping them
-// avoids a per-request crypto.randomBytes + nanoid + CSP build that previously
+// avoids a per-request nonce, request id and CSP build that previously
 // ran on every uptime probe, sitemap fetch, robots fetch, and asset request.
 // Under /cli and /docs only the concrete static files in public/ are skipped —
 // the /blog, /docs and /cli pages themselves must still get CSP, X-Request-Id,

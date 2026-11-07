@@ -1,6 +1,7 @@
 import { z } from "zod"
 
-import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api/response"
+import { requestIdFrom } from "@/lib/api/request-id"
+import { apiError, apiSuccess, ErrorCodes, withNoStore } from "@/lib/api/response"
 import { getClientIp, rateLimit } from "@/lib/infra/rate-limit"
 import { getBootstrapSalt } from "@/lib/services/vault/account"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
@@ -12,7 +13,7 @@ const bootstrapSchema = z.object({
 const ROUTE_NAME = "bootstrap"
 
 export async function POST(request: Request) {
-    const requestId = generateRequestId()
+    const requestId = requestIdFrom(request)
     try {
         const clientIp = await getClientIp()
         const ipRateLimited = await rateLimit("vaultBootstrap", clientIp)
