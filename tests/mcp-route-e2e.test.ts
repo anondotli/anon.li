@@ -81,6 +81,8 @@ vi.mock("@/lib/rate-limit", () => {
     const limiter = { limit: vi.fn(async () => ({ success: true, reset: Date.now() + 60_000 })) }
     return {
         rateLimiters: new Proxy({}, { get: () => limiter }),
+        rateLimit: vi.fn(async () => null),
+        isRateLimitOutage: (response: Response) => response.status === 503,
     }
 })
 

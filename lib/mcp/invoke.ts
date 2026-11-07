@@ -5,7 +5,7 @@ import { checkApiQuota, type ApiQuotaType } from "@/lib/api-rate-limit"
 import { getAuthUserState } from "@/lib/data/auth"
 import { evaluateBan } from "@/lib/data/user-bans"
 import { prisma } from "@/lib/prisma"
-import { rateLimiters } from "@/lib/rate-limit"
+import { isRateLimitOutage, rateLimit, type rateLimiters } from "@/lib/rate-limit"
 import { createLogger } from "@/lib/logger"
 import type { McpSession, McpUser } from "./types"
 
@@ -148,20 +148,22 @@ export async function invokeTool<T, A = undefined>(
     }
 
     if (opts.rateLimit) {
-        const limiter = rateLimiters[opts.rateLimit]
-        if (limiter) {
-            const result = await limiter.limit(userId).catch((error) => {
-                // Never fail-closed on Redis outages — matches rate-limit.ts.
-                logger.error("Rate limit check failed (Redis may be down)", { error })
-                return null
-            })
-            if (result && !result.success) {
+        // Same limiter semantics as REST and server actions, including
+        // fail-closed limiters during a Redis outage.
+        const limited = await rateLimit(opts.rateLimit, userId)
+        if (limited) {
+            if (isRateLimitOutage(limited)) {
                 return toolError({
-                    code: "RATE_LIMITED",
-                    message: "Rate limit exceeded — retry later",
-                    reset_at: new Date(result.reset).toISOString(),
+                    code: "SERVICE_UNAVAILABLE",
+                    message: "Rate limiting is temporarily unavailable — retry shortly",
                 })
             }
+            const reset = Number(limited.headers.get("X-RateLimit-Reset"))
+            return toolError({
+                code: "RATE_LIMITED",
+                message: "Rate limit exceeded — retry later",
+                ...(Number.isFinite(reset) && reset > 0 ? { reset_at: new Date(reset).toISOString() } : {}),
+            })
         }
     }
 

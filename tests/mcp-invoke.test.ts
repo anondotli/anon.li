@@ -32,11 +32,14 @@ vi.mock("@/lib/services/recipient", () => ({ RecipientService: {} }))
 vi.mock("@/app/api/v1/alias/_utils", () => ({ resolveAlias: vi.fn() }))
 
 vi.mock("@/lib/rate-limit", () => ({
-    rateLimiters: {
-        aliasCreate: { limit: aliasCreateLimit },
-        api: null,
-    },
+    rateLimiters: { aliasCreate: {}, api: {} },
+    rateLimit: aliasCreateLimit,
+    isRateLimitOutage: (response: Response) => response.status === 503,
 }))
+
+function limitedResponse(reset: number) {
+    return new Response(null, { status: 429, headers: { "X-RateLimit-Reset": String(reset) } })
+}
 
 const baseUser = {
     id: "user-1",
@@ -67,7 +70,7 @@ describe("invokeTool", () => {
             remaining: 499,
             reset: new Date("2026-05-01T00:00:00.000Z"),
         })
-        aliasCreateLimit.mockResolvedValue({ success: true, limit: 60, remaining: 59, reset: Date.now() + 60_000 })
+        aliasCreateLimit.mockResolvedValue(null)
     })
 
     it("invokes the handler with the resolved user when all checks pass", async () => {
@@ -83,7 +86,7 @@ describe("invokeTool", () => {
         expect(result).toBe("ok")
         expect(handler).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1" }))
         expect(checkApiQuota).toHaveBeenCalledWith("user-1", baseUser, "alias")
-        expect(aliasCreateLimit).toHaveBeenCalledWith("user-1")
+        expect(aliasCreateLimit).toHaveBeenCalledWith("aliasCreate", "user-1")
     })
 
     it("runs the handler when the token carries the required scope", async () => {
@@ -189,14 +192,23 @@ describe("invokeTool", () => {
 
     it("returns RATE_LIMITED when the per-tool limiter rejects", async () => {
         const reset = Date.now() + 30_000
-        aliasCreateLimit.mockResolvedValueOnce({ success: false, limit: 60, remaining: 0, reset })
+        aliasCreateLimit.mockResolvedValueOnce(limitedResponse(reset))
         const { invokeTool } = await import("@/lib/mcp/invoke")
         const out = await invokeTool({ userId: "user-1", clientId: "c" }, { rateLimit: "aliasCreate" }, async () => 1)
         expect(errorMeta(out)).toMatchObject({ code: "RATE_LIMITED", reset_at: new Date(reset).toISOString() })
     })
 
+    it("fails closed with SERVICE_UNAVAILABLE when a fail-closed limiter can't reach Redis", async () => {
+        aliasCreateLimit.mockResolvedValueOnce(new Response(null, { status: 503 }))
+        const { invokeTool } = await import("@/lib/mcp/invoke")
+        const handler = vi.fn()
+        const out = await invokeTool({ userId: "user-1", clientId: "c" }, { rateLimit: "aliasCreate" }, handler)
+        expect(errorMeta(out)).toMatchObject({ code: "SERVICE_UNAVAILABLE" })
+        expect(handler).not.toHaveBeenCalled()
+    })
+
     it("rate-limits before charging the monthly quota", async () => {
-        aliasCreateLimit.mockResolvedValueOnce({ success: false, limit: 60, remaining: 0, reset: Date.now() + 30_000 })
+        aliasCreateLimit.mockResolvedValueOnce(limitedResponse(Date.now() + 30_000))
         const { invokeTool } = await import("@/lib/mcp/invoke")
         const out = await invokeTool(
             { userId: "user-1", clientId: "c" },
@@ -230,7 +242,7 @@ describe("invokeTool", () => {
         expect(checkApiQuota).not.toHaveBeenCalled()
         expect(findUnique).not.toHaveBeenCalled()
         // Validation runs after the per-tool limiter, so spam is still throttled.
-        expect(aliasCreateLimit).toHaveBeenCalledWith("user-1")
+        expect(aliasCreateLimit).toHaveBeenCalledWith("aliasCreate", "user-1")
     })
 
     it("passes parsed arguments (with schema defaults) to the handler", async () => {
@@ -246,8 +258,10 @@ describe("invokeTool", () => {
         expect(checkApiQuota).toHaveBeenCalledTimes(1)
     })
 
-    it("does not fail closed when the limiter throws (Redis outage)", async () => {
-        aliasCreateLimit.mockRejectedValueOnce(new Error("ECONNREFUSED"))
+    it("serves the request when a fail-open limiter is unavailable", async () => {
+        // rateLimit() swallows the Redis error for fail-open limiters (see
+        // tests/rate-limit*.test.ts) and reports "not limited".
+        aliasCreateLimit.mockResolvedValueOnce(null)
         const { invokeTool } = await import("@/lib/mcp/invoke")
         const handler = vi.fn().mockResolvedValue("served")
         await expect(
