@@ -143,6 +143,14 @@ export async function getUserIdByEmail(email: string) {
     })
 }
 
+/** The account ban flags `evaluateBan` needs for an upload-scoped check, or null when the user is gone. */
+export async function getUserUploadBanFlags(userId: string) {
+    return prisma.user.findUnique({
+        where: { id: userId },
+        select: { banned: true, banFileUpload: true, banReason: true },
+    })
+}
+
 /**
  * Look up a user by Stripe customer ID via the canonical Subscription table.
  */

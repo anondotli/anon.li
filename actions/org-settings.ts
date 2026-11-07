@@ -4,10 +4,7 @@ import { z } from "zod"
 
 import { runScopedAction, type ActionState } from "@/lib/api/safe-action"
 import { isOrgScope } from "@/lib/auth/ownership"
-import { getAuthUserState } from "@/lib/data/auth"
-import { ValidationError } from "@/lib/errors"
-import { prisma } from "@/lib/prisma"
-import { audit } from "@/lib/services/audit"
+import { setOrganizationEnforce2FA } from "@/lib/services/organization"
 
 const schema = z.object({ enforce2FA: z.boolean() })
 
@@ -24,27 +21,8 @@ export async function setOrgEnforce2FA(input: z.infer<typeof schema>): Promise<A
         async (validated, scope) => {
             // minRole guarantees org context; narrow it so organizationId is a string.
             if (!isOrgScope(scope)) throw new Error("Organization context required")
-            const { organizationId } = scope
 
-            if (validated.enforce2FA) {
-                const me = await getAuthUserState(scope.userId)
-                if (!me?.twoFactorEnabled) {
-                    throw new ValidationError(
-                        "Enable two-factor authentication on your own account before requiring it for the team.",
-                    )
-                }
-            }
-
-            await prisma.organization.update({
-                where: { id: organizationId },
-                data: { enforce2FA: validated.enforce2FA },
-            })
-
-            void audit({
-                action: validated.enforce2FA ? "org.security.enforce_2fa_on" : "org.security.enforce_2fa_off",
-                actorId: scope.userId,
-                organizationId,
-            })
+            await setOrganizationEnforce2FA(scope.organizationId, scope.userId, validated.enforce2FA)
 
             return { enforce2FA: validated.enforce2FA }
         },

@@ -4,10 +4,10 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
 import { type ActionState, runScopedAction } from "@/lib/api/safe-action"
+import { getUserUploadBanFlags } from "@/lib/data/user"
 import { evaluateBan } from "@/lib/data/user-bans"
 import type { UpgradeRequiredDetails } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
-import { prisma } from "@/lib/prisma"
 import { FormService } from "@/lib/services/form/service"
 import { createFormSchema, updateFormSchema, FormId, SubmissionId } from "@/lib/validations/form"
 import { FormOwnerKeyConflictError } from "@/lib/vault/form-owner-keys"
@@ -49,10 +49,7 @@ export type CreateFormActionResult = {
 // ============================================================================
 
 async function canCreateForm(userId: string): Promise<{ allowed: true } | { allowed: false; error: string }> {
-    const user = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { banned: true, banFileUpload: true, banReason: true },
-    })
+    const user = await getUserUploadBanFlags(userId)
     if (!user) return { allowed: false, error: "Unauthorized" }
     const ban = evaluateBan(user, "upload")
     if (ban) return { allowed: false, error: ban.reason }

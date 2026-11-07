@@ -9,10 +9,10 @@ import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
 import { auth as betterAuth } from "@/lib/auth/server"
 import { getSession } from "@/lib/auth/session"
 import { getAuthUserState } from "@/lib/data/auth"
+import { hasVaultSecurity } from "@/lib/data/user-security"
 import { ApiError } from "@/lib/errors"
 import { rateLimit } from "@/lib/infra/rate-limit"
 import { createLogger } from "@/lib/logger"
-import { prisma } from "@/lib/prisma"
 import { TwoFactorService } from "@/lib/services/two-factor"
 
 const logger = createLogger("TwoFactorActions")
@@ -161,10 +161,7 @@ export async function verifyAndEnableTwoFactor(code: string): Promise<TwoFactorA
             // Our custom setup flow creates the TOTP record before verification.
             // Force it into Better Auth's "pending verification" state so the
             // verifyTOTP endpoint can enable 2FA and flip the flag back to true.
-            await prisma.twoFactor.updateMany({
-                where: { userId: actor.userId },
-                data: { verified: false },
-            })
+            await TwoFactorService.resetPendingVerification(actor.userId)
         }
 
         await betterAuth.api.verifyTOTP({
@@ -310,21 +307,14 @@ export async function verifyTwoFactorLogin(
 
     if (!sessionWhere) return { error: "Verification failed" }
 
-    const updatedSession = await prisma.session.update({
-        where: sessionWhere,
-        data: { twoFactorVerified: true },
-        select: { userId: true },
-    })
+    const updatedSession = await TwoFactorService.markSessionVerified(sessionWhere)
     await clearSessionCacheCookie()
 
-    const security = await prisma.userSecurity.findUnique({
-        where: { userId: updatedSession.userId },
-        select: { id: true },
-    })
+    const vaultConfigured = await hasVaultSecurity(updatedSession.userId)
     // Resume where the user was headed (consent screen, invitation, a dashboard
     // page) — sanitized to the same-origin allowlist, never trusted verbatim.
     const destination = sanitizeAuthCallbackUrl(callbackUrl)
-    const redirectTo = security
+    const redirectTo = vaultConfigured
         ? destination
         : callbackUrl
           ? `/setup?callbackUrl=${encodeURIComponent(destination)}`

@@ -7,6 +7,7 @@ const rateLimit = vi.fn()
 const headers = vi.fn()
 const cookies = vi.fn()
 const sessionUpdate = vi.fn()
+const twoFactorUpdateMany = vi.fn()
 const revalidatePath = vi.fn()
 const userSecurityFindUnique = vi.fn()
 const twoFactorIsEnabled = vi.fn()
@@ -55,20 +56,30 @@ vi.mock("@/lib/prisma", () => ({
         session: {
             update: sessionUpdate,
         },
+        twoFactor: {
+            updateMany: twoFactorUpdateMany,
+        },
         userSecurity: {
             findUnique: userSecurityFindUnique,
         },
     },
 }))
 
-vi.mock("@/lib/services/two-factor", () => ({
-    TwoFactorService: {
-        isEnabled: twoFactorIsEnabled,
-        initiateSetup: twoFactorInitiateSetup,
-        disable: twoFactorDisable,
-        regenerateBackupCodes: twoFactorRegenerate,
-    },
-}))
+vi.mock("@/lib/services/two-factor", async (importOriginal) => {
+    const { TwoFactorService } = await importOriginal<typeof import("@/lib/services/two-factor")>()
+    return {
+        TwoFactorService: {
+            isEnabled: twoFactorIsEnabled,
+            initiateSetup: twoFactorInitiateSetup,
+            disable: twoFactorDisable,
+            regenerateBackupCodes: twoFactorRegenerate,
+            // Real implementations over the mocked prisma client above, so the
+            // session/TOTP writes stay asserted at the query level.
+            markSessionVerified: TwoFactorService.markSessionVerified,
+            resetPendingVerification: TwoFactorService.resetPendingVerification,
+        },
+    }
+})
 
 vi.mock("@/lib/data/auth", () => ({
     getAuthUserState,
@@ -278,6 +289,24 @@ describe("2FA management actions", () => {
         expect(verifyBackupCode).toHaveBeenCalledWith(expect.objectContaining({ body: { code: "abcde-fghijklmnop" } }))
         expect(verifyTOTP).not.toHaveBeenCalled()
         expect(twoFactorDisable).toHaveBeenCalledWith("user_1")
+    })
+
+    it("resets a not-yet-enabled TOTP record to pending before verifying setup", async () => {
+        const { getSession } = await import("@/lib/auth/session")
+        vi.mocked(getSession).mockResolvedValue({
+            user: { id: "user_1", twoFactorEnabled: false },
+            twoFactorVerified: false,
+        } as never)
+        verifyTOTP.mockResolvedValue({})
+        const { verifyAndEnableTwoFactor } = await import("@/actions/two-factor")
+
+        await expect(verifyAndEnableTwoFactor("123 456")).resolves.toEqual({ success: true })
+        expect(twoFactorUpdateMany).toHaveBeenCalledWith({
+            where: { userId: "user_1" },
+            data: { verified: false },
+        })
+        expect(verifyTOTP).toHaveBeenCalledWith({ body: { code: "123456" }, headers: expect.any(Headers) })
+        expect(twoFactorUpdateMany.mock.invocationCallOrder[0]).toBeLessThan(verifyTOTP.mock.invocationCallOrder[0]!)
     })
 
     it("never returns an internal error message to the browser", async () => {

@@ -78,6 +78,29 @@ export class TwoFactorService {
     }
 
     /**
+     * Puts the user's TOTP record back into Better Auth's "pending verification"
+     * state, so verifyTOTP can enable 2FA after our custom setup flow created it.
+     */
+    static async resetPendingVerification(userId: string): Promise<void> {
+        await prisma.twoFactor.updateMany({
+            where: { userId },
+            data: { verified: false },
+        })
+    }
+
+    /**
+     * Marks a session (by id or token) as 2FA-verified and returns its owner.
+     * Caller is responsible for verifying the code first.
+     */
+    static async markSessionVerified(where: { id: string } | { token: string }): Promise<{ userId: string }> {
+        return prisma.session.update({
+            where,
+            data: { twoFactorVerified: true },
+            select: { userId: true },
+        })
+    }
+
+    /**
      * Checks if 2FA is enabled for a user.
      */
     static async isEnabled(userId: string): Promise<boolean> {

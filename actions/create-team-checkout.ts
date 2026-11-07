@@ -7,8 +7,8 @@ import { runScopedAction } from "@/lib/api/safe-action"
 import { isOrgScope } from "@/lib/auth/ownership"
 import { stripe } from "@/lib/billing/stripe"
 import { getBusinessPriceId } from "@/lib/billing/stripe-prices"
+import { countOrgMembers } from "@/lib/data/organization"
 import { ServiceUnavailableError, ValidationError } from "@/lib/errors"
-import { prisma } from "@/lib/prisma"
 import { publicEnv } from "@/lib/public-env"
 import { assertNoLiveTeamSubscription } from "@/lib/services/billing/checkout"
 
@@ -50,7 +50,7 @@ export async function createTeamCheckoutSession(params: TeamCheckoutParams) {
 
             // Owner chooses how many seats to buy (default 2); never below the
             // current member count so existing members can't be left unpaid.
-            const memberCount = await prisma.member.count({ where: { organizationId } })
+            const memberCount = await countOrgMembers(organizationId)
             const requested = Math.min(Math.max(Math.trunc(params.seats ?? 2), 1), 10000)
             const seats = Math.max(requested, memberCount)
 

@@ -6,31 +6,13 @@ import { z } from "zod"
 import { runScopedAction, type ActionState } from "@/lib/api/safe-action"
 import { isOrgScope } from "@/lib/auth/ownership"
 import { stripe } from "@/lib/billing/stripe"
-import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
+import { countOrgMembers, countPendingOrgInvitations } from "@/lib/data/organization"
+import { getActiveOrgStripeSubscription } from "@/lib/data/subscription"
 import { ValidationError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
-import { prisma } from "@/lib/prisma"
 import { publicEnv } from "@/lib/public-env"
 
 const logger = createLogger("OrgBilling")
-
-/**
- * Resolve the active org's Stripe subscription (the canonical local row). All
- * org billing management acts on exactly this subscription — never the owner's
- * personal one — so personal billing and team billing can't cross-contaminate.
- */
-async function getActiveOrgStripeSub(organizationId: string) {
-    return prisma.subscription.findFirst({
-        where: {
-            organizationId,
-            provider: "stripe",
-            status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
-            providerSubscriptionId: { not: null },
-        },
-        orderBy: { createdAt: "desc" },
-        select: { providerSubscriptionId: true, providerCustomerId: true },
-    })
-}
 
 /**
  * Open the Stripe Customer Portal scoped to the ORG's subscription customer so an
@@ -43,7 +25,7 @@ export async function createOrgPortalSession(): Promise<ActionState> {
         async (_data, scope) => {
             if (!isOrgScope(scope)) throw new Error("Organization context required")
             const { organizationId } = scope
-            const sub = await getActiveOrgStripeSub(organizationId)
+            const sub = await getActiveOrgStripeSubscription(organizationId)
             if (!sub?.providerCustomerId) {
                 throw new ValidationError("No active team subscription to manage.")
             }
@@ -79,10 +61,8 @@ export async function updateOrgSeats(input: z.infer<typeof updateSeatsSchema>): 
             // members + outstanding invites would let those invites be accepted
             // into seats nobody is paying for (or fail unpredictably later).
             const [memberCount, pendingInvitations] = await Promise.all([
-                prisma.member.count({ where: { organizationId } }),
-                prisma.invitation.count({
-                    where: { organizationId, status: "pending", expiresAt: { gt: new Date() } },
-                }),
+                countOrgMembers(organizationId),
+                countPendingOrgInvitations(organizationId),
             ])
             const reserved = memberCount + pendingInvitations
             const seats = Math.max(validated.seats, 1)
@@ -94,7 +74,7 @@ export async function updateOrgSeats(input: z.infer<typeof updateSeatsSchema>): 
                 )
             }
 
-            const sub = await getActiveOrgStripeSub(organizationId)
+            const sub = await getActiveOrgStripeSubscription(organizationId)
             if (!sub?.providerSubscriptionId) {
                 throw new ValidationError("No active team subscription to update.")
             }

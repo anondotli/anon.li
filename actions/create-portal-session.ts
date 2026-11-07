@@ -14,11 +14,10 @@ import {
     type Tier,
     type BillingFrequency,
 } from "@/lib/billing/stripe-prices"
-import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
+import { getPersonalStripeSubscription } from "@/lib/data/subscription"
 import { getUserBillingState } from "@/lib/data/user"
 import { ValidationError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
-import { prisma } from "@/lib/prisma"
 import { publicEnv } from "@/lib/public-env"
 
 const logger = createLogger("StripePortal")
@@ -93,17 +92,7 @@ export async function createSubscriptionChangeSession(params: {
             // sub" lookup could rewrite the org sub to quantity:1 and collapse its
             // seats. Resolve the personal sub from our canonical table (organizationId
             // null) and act on exactly that Stripe subscription.
-            const personalSub = await prisma.subscription.findFirst({
-                where: {
-                    userId,
-                    provider: "stripe",
-                    organizationId: null,
-                    status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
-                    providerSubscriptionId: { not: null },
-                },
-                select: { providerSubscriptionId: true },
-                orderBy: { createdAt: "desc" },
-            })
+            const personalSub = await getPersonalStripeSubscription(userId)
 
             let flowData: Stripe.BillingPortal.SessionCreateParams.FlowData | undefined
             if (personalSub?.providerSubscriptionId) {

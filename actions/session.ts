@@ -6,10 +6,9 @@ import { headers } from "next/headers"
 import { runSecureAction, type ActionState } from "@/lib/api/safe-action"
 import { auth } from "@/lib/auth/server"
 import { getTurnstileError } from "@/lib/auth/turnstile"
-import { NotFoundError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
-import { prisma } from "@/lib/prisma"
 import { publicEnv } from "@/lib/public-env"
+import { revokeOtherUserSessions, revokeUserSession } from "@/lib/services/session"
 import { normalizeEmail } from "@/lib/vault/server"
 
 const logger = createLogger("SessionActions")
@@ -53,16 +52,7 @@ export async function requestPasswordResetAction(
  */
 export async function revokeSessionAction(sessionId: string): Promise<ActionState> {
     return runSecureAction({ rateLimitKey: "auth" }, async (_data, userId) => {
-        const session = await prisma.session.findUnique({
-            where: { id: sessionId },
-            select: { userId: true },
-        })
-
-        if (!session || session.userId !== userId) {
-            throw new NotFoundError("Session not found")
-        }
-
-        await prisma.session.delete({ where: { id: sessionId } })
+        await revokeUserSession(userId, sessionId)
 
         logger.info("Session revoked", { userId, sessionId })
         revalidatePath("/dashboard/settings")
@@ -83,14 +73,9 @@ export async function revokeAllOtherSessionsAction(): Promise<ActionState> {
             throw new Error("Could not resolve the current session")
         }
 
-        const result = await prisma.session.deleteMany({
-            where: {
-                userId,
-                id: { not: current.session.id },
-            },
-        })
+        const count = await revokeOtherUserSessions(userId, current.session.id)
 
-        logger.info("All other sessions revoked", { userId, count: result.count })
+        logger.info("All other sessions revoked", { userId, count })
         revalidatePath("/dashboard/settings")
     })
 }

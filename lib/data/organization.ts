@@ -46,3 +46,15 @@ export async function getTeamOverview(organizationId: string) {
     ])
     return { subscription, organization }
 }
+
+/** Number of members currently in the organization. */
+export async function countOrgMembers(organizationId: string): Promise<number> {
+    return prisma.member.count({ where: { organizationId } })
+}
+
+/** Number of the organization's pending invitations that have not expired yet (each reserves a seat). */
+export async function countPendingOrgInvitations(organizationId: string): Promise<number> {
+    return prisma.invitation.count({
+        where: { organizationId, status: "pending", expiresAt: { gt: new Date() } },
+    })
+}
