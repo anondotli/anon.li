@@ -8,7 +8,7 @@ import { z } from "zod"
 
 import { apiError, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy } from "@/lib/api/route-policy"
-import { ForbiddenError, NotFoundError } from "@/lib/errors"
+import { ForbiddenError, GoneError, NotFoundError } from "@/lib/errors"
 import { getClientIp } from "@/lib/infra/rate-limit"
 import { FormService } from "@/lib/services/form/service"
 import { customKeyProofSchema, FormId } from "@/lib/validations/form"
@@ -57,8 +57,7 @@ export const POST = withPolicy<RouteParams>(
             if (error instanceof ForbiddenError) {
                 return apiError("Invalid form password", ErrorCodes.FORBIDDEN, ctx.requestId, 403)
             }
-            const status = (error as { status?: number }).status
-            if (status === 410) {
+            if (error instanceof GoneError) {
                 return apiError("Form has been taken down", ErrorCodes.GONE, ctx.requestId, 410)
             }
             throw error

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 
 import { FormSubmissionPage } from "@/components/form/public/submission-page"
 import { siteConfig } from "@/config/site"
-import { NotFoundError } from "@/lib/errors"
+import { GoneError, NotFoundError } from "@/lib/errors"
 import { FormService } from "@/lib/services/form/service"
 
 interface PageProps {
@@ -18,8 +18,7 @@ export default async function FormPage({ params }: PageProps) {
         form = await FormService.getPublicForm(id)
     } catch (error) {
         if (error instanceof NotFoundError) notFound()
-        const status = (error as { status?: number }).status
-        if (status === 410) {
+        if (error instanceof GoneError) {
             return (
                 <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
                     <h1 className="font-serif text-2xl font-medium">Form removed</h1>

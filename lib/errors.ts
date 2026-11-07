@@ -49,6 +49,14 @@ export class ConflictError extends ApiError {
     }
 }
 
+/** The resource existed but was removed for good (e.g. taken down for abuse). */
+export class GoneError extends ApiError {
+    constructor(message: string, code?: string) {
+        super(message, 410, code || "GONE")
+        this.name = "GoneError"
+    }
+}
+
 export class RateLimitError extends ApiError {
     constructor(message: string = "Too many requests", code?: string) {
         super(message, 429, code || "RATE_LIMITED")

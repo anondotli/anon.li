@@ -8,7 +8,7 @@ import { NextResponse } from "next/server"
 
 import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
-import { NotFoundError, UpgradeRequiredError } from "@/lib/errors"
+import { GoneError, NotFoundError, UpgradeRequiredError } from "@/lib/errors"
 import { getClientIp, rateLimit } from "@/lib/infra/rate-limit"
 import { FormService } from "@/lib/services/form/service"
 import { FormId, updateFormSchema } from "@/lib/validations/form"
@@ -55,8 +55,8 @@ const getHandler = withPolicy<RouteParams>(
                 }),
             )
         } catch (error) {
-            const status = (error as { status?: number }).status
-            if (status === 410) return NextResponse.json({ error: "Form has been taken down" }, { status: 410 })
+            if (error instanceof GoneError)
+                return NextResponse.json({ error: "Form has been taken down" }, { status: 410 })
             if (error instanceof NotFoundError) {
                 return NextResponse.json({ error: "Form not found" }, { status: 404 })
             }

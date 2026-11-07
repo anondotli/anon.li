@@ -25,6 +25,7 @@ import {
     ValidationError,
     NotFoundError,
     ForbiddenError,
+    GoneError,
     UpgradeRequiredError,
     ServiceUnavailableError,
 } from "@/lib/errors"
@@ -511,11 +512,7 @@ export class FormService {
             },
         })
         if (!form || form.deletedAt) throw new NotFoundError("Form not found")
-        if (form.takenDown) {
-            const err = new Error("Form has been taken down") as Error & { status?: number }
-            err.status = 410
-            throw err
-        }
+        if (form.takenDown) throw new GoneError("Form has been taken down")
 
         // schemaJson is always written via JSON.stringify after validation, so a
         // parse failure means DB corruption or a manual edit — not user input.
