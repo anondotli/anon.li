@@ -18,6 +18,13 @@ export default defineConfig({
     // default even though focused runs complete normally.
     testTimeout: 15_000,
     exclude: ["**/node_modules/**", "**/dist/**", "**/.next/**"],
+    // `bun run test:coverage` — reports only; no thresholds are enforced yet.
+    coverage: {
+      provider: "v8",
+      include: ["actions/**", "app/**/*.{ts,tsx}", "components/**", "config/**", "hooks/**", "lib/**", "proxy.ts"],
+      exclude: ["**/*.test.{ts,tsx}", "**/*.d.ts"],
+      reporter: ["text-summary", "html", "lcov"],
+    },
     alias: {
       "@": path.resolve(import.meta.dirname, "./"),
     },
