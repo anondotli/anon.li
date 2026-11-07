@@ -9,6 +9,22 @@ body:
 
         **⚠️ Found a security vulnerability? Do not open a public issue.**
         Please report it privately to security@anon.li per our [security policy](https://github.com/anondotli/anon.li/blob/main/SECURITY.md).
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Before you file
+      options:
+        - label: I searched existing issues and this hasn't been reported yet.
+          required: true
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment
+      options:
+        - anon.li (hosted)
+        - Self-hosted
+    validations:
+      required: true
   - type: dropdown
     id: product
     attributes:
@@ -36,6 +52,13 @@ body:
         Expected: …
     validations:
       required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: For self-hosted setups, the commit SHA you're running. For anon.li, the date and time you saw the problem (with timezone).
+    validations:
+      required: false
   - type: textarea
     id: environment
     attributes:

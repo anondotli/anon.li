@@ -29,8 +29,19 @@ updates:
         versions: [">= 7"]
       - dependency-name: "@better-auth/utils"
         versions: [">= 0.5.0"]
+      # The runtime is pinned to Node 24 (.node-version, engines); type
+      # definitions must not describe APIs the runtime doesn't have.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+
+  # Digest-pinned images in compose.yml (local development stand-ins).
+  - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: monthly
