@@ -5,7 +5,7 @@ import Link from "next/link"
 import { DataTable, type Column } from "@/components/admin/data-table"
 import { UserLink } from "@/components/admin/entity-link"
 import { Badge } from "@/components/ui/badge"
-import type { AdminTakedownRow } from "@/lib/data/admin"
+import type { AdminTakedownRow } from "@/lib/data/admin/moderation"
 import { formatRelativeTime } from "@/lib/format"
 
 import { TakedownActions } from "./takedown-actions"

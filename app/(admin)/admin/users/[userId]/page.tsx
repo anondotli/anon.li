@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 
-import { getAdminUserDetail } from "@/lib/data/admin"
+import { getAdminUserDetail } from "@/lib/data/admin/users"
 
 import { UserDetailClient } from "./user-detail-client"
 

@@ -2,7 +2,7 @@ import { Suspense } from "react"
 
 import { FormTable } from "@/components/admin/form-table"
 import { PageHeader } from "@/components/admin/page-header"
-import { getAdminForms } from "@/lib/data/admin"
+import { getAdminForms } from "@/lib/data/admin/content"
 
 interface FormsPageProps {
     searchParams: Promise<{ search?: string; filter?: string; page?: string }>

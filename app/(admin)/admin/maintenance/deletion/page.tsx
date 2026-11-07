@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 
-import { getAdminDeletionRequests } from "@/lib/data/admin"
+import { getAdminDeletionRequests } from "@/lib/data/admin/users"
 
 import { DeletionTable } from "./deletion-table"
 

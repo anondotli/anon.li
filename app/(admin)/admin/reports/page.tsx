@@ -2,7 +2,7 @@ import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
 import { ReportTable } from "@/components/admin/report-table"
-import { getAdminReports } from "@/lib/data/admin"
+import { getAdminReports } from "@/lib/data/admin/moderation"
 
 interface ReportsPageProps {
     searchParams: Promise<{ status?: string; page?: string; type?: string; search?: string }>

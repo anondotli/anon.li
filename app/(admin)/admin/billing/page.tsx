@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
-import { getAdminBilling } from "@/lib/data/admin"
+import { getAdminBilling } from "@/lib/data/admin/billing"
 
 import { BillingTables } from "./billing-tables"
 

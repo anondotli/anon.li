@@ -2,7 +2,7 @@ import { Suspense } from "react"
 
 import { DropTable } from "@/components/admin/drop-table"
 import { PageHeader } from "@/components/admin/page-header"
-import { getAdminDrops } from "@/lib/data/admin"
+import { getAdminDrops } from "@/lib/data/admin/content"
 
 interface DropsPageProps {
     searchParams: Promise<{ search?: string; filter?: string; page?: string }>

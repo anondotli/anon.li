@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { getAdminOrgDetail } from "@/lib/data/admin"
+import { getAdminOrgDetail } from "@/lib/data/admin/billing"
 import { formatDateTime, formatRelativeTime } from "@/lib/format"
 
 import { MemberActions, InvitationCancel } from "./member-actions"

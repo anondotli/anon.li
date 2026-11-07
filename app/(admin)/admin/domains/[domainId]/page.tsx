@@ -8,7 +8,7 @@ import { DomainVerificationStatus, VerificationBadge } from "@/components/admin/
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { getAdminDomainDetail } from "@/lib/data/admin"
+import { getAdminDomainDetail } from "@/lib/data/admin/aliases"
 import { formatRelativeTime } from "@/lib/format"
 
 import { DomainActions } from "./domain-actions"

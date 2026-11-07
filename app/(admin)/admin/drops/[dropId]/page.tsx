@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 
-import { getAdminDropDetail } from "@/lib/data/admin"
+import { getAdminDropDetail } from "@/lib/data/admin/content"
 
 import { DropDetailClient } from "./drop-detail-client"
 

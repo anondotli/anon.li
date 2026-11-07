@@ -2,7 +2,7 @@ import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
 import { UserTable } from "@/components/admin/user-table"
-import { getAdminUsers } from "@/lib/data/admin"
+import { getAdminUsers } from "@/lib/data/admin/users"
 
 interface UsersPageProps {
     searchParams: Promise<{ search?: string; filter?: string; page?: string }>

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { getAdminFormDetail, getAdminFormSubmissions } from "@/lib/data/admin"
+import { getAdminFormDetail, getAdminFormSubmissions } from "@/lib/data/admin/content"
 import { formatDateTime } from "@/lib/format"
 
 import { FormDetailClient } from "./form-detail-client"

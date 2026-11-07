@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
-import { getAdminRecipients } from "@/lib/data/admin"
+import { getAdminRecipients } from "@/lib/data/admin/aliases"
 
 import { RecipientsTable } from "./recipients-table"
 

@@ -18,7 +18,7 @@ import { MiniSparkline } from "@/components/admin/charts/mini-sparkline"
 import { PageHeader } from "@/components/admin/page-header"
 import { StatCard } from "@/components/admin/stat-card"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { getAdminDashboardStats, getAdminGrowthSeries } from "@/lib/data/admin"
+import { getAdminDashboardStats, getAdminGrowthSeries } from "@/lib/data/admin/overview"
 import { formatBytes } from "@/lib/format"
 
 export const dynamic = "force-dynamic"

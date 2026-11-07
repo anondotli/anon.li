@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
-import { getAdminAuditLogs } from "@/lib/data/admin"
+import { getAdminAuditLogs } from "@/lib/data/admin/moderation"
 
 import { AuditTable } from "./audit-table"
 

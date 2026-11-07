@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
-import { getAdminApiKeys } from "@/lib/data/admin"
+import { getAdminApiKeys } from "@/lib/data/admin/aliases"
 
 import { ApiKeysTable } from "./api-keys-table"
 

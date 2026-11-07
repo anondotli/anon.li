@@ -6,7 +6,7 @@ import { ChartCard } from "@/components/admin/charts/chart-card"
 import { RangeTabs } from "@/components/admin/charts/range-tabs"
 import { PageHeader } from "@/components/admin/page-header"
 import { StatCard } from "@/components/admin/stat-card"
-import { getAdminGrowthSeries, getAdminRevenueSeries, parseAnalyticsRange } from "@/lib/data/admin"
+import { getAdminGrowthSeries, getAdminRevenueSeries, parseAnalyticsRange } from "@/lib/data/admin/overview"
 
 export const dynamic = "force-dynamic"
 

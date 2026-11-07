@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 
-import { getAdminStorageOps } from "@/lib/data/admin"
+import { getAdminStorageOps } from "@/lib/data/admin/overview"
 
 import { StorageTable } from "./storage-table"
 

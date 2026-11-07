@@ -42,7 +42,7 @@ describe("getAdminRevenueSeries MRR", () => {
             { provider: "stripe", product: "business", tier: "pro", seats: 3, providerPriceId: businessYearly },
         ])
 
-        const { getAdminRevenueSeries } = await import("@/lib/data/admin")
+        const { getAdminRevenueSeries } = await import("@/lib/data/admin/overview")
         const result = await getAdminRevenueSeries(30)
 
         const businessPerSeat = process.env.STRIPE_BUSINESS_YEARLY_PRICE_ID
@@ -71,7 +71,7 @@ describe("getAdminRevenueSeries MRR", () => {
             },
         ])
 
-        const { getAdminRevenueSeries } = await import("@/lib/data/admin")
+        const { getAdminRevenueSeries } = await import("@/lib/data/admin/overview")
         const result = await getAdminRevenueSeries(30)
 
         const usd = BUNDLE_PLANS.plus.price.monthly + BUNDLE_PLANS.pro.price.monthly
@@ -92,7 +92,7 @@ describe("getAdminRevenueSeries MRR", () => {
             },
         ])
 
-        const { getAdminRevenueSeries } = await import("@/lib/data/admin")
+        const { getAdminRevenueSeries } = await import("@/lib/data/admin/overview")
         const result = await getAdminRevenueSeries(30)
 
         expect(result.currency).toBe("USD")
@@ -101,7 +101,7 @@ describe("getAdminRevenueSeries MRR", () => {
     })
 
     it("only counts subscriptions whose paid period has not lapsed", async () => {
-        const { getAdminRevenueSeries } = await import("@/lib/data/admin")
+        const { getAdminRevenueSeries } = await import("@/lib/data/admin/overview")
         await getAdminRevenueSeries(30)
 
         expect(findMany).toHaveBeenCalledWith(

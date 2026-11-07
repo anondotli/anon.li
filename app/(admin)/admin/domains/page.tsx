@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
-import { getAdminDomains } from "@/lib/data/admin"
+import { getAdminDomains } from "@/lib/data/admin/aliases"
 
 import { DomainsTable } from "./domains-table"
 

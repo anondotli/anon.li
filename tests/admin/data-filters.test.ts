@@ -27,17 +27,12 @@ vi.mock("@/lib/prisma", () => {
     }
 })
 
-import {
-    getAdminApiKeys,
-    getAdminAuditLogs,
-    getAdminBilling,
-    getAdminForms,
-    getAdminRecipients,
-    getAdminReports,
-    getAdminTakedowns,
-    getAdminUsers,
-} from "@/lib/data/admin"
-import { ADMIN_PAGE_SIZE } from "@/lib/data/admin-constants"
+import { getAdminApiKeys, getAdminRecipients } from "@/lib/data/admin/aliases"
+import { getAdminBilling } from "@/lib/data/admin/billing"
+import { getAdminForms } from "@/lib/data/admin/content"
+import { getAdminAuditLogs, getAdminReports, getAdminTakedowns } from "@/lib/data/admin/moderation"
+import { ADMIN_PAGE_SIZE } from "@/lib/data/admin/shared"
+import { getAdminUsers } from "@/lib/data/admin/users"
 import { prisma } from "@/lib/prisma"
 
 type Model = { findMany: Mock; count: Mock }

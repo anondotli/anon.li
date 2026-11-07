@@ -71,7 +71,7 @@ describe("admin data mappers", () => {
         ])
         prismaMock.alias.count.mockResolvedValue(2)
 
-        const { getAdminAliases } = await import("@/lib/data/admin")
+        const { getAdminAliases } = await import("@/lib/data/admin/aliases")
         const result = await getAdminAliases({})
 
         expect(result.aliases[0]!.recipients.map((recipient) => recipient.email)).toEqual([
@@ -130,7 +130,7 @@ describe("admin data mappers", () => {
         ])
         prismaMock.user.count.mockResolvedValue(1)
 
-        const { getAdminUsers } = await import("@/lib/data/admin")
+        const { getAdminUsers } = await import("@/lib/data/admin/users")
         const result = await getAdminUsers({})
 
         expect(result.users[0]!.primarySubscription?.provider).toBe("crypto")

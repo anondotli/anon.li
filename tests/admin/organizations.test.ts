@@ -65,7 +65,7 @@ describe("getAdminOrganizations", () => {
         prismaMock.member.count.mockResolvedValue(5)
         prismaMock.subscription.count.mockResolvedValue(1)
 
-        const { getAdminOrganizations } = await import("@/lib/data/admin")
+        const { getAdminOrganizations } = await import("@/lib/data/admin/billing")
         const result = await getAdminOrganizations({})
 
         expect(result.organizations[0]).toMatchObject({
@@ -93,7 +93,7 @@ describe("getAdminOrganizations", () => {
         prismaMock.member.count.mockResolvedValue(0)
         prismaMock.subscription.count.mockResolvedValue(0)
 
-        const { getAdminOrganizations } = await import("@/lib/data/admin")
+        const { getAdminOrganizations } = await import("@/lib/data/admin/billing")
         await getAdminOrganizations({ search: "acme" })
 
         const where = prismaMock.organization.findMany.mock.calls[0]![0].where
@@ -112,7 +112,7 @@ describe("getAdminOrgDetail", () => {
     it("returns null when the organization does not exist", async () => {
         prismaMock.organization.findUnique.mockResolvedValue(null)
 
-        const { getAdminOrgDetail } = await import("@/lib/data/admin")
+        const { getAdminOrgDetail } = await import("@/lib/data/admin/billing")
         expect(await getAdminOrgDetail("missing")).toBeNull()
     })
 
@@ -164,7 +164,7 @@ describe("getAdminOrgDetail", () => {
         ])
         prismaMock.user.findMany.mockResolvedValue([{ id: "u1", email: "owner@acme.test", name: null }])
 
-        const { getAdminOrgDetail } = await import("@/lib/data/admin")
+        const { getAdminOrgDetail } = await import("@/lib/data/admin/billing")
         const result = await getAdminOrgDetail("org_1")
 
         expect(result).not.toBeNull()
@@ -205,7 +205,7 @@ describe("getAdminBilling org surfacing", () => {
         prismaMock.subscription.count.mockResolvedValue(1)
         prismaMock.cryptoPayment.findMany.mockResolvedValue([])
 
-        const { getAdminBilling } = await import("@/lib/data/admin")
+        const { getAdminBilling } = await import("@/lib/data/admin/billing")
         const result = await getAdminBilling({})
 
         expect(result.subscriptions[0]).toMatchObject({

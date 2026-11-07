@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
-import { getAdminReferrals } from "@/lib/data/admin"
+import { getAdminReferrals } from "@/lib/data/admin/users"
 
 import { ReferralsTable, ReferralsTableSkeleton } from "./referrals-table"
 

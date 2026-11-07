@@ -8,7 +8,7 @@ import { VerificationBadge } from "@/components/admin/verification-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { getAdminRecipientDetail } from "@/lib/data/admin"
+import { getAdminRecipientDetail } from "@/lib/data/admin/aliases"
 import { formatRelativeTime } from "@/lib/format"
 
 import { RecipientActions } from "./recipient-actions"

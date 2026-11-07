@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
-import { getAdminOrganizations } from "@/lib/data/admin"
+import { getAdminOrganizations } from "@/lib/data/admin/billing"
 
 import { OrganizationsTable, OrganizationsTableSkeleton } from "./organizations-table"
 

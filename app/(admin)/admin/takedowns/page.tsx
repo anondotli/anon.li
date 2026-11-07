@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
-import { getAdminTakedowns } from "@/lib/data/admin"
+import { getAdminTakedowns } from "@/lib/data/admin/moderation"
 
 import { TakedownsTable } from "./takedowns-table"
 

@@ -4,7 +4,7 @@ import { AdminHeader } from "@/components/admin/admin-header"
 import { AdminNav } from "@/components/admin/admin-nav"
 import { AdminCommandPalette } from "@/components/admin/command-palette"
 import { getSession } from "@/lib/auth/session"
-import { getAdminAccessUser } from "@/lib/data/admin"
+import { getAdminAccessUser } from "@/lib/data/admin/users"
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
     const session = await getSession()

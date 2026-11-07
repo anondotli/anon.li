@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
-import { getAdminOauthApps } from "@/lib/data/admin"
+import { getAdminOauthApps } from "@/lib/data/admin/oauth"
 
 import { OauthAppsTable } from "./oauth-table"
 

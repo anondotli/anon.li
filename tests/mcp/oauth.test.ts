@@ -107,7 +107,7 @@ describe("mcpSessionFromClaims", () => {
 
 describe("toAdminOauthAppRow", () => {
     it("labels the client and falls back to the client id for nameless clients", async () => {
-        const { toAdminOauthAppRow } = await import("@/lib/data/admin")
+        const { toAdminOauthAppRow } = await import("@/lib/data/admin/oauth")
         const createdAt = new Date("2026-10-01T00:00:00.000Z")
         expect(
             toAdminOauthAppRow({

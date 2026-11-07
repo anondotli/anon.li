@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/admin/page-header"
 import { StatCard } from "@/components/admin/stat-card"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { getAdminOauthAppDetail } from "@/lib/data/admin"
+import { getAdminOauthAppDetail } from "@/lib/data/admin/oauth"
 import { formatDate } from "@/lib/format"
 
 import { OauthAppActions } from "./oauth-app-actions"

@@ -48,7 +48,7 @@ describe("getAdminDashboardStats admin exclusion", () => {
     })
 
     it("excludes admin-owned records from every entity count", async () => {
-        const { getAdminDashboardStats } = await import("@/lib/data/admin")
+        const { getAdminDashboardStats } = await import("@/lib/data/admin/overview")
         await getAdminDashboardStats()
 
         // Owned entities filter via the relation `NOT: { user: { isAdmin: true } }`,
@@ -63,7 +63,7 @@ describe("getAdminDashboardStats admin exclusion", () => {
     })
 
     it("excludes admin accounts from user growth counts but not the moderation count", async () => {
-        const { getAdminDashboardStats } = await import("@/lib/data/admin")
+        const { getAdminDashboardStats } = await import("@/lib/data/admin/overview")
         await getAdminDashboardStats()
 
         const calls = whereArgs("user")
@@ -79,7 +79,7 @@ describe("getAdminDashboardStats admin exclusion", () => {
     })
 
     it("derives storage from files on live user-owned drops", async () => {
-        const { getAdminDashboardStats } = await import("@/lib/data/admin")
+        const { getAdminDashboardStats } = await import("@/lib/data/admin/overview")
         const result = await getAdminDashboardStats()
 
         const dropFile = (
@@ -111,7 +111,7 @@ describe("getAdminDashboardStats admin exclusion", () => {
             { provider: "stripe", product: "bundle", tier: "plus", seats: 1 },
         ])
 
-        const { getAdminRevenueSeries } = await import("@/lib/data/admin")
+        const { getAdminRevenueSeries } = await import("@/lib/data/admin/overview")
         const result = await getAdminRevenueSeries(30)
 
         expect(result.currentMrr).toBe(BUNDLE_PLANS.plus.price.monthly)
