@@ -3,7 +3,7 @@
  * Handles expiry calculation and validation
  */
 
-import { getDropLimits, getEffectiveTier, type SubscriptionLike } from "@/lib/limits";
+import { effectiveStorageLimit, getDropLimits, getEffectiveTier, type SubscriptionLike } from "@/lib/limits";
 import { formatBytes } from "@/lib/format";
 import { ForbiddenError, ValidationError, UpgradeRequiredError } from "@/lib/api-error-utils";
 import { evaluateBan } from "@/lib/data/user-bans";
@@ -95,13 +95,9 @@ export async function getUserAndLimits(userId: string): Promise<UserLimits> {
         }
         const userRef = { subscriptions: user.subscriptions, referralPlusUntil: user.referralPlusUntil };
         const baseLimits = getDropLimits(userRef);
-        // The per-user `storageLimit` column is an admin-grantable floor: the
-        // effective storage is the greater of the plan limit and the column, so a
-        // staff grant raises capacity but can never undercut a paid plan. The
-        // column defaults to the free limit (5 GB), so this is a no-op until set.
         const limits = {
             ...baseLimits,
-            maxStorage: Math.max(baseLimits.maxStorage, Number(user.storageLimit ?? 0)),
+            maxStorage: effectiveStorageLimit(baseLimits.maxStorage, user.storageLimit),
         };
         return {
             userId: user.id,

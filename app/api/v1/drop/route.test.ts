@@ -172,6 +172,28 @@ describe("GET /api/v1/drop limits", () => {
     });
 });
 
+describe("GET /api/v1/drop storage limit", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it("reports an admin storage grant above the plan limit, matching /api/v1/me", async () => {
+        const { GET } = await import("./route");
+        (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } });
+        (prisma.user.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+            storageUsed: BigInt(100),
+            // 50 GB staff grant on a free plan (5 GB)
+            storageLimit: BigInt(53_687_091_200),
+            subscriptions: [],
+        });
+
+        const response = await GET(new Request("http://localhost/api/v1/drop"));
+        const data = await response.json();
+
+        expect(data.meta.storage.limit).toBe("53687091200");
+    });
+});
+
 describe("POST /api/v1/drop validation", () => {
     const validUrl = "http://localhost";
     let originalAppUrl: string | undefined;

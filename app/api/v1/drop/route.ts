@@ -9,7 +9,7 @@ import { z } from "zod"
 
 import { apiError, apiList, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api-response"
 import { checkVaultIdentity, vaultIdentityErrorResponse } from "@/lib/vault/identity"
-import { getDropLimits } from "@/lib/limits"
+import { effectiveStorageLimit, getDropLimits } from "@/lib/limits"
 import { isOrgScope, ownerWhere, type OwnerScope } from "@/lib/ownership"
 import { prisma } from "@/lib/prisma"
 import { getOrgLimitContext } from "@/lib/data/auth"
@@ -85,7 +85,10 @@ export const GET = withPolicy(
 
         const limits = getDropLimits(orgLimitContext ?? user)
         const storageUsed = orgLimitContext?.storageUsed ?? user?.storageUsed ?? BigInt(0)
-        const storageLimit = BigInt(limits.maxStorage)
+        // Org storage is plan-only; a personal admin grant raises the user's floor.
+        const storageLimit = BigInt(
+            orgLimitContext ? limits.maxStorage : effectiveStorageLimit(limits.maxStorage, user?.storageLimit),
+        )
 
         const data = result.drops.map((drop: DropListItem) => ({
             ...drop,

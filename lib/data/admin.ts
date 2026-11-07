@@ -12,7 +12,7 @@ import {
     type Product,
 } from "@/config/plans"
 import { getUsdToEurRate } from "@/lib/fx"
-import { getDropLimits } from "@/lib/limits"
+import { effectiveStorageLimit, getDropLimits } from "@/lib/limits"
 import { FREE_TEAM_MEMBER_LIMIT } from "@/lib/org-seats"
 import { prisma } from "@/lib/prisma"
 import { safeDecryptReportKey } from "@/lib/report-crypto"
@@ -540,9 +540,7 @@ function getAdminStorageLimit(user: {
                       .map((s) => ({ status: s.status, product: s.product, tier: s.tier, currentPeriodEnd: s.currentPeriodEnd })),
               }).maxStorage
 
-    return user.storageLimit !== undefined
-        ? Math.max(planLimit, Number(user.storageLimit))
-        : planLimit
+    return effectiveStorageLimit(planLimit, user.storageLimit)
 }
 
 function mapAliasRecipients(alias: AliasRoutingInput) {

@@ -5,7 +5,7 @@
 
 import { ALIAS_LIMITS, DROP_LIMITS, FORM_LIMITS } from "@/config/plans"
 import { apiError, apiSuccess, ErrorCodes } from "@/lib/api-response"
-import { getDisplayPlanLimits, getDropLimits, getEffectiveTier, getFormLimitsAsync, getProductTier } from "@/lib/limits"
+import { effectiveStorageLimit, getDisplayPlanLimits, getDropLimits, getEffectiveTier, getFormLimitsAsync, getProductTier } from "@/lib/limits"
 import { DAY_MS } from "@/lib/constants"
 import { isOrgScope, personalScope } from "@/lib/ownership"
 import { prisma } from "@/lib/prisma"
@@ -80,7 +80,7 @@ export const GET = withPolicy(
         const tier = getEffectiveTier(limitContext)
         const aliasLimits = getDisplayPlanLimits(limitContext)
         const dropLimits = getDropLimits(limitContext)
-        const storageLimit = Math.max(dropLimits.maxStorage, Number(user.storageLimit ?? 0))
+        const storageLimit = effectiveStorageLimit(dropLimits.maxStorage, user.storageLimit)
         const apiRequests = {
             alias: ALIAS_LIMITS[getProductTier(limitContext, "alias")].apiRequests,
             drop: DROP_LIMITS[getProductTier(limitContext, "drop")].apiRequests,

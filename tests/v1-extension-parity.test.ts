@@ -80,6 +80,7 @@ vi.mock("@/lib/prisma", () => ({
 }))
 
 vi.mock("@/lib/limits", () => ({
+    effectiveStorageLimit: (plan: number, column?: bigint | number | null) => Math.max(plan, Number(column ?? 0)),
     getEffectiveTier,
     getDisplayPlanLimits,
     getDropLimits,

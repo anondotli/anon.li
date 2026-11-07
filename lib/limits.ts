@@ -109,6 +109,16 @@ export function getDisplayPlanLimits(user?: UserSub | null): AliasEntitlements {
     return getPlanLimits(user)
 }
 
+/**
+ * Effective Drop storage for a user: the greater of the plan limit and the
+ * per-user `storageLimit` column. The column is an admin-grantable floor — a
+ * staff grant raises capacity but never undercuts a paid plan — and defaults to
+ * the free limit, so it's a no-op until set.
+ */
+export function effectiveStorageLimit(planMaxStorage: number, storageLimitColumn?: bigint | number | null): number {
+    return Math.max(planMaxStorage, Number(storageLimitColumn ?? 0))
+}
+
 export function getDropLimits(user?: UserSub | null): DropLimits {
     const tier = resolveTierForProduct(user, 'drop')
     if (tier === 'free') {
