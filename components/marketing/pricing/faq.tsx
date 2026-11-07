@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useId, useState } from "react"
 import {
     Package,
     Mail,
@@ -219,6 +219,7 @@ const FAQ_CATEGORIES: FAQCategory[] = [
 ]
 
 function FAQItem({ item, isOpen, onToggle }: { item: FAQItem; isOpen: boolean; onToggle: () => void }) {
+    const panelId = useId()
     return (
         <div 
             className={cn(
@@ -227,7 +228,10 @@ function FAQItem({ item, isOpen, onToggle }: { item: FAQItem; isOpen: boolean; o
             )}
         >
             <button
+                type="button"
                 onClick={onToggle}
+                aria-expanded={isOpen}
+                aria-controls={panelId}
                 className="w-full flex items-start justify-between gap-4 p-4 text-left"
             >
                 <span className="font-medium text-sm leading-relaxed">{item.question}</span>
@@ -238,7 +242,10 @@ function FAQItem({ item, isOpen, onToggle }: { item: FAQItem; isOpen: boolean; o
                     )} 
                 />
             </button>
-            <div 
+            <div
+                id={panelId}
+                role="region"
+                inert={!isOpen}
                 className={cn(
                     "grid transition-all duration-200",
                     isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
@@ -285,8 +292,11 @@ export function PricingFAQ() {
     const [openItems, setOpenItems] = useState<Set<string>>(new Set())
     const [searchQuery, setSearchQuery] = useState("")
 
-    const toggleItem = (categoryId: string, index: number) => {
-        const key = `${categoryId}-${index}`
+    // Keyed by question (not list index) so an item keeps its open state when
+    // search filtering re-numbers the visible list.
+    const itemKey = (categoryId: string, item: FAQItem) => `${categoryId}:${item.question}`
+
+    const toggleItem = (key: string) => {
         const newOpenItems = new Set(openItems)
         if (newOpenItems.has(key)) {
             newOpenItems.delete(key)
@@ -357,12 +367,12 @@ export function PricingFAQ() {
                                     {category.name}
                                 </div>
                                 <div className="space-y-2">
-                                    {category.items.map((item, idx) => (
+                                    {category.items.map((item) => (
                                         <FAQItem
-                                            key={idx}
+                                            key={item.question}
                                             item={item}
-                                            isOpen={openItems.has(`${category.id}-${idx}`)}
-                                            onToggle={() => toggleItem(category.id, idx)}
+                                            isOpen={openItems.has(itemKey(category.id, item))}
+                                            onToggle={() => toggleItem(itemKey(category.id, item))}
                                         />
                                     ))}
                                 </div>
@@ -397,12 +407,12 @@ export function PricingFAQ() {
                                 </div>
                             </div>
                             <div className="space-y-2">
-                                {currentCategory.items.map((item, idx) => (
+                                {currentCategory.items.map((item) => (
                                     <FAQItem
-                                        key={idx}
+                                        key={item.question}
                                         item={item}
-                                        isOpen={openItems.has(`${currentCategory.id}-${idx}`)}
-                                        onToggle={() => toggleItem(currentCategory.id, idx)}
+                                        isOpen={openItems.has(itemKey(currentCategory.id, item))}
+                                        onToggle={() => toggleItem(itemKey(currentCategory.id, item))}
                                     />
                                 ))}
                             </div>
