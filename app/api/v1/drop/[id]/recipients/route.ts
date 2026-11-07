@@ -58,7 +58,7 @@ export const POST = withPolicy<RouteParams>(
                 maxDownloads: r.maxDownloads ?? null,
                 expiresAt: r.expiresAt ? new Date(r.expiresAt) : null,
             })),
-            { restrict: parsed.data.restrict },
+            { restrict: parsed.data.restrict, notify: parsed.data.notify },
         )
         return NextResponse.json(
             { recipients },
