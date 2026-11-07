@@ -192,7 +192,7 @@ describe("checkout funnel events", () => {
         expect(createCryptoPayment).toHaveBeenCalledWith(
             expect.objectContaining({
                 priceAmount: BUNDLE_PLANS.plus.price.monthly,
-                planPriceId: BUNDLE_PLANS.plus.priceIds!.monthly,
+                planPriceId: process.env.STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID!,
             }),
         )
     })

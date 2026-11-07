@@ -89,10 +89,8 @@ vi.mock("@upstash/redis", () => ({
     },
 }))
 
-// Mock subscription-sync — the real upsertStripeSubscription depends on
-// `getPlanFromPriceId` which is resolved at module load against env vars that
-// aren't in scope for this test file. Mocking it lets us assert call shape
-// directly while keeping the webhook's control flow intact.
+// Mock subscription-sync so the test can assert call shape directly while
+// keeping the webhook's control flow intact.
 const { mockUpsertStripeSubscription, mockMarkSubscriptionCanceledLocally, mockClaimSubscriptionLossNotification } =
     vi.hoisted(() => ({
         mockUpsertStripeSubscription: vi.fn().mockResolvedValue(true),
@@ -194,10 +192,9 @@ const mockSubscriptionFindUnique = prisma.subscription.findUnique as Mock
 const mockSubscriptionCount = prisma.subscription.count as Mock
 const mockTrackServerEvent = trackServerEvent as Mock
 
-// config/plans.ts resolves price IDs at module load (before beforeEach overrides
-// env), so checkout-expired fixtures must use the value it captured at import
-// time for getPlanFromPriceId to resolve the abandoned plan.
-const CONFIGURED_BUNDLE_PLUS_PRICE_ID = process.env.STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID
+// beforeEach maps this synthetic price ID to Bundle Plus monthly, so
+// getPlanFromPriceId resolves subscription and abandoned-checkout fixtures.
+const BUNDLE_PLUS_MONTHLY_PRICE_ID = "price_123"
 
 describe("Stripe Webhook Handler", () => {
     beforeEach(() => {
@@ -219,9 +216,7 @@ describe("Stripe Webhook Handler", () => {
             STRIPE_WEBHOOK_SECRET: "whsec_test_123",
             UPSTASH_REDIS_REST_URL: "https://test.upstash.io",
             UPSTASH_REDIS_REST_TOKEN: "test_token",
-            // Map the synthetic 'price_123' used in test fixtures to a known plan so
-            // upsertStripeSubscription doesn't bail out with "unknown price ID".
-            STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID: "price_123",
+            STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID: BUNDLE_PLUS_MONTHLY_PRICE_ID,
         }
     })
 
@@ -827,7 +822,7 @@ describe("Stripe Webhook Handler", () => {
                 data: [
                     {
                         price: {
-                            id: CONFIGURED_BUNDLE_PLUS_PRICE_ID,
+                            id: BUNDLE_PLUS_MONTHLY_PRICE_ID,
                             recurring: { interval: "month" },
                         },
                     },

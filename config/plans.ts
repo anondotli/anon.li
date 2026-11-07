@@ -377,10 +377,6 @@ export interface PlanDefinition {
         monthly: number
         yearly: number
     }
-    priceIds?: {
-        monthly: string
-        yearly: string
-    }
     features: string[]
     featureSections?: {
         name: string
@@ -396,7 +392,6 @@ function bundlePlan(
         name: string
         description: string
         price: { monthly: number; yearly: number }
-        priceIds?: { monthly: string; yearly: string }
     },
 ): PlanDefinition {
     const alias = aliasFeatureStrings(tier)
@@ -407,7 +402,6 @@ function bundlePlan(
         name: opts.name,
         description: opts.description,
         price: opts.price,
-        priceIds: opts.priceIds,
         features: [
             ...alias.features.slice(0, 3),
             ...drop.features.slice(0, 3),
@@ -435,19 +429,11 @@ export const BUNDLE_PLANS: Record<"free" | "plus" | "pro", PlanDefinition> = {
         name: "Plus",
         description: "Privacy essentials",
         price: { monthly: 6.99, yearly: 69.49 },
-        priceIds: {
-            monthly: process.env.STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID!,
-            yearly: process.env.STRIPE_BUNDLE_PLUS_YEARLY_PRICE_ID!,
-        },
     }),
     pro: bundlePlan("pro", {
         name: "Pro",
         description: "Maximum privacy & features",
         price: { monthly: 9.99, yearly: 89.89 },
-        priceIds: {
-            monthly: process.env.STRIPE_BUNDLE_PRO_MONTHLY_PRICE_ID!,
-            yearly: process.env.STRIPE_BUNDLE_PRO_YEARLY_PRICE_ID!,
-        },
     }),
 }
 
@@ -458,7 +444,6 @@ function productPlan(
         name: string
         description: string
         price: { monthly: number; yearly: number }
-        priceIds?: { monthly: string; yearly: string }
     },
 ): PlanDefinition {
     const gen =
@@ -472,7 +457,6 @@ function productPlan(
         name: opts.name,
         description: opts.description,
         price: opts.price,
-        priceIds: opts.priceIds,
         features: gen.features,
         missingFeatures: gen.missingFeatures,
     }
@@ -488,19 +472,11 @@ export const ALIAS_PLANS: Record<"free" | "plus" | "pro", PlanDefinition> = {
         name: "Plus",
         description: "Email privacy powerhouse",
         price: { monthly: 2.49, yearly: 23.89 },
-        priceIds: {
-            monthly: process.env.STRIPE_ALIAS_PLUS_MONTHLY_PRICE_ID!,
-            yearly: process.env.STRIPE_ALIAS_PLUS_YEARLY_PRICE_ID!,
-        },
     }),
     pro: productPlan("alias", "pro", {
         name: "Pro",
         description: "Ultimate email privacy",
         price: { monthly: 3.49, yearly: 35.89 },
-        priceIds: {
-            monthly: process.env.STRIPE_ALIAS_PRO_MONTHLY_PRICE_ID!,
-            yearly: process.env.STRIPE_ALIAS_PRO_YEARLY_PRICE_ID!,
-        },
     }),
 }
 
@@ -514,19 +490,11 @@ export const DROP_PLANS: Record<"free" | "plus" | "pro", PlanDefinition> = {
         name: "Plus",
         description: "More storage & features",
         price: { monthly: 2.99, yearly: 29.89 },
-        priceIds: {
-            monthly: process.env.STRIPE_DROP_PLUS_MONTHLY_PRICE_ID!,
-            yearly: process.env.STRIPE_DROP_PLUS_YEARLY_PRICE_ID!,
-        },
     }),
     pro: productPlan("drop", "pro", {
         name: "Pro",
         description: "Maximum storage & privacy",
         price: { monthly: 4.49, yearly: 45.49 },
-        priceIds: {
-            monthly: process.env.STRIPE_DROP_PRO_MONTHLY_PRICE_ID!,
-            yearly: process.env.STRIPE_DROP_PRO_YEARLY_PRICE_ID!,
-        },
     }),
 }
 
@@ -540,19 +508,11 @@ export const FORM_PLANS: Record<"free" | "plus" | "pro", PlanDefinition> = {
         name: "Plus",
         description: "More submissions & retention",
         price: { monthly: 3.99, yearly: 39.49 },
-        priceIds: {
-            monthly: process.env.STRIPE_FORM_PLUS_MONTHLY_PRICE_ID!,
-            yearly: process.env.STRIPE_FORM_PLUS_YEARLY_PRICE_ID!,
-        },
     }),
     pro: productPlan("form", "pro", {
         name: "Pro",
         description: "Serious intake workflows",
         price: { monthly: 5.99, yearly: 53.89 },
-        priceIds: {
-            monthly: process.env.STRIPE_FORM_PRO_MONTHLY_PRICE_ID!,
-            yearly: process.env.STRIPE_FORM_PRO_YEARLY_PRICE_ID!,
-        },
     }),
 }
 
@@ -560,18 +520,11 @@ export const FORM_PLANS: Record<"free" | "plus" | "pro", PlanDefinition> = {
 // Per-seat price. Adjust to taste; the org is billed price × seats.
 export const BUSINESS_SEAT_PRICE = { monthly: 11.99, yearly: 119.89 } as const
 
-// Business always resolves to Pro-level entitlements across every product.
-const BUSINESS_TIER: PaidTier = "pro"
-
 export const BUSINESS_PLAN: PlanDefinition = {
     id: "business",
     name: "Business",
     description: "Per-seat plan for teams who need shared, private collaboration.",
     price: BUSINESS_SEAT_PRICE,
-    priceIds: {
-        monthly: process.env.STRIPE_BUSINESS_MONTHLY_PRICE_ID!,
-        yearly: process.env.STRIPE_BUSINESS_YEARLY_PRICE_ID!,
-    },
     features: [
         "Everything in Pro — for every seat",
         "Shared team aliases & custom domains",
@@ -597,27 +550,4 @@ export const ENTERPRISE_PLAN: Pick<PlanDefinition, "id" | "name" | "description"
         "Priority support",
     ],
     missingFeatures: [],
-}
-
-// ─── Price ID → plan resolution ────────────────────────────────────────────
-
-const ALL_PLAN_DEFS: { plans: Record<string, PlanDefinition>; product: Product }[] = [
-    { plans: BUNDLE_PLANS, product: "bundle" },
-    { plans: ALIAS_PLANS, product: "alias" },
-    { plans: DROP_PLANS, product: "drop" },
-    { plans: FORM_PLANS, product: "form" },
-    // Business is a single plan; expose it under its resolved tier so a Stripe
-    // business price id maps to { product: "business", tier: "pro" }.
-    { plans: { [BUSINESS_TIER]: BUSINESS_PLAN }, product: "business" },
-]
-
-export function getPlanFromPriceId(priceId: string): { product: Product; tier: Tier } | null {
-    for (const { plans, product } of ALL_PLAN_DEFS) {
-        for (const [tier, plan] of Object.entries(plans)) {
-            if (plan.priceIds?.monthly === priceId || plan.priceIds?.yearly === priceId) {
-                return { product, tier: tier as Tier }
-            }
-        }
-    }
-    return null
 }

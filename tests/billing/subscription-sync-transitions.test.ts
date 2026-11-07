@@ -44,7 +44,7 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 vi.mock("@/lib/services/audit", () => ({ audit: vi.fn() }))
-vi.mock("@/config/plans", () => ({
+vi.mock("@/lib/billing/stripe-prices", () => ({
     getPlanFromPriceId: (id: string) => (id === "price_alias_plus" ? { product: "alias", tier: "plus" } : null),
 }))
 vi.mock("@/lib/services/billing/subscription-loss", () => ({

@@ -2,11 +2,11 @@
 
 import { redirect } from "next/navigation"
 
-import { BUSINESS_PLAN } from "@/config/plans"
 import { trackServerEvent } from "@/lib/analytics/posthog.server"
 import { runScopedAction } from "@/lib/api/safe-action"
 import { isOrgScope } from "@/lib/auth/ownership"
 import { stripe } from "@/lib/billing/stripe"
+import { getBusinessPriceId } from "@/lib/billing/stripe-prices"
 import { activeTeamSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
 import { ConflictError, ServiceUnavailableError, ValidationError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
@@ -38,7 +38,7 @@ export async function createTeamCheckoutSession(params: TeamCheckoutParams) {
             const { organizationId } = scope
 
             const frequency = params.frequency === "yearly" ? "yearly" : "monthly"
-            const priceId = BUSINESS_PLAN.priceIds?.[frequency]
+            const priceId = getBusinessPriceId(frequency)
             if (!priceId) {
                 throw new ServiceUnavailableError(
                     "Team plans are not available right now.",

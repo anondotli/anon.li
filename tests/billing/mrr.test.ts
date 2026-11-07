@@ -5,7 +5,7 @@
  */
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 
-import { BUNDLE_PLANS, BUSINESS_PLAN, BUSINESS_SEAT_PRICE } from "@/config/plans"
+import { BUNDLE_PLANS, BUSINESS_SEAT_PRICE } from "@/config/plans"
 import { getUsdToEurRate } from "@/lib/billing/fx"
 import { prisma } from "@/lib/prisma"
 
@@ -28,8 +28,8 @@ describe("getAdminRevenueSeries MRR", () => {
     })
 
     it("normalizes yearly subscriptions to a monthly amount", async () => {
-        const yearlyBundle = BUNDLE_PLANS.plus.priceIds!.yearly
-        const businessYearly = BUSINESS_PLAN.priceIds?.yearly ?? "price_business_yearly_unset"
+        const yearlyBundle = process.env.STRIPE_BUNDLE_PLUS_YEARLY_PRICE_ID!
+        const businessYearly = process.env.STRIPE_BUSINESS_YEARLY_PRICE_ID ?? "price_business_yearly_unset"
         findMany.mockResolvedValue([
             { provider: "stripe", product: "bundle", tier: "plus", seats: 1, providerPriceId: yearlyBundle },
             {
@@ -37,7 +37,7 @@ describe("getAdminRevenueSeries MRR", () => {
                 product: "bundle",
                 tier: "plus",
                 seats: 1,
-                providerPriceId: BUNDLE_PLANS.plus.priceIds!.monthly,
+                providerPriceId: process.env.STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID!,
             },
             { provider: "stripe", product: "business", tier: "pro", seats: 3, providerPriceId: businessYearly },
         ])
@@ -45,7 +45,7 @@ describe("getAdminRevenueSeries MRR", () => {
         const { getAdminRevenueSeries } = await import("@/lib/data/admin")
         const result = await getAdminRevenueSeries(30)
 
-        const businessPerSeat = BUSINESS_PLAN.priceIds?.yearly
+        const businessPerSeat = process.env.STRIPE_BUSINESS_YEARLY_PRICE_ID
             ? BUSINESS_SEAT_PRICE.yearly / 12
             : BUSINESS_SEAT_PRICE.monthly
         const expected = BUNDLE_PLANS.plus.price.yearly / 12 + BUNDLE_PLANS.plus.price.monthly + businessPerSeat * 3
@@ -60,14 +60,14 @@ describe("getAdminRevenueSeries MRR", () => {
                 product: "bundle",
                 tier: "plus",
                 seats: 1,
-                providerPriceId: BUNDLE_PLANS.plus.priceIds!.monthly,
+                providerPriceId: process.env.STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID!,
             },
             {
                 provider: "stripe",
                 product: "bundle",
                 tier: "pro",
                 seats: 1,
-                providerPriceId: BUNDLE_PLANS.pro.priceIds!.monthly,
+                providerPriceId: process.env.STRIPE_BUNDLE_PRO_MONTHLY_PRICE_ID!,
             },
         ])
 
@@ -88,7 +88,7 @@ describe("getAdminRevenueSeries MRR", () => {
                 product: "bundle",
                 tier: "plus",
                 seats: 1,
-                providerPriceId: BUNDLE_PLANS.plus.priceIds!.monthly,
+                providerPriceId: process.env.STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID!,
             },
         ])
 

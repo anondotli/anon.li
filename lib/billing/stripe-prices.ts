@@ -16,6 +16,8 @@ const VALID_TIERS = ["plus", "pro"] as const
 const VALID_FREQUENCIES = ["monthly", "yearly"] as const
 
 export type Product = (typeof VALID_PRODUCTS)[number]
+/** Products with Stripe prices: the four plan families plus per-seat Business. */
+export type PlanProduct = Product | "business"
 export type Tier = (typeof VALID_TIERS)[number]
 export type BillingFrequency = (typeof VALID_FREQUENCIES)[number]
 
@@ -62,7 +64,7 @@ export function getStripePriceId(product: Product, tier: Tier, frequency: Billin
         return null
     }
 
-    const priceIds = getPriceIdsForPlan(product, tier)
+    const priceIds = getPlanPriceIds(product, tier)
     if (!priceIds) return null
 
     const priceId = frequency === "yearly" ? priceIds.yearly : priceIds.monthly
@@ -75,16 +77,57 @@ export function getStripePriceId(product: Product, tier: Tier, frequency: Billin
     return priceId || null
 }
 
-/**
- * Get all price IDs for a product/tier combination.
- * Reads from environment variables at runtime.
- */
-function getPriceIdsForPlan(product: Product, tier: Tier): PriceIdConfig | null {
-    // Construct env var name safely - values already validated above
-    const envPrefix = `STRIPE_${product.toUpperCase()}_${tier.toUpperCase()}`
+/** The env vars holding each plan's Stripe price IDs, as [monthly, yearly]. */
+const PRICE_ID_ENV = {
+    bundle: {
+        plus: ["STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID", "STRIPE_BUNDLE_PLUS_YEARLY_PRICE_ID"],
+        pro: ["STRIPE_BUNDLE_PRO_MONTHLY_PRICE_ID", "STRIPE_BUNDLE_PRO_YEARLY_PRICE_ID"],
+    },
+    alias: {
+        plus: ["STRIPE_ALIAS_PLUS_MONTHLY_PRICE_ID", "STRIPE_ALIAS_PLUS_YEARLY_PRICE_ID"],
+        pro: ["STRIPE_ALIAS_PRO_MONTHLY_PRICE_ID", "STRIPE_ALIAS_PRO_YEARLY_PRICE_ID"],
+    },
+    drop: {
+        plus: ["STRIPE_DROP_PLUS_MONTHLY_PRICE_ID", "STRIPE_DROP_PLUS_YEARLY_PRICE_ID"],
+        pro: ["STRIPE_DROP_PRO_MONTHLY_PRICE_ID", "STRIPE_DROP_PRO_YEARLY_PRICE_ID"],
+    },
+    form: {
+        plus: ["STRIPE_FORM_PLUS_MONTHLY_PRICE_ID", "STRIPE_FORM_PLUS_YEARLY_PRICE_ID"],
+        pro: ["STRIPE_FORM_PRO_MONTHLY_PRICE_ID", "STRIPE_FORM_PRO_YEARLY_PRICE_ID"],
+    },
+    // Business is a single per-seat plan with Pro entitlements.
+    business: {
+        pro: ["STRIPE_BUSINESS_MONTHLY_PRICE_ID", "STRIPE_BUSINESS_YEARLY_PRICE_ID"],
+    },
+} as const satisfies Record<PlanProduct, Partial<Record<Tier, readonly [string, string]>>>
 
-    return {
-        monthly: process.env[`${envPrefix}_MONTHLY_PRICE_ID`],
-        yearly: process.env[`${envPrefix}_YEARLY_PRICE_ID`],
+/**
+ * A plan's Stripe price IDs, read from the environment at call time (never
+ * captured at module load, so they're always the deployment's current values).
+ */
+export function getPlanPriceIds(product: PlanProduct, tier: Tier): PriceIdConfig | null {
+    const names: readonly [string, string] | undefined = (
+        PRICE_ID_ENV[product] as Partial<Record<Tier, readonly [string, string]>>
+    )[tier]
+    if (!names) return null
+    return { monthly: process.env[names[0]] || undefined, yearly: process.env[names[1]] || undefined }
+}
+
+/** The per-seat Business price ID for a billing frequency, or null if unset. */
+export function getBusinessPriceId(frequency: BillingFrequency): string | null {
+    const ids = getPlanPriceIds("business", "pro")
+    return (frequency === "yearly" ? ids?.yearly : ids?.monthly) ?? null
+}
+
+/** Resolve the plan a Stripe price ID belongs to, or null if it's not one of ours. */
+export function getPlanFromPriceId(priceId: string): { product: PlanProduct; tier: Tier } | null {
+    for (const product of Object.keys(PRICE_ID_ENV) as PlanProduct[]) {
+        for (const tier of VALID_TIERS) {
+            const ids = getPlanPriceIds(product, tier)
+            if (ids && (ids.monthly === priceId || ids.yearly === priceId)) {
+                return { product, tier }
+            }
+        }
     }
+    return null
 }

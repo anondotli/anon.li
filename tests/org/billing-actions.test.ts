@@ -39,8 +39,8 @@ vi.mock("@/lib/auth/access-policy", () => ({
     requiresTwoFactorChallenge: () => false,
     orgRequiresTwoFactorSetup: () => false,
 }))
-vi.mock("@/config/plans", () => ({
-    BUSINESS_PLAN: { priceIds: { monthly: "price_month", yearly: "price_year" } },
+vi.mock("@/lib/billing/stripe-prices", () => ({
+    getBusinessPriceId: (frequency: "monthly" | "yearly") => (frequency === "yearly" ? "price_year" : "price_month"),
 }))
 
 import { createTeamCheckoutSession } from "@/actions/create-team-checkout"

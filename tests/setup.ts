@@ -44,8 +44,6 @@ vi.mock("@/lib/email/send", () => ({
     sendAbuseReportNotificationEmail: vi.fn().mockResolvedValue({ success: true }),
 }))
 
-// Set Stripe price ID env vars globally so config/plans.ts (which reads them at
-// module load time) gets valid values regardless of import order across test files.
 // Keep test output readable; tests that assert on log output opt back in with
 // vi.stubEnv('LOG_LEVEL', 'debug').
 process.env.LOG_LEVEL ??= "silent"
@@ -62,6 +60,7 @@ process.env.IP_HASH_PEPPER ??= "test-ip-pepper-with-at-least-thirty-two-characte
 process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ??= "test_turnstile_site_key"
 process.env.REPORT_ENCRYPTION_KEY ??= "a".repeat(64)
 process.env.DKIM_ENCRYPTION_KEY ??= "b".repeat(64)
+// Stripe price IDs: lib/billing/stripe-prices.ts reads these at call time.
 process.env.STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID ??= "price_bundle_plus_monthly"
 process.env.STRIPE_BUNDLE_PLUS_YEARLY_PRICE_ID ??= "price_bundle_plus_yearly"
 process.env.STRIPE_BUNDLE_PRO_MONTHLY_PRICE_ID ??= "price_bundle_pro_monthly"

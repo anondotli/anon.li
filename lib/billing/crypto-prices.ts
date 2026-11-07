@@ -1,6 +1,7 @@
 import "server-only"
 
 import { BUNDLE_PLANS, ALIAS_PLANS, DROP_PLANS, FORM_PLANS } from "@/config/plans"
+import { getPlanPriceIds } from "@/lib/billing/stripe-prices"
 
 const VALID_PRODUCTS = ["bundle", "alias", "drop", "form"] as const
 const VALID_TIERS = ["plus", "pro"] as const
@@ -48,7 +49,8 @@ export function getCryptoPrice(
                 : DROP_PLANS
 
     const plan = plans[tier]
-    const priceId = interval === "monthly" ? plan?.priceIds?.monthly : plan?.priceIds?.yearly
+    const priceIds = getPlanPriceIds(product, tier)
+    const priceId = interval === "monthly" ? priceIds?.monthly : priceIds?.yearly
     if (!plan || !priceId) return null
 
     const usdAmount = interval === "monthly" ? plan.price.monthly : plan.price.yearly
@@ -71,9 +73,9 @@ export function getCryptoPrice(
  * seat prices, which are never sold via crypto).
  */
 export function getCryptoIntervalForStripePriceId(priceId: string): CryptoInterval | null {
-    for (const plans of [BUNDLE_PLANS, ALIAS_PLANS, DROP_PLANS, FORM_PLANS]) {
+    for (const product of VALID_PRODUCTS) {
         for (const tier of VALID_TIERS) {
-            const ids = plans[tier]?.priceIds
+            const ids = getPlanPriceIds(product, tier)
             if (!ids) continue
             if (ids.monthly === priceId) return "monthly"
             if (ids.yearly === priceId) return "yearly"

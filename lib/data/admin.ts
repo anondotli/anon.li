@@ -2,20 +2,11 @@ import "server-only"
 
 import { Prisma } from "@prisma/client"
 
-import {
-    STORAGE_LIMITS,
-    BUNDLE_PLANS,
-    ALIAS_PLANS,
-    DROP_PLANS,
-    FORM_PLANS,
-    BUSINESS_PLAN,
-    BUSINESS_SEAT_PRICE,
-    type PaidTier,
-    type Product,
-} from "@/config/plans"
+import { STORAGE_LIMITS, type PaidTier, type Product } from "@/config/plans"
 import { CRYPTO_NEEDS_REVIEW_STATUS } from "@/lib/billing/crypto-payment-status"
 import { getUsdToEurRate } from "@/lib/billing/fx"
 import { effectiveStorageLimit, getDropLimits } from "@/lib/billing/limits"
+import { monthlyListPriceUsd } from "@/lib/billing/mrr"
 import { ENTITLING_SUBSCRIPTION_STATUSES, isEntitlingSubscription } from "@/lib/billing/subscription-entitlement"
 import { DAY_MS } from "@/lib/constants"
 import { safeDecryptReportKey } from "@/lib/crypto/report-encryption"
@@ -2455,38 +2446,6 @@ export async function getAdminGrowthSeries(days: number) {
 }
 
 /**
- * Estimated monthly price (USD) for an active subscription line. The interval
- * is inferred from the stored price id (crypto rows store the matching Stripe
- * price id); yearly prices are normalized to monthly (÷ 12), and unrecognized
- * ids fall back to the monthly list price.
- */
-function monthlyPriceFor(product: string, tier: string, seats: number, providerPriceId: string | null): number {
-    if (product === "business") {
-        const yearlyId = BUSINESS_PLAN.priceIds?.yearly
-        const perSeat =
-            yearlyId && providerPriceId === yearlyId ? BUSINESS_SEAT_PRICE.yearly / 12 : BUSINESS_SEAT_PRICE.monthly
-        return perSeat * Math.max(seats, 1)
-    }
-    const map =
-        product === "bundle"
-            ? BUNDLE_PLANS
-            : product === "alias"
-              ? ALIAS_PLANS
-              : product === "drop"
-                ? DROP_PLANS
-                : product === "form"
-                  ? FORM_PLANS
-                  : null
-    if (!map) return 0
-    const def = map[tier as "free" | "plus" | "pro"]
-    if (!def) return 0
-    if (def.priceIds?.yearly && providerPriceId === def.priceIds.yearly) {
-        return def.price.yearly / 12
-    }
-    return def.price.monthly
-}
-
-/**
  * Revenue analytics: new subscriptions per day (by provider) + current
  * estimated MRR (from config pricing) broken down by product. List prices are
  * USD but Stripe settles in EUR, so MRR is reported in EUR at the ECB reference
@@ -2531,7 +2490,7 @@ export async function getAdminRevenueSeries(days: number) {
         // revenue. Keep them in the active-subscription count, but not MRR.
         if (sub.provider === "manual") continue
 
-        const price = monthlyPriceFor(sub.product, sub.tier, sub.seats, sub.providerPriceId)
+        const price = monthlyListPriceUsd(sub)
         currentMrr += price
         mrrByProduct[sub.product] = (mrrByProduct[sub.product] ?? 0) + price
     }

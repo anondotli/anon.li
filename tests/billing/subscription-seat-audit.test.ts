@@ -27,7 +27,7 @@ vi.mock("stripe", () => ({ default: class Stripe {} }))
 vi.mock("@/lib/billing/stripe", () => ({ stripe: { subscriptions: { retrieve: retrieveSubscription } } }))
 vi.mock("@/lib/prisma", () => ({ prisma }))
 vi.mock("@/lib/services/audit", () => ({ audit }))
-vi.mock("@/config/plans", () => ({ getPlanFromPriceId }))
+vi.mock("@/lib/billing/stripe-prices", () => ({ getPlanFromPriceId }))
 vi.mock("@/lib/logger", () => ({
     createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }))
