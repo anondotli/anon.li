@@ -72,7 +72,7 @@ function QuotaSection({ label, quota }: { label: string; quota: QuotaData }) {
             <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Used this month</span>
                 <span className="font-medium">
-                    {quota.used.toLocaleString()} / {quota.limit.toLocaleString()}
+                    {quota.used.toLocaleString("en-US")} / {quota.limit.toLocaleString("en-US")}
                 </span>
             </div>
             <Progress value={percent} className="h-2" />

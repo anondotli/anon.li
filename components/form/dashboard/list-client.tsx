@@ -443,7 +443,7 @@ function FormListRow({
 
                     <div className="order-3 flex items-baseline gap-1.5 text-xs text-muted-foreground lg:order-none lg:flex-col lg:items-end lg:gap-0.5 lg:pt-0.5 lg:text-right">
                         <p className="text-base font-medium leading-5 tabular-nums text-foreground">
-                            {form.submissionsCount.toLocaleString()}
+                            {form.submissionsCount.toLocaleString("en-US")}
                         </p>
                         <p className="text-[10px] font-medium uppercase leading-4 tracking-[0.1em] text-muted-foreground/80">
                             {form.submissionsCount === 1 ? "Submission" : "Submissions"}
@@ -452,12 +452,12 @@ function FormListRow({
 
                     <div className="order-4 flex items-baseline justify-end gap-1.5 text-xs text-muted-foreground lg:order-none lg:flex-col lg:items-end lg:gap-0.5 lg:pt-0.5 lg:text-right">
                         <p className="text-sm font-medium leading-5 tabular-nums text-foreground">
-                            {remaining == null ? "No cap" : `${remaining.toLocaleString()} left`}
+                            {remaining == null ? "No cap" : `${remaining.toLocaleString("en-US")} left`}
                         </p>
                         <p className="text-[10px] font-medium uppercase leading-4 tracking-[0.1em] text-muted-foreground/80">
                             {form.maxSubmissions == null
                                 ? "Unlimited"
-                                : `of ${form.maxSubmissions.toLocaleString()}`}
+                                : `of ${form.maxSubmissions.toLocaleString("en-US")}`}
                         </p>
                     </div>
 

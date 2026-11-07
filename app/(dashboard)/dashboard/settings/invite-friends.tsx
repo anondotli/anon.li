@@ -25,7 +25,7 @@ export function InviteFriends({ link, successfulReferrals, plusUntil, rewardDays
     }
 
     const plusUntilLabel = plusUntil
-        ? new Date(plusUntil).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
+        ? new Date(plusUntil).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })
         : null
 
     return (
