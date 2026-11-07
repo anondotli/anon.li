@@ -7,7 +7,7 @@ import { z } from "zod"
 
 import { apiError, apiList, apiSuccess, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
-import { getVaultIdentity } from "@/lib/data/user-security"
+import { getVaultIdentity } from "@/lib/data/vault"
 import { UpgradeRequiredError } from "@/lib/errors"
 import { getFormOwnerEntitlements } from "@/lib/services/form/entitlements"
 import { FormService } from "@/lib/services/form/service"

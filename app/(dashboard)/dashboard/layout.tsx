@@ -15,7 +15,7 @@ import { getSession } from "@/lib/auth/session"
 import { getPromotionForUser } from "@/lib/billing/promotions"
 import { getUserBanFlags } from "@/lib/data/user"
 import { hasVaultSecurity } from "@/lib/data/vault"
-import { UserService } from "@/lib/services/user"
+import { revokeAllUserSessions } from "@/lib/services/session"
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
     const session = await getSession()
@@ -29,7 +29,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
     // Revoke sessions and redirect if user doesn't exist
     if (!user) {
-        await UserService.revokeAllSessions(session.user.id)
+        await revokeAllUserSessions(session.user.id)
         redirect("/login")
     }
 

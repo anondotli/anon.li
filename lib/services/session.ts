@@ -27,3 +27,12 @@ export async function revokeOtherUserSessions(userId: string, keepSessionId: str
     })
     return result.count
 }
+
+/**
+ * Delete every session of the user. The dashboard layout calls this when a
+ * session resolved but the user row is already gone (the account was deleted
+ * mid-request), so the orphaned session can't keep reaching the app.
+ */
+export async function revokeAllUserSessions(userId: string): Promise<void> {
+    await prisma.session.deleteMany({ where: { userId } })
+}

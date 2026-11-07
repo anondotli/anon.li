@@ -3,8 +3,8 @@ import "server-only"
 import type { NextResponse } from "next/server"
 
 import { apiError, ErrorCodes } from "@/lib/api/response"
+import { getVaultIdentity } from "@/lib/data/vault"
 import { ConflictError, NotFoundError } from "@/lib/errors"
-import { prisma } from "@/lib/prisma"
 
 /**
  * Vault identity assertion.
@@ -15,8 +15,8 @@ import { prisma } from "@/lib/prisma"
  * server actions and API routes with subtly different error surfaces.
  *
  * The comparison lives once in {@link checkVaultIdentity}; callers choose how to
- * surface a failure: server actions use the throwing {@link assertVaultIdentity},
- * API routes use {@link vaultIdentityErrorResponse}.
+ * surface a failure: services throw with {@link requireVaultIdentity} or
+ * {@link assertVaultIdentity}, legacy API routes use {@link vaultIdentityErrorResponse}.
  */
 
 type VaultIdentityReason = "missing" | "identity" | "generation"
@@ -45,20 +45,26 @@ export function checkVaultIdentity(
 }
 
 /**
- * Fetch the user's security record and assert it matches the claimed vault.
- * Throws `NotFoundError` (no vault) or `ConflictError` (stale/foreign vault) —
- * for use inside server actions, where the message reaches the user.
+ * Throwing form of {@link checkVaultIdentity}: `NotFoundError` when there is no
+ * vault, `ConflictError` when the claim names a stale or foreign vault.
  */
-export async function assertVaultIdentity(userId: string, vaultId: string, vaultGeneration: number): Promise<void> {
-    const security = await prisma.userSecurity.findUnique({
-        where: { userId },
-        select: { id: true, vaultGeneration: true },
-    })
-    const result = checkVaultIdentity(security, { vaultId, vaultGeneration })
+export function requireVaultIdentity(
+    security: { id: string; vaultGeneration: number } | null | undefined,
+    expected: { vaultId: string; vaultGeneration: number },
+): void {
+    const result = checkVaultIdentity(security, expected)
     if (!result.ok) {
         const message = vaultIdentityMessage(result.reason)
         throw result.reason === "missing" ? new NotFoundError(message) : new ConflictError(message)
     }
+}
+
+/**
+ * Fetch the user's vault identity and assert it matches the claimed vault
+ * (see {@link requireVaultIdentity}).
+ */
+export async function assertVaultIdentity(userId: string, vaultId: string, vaultGeneration: number): Promise<void> {
+    requireVaultIdentity(await getVaultIdentity(userId), { vaultId, vaultGeneration })
 }
 
 /**

@@ -18,7 +18,7 @@ import {
 import { DAY_MS } from "@/lib/constants"
 import { countAliasesByFormat } from "@/lib/data/alias"
 import { getUserWithPersonalCounts } from "@/lib/data/user"
-import { hasVaultSecurity } from "@/lib/data/user-security"
+import { hasVaultSecurity } from "@/lib/data/vault"
 import { FormService } from "@/lib/services/form/service"
 
 export const dynamic = "force-dynamic"

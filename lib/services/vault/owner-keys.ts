@@ -1,11 +1,12 @@
 import "server-only"
 
 import { isOrgScope, ownerWhere, type OwnerScope } from "@/lib/auth/ownership"
+import { getVaultIdentity } from "@/lib/data/vault"
 import { ConflictError, NotFoundError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
 import { DropOwnerKeyConflictError, persistOwnedDropKey } from "@/lib/vault/drop-owner-keys"
 import { FormOwnerKeyConflictError, persistOwnedFormKey } from "@/lib/vault/form-owner-keys"
-import { checkVaultIdentity, vaultIdentityMessage } from "@/lib/vault/identity"
+import { requireVaultIdentity, vaultIdentityMessage } from "@/lib/vault/identity"
 import { getMemberOrgIds, isOrgMember, requireOrgVaultAccess } from "@/lib/vault/org-access"
 
 /**
@@ -127,7 +128,7 @@ export async function storePersonalOwnerKey(
 ) {
     const store = OWNER_KEY_STORES[kind]
     const [security, resource] = await Promise.all([
-        prisma.userSecurity.findUnique({ where: { userId }, select: { id: true, vaultGeneration: true } }),
+        getVaultIdentity(userId),
         store.findPersonalResource(userId, input.resourceId),
     ])
     if (!security) throw new NotFoundError(vaultIdentityMessage("missing"))
@@ -136,7 +137,7 @@ export async function storePersonalOwnerKey(
         if (options.skipMissingResource) return { ...stored, skipped: true }
         throw new NotFoundError(store.resourceNotFound)
     }
-    assertVaultIdentity(security, input)
+    requireVaultIdentity(security, input)
 
     try {
         await store.persist(userId, input.resourceId, input.wrappedKey, input.vaultGeneration)
@@ -145,14 +146,6 @@ export async function storePersonalOwnerKey(
         throw error
     }
     return stored
-}
-
-function assertVaultIdentity(
-    security: { id: string; vaultGeneration: number },
-    claimed: { vaultId: string; vaultGeneration: number },
-) {
-    const check = checkVaultIdentity(security, claimed)
-    if (!check.ok) throw new ConflictError(vaultIdentityMessage(check.reason))
 }
 
 // ─── Scope-based access (REST API keys acting for a user or a team) ────────
@@ -199,12 +192,7 @@ export async function storeScopedDropKey(scope: OwnerScope, actorUserId: string,
         }
         orgBinding = { organizationId: scope.organizationId, orgKeyGeneration: organization.orgKeyGeneration }
     } else {
-        const security = await prisma.userSecurity.findUnique({
-            where: { userId: scope.userId },
-            select: { id: true, vaultGeneration: true },
-        })
-        if (!security) throw new NotFoundError(vaultIdentityMessage("missing"))
-        assertVaultIdentity(security, input)
+        requireVaultIdentity(await getVaultIdentity(scope.userId), input)
     }
 
     try {
