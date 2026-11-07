@@ -7,9 +7,7 @@ import { prisma } from "@/lib/prisma"
 
 // Mock modules BEFORE imports that use them
 vi.mock("@/lib/analytics/posthog.server", () => ({
-    captureServerEvent: vi.fn(),
     trackServerEvent: vi.fn(),
-    flushPostHog: vi.fn(),
 }))
 vi.mock("next/server", async (importOriginal) => {
     const actual = await importOriginal<typeof import("next/server")>()

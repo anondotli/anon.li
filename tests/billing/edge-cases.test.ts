@@ -13,8 +13,7 @@ import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vite
 // ─── Stripe webhook dual-write + retry tests ────────────────────────────
 
 vi.mock("@/lib/analytics/posthog.server", () => ({
-    captureServerEvent: vi.fn(),
-    flushPostHog: vi.fn(),
+    trackServerEvent: vi.fn(),
 }))
 vi.mock("next/server", async (importOriginal) => {
     const actual = await importOriginal<typeof import("next/server")>()
