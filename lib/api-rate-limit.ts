@@ -82,7 +82,7 @@ async function checkTieredQuota(
     } catch (error) {
         // Fail open like the per-request limiters (lib/rate-limit.ts): a Redis
         // outage must not turn every API-key request into a 500.
-        logger.error("Monthly API quota check failed (Redis may be down)", { tier, error })
+        logger.error("Monthly API quota check failed (Redis may be down)", error, { tier })
         return { success: true, limit: -1, remaining: -1, reset: new Date() }
     }
     return {
@@ -116,7 +116,7 @@ async function readTieredQuota(
     try {
         result = await limiter.getRemaining(userId)
     } catch (error) {
-        logger.error("Monthly API quota read failed (Redis may be down)", { tier, error })
+        logger.error("Monthly API quota read failed (Redis may be down)", error, { tier })
         return { success: true, limit: -1, remaining: -1, reset: new Date() }
     }
     return {

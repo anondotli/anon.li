@@ -37,6 +37,9 @@ vi.mock('@/lib/resend', () => ({
 
 // Set Stripe price ID env vars globally so config/plans.ts (which reads them at
 // module load time) gets valid values regardless of import order across test files.
+// Keep test output readable; tests that assert on log output opt back in with
+// vi.stubEnv('LOG_LEVEL', 'debug').
+process.env.LOG_LEVEL ??= 'silent'
 process.env.NEXT_PUBLIC_APP_URL ??= 'http://localhost:3000'
 process.env.RESEND_API_KEY ??= 're_123456789'
 // Infra/crypto config is required in all environments (see lib/env.ts). Seed

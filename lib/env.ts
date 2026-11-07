@@ -130,6 +130,10 @@ const serverEnvSchema = z.object({
     // Growth emails (drip + power-user upsell) — optional comma-separated list
     // of addresses that never receive them (e.g. staff / review accounts).
     GROWTH_EMAIL_EXCLUDE: z.preprocess(emptyToUndefined, z.string().trim().max(4_096).optional()),
+
+    // Logging — minimum level written to stdout/stderr (default: debug in
+    // development, info otherwise). The error telemetry sink is unaffected.
+    LOG_LEVEL: z.preprocess(emptyToUndefined, z.enum(["debug", "info", "warn", "error", "silent"]).optional()),
 }).superRefine((env, context) => {
     const pairs = [
         ["AUTH_GITHUB_ID", "AUTH_GITHUB_SECRET"],

@@ -1,9 +1,16 @@
 /**
- * Centralized logging utility with sensitive data sanitization
- * 
- * This module provides a consistent logging interface that:
- * - Sanitizes sensitive data before logging
- * - Provides structured logging format
+ * Centralized logging with sensitive-data sanitization.
+ *
+ * - Every message, data payload, and error is sanitized before it is written.
+ * - Production writes one JSON object per line (log-drain friendly); other
+ *   environments write a human-readable multi-line format.
+ * - `LOG_LEVEL` (debug | info | warn | error | silent) sets the minimum level.
+ *   Defaults: debug in development, info elsewhere; the test setup silences it.
+ *
+ * Attaching errors: `logger.error(message, error, data)` takes the error
+ * positionally. At every level an `error` key inside `data` is lifted into the
+ * entry's error field, so `logger.warn("…", { dropId, error })` records the
+ * error's message and code instead of serializing an Error as `{}`.
  */
 
 // Patterns that indicate sensitive data
@@ -119,6 +126,11 @@ export function sanitizeObject(obj: unknown, depth = 0): unknown {
         return obj;
     }
 
+    // Error fields (message, stack) are non-enumerable and would serialize as {}.
+    if (obj instanceof Error) {
+        return sanitizeError(obj);
+    }
+
     if (Array.isArray(obj)) {
         return obj.map((item) => sanitizeObject(item, depth + 1));
     }
@@ -188,6 +200,48 @@ export function sanitizeError(
 
 type LogLevel = "debug" | "info" | "warn" | "error";
 
+const LEVEL_RANK: Record<LogLevel | "silent", number> = {
+    debug: 10,
+    info: 20,
+    warn: 30,
+    error: 40,
+    silent: Number.POSITIVE_INFINITY,
+};
+
+function isEnabled(level: LogLevel): boolean {
+    const configured = process.env.LOG_LEVEL?.toLowerCase();
+    const minimum = configured && configured in LEVEL_RANK
+        ? LEVEL_RANK[configured as keyof typeof LEVEL_RANK]
+        : process.env.NODE_ENV === "development" ? LEVEL_RANK.debug : LEVEL_RANK.info;
+    return LEVEL_RANK[level] >= minimum;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+    if (value === null || typeof value !== "object") return false;
+    const proto = Object.getPrototypeOf(value);
+    return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Normalize the (error, data) pair: lift `data.error` into the error slot and
+ * accept a context object mistakenly passed as `error` (`logger.error(msg, { … })`).
+ */
+function splitErrorAndData(error: unknown, data: unknown): { error: unknown; data: unknown } {
+    if (data === undefined && isPlainObject(error)) {
+        data = error;
+        error = undefined;
+    }
+    if (error === undefined && isPlainObject(data) && "error" in data) {
+        const lifted = data.error;
+        if (lifted instanceof Error || typeof lifted === "string") {
+            const rest: Record<string, unknown> = { ...data };
+            delete rest.error;
+            return { error: lifted, data: Object.keys(rest).length > 0 ? rest : undefined };
+        }
+    }
+    return { error, data };
+}
+
 interface LogEntry {
     level: LogLevel;
     context: string;
@@ -215,12 +269,14 @@ function createLogEntry(
         timestamp: new Date().toISOString(),
     };
 
-    if (data !== undefined) {
-        entry.data = sanitizeObject(data);
+    const normalized = splitErrorAndData(error, data);
+
+    if (normalized.data !== undefined) {
+        entry.data = sanitizeObject(normalized.data);
     }
 
-    if (error !== undefined) {
-        entry.error = sanitizeError(error);
+    if (normalized.error !== undefined) {
+        entry.error = sanitizeError(normalized.error);
     }
 
     return entry;
@@ -251,16 +307,16 @@ function formatForConsole(entry: LogEntry): string {
 }
 
 /**
- * Log to appropriate destination based on environment
+ * Write an entry: JSON lines in production, readable text elsewhere.
  */
 function log(entry: LogEntry): void {
-    const formatted = formatForConsole(entry);
-    
+    const formatted = process.env.NODE_ENV === "production"
+        ? JSON.stringify(entry)
+        : formatForConsole(entry);
+
     switch (entry.level) {
         case "debug":
-            if (process.env.NODE_ENV === "development") {
-                console.debug(formatted);
-            }
+            console.debug(formatted);
             break;
         case "info":
             console.info(formatted);
@@ -274,25 +330,9 @@ function log(entry: LogEntry): void {
     }
 }
 
-/**
- * Log a debug message (development only)
- */
-function logDebug(context: string, message: string, data?: unknown): void {
-    log(createLogEntry("debug", context, message, data));
-}
-
-/**
- * Log an info message
- */
-function logInfo(context: string, message: string, data?: unknown): void {
-    log(createLogEntry("info", context, message, data));
-}
-
-/**
- * Log a warning
- */
-function logWarn(context: string, message: string, data?: unknown): void {
-    log(createLogEntry("warn", context, message, data));
+function logAt(level: Exclude<LogLevel, "error">, context: string, message: string, data?: unknown): void {
+    if (!isEnabled(level)) return;
+    log(createLogEntry(level, context, message, data));
 }
 
 /**
@@ -307,16 +347,20 @@ export function setErrorSink(sink: ErrorSink | null): void {
 }
 
 /**
- * Log an error with sanitized data
- * 
+ * Log an error with sanitized data. The error sink (telemetry) receives the
+ * error even when console output is silenced by LOG_LEVEL.
+ *
  * @example
  * logError("DropService", "Failed to create drop", error, { userId: "123" })
  */
 export function logError(context: string, message: string, error?: unknown, data?: unknown): void {
-    log(createLogEntry("error", context, message, data, error));
+    const normalized = splitErrorAndData(error, data);
+    if (isEnabled("error")) {
+        log(createLogEntry("error", context, message, normalized.data, normalized.error));
+    }
     if (errorSink) {
         try {
-            errorSink(context, message, error, data);
+            errorSink(context, message, normalized.error, normalized.data);
         } catch {
             // Never let telemetry failures break logging.
         }
@@ -333,10 +377,10 @@ export function logError(context: string, message: string, error?: unknown, data
  */
 export function createLogger(context: string) {
     return {
-        debug: (message: string, data?: unknown) => logDebug(context, message, data),
-        info: (message: string, data?: unknown) => logInfo(context, message, data),
-        warn: (message: string, data?: unknown) => logWarn(context, message, data),
-        error: (message: string, error?: unknown, data?: unknown) => 
+        debug: (message: string, data?: unknown) => logAt("debug", context, message, data),
+        info: (message: string, data?: unknown) => logAt("info", context, message, data),
+        warn: (message: string, data?: unknown) => logAt("warn", context, message, data),
+        error: (message: string, error?: unknown, data?: unknown) =>
             logError(context, message, error, data),
     };
 }

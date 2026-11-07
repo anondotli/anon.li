@@ -265,7 +265,7 @@ export async function organizationAfterHook(ctx: AuthHookContext): Promise<void>
     try {
         await revokeOrganizationMemberAccess(organizationId, userId)
     } catch (error) {
-        logger.error("Failed to revoke org access after leave", { error, organizationId })
+        logger.error("Failed to revoke org access after leave", error, { organizationId })
     }
 }
 

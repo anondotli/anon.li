@@ -229,7 +229,7 @@ export async function checkRateLimit(
 
     return null;
   } catch (error) {
-    logger.error("Rate limit check failed (Redis may be down)", { identifier, failClosed, error });
+    logger.error("Rate limit check failed (Redis may be down)", error, { identifier, failClosed });
 
     // Auth-critical limiters fail closed: if we can't verify the limit, deny
     // rather than expose accounts to unlimited brute force during an outage.

@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { createLogger, sanitizeError } from "@/lib/logger"
+import { createLogger, sanitizeError, setErrorSink } from "@/lib/logger"
 
 describe("logger redaction", () => {
     let infoSpy: ReturnType<typeof vi.spyOn>
 
     beforeEach(() => {
+        vi.stubEnv("LOG_LEVEL", "debug")
         infoSpy = vi.spyOn(console, "info").mockImplementation(() => {})
     })
 
     afterEach(() => {
+        vi.unstubAllEnvs()
         vi.restoreAllMocks()
     })
 
@@ -96,5 +98,97 @@ describe("logger redaction", () => {
         expect(output).toContain("Bearer [REDACTED]")
         expect(output).not.toContain("user@example.com")
         expect(output).not.toContain("live-secret")
+    })
+})
+
+describe("logger error handling", () => {
+    let warnSpy: ReturnType<typeof vi.spyOn>
+    let errorSpy: ReturnType<typeof vi.spyOn>
+
+    beforeEach(() => {
+        vi.stubEnv("LOG_LEVEL", "debug")
+        warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {})
+        errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    })
+
+    afterEach(() => {
+        setErrorSink(null)
+        vi.unstubAllEnvs()
+        vi.restoreAllMocks()
+    })
+
+    function last(spy: ReturnType<typeof vi.spyOn>) {
+        const call = spy.mock.calls.at(-1)
+        if (!call) throw new Error("console method was not called")
+        return String(call[0])
+    }
+
+    it("lifts an error passed inside data instead of serializing it as {}", () => {
+        createLogger("test").warn("dedupe write failed", { dedupeKey: "k1", error: new Error("redis down") })
+
+        const output = last(warnSpy)
+        expect(output).toContain("Error: redis down")
+        expect(output).toContain('"dedupeKey":"k1"')
+        expect(output).not.toContain('"error":{}')
+    })
+
+    it("treats a context object passed in the error slot as data", () => {
+        createLogger("test").error("quota check failed", { tier: "pro", error: new Error("timeout") })
+
+        const output = last(errorSpy)
+        expect(output).toContain("Error: timeout")
+        expect(output).toContain('"tier":"pro"')
+        expect(output).not.toContain("Unknown error occurred")
+    })
+
+    it("serializes errors nested deeper in data", () => {
+        createLogger("test").warn("batch failed", { results: [{ id: "a", cause: new Error("boom") }] })
+
+        expect(last(warnSpy)).toContain('"cause":{"message":"boom"}')
+    })
+
+    it("forwards the normalized error to the error sink", () => {
+        const sink = vi.fn()
+        setErrorSink(sink)
+        const error = new Error("sink me")
+
+        createLogger("ctx").error("failed", { userId: "u1", error })
+
+        expect(sink).toHaveBeenCalledWith("ctx", "failed", error, { userId: "u1" })
+    })
+
+    it("still reports to the error sink when console output is silenced", () => {
+        vi.stubEnv("LOG_LEVEL", "silent")
+        const sink = vi.fn()
+        setErrorSink(sink)
+
+        createLogger("ctx").error("failed", new Error("quiet"))
+
+        expect(errorSpy).not.toHaveBeenCalled()
+        expect(sink).toHaveBeenCalledOnce()
+    })
+
+    it("drops entries below LOG_LEVEL", () => {
+        vi.stubEnv("LOG_LEVEL", "error")
+
+        createLogger("test").warn("ignored")
+
+        expect(warnSpy).not.toHaveBeenCalled()
+    })
+
+    it("writes one JSON object per line in production", () => {
+        vi.stubEnv("NODE_ENV", "production")
+
+        createLogger("svc").warn("slow query", { ms: 1200, error: new Error("pool exhausted") })
+
+        const output = last(warnSpy)
+        expect(output).not.toContain("\n")
+        expect(JSON.parse(output)).toMatchObject({
+            level: "warn",
+            context: "svc",
+            message: "slow query",
+            data: { ms: 1200 },
+            error: { message: "pool exhausted" },
+        })
     })
 })

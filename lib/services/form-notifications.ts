@@ -52,6 +52,6 @@ export async function notifyFormSubmission(formId: string, submissionId: string)
             logger.warn("Form notification email failed", { formId, submissionId })
         }
     } catch (err) {
-        logger.error("Failed to notify form submission", { formId, submissionId, error: err })
+        logger.error("Failed to notify form submission", err, { formId, submissionId })
     }
 }

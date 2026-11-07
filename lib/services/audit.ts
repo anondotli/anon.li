@@ -92,7 +92,7 @@ export async function audit(entry: AuditEntry): Promise<void> {
         })
     } catch (error) {
         // Audit logging must never break the main flow
-        logger.error("Failed to write audit log", { action: entry.action, error })
+        logger.error("Failed to write audit log", error, { action: entry.action })
     }
 }
 

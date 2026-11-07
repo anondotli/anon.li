@@ -73,7 +73,6 @@ export function safeDecryptReportKey(value: string): string {
     try {
         return decryptReportKey(value)
     } catch (err) {
-        const message = err instanceof Error ? err.message : String(err)
         // Distinguish a benign legacy plaintext key (stored before encryption was
         // enabled) from a real key-management failure. A value that base64-decodes
         // to at least our IV+authTag overhead is in ciphertext format, so a decrypt
@@ -82,7 +81,7 @@ export function safeDecryptReportKey(value: string): string {
         // investigators would silently receive an undecryptable key with no signal.
         const looksLikeCiphertext = Buffer.from(value, "base64").length >= IV_LENGTH + AUTH_TAG_LENGTH
         if (looksLikeCiphertext) {
-            logger.error("Report key failed to decrypt despite ciphertext format; check REPORT_ENCRYPTION_KEY", { error: message })
+            logger.error("Report key failed to decrypt despite ciphertext format; check REPORT_ENCRYPTION_KEY", err)
         } else {
             logger.warn("Report key not in encrypted format, returning as-is (legacy plaintext)")
         }
