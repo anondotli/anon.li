@@ -19,6 +19,14 @@ export interface ConnectedApp {
     lastActiveAt: Date
 }
 
+/** The OAuth client fields the consent screen shows, or null for an unknown client ID. */
+export async function getOAuthClientForConsent(clientId: string) {
+    return await prisma.oauthClient.findUnique({
+        where: { clientId },
+        select: { name: true, clientId: true, disabled: true, redirectUris: true, clientDiscoveryId: true },
+    })
+}
+
 /** OAuth clients (MCP connectors) the user has granted consent to, most recently active first. */
 export async function getConnectedApps(userId: string): Promise<ConnectedApp[]> {
     const [consents, refreshActivity] = await Promise.all([

@@ -266,6 +266,22 @@ export async function getAuthApiKeyRecord(
     }
 }
 
+/** The user's unexpired login sessions (id, user agent, created at), newest first. */
+export async function getActiveSessions(userId: string) {
+    return await prisma.session.findMany({
+        where: {
+            userId,
+            expiresAt: { gt: new Date() },
+        },
+        select: {
+            id: true,
+            userAgent: true,
+            createdAt: true,
+        },
+        orderBy: { createdAt: "desc" },
+    })
+}
+
 export async function touchApiKeyLastUsed(apiKeyId: string): Promise<void> {
     await prisma.apiKey.update({
         where: { id: apiKeyId },

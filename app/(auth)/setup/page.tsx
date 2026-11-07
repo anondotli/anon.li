@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 
 import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
 import { getSession } from "@/lib/auth/session"
-import { prisma } from "@/lib/prisma"
+import { hasCredentialPassword, hasVaultSecurity } from "@/lib/data/vault"
 import { getVaultSession } from "@/lib/vault/server"
 import { isVaultSessionFresh } from "@/lib/vault/session-freshness"
 
@@ -32,21 +32,12 @@ export default async function SetupPasswordPage({ searchParams }: SetupPageProps
         redirect(`/2fa?callbackUrl=${encodeURIComponent(callbackUrl)}`)
     }
 
-    const [security, credentialAccount] = await Promise.all([
-        prisma.userSecurity.findUnique({
-            where: { userId: session.user.id },
-            select: { id: true },
-        }),
-        prisma.account.findFirst({
-            where: {
-                userId: session.user.id,
-                providerId: "credential",
-            },
-            select: { password: true },
-        }),
+    const [vaultConfigured, credentialPassword] = await Promise.all([
+        hasVaultSecurity(session.user.id),
+        hasCredentialPassword(session.user.id),
     ])
 
-    if (security) {
+    if (vaultConfigured) {
         redirect(callbackUrl)
     }
 
@@ -59,7 +50,7 @@ export default async function SetupPasswordPage({ searchParams }: SetupPageProps
     return (
         <SetupPasswordPageContent
             callbackUrl={callbackUrl}
-            hasCredentialPassword={Boolean(credentialAccount?.password)}
+            hasCredentialPassword={credentialPassword}
             sessionFresh={sessionFresh}
         />
     )

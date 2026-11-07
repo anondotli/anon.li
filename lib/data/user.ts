@@ -61,6 +61,24 @@ export async function getUserById(id: string): Promise<UserWithSubscriptions | n
     }
 }
 
+/** The bare users row (every column, no relations), or null when the account is gone. */
+export async function getUserRecord(id: string) {
+    return await prisma.user.findUnique({ where: { id } })
+}
+
+/** The user's suspension/restriction flags (and ban reason), or null when the account is gone. */
+export async function getUserBanFlags(id: string) {
+    return await prisma.user.findUnique({
+        where: { id },
+        select: {
+            banned: true,
+            banReason: true,
+            banAliasCreation: true,
+            banFileUpload: true,
+        },
+    })
+}
+
 /**
  * Returns the user's email and Stripe customer ID (resolved from the canonical
  * Subscription table) for billing portal / checkout flows.

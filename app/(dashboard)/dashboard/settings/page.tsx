@@ -8,8 +8,9 @@ import { Card, CardContent } from "@/components/ui/card"
 import { PasswordSettings } from "@/components/vault/password-settings"
 import { auth as betterAuth } from "@/lib/auth/server"
 import { getSession } from "@/lib/auth/session"
+import { getActiveSessions } from "@/lib/data/auth"
 import { getConnectedApps } from "@/lib/data/connected-apps"
-import { prisma } from "@/lib/prisma"
+import { getUserRecord } from "@/lib/data/user"
 import { publicEnv } from "@/lib/public-env"
 import { getReferralStats, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
 
@@ -25,9 +26,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     const session = await getSession()
     if (!session?.user?.id) redirect("/login")
 
-    const user = await prisma.user.findUnique({
-        where: { id: session.user.id },
-    })
+    const user = await getUserRecord(session.user.id)
 
     if (!user) redirect("/login")
 
@@ -46,20 +45,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     const currentSession = await betterAuth.api.getSession({ headers: await headers() })
     const currentSessionId = currentSession?.session?.id ?? null
 
-    const sessionData = (
-        await prisma.session.findMany({
-            where: {
-                userId: session.user.id,
-                expiresAt: { gt: new Date() },
-            },
-            select: {
-                id: true,
-                userAgent: true,
-                createdAt: true,
-            },
-            orderBy: { createdAt: "desc" },
-        })
-    ).map((activeSession) => ({
+    const sessionData = (await getActiveSessions(session.user.id)).map((activeSession) => ({
         id: activeSession.id,
         userAgent: activeSession.userAgent,
         createdAt: activeSession.createdAt,

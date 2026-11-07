@@ -11,4 +11,14 @@ export class UserService {
             },
         })
     }
+
+    /**
+     * Delete every session row for `userId`. The dashboard layout calls this
+     * when a session resolved but the user row is gone by the time it reads it
+     * (e.g. the account was deleted mid-request), so the orphaned session can't
+     * keep reaching the app; it then redirects to /login.
+     */
+    static async revokeAllSessions(userId: string): Promise<void> {
+        await prisma.session.deleteMany({ where: { userId } })
+    }
 }

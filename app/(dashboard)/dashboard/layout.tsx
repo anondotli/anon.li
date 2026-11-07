@@ -13,7 +13,9 @@ import { VaultProvider } from "@/components/vault/vault-provider"
 import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
 import { getSession } from "@/lib/auth/session"
 import { getPromotionForUser } from "@/lib/billing/promotions"
-import { prisma } from "@/lib/prisma"
+import { getUserBanFlags } from "@/lib/data/user"
+import { hasVaultSecurity } from "@/lib/data/vault"
+import { UserService } from "@/lib/services/user"
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
     const session = await getSession()
@@ -23,28 +25,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
         redirect(session?.user ? `/2fa?callbackUrl=${callbackUrl}` : `/login?callbackUrl=${callbackUrl}`)
     }
 
-    const user = await prisma.user.findUnique({
-        where: { id: session.user.id },
-        select: {
-            banned: true,
-            banReason: true,
-            banAliasCreation: true,
-            banFileUpload: true,
-        },
-    })
+    const user = await getUserBanFlags(session.user.id)
 
     // Revoke sessions and redirect if user doesn't exist
     if (!user) {
-        await prisma.session.deleteMany({ where: { userId: session.user.id } })
+        await UserService.revokeAllSessions(session.user.id)
         redirect("/login")
     }
 
-    const security = await prisma.userSecurity.findUnique({
-        where: { userId: session.user.id },
-        select: { id: true },
-    })
-
-    if (!security) {
+    if (!(await hasVaultSecurity(session.user.id))) {
         redirect("/setup")
     }
 
