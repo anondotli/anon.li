@@ -1,7 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server"
 
+import { env } from "@/lib/env"
 import { validateCronAuth } from "@/lib/infra/cron-auth"
 import { createLogger } from "@/lib/logger"
+import { publicEnv } from "@/lib/public-env"
 
 const logger = createLogger("CronDaily")
 
@@ -55,13 +57,13 @@ function getDispatchOrigin(): string {
     // dispatches jobs (and its secret) to production. Self-hosted/local
     // installs use the required canonical application URL.
     const isVercelProduction = process.env.VERCEL_ENV === "production"
-    const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL
+    const productionHost = env.VERCEL_PROJECT_PRODUCTION_URL
     const deploymentHost = process.env.VERCEL_URL
     const configuredUrl = isVercelProduction
-        ? process.env.NEXT_PUBLIC_APP_URL || (productionHost ? withScheme(productionHost) : undefined)
+        ? publicEnv.NEXT_PUBLIC_APP_URL || (productionHost ? withScheme(productionHost) : undefined)
         : deploymentHost
           ? withScheme(deploymentHost)
-          : process.env.NEXT_PUBLIC_APP_URL
+          : publicEnv.NEXT_PUBLIC_APP_URL
 
     if (!configuredUrl) {
         throw new Error("No trusted cron dispatch origin is configured")
@@ -111,7 +113,7 @@ async function handleCron(req: NextRequest) {
         return new NextResponse("Unauthorized", { status: 401 })
     }
 
-    const token = process.env.CRON_SECRET
+    const token = env.CRON_SECRET
     if (!token) {
         // validateCronAuth rejects when the secret is missing, so this is only
         // reachable on a misconfigured env race; fail loudly rather than

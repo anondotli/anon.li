@@ -10,6 +10,7 @@ import { auth as betterAuth } from "@/lib/auth/server"
 import { getSession } from "@/lib/auth/session"
 import { getConnectedApps } from "@/lib/data/connected-apps"
 import { prisma } from "@/lib/prisma"
+import { publicEnv } from "@/lib/public-env"
 import { getReferralStats, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
 
 import { ConnectedApps } from "./connected-apps"
@@ -38,7 +39,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         getReferralStats(session.user.id),
         getConnectedApps(session.user.id),
     ])
-    const referralLink = `${process.env.NEXT_PUBLIC_APP_URL}/?ref=${referral.code}`
+    const referralLink = `${publicEnv.NEXT_PUBLIC_APP_URL}/?ref=${referral.code}`
 
     // Resolve via better-auth instead of reading the cookie by name — the name
     // carries a `__Secure-` prefix in production.

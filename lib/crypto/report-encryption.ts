@@ -2,6 +2,7 @@ import "server-only"
 
 import crypto from "crypto"
 
+import { env } from "@/lib/env"
 import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("ReportCrypto")
@@ -11,7 +12,7 @@ const IV_LENGTH = 12
 const AUTH_TAG_LENGTH = 16
 
 function getEncryptionKey(): Buffer {
-    const key = process.env.REPORT_ENCRYPTION_KEY
+    const key = env.REPORT_ENCRYPTION_KEY
     if (!key) {
         throw new Error("REPORT_ENCRYPTION_KEY environment variable is required")
     }

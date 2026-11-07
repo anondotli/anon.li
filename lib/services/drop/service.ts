@@ -50,6 +50,7 @@ import {
 } from "@/lib/infra/storage"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
+import { publicEnv } from "@/lib/public-env"
 
 import { generateRecipientToken } from "./recipient"
 import { deleteDropFileAndReleaseQuota, deleteDropFilesAndReleaseQuota } from "./storage"
@@ -1844,7 +1845,7 @@ export class DropService {
                 // Never fall back to the owner's login email: it would leak the
                 // account address to every recipient of a privacy product.
                 const senderName = sender?.name || "An anon.li user"
-                const base = process.env.NEXT_PUBLIC_APP_URL ?? ""
+                const base = publicEnv.NEXT_PUBLIC_APP_URL ?? ""
                 await Promise.allSettled(
                     result.map((r) =>
                         sendDropSharedEmail(r.email, `${base}/d/${dropId}?r=${r.token}`, senderName, drop.customKey),

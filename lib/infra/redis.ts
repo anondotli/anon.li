@@ -2,6 +2,8 @@ import "server-only"
 
 import { Redis } from "@upstash/redis"
 
+import { env } from "@/lib/env"
+
 let client: Redis | null = null
 
 /**
@@ -11,8 +13,8 @@ let client: Redis | null = null
  */
 export function getRedis(): Redis {
     client ??= new Redis({
-        url: process.env.UPSTASH_REDIS_REST_URL!,
-        token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+        url: env.UPSTASH_REDIS_REST_URL,
+        token: env.UPSTASH_REDIS_REST_TOKEN,
     })
     return client
 }

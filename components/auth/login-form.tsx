@@ -11,10 +11,11 @@ import { Turnstile } from "@/components/ui/turnstile"
 import { analytics } from "@/lib/analytics/events"
 import { authClient } from "@/lib/auth/client"
 import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
+import { publicEnv } from "@/lib/public-env"
 import { cn } from "@/lib/utils"
 
 const RESEND_COOLDOWN = 60
-const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!
+const turnstileSiteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
 interface LoginFormProps extends React.HTMLAttributes<HTMLDivElement> {
     mode?: "login" | "register"

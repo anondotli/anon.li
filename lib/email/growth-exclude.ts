@@ -1,4 +1,5 @@
 import "server-only"
+import { env } from "@/lib/env"
 
 /**
  * Addresses that never receive growth emails (drip + power-user upsell), from
@@ -6,7 +7,7 @@ import "server-only"
  * so a config change applies without a code change. Normalized to trimmed
  * lowercase, matching how account emails are stored.
  */
-export function getGrowthEmailExcludeList(raw: string | undefined = process.env.GROWTH_EMAIL_EXCLUDE): string[] {
+export function getGrowthEmailExcludeList(raw: string | undefined = env.GROWTH_EMAIL_EXCLUDE): string[] {
     if (!raw) return []
     return Array.from(
         new Set(

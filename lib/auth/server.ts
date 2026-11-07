@@ -20,6 +20,7 @@ import {
     sendPasswordResetEmail,
     sendWelcomeEmail,
 } from "@/lib/email/send"
+import { env } from "@/lib/env"
 import { isRateLimitOutage, rateLimit } from "@/lib/infra/rate-limit"
 import { MCP_OAUTH_SCOPES, getMcpIssuer, getMcpResource } from "@/lib/mcp/oauth-metadata"
 import {
@@ -29,6 +30,7 @@ import {
 } from "@/lib/org/lifecycle"
 import { getOrgSeatLimit } from "@/lib/org/seats"
 import { prisma } from "@/lib/prisma"
+import { publicEnv } from "@/lib/public-env"
 import {
     recordInvitationSent,
     recordMemberAdded,
@@ -61,7 +63,7 @@ function normalizeAuthEmail(value: unknown): string | null {
  * errors or logs (rate-limit.ts logs identifiers when Upstash is unavailable).
  */
 function authRateLimitIdentifier(kind: "actor" | "target", value: string): string {
-    const secret = process.env.AUTH_SECRET
+    const secret = env.AUTH_SECRET
     if (!secret) throw new Error("AUTH_SECRET is required for auth rate limiting")
 
     const digest = createHmac("sha256", secret).update(`auth-rate-limit:${kind}:`).update(value).digest("hex")
@@ -96,8 +98,8 @@ async function hasDeletionRequest(userId: string): Promise<boolean> {
 
 export const auth = betterAuth({
     database: prismaAdapter(prisma, { provider: "postgresql" }),
-    secret: process.env.AUTH_SECRET,
-    baseURL: process.env.NEXT_PUBLIC_APP_URL,
+    secret: env.AUTH_SECRET,
+    baseURL: publicEnv.NEXT_PUBLIC_APP_URL,
 
     emailAndPassword: {
         enabled: true,
@@ -152,15 +154,15 @@ export const auth = betterAuth({
         "/oauth2/end-session/confirm",
     ],
 
+    // Optional sign-in providers, registered only when configured (lib/env.ts
+    // requires each ID/secret pair together).
     socialProviders: {
-        github: {
-            clientId: process.env.AUTH_GITHUB_ID!,
-            clientSecret: process.env.AUTH_GITHUB_SECRET!,
-        },
-        google: {
-            clientId: process.env.AUTH_GOOGLE_ID!,
-            clientSecret: process.env.AUTH_GOOGLE_SECRET!,
-        },
+        ...(env.AUTH_GITHUB_ID && env.AUTH_GITHUB_SECRET
+            ? { github: { clientId: env.AUTH_GITHUB_ID, clientSecret: env.AUTH_GITHUB_SECRET } }
+            : {}),
+        ...(env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET
+            ? { google: { clientId: env.AUTH_GOOGLE_ID, clientSecret: env.AUTH_GOOGLE_SECRET } }
+            : {}),
     },
 
     plugins: [
@@ -172,7 +174,7 @@ export const auth = betterAuth({
         }),
         captcha({
             provider: "cloudflare-turnstile",
-            secretKey: process.env.TURNSTILE_SECRET_KEY!,
+            secretKey: env.TURNSTILE_SECRET_KEY,
             endpoints: ["/sign-in/magic-link"],
         }),
         twoFactor({
@@ -213,7 +215,7 @@ export const auth = betterAuth({
             // Seat enforcement: a member can't be added beyond the org's paid seats.
             membershipLimit: (_user, org) => getOrgSeatLimit(org.id),
             sendInvitationEmail: async (data) => {
-                const url = `${process.env.NEXT_PUBLIC_APP_URL}/accept-invitation/${data.id}`
+                const url = `${publicEnv.NEXT_PUBLIC_APP_URL}/accept-invitation/${data.id}`
                 const inviterName = data.inviter.user.name || data.inviter.user.email
                 await sendOrganizationInvitationEmail(data.email, url, data.organization.name, inviterName)
             },

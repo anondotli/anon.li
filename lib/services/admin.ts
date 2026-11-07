@@ -9,6 +9,7 @@ import { AbuseWarningEmail } from "@/lib/email/templates/abuse-warning"
 import { DropTakedownEmail } from "@/lib/email/templates/drop-takedown"
 import { FormTakedownEmail } from "@/lib/email/templates/form-takedown"
 import { ReportResolvedEmail } from "@/lib/email/templates/report-resolved"
+import { env } from "@/lib/env"
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors"
 import { abortMultipartUpload } from "@/lib/infra/storage"
 import { createLogger } from "@/lib/logger"
@@ -28,7 +29,7 @@ const logger = createLogger("AdminService")
 let _resend: Resend | null = null
 function getResend(): Resend {
     if (!_resend) {
-        _resend = new Resend(process.env.AUTH_RESEND_KEY)
+        _resend = new Resend(env.AUTH_RESEND_KEY)
     }
     return _resend
 }

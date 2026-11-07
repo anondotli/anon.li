@@ -3,7 +3,9 @@ import "server-only"
 import React from "react"
 import { Resend } from "resend"
 
+import { env } from "@/lib/env"
 import { createLogger } from "@/lib/logger"
+import { publicEnv } from "@/lib/public-env"
 import { sanitizeEmailSubject, sanitizeEmailUserContent, sanitizeDomain } from "@/lib/utils"
 
 import { emailFrom } from "./from"
@@ -37,7 +39,7 @@ let resendClient: Resend | null = null
 
 function getResendClient(): Resend {
     if (!resendClient) {
-        const apiKey = process.env.AUTH_RESEND_KEY
+        const apiKey = env.AUTH_RESEND_KEY
         if (!apiKey) {
             throw new Error("AUTH_RESEND_KEY environment variable is not set")
         }
@@ -415,7 +417,7 @@ export async function sendRecipientVerificationEmail(email: string, token: strin
     try {
         const resend = getResendClient()
         const { RecipientVerificationEmail } = await import("@/lib/email/templates/recipient-verification")
-        const verificationUrl = `${process.env.NEXT_PUBLIC_APP_URL}/verify-recipient?token=${token}`
+        const verificationUrl = `${publicEnv.NEXT_PUBLIC_APP_URL}/verify-recipient?token=${token}`
 
         const { data, error } = await resend.emails.send({
             from: emailFrom(),

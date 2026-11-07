@@ -4,6 +4,7 @@ import posthog from "posthog-js"
 import { useEffect, useRef } from "react"
 
 import { authClient } from "@/lib/auth/client"
+import { publicEnv } from "@/lib/public-env"
 
 /**
  * Ties PostHog events to the signed-in user by internal userId only — never email
@@ -17,7 +18,7 @@ export function PostHogIdentify() {
     const identified = useRef(false)
 
     useEffect(() => {
-        if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return
+        if (!publicEnv.NEXT_PUBLIC_POSTHOG_KEY) return
         if (userId) {
             posthog.identify(userId)
             identified.current = true

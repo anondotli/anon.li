@@ -5,9 +5,11 @@
 
 import posthog from "posthog-js"
 
+import { publicEnv } from "@/lib/public-env"
+
 function trackEvent(event: string, data?: Record<string, string | number>) {
     if (typeof window === "undefined") return
-    if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return
+    if (!publicEnv.NEXT_PUBLIC_POSTHOG_KEY) return
     posthog.capture(event, data)
 }
 

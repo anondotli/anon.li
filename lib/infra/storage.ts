@@ -16,6 +16,7 @@ import { NodeHttpHandler } from "@smithy/node-http-handler"
 
 import { pMapLimit } from "@/lib/async-utils"
 import { AUTH_TAG_SIZE, MAX_CHUNKS_PER_FILE, MIN_MULTIPART_PART_SIZE } from "@/lib/constants"
+import { env } from "@/lib/env"
 import { ServiceUnavailableError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 
@@ -37,10 +38,10 @@ let storageEnvSignature: string | null = null
 
 function currentStorageEnvSignature(): string {
     return [
-        process.env.R2_ACCESS_KEY_ID || "",
-        process.env.R2_SECRET_ACCESS_KEY || "",
-        process.env.R2_ENDPOINT || "",
-        process.env.R2_BUCKET_NAME || "",
+        env.R2_ACCESS_KEY_ID || "",
+        env.R2_SECRET_ACCESS_KEY || "",
+        env.R2_ENDPOINT || "",
+        env.R2_BUCKET_NAME || "",
     ].join("|")
 }
 
@@ -58,8 +59,8 @@ function syncStorageEnvCache(): void {
     storageEnvSignature = nextSignature
 }
 
-function requireEnv(name: string): string {
-    const value = process.env[name]
+function requireEnv(name: keyof typeof env): string {
+    const value = env[name] as string | undefined
     if (!value) {
         // The variable name is operator detail; keep it in logs, not user-facing errors.
         storageLogger.error("Storage is misconfigured", undefined, { missing: name })

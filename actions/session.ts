@@ -9,6 +9,7 @@ import { getTurnstileError } from "@/lib/auth/turnstile"
 import { NotFoundError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
+import { publicEnv } from "@/lib/public-env"
 import { normalizeEmail } from "@/lib/vault/server"
 
 const logger = createLogger("SessionActions")
@@ -34,7 +35,7 @@ export async function requestPasswordResetAction(
             headers: await headers(),
             body: {
                 email: normalizedEmail,
-                redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/reset`,
+                redirectTo: `${publicEnv.NEXT_PUBLIC_APP_URL}/reset`,
             },
         })
     } catch (error) {

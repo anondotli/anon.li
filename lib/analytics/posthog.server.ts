@@ -2,7 +2,9 @@ import "server-only"
 import { after } from "next/server"
 import { PostHog } from "posthog-node"
 
+import { env } from "@/lib/env"
 import { sanitizeError, sanitizeObject, sanitizeString, setErrorSink } from "@/lib/logger"
+import { publicEnv } from "@/lib/public-env"
 
 // Server-side PostHog: error tracking (via the logger sink) + authoritative,
 // ad-blocker-proof server events (e.g. subscription_activated). Singleton reused
@@ -12,10 +14,10 @@ let client: PostHog | null = null
 
 function getClient(): PostHog | null {
     if (client) return client
-    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY
+    const key = publicEnv.NEXT_PUBLIC_POSTHOG_KEY
     if (!key) return null
     client = new PostHog(key, {
-        host: process.env.POSTHOG_HOST || "https://eu.i.posthog.com",
+        host: env.POSTHOG_HOST || "https://eu.i.posthog.com",
         flushAt: 1,
         flushInterval: 0,
     })

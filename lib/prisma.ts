@@ -3,10 +3,11 @@ import "server-only"
 import { PrismaPg } from "@prisma/adapter-pg"
 import { PrismaClient } from "@prisma/client"
 
+import { env } from "@/lib/env"
 import { databaseSslOption } from "@/lib/infra/database-ssl"
 
 const prismaClientSingleton = () => {
-    const DATABASE_URL = process.env.DATABASE_URL
+    const DATABASE_URL = env.DATABASE_URL
 
     if (!DATABASE_URL) {
         throw new Error("DATABASE_URL is not set")

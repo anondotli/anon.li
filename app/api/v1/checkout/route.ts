@@ -15,6 +15,7 @@ import { getStripePriceId } from "@/lib/billing/stripe-prices"
 import { entitlingSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
 import { getUserBillingState } from "@/lib/data/user"
 import { prisma } from "@/lib/prisma"
+import { publicEnv } from "@/lib/public-env"
 import { recentDunningWhere } from "@/lib/services/billing/dunning"
 
 export const dynamic = "force-dynamic"
@@ -98,8 +99,8 @@ export const POST = withPolicy(
             ...(user.stripeCustomerId ? { customer: user.stripeCustomerId } : { customer_email: user.email }),
             client_reference_id: ctx.userId,
             line_items: [{ price: priceId, quantity: 1 }],
-            success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/billing?success=true`,
-            cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/billing?canceled=true`,
+            success_url: `${publicEnv.NEXT_PUBLIC_APP_URL}/dashboard/billing?success=true`,
+            cancel_url: `${publicEnv.NEXT_PUBLIC_APP_URL}/dashboard/billing?canceled=true`,
             // Webhook payloads never include line_items; the expired-checkout
             // recovery flow reads the abandoned plan from here.
             metadata: { userId: ctx.userId, priceId, product, tier, frequency },

@@ -19,6 +19,7 @@ import { getUserBillingState } from "@/lib/data/user"
 import { ValidationError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
+import { publicEnv } from "@/lib/public-env"
 
 const logger = createLogger("StripePortal")
 
@@ -39,7 +40,7 @@ export async function createPortalSession(): Promise<BillingActionError | void> 
         try {
             const portalSession = await stripe.billingPortal.sessions.create({
                 customer: user.stripeCustomerId,
-                return_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/billing`,
+                return_url: `${publicEnv.NEXT_PUBLIC_APP_URL}/dashboard/billing`,
             })
             return portalSession.url
         } catch (error) {
@@ -84,7 +85,7 @@ export async function createSubscriptionChangeSession(params: {
             throw new ValidationError("That plan isn't available right now.")
         }
 
-        const returnUrl = `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/billing`
+        const returnUrl = `${publicEnv.NEXT_PUBLIC_APP_URL}/dashboard/billing`
 
         try {
             // Target ONLY the user's personal subscription. The owner's org Business

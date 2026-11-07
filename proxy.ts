@@ -10,6 +10,8 @@ import {
     MARKDOWN_REWRITE_HEADER,
     shouldRewriteToMarkdown,
 } from "@/lib/content/markdown-negotiation"
+import { env } from "@/lib/env"
+import { publicEnv } from "@/lib/public-env"
 import { THEME_INIT_SCRIPT_SHA256 } from "@/lib/ui/theme-init"
 
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com"
@@ -64,7 +66,7 @@ function extractOrigin(url: string | undefined): string | null {
 
 function buildCsp(nonce: string | null, allowEmbed: boolean, strict: boolean) {
     const isDev = process.env.NODE_ENV === "development"
-    const r2DirectOrigin = extractOrigin(process.env.R2_ENDPOINT)
+    const r2DirectOrigin = extractOrigin(env.R2_ENDPOINT)
 
     // Strict mode: nonce + 'strict-dynamic' for dynamic auth/dashboard/admin
     // routes where session-aware HTML is rendered per request. The two
@@ -234,7 +236,7 @@ export default async function proxy(req: NextRequest) {
     // CORS for API routes
     if (pathname.startsWith("/api/")) {
         const origin = req.headers.get("origin")
-        const appUrl = process.env.NEXT_PUBLIC_APP_URL
+        const appUrl = publicEnv.NEXT_PUBLIC_APP_URL
 
         if (pathname === BITWARDEN_ALIAS_PATH) {
             // Bitwarden's web vault and desktop app call this cross-origin. It

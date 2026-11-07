@@ -4,6 +4,7 @@ import { createOTP } from "@better-auth/utils/otp"
 import { symmetricEncrypt, generateRandomString } from "better-auth/crypto"
 import QRCode from "qrcode"
 
+import { env } from "@/lib/env"
 import { NotFoundError, ValidationError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
 
@@ -16,7 +17,7 @@ interface TwoFactorSetupResult {
 }
 
 function authSecret(): string {
-    const s = process.env.AUTH_SECRET
+    const s = env.AUTH_SECRET
     if (!s) throw new Error("AUTH_SECRET is not set")
     return s
 }

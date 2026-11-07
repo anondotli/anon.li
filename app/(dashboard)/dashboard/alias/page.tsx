@@ -18,6 +18,7 @@ import { getOrgLimitContext, isOrgSubscribed } from "@/lib/data/auth"
 import { getDomains } from "@/lib/data/domain"
 import { getUserById } from "@/lib/data/user"
 import { prisma } from "@/lib/prisma"
+import { publicEnv } from "@/lib/public-env"
 import { RecipientService } from "@/lib/services/recipient"
 import { getReferralStats, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
 
@@ -128,7 +129,7 @@ export default async function DashboardPage() {
     // Referral stats double as code provisioning: getReferralStats lazily creates
     // and persists the user's code, so simply landing here mints a shareable link.
     const referral = await getReferralStats(user.id)
-    const referralLink = `${process.env.NEXT_PUBLIC_APP_URL}/?ref=${referral.code}`
+    const referralLink = `${publicEnv.NEXT_PUBLIC_APP_URL}/?ref=${referral.code}`
 
     return (
         <div className="flex flex-col gap-8">

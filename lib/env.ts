@@ -1,3 +1,5 @@
+import "server-only"
+
 import { z } from "zod"
 
 import { parseHttpsOrLoopbackHttpUrl } from "@/lib/infra/url-safety"
@@ -189,6 +191,23 @@ const clientEnvSchema = z.object({
 
 type ServerEnv = z.infer<typeof serverEnvSchema>
 type ClientEnv = z.infer<typeof clientEnvSchema>
+
+/**
+ * Typed server configuration. The schema runs once at startup
+ * (`validateServerEnv()` in instrumentation.ts) and fails fast; afterwards reads
+ * go straight to process.env, so per-test stubs and runtime injection keep
+ * working. Empty strings read as undefined, as the schema treats them.
+ *
+ * Public `NEXT_PUBLIC_*` values live in `lib/public-env.ts`, which client code
+ * can import too.
+ */
+export const env: Readonly<ServerEnv> = new Proxy({} as ServerEnv, {
+    get(_target, key) {
+        if (typeof key !== "string") return undefined
+        const value = process.env[key]
+        return value === "" ? undefined : value
+    },
+})
 
 /**
  * Validate server environment variables

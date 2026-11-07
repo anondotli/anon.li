@@ -1,3 +1,5 @@
+import { publicEnv } from "@/lib/public-env"
+
 import { VerifyRecipientChallenge } from "./verify-recipient-challenge"
 import { VerifyRecipientResultCard } from "./verify-recipient-result"
 
@@ -18,7 +20,7 @@ export default async function VerifyRecipientPage({ searchParams }: VerifyRecipi
 
     return (
         <div className="container flex min-h-screen items-center justify-center">
-            <VerifyRecipientChallenge token={token} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!} />
+            <VerifyRecipientChallenge token={token} siteKey={publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
         </div>
     )
 }

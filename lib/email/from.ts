@@ -1,4 +1,5 @@
 import "server-only"
+import { env } from "@/lib/env"
 
 type Mailbox = "hi" | "billing"
 
@@ -9,7 +10,7 @@ type Mailbox = "hi" | "billing"
  * rejects unverified sender domains).
  */
 export function mailboxAddress(mailbox: Mailbox = "hi"): string {
-    const domain = process.env.EMAIL_FROM_DOMAIN?.trim() || "anon.li"
+    const domain = env.EMAIL_FROM_DOMAIN?.trim() || "anon.li"
     return `${mailbox}@${domain}`
 }
 

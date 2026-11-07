@@ -14,8 +14,9 @@ import { Turnstile } from "@/components/ui/turnstile"
 import { VaultAuthShell, type VaultAuthTone } from "@/components/vault/vault-auth-shell"
 import { VaultPasswordInput } from "@/components/vault/vault-password-input"
 import { authClient } from "@/lib/auth/client"
+import { publicEnv } from "@/lib/public-env"
 
-const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!
+const turnstileSiteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
 function ErrorBanner({ message }: { message: string }) {
     return (

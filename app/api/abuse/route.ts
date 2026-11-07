@@ -11,6 +11,7 @@ import { encryptReportKey } from "@/lib/crypto/report-encryption"
 import { emailFrom, mailboxAddress } from "@/lib/email/from"
 import { sendAbuseReportNotificationEmail } from "@/lib/email/send"
 import { ReportConfirmationEmail } from "@/lib/email/templates/report-confirmation"
+import { env } from "@/lib/env"
 import { rateLimit, getClientIp, checkRateLimit, rateLimiters } from "@/lib/infra/rate-limit"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
@@ -18,7 +19,7 @@ import { prisma } from "@/lib/prisma"
 let _resend: Resend | null = null
 function getResend(): Resend {
     if (!_resend) {
-        _resend = new Resend(process.env.AUTH_RESEND_KEY)
+        _resend = new Resend(env.AUTH_RESEND_KEY)
     }
     return _resend
 }

@@ -1,3 +1,5 @@
+import { publicEnv } from "@/lib/public-env"
+
 /**
  * Builds an absolute anon.li URL for use in emails.
  *
@@ -7,7 +9,7 @@
  * canonical anon.li origin (they're static assets with a system-font fallback).
  */
 export function emailUrl(path = ""): string {
-    const base = (process.env.NEXT_PUBLIC_APP_URL ?? "https://anon.li").replace(/\/$/, "")
+    const base = (publicEnv.NEXT_PUBLIC_APP_URL ?? "https://anon.li").replace(/\/$/, "")
     return `${base}${path}`
 }
 

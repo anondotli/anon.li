@@ -10,6 +10,7 @@ import { getBusinessPriceId } from "@/lib/billing/stripe-prices"
 import { activeTeamSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
 import { ConflictError, ServiceUnavailableError, ValidationError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
+import { publicEnv } from "@/lib/public-env"
 import { recentDunningWhere } from "@/lib/services/billing/dunning"
 
 interface TeamCheckoutParams {
@@ -89,8 +90,8 @@ export async function createTeamCheckoutSession(params: TeamCheckoutParams) {
                     tier: "pro",
                     frequency,
                 },
-                success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/team?success=true`,
-                cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/team?canceled=true`,
+                success_url: `${publicEnv.NEXT_PUBLIC_APP_URL}/dashboard/team?success=true`,
+                cancel_url: `${publicEnv.NEXT_PUBLIC_APP_URL}/dashboard/team?canceled=true`,
             })
 
             if (!checkoutSession.url) {

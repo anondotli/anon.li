@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { Turnstile } from "@/components/ui/turnstile"
 import { useClipboard } from "@/hooks/use-clipboard"
+import { publicEnv } from "@/lib/public-env"
 
 type ServiceType = "alias" | "drop" | "form"
 type AbuseReason = "spam" | "illegal" | "harassment" | "copyright" | "malware" | "other"
@@ -26,7 +27,7 @@ interface ReportFormData {
     decryptionKey?: string
 }
 
-const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!
+const turnstileSiteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 const ServiceTypeSchema = z.enum(["alias", "drop", "form"])
 const AbuseResponseSchema = z
     .object({

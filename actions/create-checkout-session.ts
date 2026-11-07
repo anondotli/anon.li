@@ -19,6 +19,7 @@ import { entitlingSubscriptionWhere } from "@/lib/billing/subscription-entitleme
 import { ConflictError, ServiceUnavailableError, ValidationError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
+import { publicEnv } from "@/lib/public-env"
 import { recentDunningWhere } from "@/lib/services/billing/dunning"
 
 const logger = createLogger("StripeCheckout")
@@ -127,8 +128,8 @@ export async function createCheckoutSession(params: CheckoutParams) {
                         quantity: 1,
                     },
                 ],
-                success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/billing?success=true`,
-                cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/billing?canceled=true`,
+                success_url: `${publicEnv.NEXT_PUBLIC_APP_URL}/dashboard/billing?success=true`,
+                cancel_url: `${publicEnv.NEXT_PUBLIC_APP_URL}/dashboard/billing?canceled=true`,
                 // Webhook payloads never include line_items; the expired-checkout
                 // recovery flow reads the abandoned plan from here.
                 metadata: {

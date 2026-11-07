@@ -1,5 +1,6 @@
 import { ForbiddenError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
+import { publicEnv } from "@/lib/public-env"
 
 const logger = createLogger("CSRF")
 
@@ -24,7 +25,7 @@ export function validateCsrf(req: Request): void {
         throw new ForbiddenError("Missing Origin and Referer headers")
     }
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL
+    const appUrl = publicEnv.NEXT_PUBLIC_APP_URL
     if (!appUrl) {
         // Fail closed if configuration is missing
         logger.error("CRITICAL: NEXT_PUBLIC_APP_URL is not set")

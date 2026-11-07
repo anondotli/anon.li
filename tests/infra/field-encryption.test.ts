@@ -6,7 +6,7 @@ import { encryptField } from "@/lib/crypto/field-encryption"
 
 // 32 bytes as 64 hex chars.
 const TEST_KEY_HEX = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
-const ENV = "FIELD_TEST_KEY"
+const ENV = "DKIM_ENCRYPTION_KEY"
 const IV_LENGTH = 12
 const AUTH_TAG_LENGTH = 16
 

@@ -6,6 +6,7 @@ import { Ratelimit, type Duration } from "@upstash/ratelimit"
 import { headers } from "next/headers"
 import { NextResponse } from "next/server"
 
+import { env } from "@/lib/env"
 import { createLogger } from "@/lib/logger"
 
 import { isLoopbackRedisUrl, withStockRedisScripts } from "./local-redis"
@@ -20,7 +21,7 @@ const redis = getRedis()
 // The compose.yml stand-in (serverless-redis-http → stock Redis) rejects the
 // Upstash-only Lua flags @upstash/ratelimit uses; strip them for a loopback
 // endpoint only, so local rate limits (incl. fail-closed auth) actually work.
-const limiterRedis = isLoopbackRedisUrl(process.env.UPSTASH_REDIS_REST_URL) ? withStockRedisScripts(redis) : redis
+const limiterRedis = isLoopbackRedisUrl(env.UPSTASH_REDIS_REST_URL) ? withStockRedisScripts(redis) : redis
 
 function createLimiter(prefix: string, limit: number, window: Duration, analytics = false): Ratelimit {
     return new Ratelimit({ redis: limiterRedis, limiter: Ratelimit.slidingWindow(limit, window), prefix, analytics })
@@ -163,7 +164,7 @@ const FAIL_CLOSED_LIMITERS: ReadonlySet<RateLimitKey> = new Set([
  */
 export async function getClientIp(): Promise<string> {
     const headersList = await headers()
-    const provider = process.env.VERCEL === "1" ? "vercel" : process.env.TRUSTED_PROXY_PROVIDER || undefined
+    const provider = process.env.VERCEL === "1" ? "vercel" : env.TRUSTED_PROXY_PROVIDER || undefined
 
     let candidate: string | null = null
 

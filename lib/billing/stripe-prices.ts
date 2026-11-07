@@ -6,6 +6,7 @@
  */
 
 import "server-only"
+import { env } from "@/lib/env"
 import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("StripePrices")
@@ -77,6 +78,8 @@ export function getStripePriceId(product: Product, tier: Tier, frequency: Billin
     return priceId || null
 }
 
+type PriceIdEnvNames = readonly [monthly: keyof typeof env, yearly: keyof typeof env]
+
 /** The env vars holding each plan's Stripe price IDs, as [monthly, yearly]. */
 const PRICE_ID_ENV = {
     bundle: {
@@ -99,18 +102,16 @@ const PRICE_ID_ENV = {
     business: {
         pro: ["STRIPE_BUSINESS_MONTHLY_PRICE_ID", "STRIPE_BUSINESS_YEARLY_PRICE_ID"],
     },
-} as const satisfies Record<PlanProduct, Partial<Record<Tier, readonly [string, string]>>>
+} as const satisfies Record<PlanProduct, Partial<Record<Tier, PriceIdEnvNames>>>
 
 /**
  * A plan's Stripe price IDs, read from the environment at call time (never
  * captured at module load, so they're always the deployment's current values).
  */
 export function getPlanPriceIds(product: PlanProduct, tier: Tier): PriceIdConfig | null {
-    const names: readonly [string, string] | undefined = (
-        PRICE_ID_ENV[product] as Partial<Record<Tier, readonly [string, string]>>
-    )[tier]
+    const names = (PRICE_ID_ENV[product] as Partial<Record<Tier, PriceIdEnvNames>>)[tier]
     if (!names) return null
-    return { monthly: process.env[names[0]] || undefined, yearly: process.env[names[1]] || undefined }
+    return { monthly: env[names[0]] as string | undefined, yearly: env[names[1]] as string | undefined }
 }
 
 /** The per-seat Business price ID for a billing frequency, or null if unset. */

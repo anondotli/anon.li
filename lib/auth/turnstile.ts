@@ -1,11 +1,12 @@
 import "server-only"
 
+import { env } from "@/lib/env"
 import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("Turnstile")
 
 export async function validateTurnstileToken(token: string): Promise<boolean> {
-    const secretKey = process.env.TURNSTILE_SECRET_KEY
+    const secretKey = env.TURNSTILE_SECRET_KEY
     if (!secretKey || token.length < 1 || token.length > 2048) {
         return false
     }

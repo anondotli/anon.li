@@ -19,6 +19,7 @@ import { entitlingSubscriptionWhere } from "@/lib/billing/subscription-entitleme
 import { createCryptoPayment } from "@/lib/data/crypto-payment"
 import { ConflictError, ValidationError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
+import { publicEnv } from "@/lib/public-env"
 import { recentDunningWhere } from "@/lib/services/billing/dunning"
 
 interface CryptoCheckoutParams {
@@ -68,7 +69,7 @@ export async function createCryptoCheckout(params: CryptoCheckoutParams) {
         }
 
         const orderId = `crypto_${nanoid(21)}`
-        const appUrl = process.env.NEXT_PUBLIC_APP_URL!
+        const appUrl = publicEnv.NEXT_PUBLIC_APP_URL
 
         const nowpayments = getNOWPaymentsClient()
 

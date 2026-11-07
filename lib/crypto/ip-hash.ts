@@ -2,6 +2,8 @@ import "server-only"
 
 import crypto from "crypto"
 
+import { env } from "@/lib/env"
+
 /**
  * One-way, peppered hash of a client IP address.
  *
@@ -12,7 +14,7 @@ import crypto from "crypto"
  * features (enabling dedup) but cannot be correlated without the pepper.
  */
 export function hashIp(ip: string): string {
-    const pepper = process.env.IP_HASH_PEPPER
+    const pepper = env.IP_HASH_PEPPER
     if (!pepper) throw new Error("IP_HASH_PEPPER environment variable is missing")
     return crypto.createHash("sha256").update(`${ip}${pepper}`).digest("hex")
 }

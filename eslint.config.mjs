@@ -63,6 +63,33 @@ export default defineConfig([
     },
   },
   {
+    // Configuration is read through typed accessors; only framework-provided
+    // variables may be read directly.
+    name: "anon.li/env",
+    files: ["**/*.{ts,tsx}"],
+    ignores: [
+      "lib/env.ts",
+      "lib/public-env.ts",
+      "lib/logger.ts",
+      "next.config.ts",
+      "instrumentation.ts",
+      "instrumentation-client.ts",
+      "prisma.config.ts",
+      "vitest.config.ts",
+      "tests/**",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "MemberExpression[object.type='MemberExpression'][object.object.name='process'][object.property.name='env'][property.name!=/^(NODE_ENV|NEXT_RUNTIME|NEXT_PHASE|VERCEL|VERCEL_ENV|VERCEL_URL|CI)$/]",
+          message: "Read configuration through `env` (lib/env.ts) or `publicEnv` (lib/public-env.ts).",
+        },
+      ],
+    },
+  },
+  {
     // Loosely typed mocks (`mockImplementation(async …)` on a cast vi.fn())
     // trip checksVoidReturn without a real misuse.
     name: "anon.li/tests",

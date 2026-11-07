@@ -2,6 +2,9 @@ import "server-only"
 
 import crypto from "crypto"
 
+import { env } from "@/lib/env"
+import { publicEnv } from "@/lib/public-env"
+
 /**
  * One-click email unsubscribe tokens.
  *
@@ -18,7 +21,7 @@ const HMAC_SCOPE = "unsub"
 const HMAC_LENGTH = 32
 
 function getSecret(): string {
-    const secret = process.env.AUTH_SECRET
+    const secret = env.AUTH_SECRET
     if (!secret) {
         throw new Error("AUTH_SECRET is required for unsubscribe tokens")
     }
@@ -55,7 +58,7 @@ export function verifyUnsubscribeToken(token: string): string | null {
 }
 
 export function unsubscribeUrl(userId: string): string {
-    const base = process.env.NEXT_PUBLIC_APP_URL
+    const base = publicEnv.NEXT_PUBLIC_APP_URL
     const token = signUnsubscribeToken(userId)
     return `${base}/api/email/unsubscribe?token=${encodeURIComponent(token)}`
 }

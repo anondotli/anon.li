@@ -1,3 +1,5 @@
+import { publicEnv } from "@/lib/public-env"
+
 const DEFAULT_AUTH_CALLBACK_URL = "/dashboard/alias"
 const SAFE_CALLBACK_PREFIX = "/dashboard"
 // Base used only to resolve dot-segments / encodings; never part of the output.
@@ -24,7 +26,7 @@ function getAllowedOrigins(): string[] {
         origins.add(window.location.origin)
     }
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL
+    const appUrl = publicEnv.NEXT_PUBLIC_APP_URL
     if (appUrl) {
         try {
             origins.add(new URL(appUrl).origin)

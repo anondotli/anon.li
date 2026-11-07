@@ -1,5 +1,8 @@
 import "server-only"
 
+import { env } from "@/lib/env"
+import { publicEnv } from "@/lib/public-env"
+
 import { siteConfig } from "../../config/site"
 
 export const MCP_OAUTH_SCOPES = ["anon.li:aliases", "anon.li:drops", "anon.li:forms", "offline_access"] as const
@@ -30,7 +33,7 @@ type OAuthMetadataRecord = Record<string, unknown>
 
 /** Public origin of the app (`NEXT_PUBLIC_APP_URL`, falling back to the production site). */
 export function getAppOrigin(): string {
-    return new URL(process.env.NEXT_PUBLIC_APP_URL || siteConfig.default.url).origin
+    return new URL(publicEnv.NEXT_PUBLIC_APP_URL || siteConfig.default.url).origin
 }
 
 /**
@@ -49,7 +52,7 @@ export function getMcpIssuer(): string {
  * token when one is configured. Server-side only; never sent to clients.
  */
 export function getMcpJwksUrl(): string | undefined {
-    const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+    const bypass = env.VERCEL_AUTOMATION_BYPASS_SECRET
     if (process.env.VERCEL_ENV !== "preview" || !bypass) return undefined
     const url = new URL("/api/auth/jwks", getAppOrigin())
     url.searchParams.set("x-vercel-protection-bypass", bypass)

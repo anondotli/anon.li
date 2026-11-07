@@ -3,6 +3,7 @@ import crypto from "crypto"
 
 import { z } from "zod"
 
+import { env } from "@/lib/env"
 import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("NOWPayments")
@@ -32,7 +33,7 @@ export class NOWPaymentsClient {
     private apiKey: string
 
     constructor() {
-        const apiKey = process.env.NOWPAYMENTS_API_KEY
+        const apiKey = env.NOWPAYMENTS_API_KEY
         if (!apiKey) {
             throw new Error("NOWPAYMENTS_API_KEY is required")
         }
@@ -79,7 +80,7 @@ export class NOWPaymentsClient {
      * NOWPayments requires sorting the payload keys alphabetically before hashing.
      */
     static verifyIPNSignature(payload: Record<string, unknown>, signature: string): boolean {
-        const ipnSecret = process.env.NOWPAYMENTS_IPN_SECRET
+        const ipnSecret = env.NOWPAYMENTS_IPN_SECRET
         if (!ipnSecret) {
             logger.error("NOWPAYMENTS_IPN_SECRET is not configured")
             return false

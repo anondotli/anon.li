@@ -25,6 +25,7 @@ import { type FormField, type FormSchemaDoc as FormSchemaDocument ,
     isFieldVisible,
     validateAnswersAgainstSchema,
 } from "@/lib/form/schema"
+import { publicEnv } from "@/lib/public-env"
 
 import { ClassicFlow } from "./classic-flow"
 import { FormShell } from "./form-shell"
@@ -34,7 +35,7 @@ import { ThankYouScreen } from "./thank-you-screen"
 import { WelcomeScreen } from "./welcome-screen"
 
 
-const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!
+const turnstileSiteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
 interface PublicFormData {
     id: string

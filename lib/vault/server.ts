@@ -6,6 +6,7 @@ import { hashPassword, verifyPassword } from "better-auth/crypto"
 import { headers } from "next/headers"
 
 import { auth as betterAuth } from "@/lib/auth/server"
+import { env } from "@/lib/env"
 import { prisma } from "@/lib/prisma"
 import { TwoFactorService } from "@/lib/services/two-factor"
 import { isVaultSessionFresh } from "@/lib/vault/session-freshness"
@@ -35,7 +36,7 @@ export function normalizeEmail(email: string): string {
 }
 
 export function createFakeAuthSalt(email: string): string {
-    const digest = createHmac("sha256", process.env.AUTH_SECRET!)
+    const digest = createHmac("sha256", env.AUTH_SECRET)
         .update("vault-bootstrap:")
         .update(normalizeEmail(email))
         .digest()

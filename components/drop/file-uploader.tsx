@@ -12,6 +12,7 @@ import { useFileDrop } from "@/hooks/use-file-drop"
 import { DROP_PASSWORD_MIN_LENGTH } from "@/lib/constants"
 import type { UpgradeRequiredDetails } from "@/lib/errors"
 import { formatBytes } from "@/lib/format"
+import { publicEnv } from "@/lib/public-env"
 
 import { DropSettings, type DropConfig } from "./upload/drop-settings"
 import { DropZone } from "./upload/drop-zone"
@@ -27,7 +28,7 @@ interface FileUploaderProps {
     guest?: boolean
 }
 
-const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!
+const turnstileSiteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
 export function FileUploader({
     onUploadComplete,

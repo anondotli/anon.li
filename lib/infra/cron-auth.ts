@@ -2,6 +2,8 @@ import "server-only"
 
 import crypto from "crypto"
 
+import { env } from "@/lib/env"
+
 /**
  * Validate a cron request using scoped secrets derived from CRON_SECRET.
  *
@@ -15,7 +17,7 @@ import crypto from "crypto"
  */
 export function validateCronAuth(req: Request, scope: string): boolean {
     const authHeader = req.headers.get("authorization")
-    const secret = process.env.CRON_SECRET
+    const secret = env.CRON_SECRET
     if (!secret) return false
 
     const providedToken = authHeader?.startsWith("Bearer ") ? authHeader.slice("Bearer ".length) : ""

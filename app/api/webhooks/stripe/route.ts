@@ -8,6 +8,7 @@ import { getPlanFromPriceId } from "@/lib/billing/stripe-prices"
 import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { CHECKOUT_RECOVERY_THROTTLE_DAYS } from "@/lib/constants"
 import { getUserIdByEmail, getUserIdByStripeCustomerId } from "@/lib/data/user"
+import { env } from "@/lib/env"
 import { getRedis } from "@/lib/infra/redis"
 import { webhookEventLedger } from "@/lib/infra/webhook-events"
 import { createLogger } from "@/lib/logger"
@@ -127,7 +128,7 @@ export async function POST(req: Request) {
     let event: Stripe.Event
 
     try {
-        event = stripe.webhooks.constructEvent(body, signature, process.env.STRIPE_WEBHOOK_SECRET!)
+        event = stripe.webhooks.constructEvent(body, signature, env.STRIPE_WEBHOOK_SECRET)
     } catch (error: unknown) {
         logger.error("Webhook signature verification failed", error)
         return new NextResponse("Webhook signature verification failed", { status: 400 })

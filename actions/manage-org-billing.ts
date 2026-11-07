@@ -10,6 +10,7 @@ import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-enti
 import { ValidationError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
+import { publicEnv } from "@/lib/public-env"
 
 const logger = createLogger("OrgBilling")
 
@@ -48,7 +49,7 @@ export async function createOrgPortalSession(): Promise<ActionState> {
             }
             const portal = await stripe.billingPortal.sessions.create({
                 customer: sub.providerCustomerId,
-                return_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/team`,
+                return_url: `${publicEnv.NEXT_PUBLIC_APP_URL}/dashboard/team`,
             })
             return portal.url
         },
