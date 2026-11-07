@@ -35,7 +35,7 @@ override, run `bun install --lockfile-only --ignore-scripts && bun audit`.
 
 | Package | Range | Reason |
 |---|---|---|
-| `minimatch` | `^11.0.5` | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) (glob-parts DoS, `>=7 <11.0.1`). Reached only through lint tooling (`eslint`, `typescript-eslint`, `eslint-plugin-*`), whose ranges still allow vulnerable 3.x/10.x. The public `minimatch()` API they use is unchanged in 11. |
+| `minimatch` (under `@typescript-eslint/typescript-estree`) | `^11.0.5` | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) (glob-parts DoS, `>=7 <11.0.1`). `typescript-estree` still depends on `^10.2.2` and minimatch has no fixed 10.x. Scoped to that one dependent: the ESLint core and plugins depend on minimatch 3 (outside the advisory range), whose default-export API minimatch 11 removed. |
 
 ## Audit
 
