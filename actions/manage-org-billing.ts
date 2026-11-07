@@ -3,8 +3,7 @@
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
-import { runScopedAction, type ActionState } from "@/lib/api/safe-action"
-import { isOrgScope } from "@/lib/auth/ownership"
+import { runOrgScopedAction, type ActionState } from "@/lib/api/safe-action"
 import { stripe } from "@/lib/billing/stripe"
 import { countOrgMembers, countPendingOrgInvitations } from "@/lib/data/organization"
 import { getActiveOrgStripeSubscription } from "@/lib/data/subscription"
@@ -20,10 +19,9 @@ const logger = createLogger("OrgBilling")
  * Owner-only (runScopedAction minRole "owner" also guarantees an org context).
  */
 export async function createOrgPortalSession(): Promise<ActionState> {
-    const result = await runScopedAction<void, string>(
+    const result = await runOrgScopedAction<void, string>(
         { rateLimitKey: "stripeOps", minRole: "owner" },
         async (_data, scope) => {
-            if (!isOrgScope(scope)) throw new Error("Organization context required")
             const { organizationId } = scope
             const sub = await getActiveOrgStripeSubscription(organizationId)
             if (!sub?.providerCustomerId) {
@@ -51,10 +49,9 @@ const updateSeatsSchema = z.object({ seats: z.number().int().min(1).max(10000) }
  * than silently revoking anyone). The webhook syncs the new quantity back.
  */
 export async function updateOrgSeats(input: z.infer<typeof updateSeatsSchema>): Promise<ActionState> {
-    return runScopedAction<z.infer<typeof updateSeatsSchema>, { seats: number }>(
+    return runOrgScopedAction<z.infer<typeof updateSeatsSchema>, { seats: number }>(
         { schema: updateSeatsSchema, data: input, rateLimitKey: "stripeOps", minRole: "owner" },
         async (validated, scope) => {
-            if (!isOrgScope(scope)) throw new Error("Organization context required")
             const { organizationId } = scope
 
             // Pending, unexpired invitations reserve seats too: shrinking below

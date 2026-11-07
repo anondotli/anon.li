@@ -3,8 +3,7 @@
 import { redirect } from "next/navigation"
 
 import { trackServerEvent } from "@/lib/analytics/posthog.server"
-import { runScopedAction } from "@/lib/api/safe-action"
-import { isOrgScope } from "@/lib/auth/ownership"
+import { runOrgScopedAction } from "@/lib/api/safe-action"
 import { stripe } from "@/lib/billing/stripe"
 import { getBusinessPriceId } from "@/lib/billing/stripe-prices"
 import { countOrgMembers } from "@/lib/data/organization"
@@ -26,15 +25,13 @@ interface TeamCheckoutParams {
  * the plan.
  */
 export async function createTeamCheckoutSession(params: TeamCheckoutParams) {
-    const result = await runScopedAction<void, string>(
+    const result = await runOrgScopedAction<void, string>(
         { rateLimitKey: "stripeOps", minRole: "owner" },
         async (_data, scope, { session }) => {
             const email = session.user.email
             if (!email) {
                 throw new ValidationError("Your account needs an email address before you can subscribe.")
             }
-            // minRole: "owner" guarantees an active org context; narrow to a string id.
-            if (!isOrgScope(scope)) throw new Error("Organization context required")
             const { organizationId } = scope
 
             const frequency = params.frequency === "yearly" ? "yearly" : "monthly"

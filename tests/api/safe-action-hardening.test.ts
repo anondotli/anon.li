@@ -18,7 +18,7 @@ vi.mock("@/lib/infra/rate-limit", () => ({
 }))
 vi.mock("@/lib/logger", () => ({ logError }))
 
-import { runAdminAction, runScopedAction } from "@/lib/api/safe-action"
+import { runAdminAction, runOrgScopedAction, runScopedAction } from "@/lib/api/safe-action"
 import {
     ConflictError,
     ForbiddenError,
@@ -139,5 +139,27 @@ describe("runScopedAction — user-facing error mapping", () => {
     it("hides unexpected errors and logs them", async () => {
         expect(await run(new Error("connect ECONNREFUSED 10.0.0.5:5432"))).toEqual({ error: "Operation failed" })
         expect(logError).toHaveBeenCalled()
+    })
+})
+
+describe("runOrgScopedAction", () => {
+    it("rejects personal context before running the handler", async () => {
+        const handler = vi.fn()
+
+        await expect(runOrgScopedAction({}, handler)).resolves.toEqual({ error: "No active organization" })
+        expect(handler).not.toHaveBeenCalled()
+    })
+
+    it("hands the handler the active organization scope", async () => {
+        auth.mockResolvedValue({ ...session(), activeOrganizationId: "org-1", activeOrgRole: "admin" })
+        getOrganizationSuspension.mockResolvedValue({ suspended: false })
+        const handler = vi.fn(async (_data: void, scope: { organizationId: string }) => scope.organizationId)
+
+        await expect(runOrgScopedAction({}, handler)).resolves.toEqual({ success: true, data: "org-1" })
+        expect(handler).toHaveBeenCalledWith(
+            undefined,
+            { userId: "u1", organizationId: "org-1", role: "admin" },
+            expect.anything(),
+        )
     })
 })

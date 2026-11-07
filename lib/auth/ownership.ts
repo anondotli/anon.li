@@ -45,7 +45,10 @@ export function orgScope(userId: string, organizationId: string, role: OrgRole):
     return { userId, organizationId, role }
 }
 
-export function isOrgScope(scope: OwnerScope): scope is OwnerScope & { organizationId: string; role: OrgRole } {
+/** An owner scope acting inside an organization. */
+export type OrgScope = OwnerScope & { organizationId: string; role: OrgRole }
+
+export function isOrgScope(scope: OwnerScope): scope is OrgScope {
     return scope.organizationId !== null
 }
 

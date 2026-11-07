@@ -56,6 +56,21 @@ vi.mock("@/lib/api/safe-action", () => ({
             }
         },
     ),
+    runOrgScopedAction: vi.fn(
+        async (_opts: unknown, cb: (data: undefined, scope: unknown, ctx: unknown) => Promise<string>) => {
+            try {
+                return {
+                    data: await cb(
+                        undefined,
+                        { userId: "user-1", organizationId: "org-1", role: "owner" },
+                        { session: { user: { id: "user-1", email: "user@example.com" } } },
+                    ),
+                }
+            } catch (error) {
+                return { error: (error as Error).message }
+            }
+        },
+    ),
 }))
 vi.mock("@/lib/data/user", () => ({
     getUserBillingState: vi.fn().mockResolvedValue({ email: "user@example.com", stripeCustomerId: null }),

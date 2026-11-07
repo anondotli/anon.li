@@ -4,7 +4,15 @@ import { Prisma } from "@prisma/client"
 import type { z } from "zod"
 
 import { requiresTwoFactorChallenge, orgRequiresTwoFactorSetup } from "@/lib/auth/access-policy"
-import { personalScope, orgScope, meetsMinRole, type OwnerScope, type OrgRole } from "@/lib/auth/ownership"
+import {
+    isOrgScope,
+    meetsMinRole,
+    orgScope,
+    personalScope,
+    type OrgRole,
+    type OrgScope,
+    type OwnerScope,
+} from "@/lib/auth/ownership"
 import { getSession, type AppSession } from "@/lib/auth/session"
 import { getAuthUserState, getOrganizationSuspension } from "@/lib/data/auth"
 import { ApiError, UpgradeRequiredError, type UpgradeRequiredDetails } from "@/lib/errors"
@@ -244,4 +252,20 @@ export async function runScopedAction<T = void, R = unknown>(
     } catch (error) {
         return actionErrorState("ScopedAction", error)
     }
+}
+
+/**
+ * {@link runScopedAction} for actions that only make sense inside a team: it
+ * rejects personal context and gives the handler a scope whose
+ * organizationId is guaranteed.
+ */
+export function runOrgScopedAction<T = void, R = unknown>(
+    options: Omit<ScopedActionOptions<T>, "requireOrg">,
+    handler: (validatedData: T, scope: OrgScope, context: ActionContext) => Promise<R>,
+): Promise<ActionState<R>> {
+    return runScopedAction({ ...options, requireOrg: true }, (validatedData, scope, context) => {
+        // requireOrg already rejected personal context; this only narrows the type.
+        if (!isOrgScope(scope)) throw new Error("Organization context required")
+        return handler(validatedData, scope, context)
+    })
 }

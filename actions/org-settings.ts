@@ -2,8 +2,7 @@
 
 import { z } from "zod"
 
-import { runScopedAction, type ActionState } from "@/lib/api/safe-action"
-import { isOrgScope } from "@/lib/auth/ownership"
+import { runOrgScopedAction, type ActionState } from "@/lib/api/safe-action"
 import { setOrganizationEnforce2FA } from "@/lib/services/organization"
 
 const schema = z.object({ enforce2FA: z.boolean() })
@@ -16,12 +15,9 @@ const schema = z.object({ enforce2FA: z.boolean() })
  * lock themselves out of their own team.
  */
 export async function setOrgEnforce2FA(input: z.infer<typeof schema>): Promise<ActionState> {
-    return runScopedAction<z.infer<typeof schema>, { enforce2FA: boolean }>(
+    return runOrgScopedAction<z.infer<typeof schema>, { enforce2FA: boolean }>(
         { schema, data: input, minRole: "owner" },
         async (validated, scope) => {
-            // minRole guarantees org context; narrow it so organizationId is a string.
-            if (!isOrgScope(scope)) throw new Error("Organization context required")
-
             await setOrganizationEnforce2FA(scope.organizationId, scope.userId, validated.enforce2FA)
 
             return { enforce2FA: validated.enforce2FA }
