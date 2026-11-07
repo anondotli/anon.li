@@ -1,53 +1,6 @@
-import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api/response"
-import { prisma } from "@/lib/prisma"
-import { logVaultError, logVaultWarn } from "@/lib/vault/api"
-import { enforceVaultRequestGuards } from "@/lib/vault/http"
-import { getCredentialAccount, getVaultSession } from "@/lib/vault/server"
+import { getMigrationStatus } from "@/lib/services/vault/account"
+import { vaultRoute } from "@/lib/vault/route"
 
-const ROUTE_NAME = "migration-status"
-
-export async function GET() {
-    const requestId = generateRequestId()
-    try {
-        const session = await getVaultSession({ require2FA: false })
-
-        if (!session) {
-            logVaultWarn(ROUTE_NAME, "Unauthorized vault migration status request", { requestId })
-            return withNoStore(apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401))
-        }
-
-        const blocked = await enforceVaultRequestGuards({
-            requestId,
-            identifier: session.user.id,
-            route: ROUTE_NAME,
-        })
-        if (blocked) return blocked
-
-        const credentialAccount = await getCredentialAccount(session.user.id)
-
-        const security = await prisma.userSecurity.findUnique({
-            where: { userId: session.user.id },
-            select: {
-                id: true,
-                vaultGeneration: true,
-            },
-        })
-
-        return withNoStore(
-            apiSuccess(
-                {
-                    vaultAvailable: true,
-                    needsPassword: !security,
-                    hasPassword: Boolean(credentialAccount),
-                    hasVault: Boolean(security),
-                    vaultId: security?.id ?? null,
-                    vaultGeneration: security?.vaultGeneration ?? null,
-                },
-                requestId,
-            ),
-        )
-    } catch (error) {
-        logVaultError(ROUTE_NAME, "Vault migration status request failed", error, { requestId })
-        return withNoStore(apiError("Internal server error", ErrorCodes.INTERNAL_ERROR, requestId, 500))
-    }
-}
+export const GET = vaultRoute({ name: "migration-status", require2FA: false }, ({ session }) =>
+    getMigrationStatus(session.user.id),
+)

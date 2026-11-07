@@ -2,9 +2,9 @@ import { z } from "zod"
 
 import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api/response"
 import { getClientIp, rateLimit } from "@/lib/infra/rate-limit"
-import { prisma } from "@/lib/prisma"
+import { getBootstrapSalt } from "@/lib/services/vault/account"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
-import { createFakeAuthSalt, normalizeEmail, VAULT_KDF_VERSION } from "@/lib/vault/server"
+import { normalizeEmail } from "@/lib/vault/server"
 
 const bootstrapSchema = z.object({
     email: z.email(),
@@ -36,31 +36,9 @@ export async function POST(request: Request) {
             return withNoStore(emailRateLimited)
         }
 
-        const fakeAuthSalt = createFakeAuthSalt(email)
-
-        // CSRF-exempt: read-only, public salt lookup. Returns deterministic fake salt
-        // for unknown emails to avoid enumeration.
-        const user = await prisma.user.findUnique({
-            where: { email },
-            select: {
-                security: {
-                    select: {
-                        authSalt: true,
-                        kdfVersion: true,
-                    },
-                },
-            },
-        })
-
-        return withNoStore(
-            apiSuccess(
-                {
-                    authSalt: user?.security?.authSalt ?? fakeAuthSalt,
-                    kdfVersion: user?.security?.kdfVersion ?? VAULT_KDF_VERSION,
-                },
-                requestId,
-            ),
-        )
+        // CSRF-exempt: a read-only, public salt lookup. Unknown emails get a
+        // deterministic fake salt so the endpoint can't enumerate accounts.
+        return withNoStore(apiSuccess(await getBootstrapSalt(email), requestId))
     } catch (error) {
         logVaultError(ROUTE_NAME, "Vault bootstrap failed", error, { requestId })
         return withNoStore(apiError("Internal server error", ErrorCodes.INTERNAL_ERROR, requestId, 500))

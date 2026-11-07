@@ -212,17 +212,16 @@ describe("vault routes", () => {
         expect(response.status).toBe(401)
         // Signed in (the non-fresh lookup succeeds) but stale → distinct code.
         expect(payload.error?.code).toBe(ErrorCodes.SESSION_NOT_FRESH)
-        expect(getVaultSession).toHaveBeenCalledWith({ require2FA: false, fresh: true })
+        expect(getVaultSession).toHaveBeenCalledWith({ require2FA: true, fresh: true })
         expect(hashCredentialSecret).not.toHaveBeenCalled()
         expect(prisma.$transaction).not.toHaveBeenCalled()
     })
 
     it("rejects vault setup until 2FA is verified", async () => {
-        getVaultSession.mockResolvedValueOnce(
-            makeSession({
-                twoFactorEnabled: true,
-                twoFactorVerified: false,
-            }),
+        // Like the real helper: a pending-2FA session only resolves when 2FA isn't required.
+        const pending = makeSession({ twoFactorEnabled: true, twoFactorVerified: false })
+        getVaultSession.mockImplementation(async (options?: { require2FA?: boolean }) =>
+            options?.require2FA === false ? pending : null,
         )
         const { POST } = await import("@/app/api/vault/setup/route")
 
@@ -230,7 +229,8 @@ describe("vault routes", () => {
 
         const payload = await readJson(response)
         expect(response.status).toBe(401)
-        expect(payload.error?.code).toBe(ErrorCodes.UNAUTHORIZED)
+        expect(payload.error).toEqual({ message: "Two-factor authentication required", code: ErrorCodes.UNAUTHORIZED })
+        expect(enforceVaultRequestGuards).not.toHaveBeenCalled()
     })
 
     it("surfaces CSRF rejection for vault setup", async () => {
@@ -280,7 +280,7 @@ describe("vault routes", () => {
         expect(response.status).toBe(200)
         expect(payload.data?.vaultId).toBe("cmau000000000000000000001")
         expect(payload.data?.vaultGeneration).toBe(1)
-        expect(getVaultSession).toHaveBeenCalledWith({ require2FA: false, fresh: true })
+        expect(getVaultSession).toHaveBeenCalledWith({ require2FA: true, fresh: true })
     })
 
     it("allows vault setup when a credential account has no existing password", async () => {
@@ -432,7 +432,7 @@ describe("vault routes", () => {
         getVaultSession.mockResolvedValueOnce(null)
         const { GET } = await import("@/app/api/vault/unlock/route")
 
-        const response = await GET()
+        const response = await GET(new Request("https://anon.li/api/vault"))
 
         const payload = await readJson(response)
         expect(response.status).toBe(401)
@@ -445,7 +445,7 @@ describe("vault routes", () => {
         )
         const { GET } = await import("@/app/api/vault/unlock/route")
 
-        const response = await GET()
+        const response = await GET(new Request("https://anon.li/api/vault"))
 
         const payload = await readJson(response)
         expect(response.status).toBe(429)
@@ -455,7 +455,7 @@ describe("vault routes", () => {
     it("returns unlock materials when vault security is configured", async () => {
         const { GET } = await import("@/app/api/vault/unlock/route")
 
-        const response = await GET()
+        const response = await GET(new Request("https://anon.li/api/vault"))
 
         const payload = await readJson(response)
         expect(response.status).toBe(200)
@@ -600,7 +600,7 @@ describe("vault routes", () => {
         getVaultSession.mockResolvedValueOnce(null)
         const { GET } = await import("@/app/api/vault/migration-status/route")
 
-        const response = await GET()
+        const response = await GET(new Request("https://anon.li/api/vault"))
 
         const payload = await readJson(response)
         expect(response.status).toBe(401)
@@ -613,7 +613,7 @@ describe("vault routes", () => {
         )
         const { GET } = await import("@/app/api/vault/migration-status/route")
 
-        const response = await GET()
+        const response = await GET(new Request("https://anon.li/api/vault"))
 
         const payload = await readJson(response)
         expect(response.status).toBe(429)
@@ -623,7 +623,7 @@ describe("vault routes", () => {
     it("returns the current migration state for a configured vault", async () => {
         const { GET } = await import("@/app/api/vault/migration-status/route")
 
-        const response = await GET()
+        const response = await GET(new Request("https://anon.li/api/vault"))
 
         const payload = await readJson(response)
         expect(response.status).toBe(200)
@@ -636,7 +636,7 @@ describe("vault routes", () => {
         prisma.userSecurity.findUnique.mockResolvedValueOnce(null)
         const { GET } = await import("@/app/api/vault/migration-status/route")
 
-        const response = await GET()
+        const response = await GET(new Request("https://anon.li/api/vault"))
 
         const payload = await readJson(response)
         expect(response.status).toBe(200)

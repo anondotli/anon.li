@@ -13,7 +13,7 @@ import { isVaultSessionFresh } from "@/lib/vault/session-freshness"
 
 export const VAULT_KDF_VERSION = 1
 
-interface VaultSessionResult {
+export interface VaultSessionResult {
     session: {
         id: string
         createdAt: Date | string
