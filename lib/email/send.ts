@@ -6,9 +6,10 @@ import { Resend, type CreateEmailResponseSuccess } from "resend"
 import { env } from "@/lib/env"
 import { createLogger } from "@/lib/logger"
 import { publicEnv } from "@/lib/public-env"
-import { sanitizeDomain, sanitizeEmailSubject, sanitizeEmailUserContent } from "@/lib/utils"
+import { sanitizeDomain } from "@/lib/validations/domain"
 
 import { emailFrom } from "./from"
+import { sanitizeEmailSubject, sanitizeEmailUserContent } from "./sanitize"
 import { unsubscribeUrl as buildUnsubscribeUrl } from "./unsubscribe"
 
 /**

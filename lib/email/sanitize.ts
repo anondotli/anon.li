@@ -1,0 +1,43 @@
+/**
+ * Sanitizers for text that ends up in outbound email: subjects can't carry
+ * header injection, and user-controlled names can't plant links.
+ */
+
+/** Make text safe for an email subject line: one line, no control characters, bounded length. */
+export function sanitizeEmailSubject(input: string, maxLength: number = 100): string {
+    let sanitized = input.replace(/[\r\n]/g, " ")
+    sanitized = sanitized.replace(/\0/g, "")
+    sanitized = sanitized.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
+    sanitized = sanitized.replace(/\s+/g, " ").trim()
+
+    if (sanitized.length > maxLength) {
+        sanitized = sanitized.substring(0, maxLength - 3) + "..."
+    }
+
+    return sanitized
+}
+
+// Word joiner (U+2060): invisible and non-breaking — splitting an auto-linkable
+// token with it stops mail clients from rendering it as a link, without
+// visibly changing the text.
+const WORD_JOINER = "\u2060"
+
+/**
+ * Sanitize user-controlled text (team names, display names) for rendering in
+ * outbound email. On top of subject-style cleanup it strips invisible/bidi
+ * characters and defangs auto-linkable patterns — mail clients turn anything
+ * that looks like a domain, URL, or address ("anon.li", "http://…", "a@b.com")
+ * into a clickable link, which would let the author of the text plant a
+ * phishing link inside a trusted anon.li email. Defense-in-depth behind the
+ * org-name policy in lib/validations/organization.ts.
+ */
+export function sanitizeEmailUserContent(input: string, maxLength: number = 60): string {
+    let sanitized = sanitizeEmailSubject(input, maxLength)
+    // Invisible & bidi formatting chars (zero-width spaces/joiners, LRO/RLO, BOM).
+    sanitized = sanitized.replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g, "")
+    // Defang: "anon.li" → "anon.\u2060li", "http://x" → "http:\u2060//x", "a@b" → "a@\u2060b".
+    sanitized = sanitized.replace(/\.(?=[\p{L}\p{N}])/gu, "." + WORD_JOINER)
+    sanitized = sanitized.replace(/:\/\//g, ":" + WORD_JOINER + "//")
+    sanitized = sanitized.replace(/@(?=[\p{L}\p{N}])/gu, "@" + WORD_JOINER)
+    return sanitized
+}

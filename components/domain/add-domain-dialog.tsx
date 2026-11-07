@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { analytics } from "@/lib/analytics/events"
-import { sanitizeDomain } from "@/lib/utils"
+import { sanitizeDomain } from "@/lib/validations/domain"
 
 export function AddDomainDialog() {
     const [open, setOpen] = useState(false)
