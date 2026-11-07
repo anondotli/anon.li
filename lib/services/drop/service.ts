@@ -33,6 +33,7 @@ import {
     validateInputLengths,
     enforceFeatureFlags,
 } from "@/lib/drop/utils"
+import { sendDownloadLimitReachedEmail, sendDropAccessedEmail } from "@/lib/email/send"
 import {
     ValidationError,
     NotFoundError,
@@ -1475,19 +1476,7 @@ export class DropService {
         // Send notification if enabled and not already sent for this download
         if (drop.notifyOnDownload && drop.user?.email && drop.notificationsSent < drop.downloads) {
             try {
-                const { sendEmail } = await import("@/lib/email/send")
-                const { FileDownloadedEmail } = await import("@/lib/email/templates/file-downloaded")
-
-                const result = await sendEmail({
-                    to: drop.user.email,
-                    subject: "Your drop was accessed",
-                    react: FileDownloadedEmail({
-                        downloadCount: drop.downloads,
-                        // Server-local time is meaningless to the recipient;
-                        // render an explicit UTC timestamp (matches form emails).
-                        downloadTime: new Date().toUTCString(),
-                    }),
-                })
+                const result = await sendDropAccessedEmail(drop.user.email, drop.downloads)
 
                 // Only count delivered notifications so a failed send can be
                 // retried on the next download instead of being silently lost.
@@ -1542,7 +1531,6 @@ export class DropService {
 
             if (drop.user?.email) {
                 try {
-                    const { sendDownloadLimitReachedEmail } = await import("@/lib/email/send")
                     await sendDownloadLimitReachedEmail(drop.user.email, drop.downloads)
                 } catch (e) {
                     logger.error("Failed to send download limit notification", e)

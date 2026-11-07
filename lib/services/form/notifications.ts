@@ -1,11 +1,10 @@
 import "server-only"
 
 import { getOrgAdminEmails } from "@/lib/data/organization"
-import { sendEmail } from "@/lib/email/send"
+import { sendFormSubmissionEmail } from "@/lib/email/send"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { publicEnv } from "@/lib/public-env"
-import { sanitizeEmailSubject, sanitizeEmailUserContent } from "@/lib/utils"
 
 const logger = createLogger("FormNotifications")
 
@@ -36,23 +35,10 @@ export async function notifyFormSubmission(formId: string, submissionId: string)
               : []
         if (recipients.length === 0) return
 
-        const { FormSubmissionNotificationEmail } = await import("@/lib/email/templates/form-submission")
         const dashboardUrl = `${publicEnv.NEXT_PUBLIC_APP_URL}/dashboard/form/${form.id}`
-        // The title is user-controlled: strip header-injection/bidi chars and
-        // defang links, like org/inviter names in invitation emails.
-        const safeTitle = sanitizeEmailUserContent(form.title)
         const results = await Promise.all(
             recipients.map((recipient) =>
-                sendEmail({
-                    to: recipient,
-                    subject: sanitizeEmailSubject(`New response to "${safeTitle}"`),
-                    react: FormSubmissionNotificationEmail({
-                        formTitle: safeTitle,
-                        submissionId,
-                        dashboardUrl,
-                        receivedAt: new Date(),
-                    }),
-                }),
+                sendFormSubmissionEmail(recipient, { formTitle: form.title, submissionId, dashboardUrl }),
             ),
         )
         if (results.some((result) => !result.success)) {

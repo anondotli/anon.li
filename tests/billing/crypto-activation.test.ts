@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
     cancelDowngrade: vi.fn(),
     hasActivePersonalSubscription: vi.fn(),
     handlePersonalSubscriptionLoss: vi.fn(),
-    sendEmail: vi.fn(),
+    sendCryptoPaymentReviewEmail: vi.fn(),
     sendConfirmation: vi.fn(),
     trackServerEvent: vi.fn(),
     captureServerEvent: vi.fn(),
@@ -61,7 +61,7 @@ vi.mock("@/lib/services/billing/downgrade", () => ({
     },
 }))
 vi.mock("@/lib/email/send", () => ({
-    sendEmail: mocks.sendEmail,
+    sendCryptoPaymentReviewEmail: mocks.sendCryptoPaymentReviewEmail,
     sendCryptoPaymentConfirmationEmail: mocks.sendConfirmation,
 }))
 vi.mock("@/lib/analytics/posthog.server", () => ({
@@ -88,7 +88,7 @@ beforeEach(() => {
     mocks.cryptoPaymentUpdateMany.mockResolvedValue({ count: 1 })
     mocks.subscriptionFindFirst.mockResolvedValue(null)
     mocks.findConflicting.mockResolvedValue(null)
-    mocks.sendEmail.mockResolvedValue({ success: true })
+    mocks.sendCryptoPaymentReviewEmail.mockResolvedValue({ success: true })
     mocks.sendConfirmation.mockResolvedValue({ success: true })
 })
 
@@ -109,12 +109,10 @@ describe("activateCryptoPayment holds", () => {
                 failure_reason: "subscription_conflict",
             }),
         )
-        expect(mocks.sendEmail).toHaveBeenCalledWith(
-            expect.objectContaining({
-                to: "u@example.com",
-                subject: "We received your crypto payment",
-            }),
-        )
+        expect(mocks.sendCryptoPaymentReviewEmail).toHaveBeenCalledWith("u@example.com", {
+            product: payment.product,
+            tier: payment.tier,
+        })
 
         vi.clearAllMocks()
         mocks.findConflicting.mockResolvedValue({ id: "row_stripe", status: "active" })
@@ -124,7 +122,7 @@ describe("activateCryptoPayment holds", () => {
         const repeat = await activateCryptoPayment(payment, { status: "finished" })
         expect(repeat).toMatchObject({ kind: "held", firstHold: false })
         expect(mocks.trackServerEvent).not.toHaveBeenCalled()
-        expect(mocks.sendEmail).not.toHaveBeenCalled()
+        expect(mocks.sendCryptoPaymentReviewEmail).not.toHaveBeenCalled()
         expect(mocks.createCryptoSubscription).not.toHaveBeenCalled()
     })
 
@@ -161,7 +159,7 @@ describe("recheckHeldCryptoPayments", () => {
         expect(result).toEqual({ checked: 2, activated: 1, errors: 0 })
         expect(mocks.createCryptoSubscription).toHaveBeenCalledTimes(1)
         // The still-held payment is not re-announced.
-        expect(mocks.sendEmail).not.toHaveBeenCalled()
+        expect(mocks.sendCryptoPaymentReviewEmail).not.toHaveBeenCalled()
     })
 })
 

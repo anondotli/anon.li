@@ -67,4 +67,38 @@ describe("email delivery", () => {
 
         expect(send.mock.calls[0]![0].subject).not.toContain("evil.com")
     })
+
+    it("defangs a user-controlled form title in the submission notification", async () => {
+        send.mockResolvedValue({ data: { id: "email_3" }, error: null })
+        const { sendFormSubmissionEmail } = await import("@/lib/email/send")
+
+        await sendFormSubmissionEmail("owner@example.com", {
+            formTitle: "Claim your prize at evil.com\r\nBcc: victim@example.com\u202e",
+            submissionId: "sub-1",
+            dashboardUrl: "https://anon.li/dashboard/form/form-1",
+        })
+
+        const { subject, react } = send.mock.calls[0]![0] as {
+            subject: string
+            react: { props: { formTitle: string } }
+        }
+        expect(subject).not.toMatch(/[\r\n\u202e]/)
+        expect(subject).not.toContain("evil.com")
+        expect(react.props.formTitle).not.toContain("evil.com")
+        expect(react.props.formTitle).not.toMatch(/[\r\n\u202e]/)
+        expect(react.props.formTitle).toContain("Claim your prize")
+    })
+
+    it("renders the drop download time in UTC", async () => {
+        send.mockResolvedValue({ data: { id: "email_4" }, error: null })
+        const { sendDropAccessedEmail } = await import("@/lib/email/send")
+
+        await sendDropAccessedEmail("owner@example.com", 2)
+
+        const { react } = send.mock.calls[0]![0] as {
+            react: { props: { downloadCount: number; downloadTime: string } }
+        }
+        expect(react.props.downloadCount).toBe(2)
+        expect(react.props.downloadTime).toMatch(/GMT$/)
+    })
 })

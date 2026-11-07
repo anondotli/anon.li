@@ -186,18 +186,27 @@ export function sendRecipientVerificationEmail(email: string, token: string) {
     })
 }
 
-// ─── Generic ───────────────────────────────────────────────────────────────
+// ─── Form ──────────────────────────────────────────────────────────────────
 
-interface SendEmailProps {
-    to: string
-    subject: string
-    react: React.ReactElement
-    from?: string
-}
-
-/** Send a pre-rendered email (callers that build their own template element). */
-export function sendEmail({ to, subject, react, from }: SendEmailProps) {
-    return deliver("generic", { to, subject, from, render: () => Promise.resolve(react) })
+/** Notify a form's owner (or a team form's admins) of a new response. */
+export function sendFormSubmissionEmail(
+    email: string,
+    details: { formTitle: string; submissionId: string; dashboardUrl: string },
+) {
+    // The title is user-controlled: strip header-injection/bidi characters and
+    // defang links, like org and inviter names in invitation emails.
+    const formTitle = sanitizeEmailUserContent(details.formTitle)
+    return deliver("form submission", {
+        to: email,
+        subject: sanitizeEmailSubject(`New response to "${formTitle}"`),
+        render: async () =>
+            React.createElement((await import("./templates/form-submission")).FormSubmissionNotificationEmail, {
+                formTitle,
+                submissionId: details.submissionId,
+                dashboardUrl: details.dashboardUrl,
+                receivedAt: new Date(),
+            }),
+    })
 }
 
 // ─── Drop ──────────────────────────────────────────────────────────────────
@@ -208,6 +217,21 @@ export function sendDropExpiringEmail(email: string, hoursRemaining: number) {
         subject: sanitizeEmailSubject("Your drop expires soon"),
         render: async () =>
             React.createElement((await import("./templates/file-expiring")).FileExpiringEmail, { hoursRemaining }),
+    })
+}
+
+/** Tell a drop owner (who turned on notifications) that their drop was downloaded. */
+export function sendDropAccessedEmail(email: string, downloadCount: number) {
+    return deliver("drop accessed", {
+        to: email,
+        subject: "Your drop was accessed",
+        render: async () =>
+            React.createElement((await import("./templates/file-downloaded")).FileDownloadedEmail, {
+                downloadCount,
+                // Server-local time means nothing to the recipient; render UTC
+                // explicitly (like form notifications).
+                downloadTime: new Date().toUTCString(),
+            }),
     })
 }
 
@@ -374,6 +398,16 @@ export function sendCryptoPaymentConfirmationEmail(
                     periodEnd: longDate(details.periodEnd),
                 },
             ),
+    })
+}
+
+/** A paid crypto invoice was held for review because a card subscription is still live. */
+export function sendCryptoPaymentReviewEmail(email: string, plan: { product: string; tier: string }) {
+    return deliver("crypto payment review", {
+        to: email,
+        subject: "We received your crypto payment",
+        render: async () =>
+            React.createElement((await import("./templates/crypto-payment-review")).CryptoPaymentReviewEmail, plan),
     })
 }
 

@@ -12,7 +12,7 @@ const {
     dropUpdate,
     userFindUnique,
     recipientCreate,
-    sendEmail,
+    sendDropAccessedEmail,
     sendDownloadLimitReachedEmail,
     sendDropSharedEmail,
 } = vi.hoisted(() => ({
@@ -22,7 +22,7 @@ const {
     dropUpdate: vi.fn(),
     userFindUnique: vi.fn(),
     recipientCreate: vi.fn(),
-    sendEmail: vi.fn(),
+    sendDropAccessedEmail: vi.fn(),
     sendDownloadLimitReachedEmail: vi.fn(),
     sendDropSharedEmail: vi.fn(),
 }))
@@ -38,14 +38,9 @@ vi.mock("@/lib/prisma", () => ({
 }))
 
 vi.mock("@/lib/email/send", () => ({
-    sendEmail,
+    sendDropAccessedEmail,
     sendDownloadLimitReachedEmail,
     sendDropSharedEmail,
-}))
-
-// Capture the props the service renders the email with.
-vi.mock("@/lib/email/templates/file-downloaded", () => ({
-    FileDownloadedEmail: (props: unknown) => ({ props }),
 }))
 
 import { personalScope } from "@/lib/auth/ownership"
@@ -76,20 +71,18 @@ beforeEach(() => {
         }
         return Promise.all(arg as Promise<unknown>[])
     })
-    sendEmail.mockResolvedValue({ success: true })
+    sendDropAccessedEmail.mockResolvedValue({ success: true })
     sendDownloadLimitReachedEmail.mockResolvedValue({ success: true })
     sendDropSharedEmail.mockResolvedValue({ success: true })
 })
 
 describe("download notification", () => {
-    it("renders the download time in UTC and counts a delivered notification", async () => {
+    it("notifies the owner and counts a delivered notification", async () => {
         dropFindUnique.mockResolvedValue(committedDrop())
 
         await expect(DropService.consumeDownload("drop-1")).resolves.toBe(true)
 
-        expect(sendEmail).toHaveBeenCalledTimes(1)
-        const props = sendEmail.mock.calls[0]?.[0]?.react?.props as { downloadTime: string }
-        expect(props.downloadTime).toMatch(/GMT$/)
+        expect(sendDropAccessedEmail).toHaveBeenCalledExactlyOnceWith("owner@example.com", 1)
         expect(dropUpdate).toHaveBeenCalledWith({
             where: { id: "drop-1" },
             data: { notificationsSent: { increment: 1 } },
@@ -98,11 +91,11 @@ describe("download notification", () => {
 
     it("does not count a notification whose send failed", async () => {
         dropFindUnique.mockResolvedValue(committedDrop())
-        sendEmail.mockResolvedValue({ success: false, error: new Error("resend down") })
+        sendDropAccessedEmail.mockResolvedValue({ success: false, error: new Error("resend down") })
 
         await expect(DropService.consumeDownload("drop-1")).resolves.toBe(true)
 
-        expect(sendEmail).toHaveBeenCalledTimes(1)
+        expect(sendDropAccessedEmail).toHaveBeenCalledTimes(1)
         expect(dropUpdate).not.toHaveBeenCalled()
     })
 })

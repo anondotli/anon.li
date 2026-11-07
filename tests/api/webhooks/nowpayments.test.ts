@@ -48,8 +48,8 @@ vi.mock("@/lib/prisma", () => {
     return { prisma: mockPrisma }
 })
 
-const mockRedisSet = vi.fn()
-const mockRedisDel = vi.fn()
+const mockRedisSet = vi.hoisted(() => vi.fn())
+const mockRedisDel = vi.hoisted(() => vi.fn())
 
 vi.mock("@upstash/redis", () => ({
     Redis: class MockRedis {
@@ -58,11 +58,11 @@ vi.mock("@upstash/redis", () => ({
     },
 }))
 
-const mockCancelDowngrade = vi.fn().mockResolvedValue(undefined)
-const mockHasActivePersonalSubscription = vi.fn().mockResolvedValue(false)
-const mockHandlePersonalSubscriptionLoss = vi.fn().mockResolvedValue(new Date())
+const mockCancelDowngrade = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
+const mockHasActivePersonalSubscription = vi.hoisted(() => vi.fn().mockResolvedValue(false))
+const mockHandlePersonalSubscriptionLoss = vi.hoisted(() => vi.fn().mockResolvedValue(new Date()))
 
-const mockFindConflictingStripeSubscription = vi.fn().mockResolvedValue(null)
+const mockFindConflictingStripeSubscription = vi.hoisted(() => vi.fn().mockResolvedValue(null))
 
 vi.mock("@/lib/services/billing/subscription-sync", () => ({
     createCryptoSubscription: vi.fn().mockResolvedValue(undefined),
@@ -77,7 +77,7 @@ vi.mock("@/lib/services/billing/downgrade", () => ({
     },
 }))
 
-const mockSendCryptoConfirmation = vi.fn().mockResolvedValue({ success: true })
+const mockSendCryptoConfirmation = vi.hoisted(() => vi.fn().mockResolvedValue({ success: true }))
 
 vi.mock("@/lib/email/send", () => ({
     getResendClient: vi.fn(),

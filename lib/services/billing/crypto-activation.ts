@@ -6,10 +6,12 @@ import { trackServerEvent } from "@/lib/analytics/posthog.server"
 import { CRYPTO_NEEDS_REVIEW_STATUS } from "@/lib/billing/crypto-payment-status"
 import { getCryptoIntervalForStripePriceId, type CryptoInterval } from "@/lib/billing/crypto-prices"
 import { getUserBillingState } from "@/lib/data/user"
+import { sendCryptoPaymentConfirmationEmail, sendCryptoPaymentReviewEmail } from "@/lib/email/send"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 
 import { getCryptoPeriodEnd } from "./crypto-subscription"
+import { BillingDowngradeService } from "./downgrade"
 import { createCryptoSubscription, findConflictingStripeSubscription } from "./subscription-sync"
 
 const logger = createLogger("CryptoActivation")
@@ -178,7 +180,6 @@ async function postActivationSideEffects(
     interval: CryptoInterval,
 ): Promise<void> {
     try {
-        const { BillingDowngradeService } = await import("./downgrade")
         await BillingDowngradeService.cancelDowngrade(payment.userId)
     } catch (error) {
         logger.error("Failed to cancel downgrade after crypto activation", error)
@@ -187,7 +188,6 @@ async function postActivationSideEffects(
     try {
         const user = await getUserBillingState(payment.userId)
         if (user?.email) {
-            const { sendCryptoPaymentConfirmationEmail } = await import("@/lib/email/send")
             await sendCryptoPaymentConfirmationEmail(user.email, {
                 product: payment.product,
                 tier: payment.tier,
@@ -250,14 +250,7 @@ async function postHoldSideEffects(
     try {
         const user = await getUserBillingState(payment.userId)
         if (user?.email) {
-            const React = await import("react")
-            const { sendEmail } = await import("@/lib/email/send")
-            const { CryptoPaymentReviewEmail } = await import("@/lib/email/templates/crypto-payment-review")
-            await sendEmail({
-                to: user.email,
-                subject: "We received your crypto payment",
-                react: React.createElement(CryptoPaymentReviewEmail, { product: payment.product, tier: payment.tier }),
-            })
+            await sendCryptoPaymentReviewEmail(user.email, { product: payment.product, tier: payment.tier })
         }
     } catch (error) {
         logger.error("Failed to send crypto payment review email", error, { paymentId: payment.id })

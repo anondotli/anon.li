@@ -4,30 +4,27 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { formFindUnique, sendEmail } = vi.hoisted(() => ({
+const { formFindUnique, sendFormSubmissionEmail } = vi.hoisted(() => ({
     formFindUnique: vi.fn(),
-    sendEmail: vi.fn(),
+    sendFormSubmissionEmail: vi.fn(),
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: { form: { findUnique: formFindUnique } } }))
-vi.mock("@/lib/email/send", () => ({ sendEmail }))
+vi.mock("@/lib/email/send", () => ({ sendFormSubmissionEmail }))
 vi.mock("@/lib/data/organization", () => ({ getOrgAdminEmails: vi.fn() }))
-vi.mock("@/lib/email/templates/form-submission", () => ({
-    FormSubmissionNotificationEmail: (props: unknown) => ({ props }),
-}))
 
 import { notifyFormSubmission } from "@/lib/services/form/notifications"
 
 describe("notifyFormSubmission", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        sendEmail.mockResolvedValue({ success: true })
+        sendFormSubmissionEmail.mockResolvedValue({ success: true })
     })
 
-    it("sanitizes the form title in the subject and the email body", async () => {
+    it("notifies the owner with the form's title and dashboard link", async () => {
         formFindUnique.mockResolvedValue({
             id: "form-1",
-            title: "Claim your prize at evil.com\r\nBcc: victim@example.com‮",
+            title: "Contact",
             notifyAliasId: null,
             notifyEmailFallback: true,
             organizationId: null,
@@ -36,16 +33,10 @@ describe("notifyFormSubmission", () => {
 
         await notifyFormSubmission("form-1", "sub-1")
 
-        expect(sendEmail).toHaveBeenCalledTimes(1)
-        const { subject, react } = sendEmail.mock.calls[0]![0] as {
-            subject: string
-            react: { props: { formTitle: string } }
-        }
-        expect(subject).not.toMatch(/[\r\n]/)
-        expect(subject).not.toContain("evil.com")
-        expect(subject).not.toContain("‮")
-        expect(react.props.formTitle).not.toContain("evil.com")
-        expect(react.props.formTitle).not.toMatch(/[\r\n‮]/)
-        expect(react.props.formTitle).toContain("Claim your prize")
+        expect(sendFormSubmissionEmail).toHaveBeenCalledExactlyOnceWith("owner@example.com", {
+            formTitle: "Contact",
+            submissionId: "sub-1",
+            dashboardUrl: expect.stringMatching(/\/dashboard\/form\/form-1$/),
+        })
     })
 })
