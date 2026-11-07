@@ -2,7 +2,7 @@ import "server-only"
 
 import { Prisma } from "@prisma/client"
 
-import { captureServerEvent, trackServerEvent } from "@/lib/analytics/posthog.server"
+import { trackServerEvent } from "@/lib/analytics/posthog.server"
 import { CRYPTO_NEEDS_REVIEW_STATUS } from "@/lib/billing/crypto-payment-status"
 import { getCryptoIntervalForStripePriceId, type CryptoInterval } from "@/lib/billing/crypto-prices"
 import { getUserBillingState } from "@/lib/data/user"
@@ -199,7 +199,7 @@ async function postActivationSideEffects(
     }
 
     // Authoritative, ad-blocker-proof revenue event (server-side).
-    captureServerEvent(payment.userId, "subscription_activated", {
+    trackServerEvent(payment.userId, "subscription_activated", {
         provider: "crypto",
         product: payment.product,
         tier: payment.tier,
@@ -210,7 +210,7 @@ async function postActivationSideEffects(
     })
     // Crypto-lifecycle alias so the crypto funnel (created → paid/expired) is
     // self-contained without mixing in card purchases.
-    captureServerEvent(payment.userId, "crypto_invoice_paid", {
+    trackServerEvent(payment.userId, "crypto_invoice_paid", {
         product: payment.product,
         tier: payment.tier,
         amount: payment.priceAmount,
