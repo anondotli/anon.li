@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/prettierrc",
+  "semi": false,
+  "singleQuote": false,
+  "tabWidth": 4,
+  "printWidth": 120,
+  "trailingComma": "all",
+  "plugins": [
+    "prettier-plugin-tailwindcss"
+  ],
+  "tailwindStylesheet": "./app/globals.css",
+  "tailwindFunctions": [
+    "cn",
+    "cva"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "components/ui/**",
+        "*.css",
+        "*.json",
+        "*.jsonc",
+        "*.yml",
+        "*.yaml",
+        "*.config.ts",
+        "*.config.mjs",
+        "vitest.setup.ts"
+      ],
+      "options": {
+        "tabWidth": 2
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTypeScript from "eslint-config-next/typescript";
+import prettier from "eslint-config-prettier/flat";
 
 export default defineConfig([
   ...nextVitals,
@@ -20,6 +21,8 @@ export default defineConfig([
       ],
     },
   },
+  // Formatting is Prettier's job; turn off any stylistic rule it would fight.
+  prettier,
   globalIgnores([
     ".next/**",
     "out/**",

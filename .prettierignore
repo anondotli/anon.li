@@ -1,0 +1,13 @@
+# Generated or vendored
+bun.lock
+next-env.d.ts
+.next/
+coverage/
+public/
+
+# Prose and content: Markdown/MDX formatting can change rendered output
+*.md
+*.mdx
+
+# Applied migrations are immutable
+prisma/migrations/
