@@ -17,7 +17,7 @@ export default defineConfig({
     // full parallel CI load, otherwise-healthy tests can exceed Vitest's 5s
     // default even though focused runs complete normally.
     testTimeout: 15_000,
-    exclude: ["**/node_modules/**", "**/dist/**", "**/.next/**"],
+    exclude: ["**/node_modules/**", "**/dist/**", "**/.next/**", ".claude/**"],
     // `bun run test:coverage` — reports only; no thresholds are enforced yet.
     coverage: {
       provider: "v8",

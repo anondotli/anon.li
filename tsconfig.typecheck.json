@@ -4,5 +4,5 @@
     "incremental": false
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "app/.well-known/**/*.ts", "**/*.mts", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "scripts", ".next/dev"]
+  "exclude": ["node_modules", "scripts", ".next/dev", ".claude"]
 }

@@ -19,7 +19,17 @@ const ALLOWLIST = FRAMEWORK_VARS
 // `scripts/` is gitignored (maintainers' local ops scripts): it is absent in CI,
 // so scanning it locally would make this test disagree with CI. ESLint
 // (eslint.config.mjs) and tsc (tsconfig*.json) ignore it for the same reason.
-const IGNORED_SOURCE_DIRS = new Set([".git", ".next", ".vercel", "build", "node_modules", "out", "scripts", "tests"])
+const IGNORED_SOURCE_DIRS = new Set([
+    ".claude",
+    ".git",
+    ".next",
+    ".vercel",
+    "build",
+    "node_modules",
+    "out",
+    "scripts",
+    "tests",
+])
 
 function findSourceFiles(root: string, directory = root): string[] {
     const files: string[] = []

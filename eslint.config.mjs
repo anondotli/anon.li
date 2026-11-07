@@ -107,6 +107,8 @@ export default defineConfig([
   prettier,
   globalIgnores([
     "next-env.d.ts",
+    // Local tooling state (agent worktrees, settings); never source.
+    ".claude/**",
     // Gitignored local ops scripts; absent in CI, so linting them locally
     // would make `bun run lint` disagree with CI.
     "scripts/**",
