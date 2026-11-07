@@ -3,6 +3,6 @@
   "compilerOptions": {
     "incremental": false
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.mts", ".next/types/**/*.ts"],
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "app/.well-known/**/*.ts", "**/*.mts", ".next/types/**/*.ts"],
   "exclude": ["node_modules", "scripts", ".next/dev"]
 }
