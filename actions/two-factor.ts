@@ -10,6 +10,11 @@ import { rateLimit } from "@/lib/rate-limit"
 import { prisma } from "@/lib/prisma"
 import { APIError } from "@better-auth/core/error"
 import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
+import { ApiError } from "@/lib/api-error-utils"
+import { getAuthUserState } from "@/lib/data/auth"
+import { createLogger } from "@/lib/logger"
+
+const logger = createLogger("TwoFactorActions")
 
 /**
  * These actions intentionally DO NOT use the runSecureAction/runScopedAction
@@ -19,7 +24,9 @@ import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
  * challenge (often with no full session yet), and disable/regenerate run on an
  * enabled-but-unverified session. They also need bespoke per-attempt rate
  * limiting, better-auth error mapping, and custom result shapes. So auth is
- * hand-rolled here by design.
+ * hand-rolled here by design — but the management actions still go through
+ * {@link getTwoFactorActor}, which applies the same signed-in and not-suspended
+ * checks as the wrappers.
  */
 
 type TwoFactorActionResult = {
@@ -60,37 +67,69 @@ async function clearSessionCacheCookie() {
     }
 }
 
-function mapApiError(error: unknown): string {
+/**
+ * Map a failure to a user-facing message. better-auth API errors and the app's
+ * typed client errors carry user-facing text; anything else is logged and
+ * replaced with a generic message so internals never reach the browser.
+ */
+function toUserMessage(error: unknown, fallback: string): string {
     if (error instanceof APIError) {
-        const code = (error as APIError & { code?: string }).code
+        // better-auth carries its error code on the response body.
+        const code = error.body?.code
         switch (code) {
             case "INVALID_CODE": return "Invalid verification code"
             case "TOTP_NOT_ENABLED": return "2FA setup not initiated"
             case "INVALID_BACKUP_CODE": return "Invalid backup code"
             case "INVALID_TWO_FACTOR_COOKIE": return "Session expired. Please sign in again."
-            default: return error.message || "Verification failed"
+            default: return error.message || fallback
         }
     }
-    if (error instanceof Error) return error.message
-    return "Verification failed"
+    if (error instanceof ApiError && error.statusCode < 500) return error.message
+    logger.error(fallback, error)
+    return fallback
+}
+
+type TwoFactorActor = { userId: string; twoFactorEnabled: boolean }
+
+/**
+ * The caller of a 2FA management action: signed in and not suspended. The 2FA
+ * challenge is deliberately NOT required (see the module comment).
+ */
+async function getTwoFactorActor(): Promise<TwoFactorActor | { error: string }> {
+    const session = await auth()
+    if (!session?.user?.id) return { error: "Not authenticated" }
+
+    const user = await getAuthUserState(session.user.id)
+    if (!user) return { error: "Not authenticated" }
+    if (user.banned) return { error: "Account suspended" }
+
+    return { userId: session.user.id, twoFactorEnabled: session.user.twoFactorEnabled }
+}
+
+const TOO_MANY_ATTEMPTS = "Too many verification attempts. Please wait 15 minutes and try again."
+
+/** Verify a 6-digit TOTP code or, for any other shape, a backup code. Throws on failure. */
+async function verifyTotpOrBackupCode(rawCode: string): Promise<void> {
+    const code = rawCode.replace(/\s/g, "")
+    if (/^\d{6}$/.test(code)) {
+        await betterAuth.api.verifyTOTP({ body: { code }, headers: await headers() })
+    } else {
+        await betterAuth.api.verifyBackupCode({ body: { code }, headers: await headers() })
+    }
 }
 
 /**
  * Initiates 2FA setup and returns the QR code and backup codes.
  */
 export async function initiateTwoFactorSetup(): Promise<TwoFactorSetupResult> {
-    const session = await auth()
-    if (!session?.user?.id) return { error: "Not authenticated" }
+    const actor = await getTwoFactorActor()
+    if ("error" in actor) return actor
 
     try {
-        const result = await TwoFactorService.initiateSetup(session.user.id)
-        return {
-            success: true,
-            ...result
-        }
+        const result = await TwoFactorService.initiateSetup(actor.userId)
+        return { success: true, ...result }
     } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : "Failed to initiate 2FA setup"
-        return { error: message }
+        return { error: toUserMessage(error, "Failed to initiate 2FA setup") }
     }
 }
 
@@ -98,28 +137,26 @@ export async function initiateTwoFactorSetup(): Promise<TwoFactorSetupResult> {
  * Verifies the TOTP code and enables 2FA via Better Auth's verifyTOTP endpoint.
  */
 export async function verifyAndEnableTwoFactor(code: string): Promise<TwoFactorActionResult> {
-    const session = await auth()
-    if (!session?.user?.id) return { error: "Not authenticated" }
+    const actor = await getTwoFactorActor()
+    if ("error" in actor) return actor
 
-    // Rate limit 2FA verification attempts
-    const rateLimited = await rateLimit("twoFactorVerify", session.user.id)
-    if (rateLimited) {
-        return { error: "Too many verification attempts. Please wait 15 minutes and try again." }
+    if (await rateLimit("twoFactorVerify", actor.userId)) {
+        return { error: TOO_MANY_ATTEMPTS }
     }
 
-    // Sanitize code — setup only accepts TOTP (6 digits)
+    // Setup only accepts TOTP (6 digits)
     const sanitizedCode = code.replace(/\s/g, "").slice(0, 6)
     if (!/^\d{6}$/.test(sanitizedCode)) {
         return { error: "Invalid code format. Enter 6 digits." }
     }
 
     try {
-        if (!session.user.twoFactorEnabled) {
+        if (!actor.twoFactorEnabled) {
             // Our custom setup flow creates the TOTP record before verification.
             // Force it into Better Auth's "pending verification" state so the
             // verifyTOTP endpoint can enable 2FA and flip the flag back to true.
             await prisma.twoFactor.updateMany({
-                where: { userId: session.user.id },
+                where: { userId: actor.userId },
                 data: { verified: false },
             })
         }
@@ -131,7 +168,7 @@ export async function verifyAndEnableTwoFactor(code: string): Promise<TwoFactorA
         revalidatePath("/dashboard")
         return { success: true }
     } catch (error: unknown) {
-        return { error: mapApiError(error) }
+        return { error: toUserMessage(error, "Verification failed") }
     }
 }
 
@@ -139,88 +176,55 @@ export async function verifyAndEnableTwoFactor(code: string): Promise<TwoFactorA
  * Checks if 2FA is enabled for the current user.
  */
 export async function getTwoFactorStatus(): Promise<TwoFactorStatusResult> {
-    const session = await auth()
-    if (!session?.user?.id) return { error: "Not authenticated" }
+    const actor = await getTwoFactorActor()
+    if ("error" in actor) return actor
 
     try {
-        const enabled = await TwoFactorService.isEnabled(session.user.id)
+        const enabled = await TwoFactorService.isEnabled(actor.userId)
         return { success: true, enabled }
     } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : "Failed to check 2FA status"
-        return { error: message }
+        return { error: toUserMessage(error, "Failed to check 2FA status") }
     }
 }
 
 /**
- * Disables 2FA for the current user. Verifies code via Better Auth first.
+ * Disables 2FA for the current user. Verifies the code via Better Auth first.
  */
 export async function disableTwoFactor(code: string): Promise<TwoFactorActionResult> {
-    const session = await auth()
-    if (!session?.user?.id) return { error: "Not authenticated" }
+    const actor = await getTwoFactorActor()
+    if ("error" in actor) return actor
 
-    // Rate limit 2FA verification attempts
-    const rateLimited = await rateLimit("twoFactorVerify", session.user.id)
-    if (rateLimited) {
-        return { error: "Too many verification attempts. Please wait 15 minutes and try again." }
+    if (await rateLimit("twoFactorVerify", actor.userId)) {
+        return { error: TOO_MANY_ATTEMPTS }
     }
 
-    const sanitizedCode = code.replace(/\s/g, "")
-
     try {
-        // Try TOTP first, fall back to backup code if format matches
-        if (/^\d{6}$/.test(sanitizedCode)) {
-            await betterAuth.api.verifyTOTP({
-                body: { code: sanitizedCode },
-                headers: await headers(),
-            })
-        } else {
-            await betterAuth.api.verifyBackupCode({
-                body: { code: sanitizedCode },
-                headers: await headers(),
-            })
-        }
-
-        await TwoFactorService.disable(session.user.id)
+        await verifyTotpOrBackupCode(code)
+        await TwoFactorService.disable(actor.userId)
         revalidatePath("/dashboard")
         return { success: true }
     } catch (error: unknown) {
-        return { error: mapApiError(error) }
+        return { error: toUserMessage(error, "Verification failed") }
     }
 }
 
 /**
- * Regenerates backup codes. Verifies code via Better Auth first.
+ * Regenerates backup codes. Verifies the code via Better Auth first.
  */
 export async function regenerateBackupCodes(code: string): Promise<BackupCodesResult> {
-    const session = await auth()
-    if (!session?.user?.id) return { error: "Not authenticated" }
+    const actor = await getTwoFactorActor()
+    if ("error" in actor) return actor
 
-    // Rate limit 2FA verification attempts
-    const rateLimited = await rateLimit("twoFactorVerify", session.user.id)
-    if (rateLimited) {
-        return { error: "Too many verification attempts. Please wait 15 minutes and try again." }
+    if (await rateLimit("twoFactorVerify", actor.userId)) {
+        return { error: TOO_MANY_ATTEMPTS }
     }
 
-    const sanitizedCode = code.replace(/\s/g, "")
-
     try {
-        // Try TOTP first, fall back to backup code if format matches
-        if (/^\d{6}$/.test(sanitizedCode)) {
-            await betterAuth.api.verifyTOTP({
-                body: { code: sanitizedCode },
-                headers: await headers(),
-            })
-        } else {
-            await betterAuth.api.verifyBackupCode({
-                body: { code: sanitizedCode },
-                headers: await headers(),
-            })
-        }
-
-        const backupCodes = await TwoFactorService.regenerateBackupCodes(session.user.id)
+        await verifyTotpOrBackupCode(code)
+        const backupCodes = await TwoFactorService.regenerateBackupCodes(actor.userId)
         return { success: true, backupCodes }
     } catch (error: unknown) {
-        return { error: mapApiError(error) }
+        return { error: toUserMessage(error, "Verification failed") }
     }
 }
 
@@ -251,9 +255,8 @@ export async function verifyTwoFactorLogin(
         // Step-up re-verification for an already-authenticated session: a tight
         // per-account ceiling. (The verifyTOTP/verifyBackupCode calls below also
         // pass through the global per-IP before-hook in lib/auth.ts.)
-        const rateLimited = await rateLimit("twoFactorVerify", existingSession.user.id)
-        if (rateLimited) {
-            return { error: "Too many verification attempts. Please wait 15 minutes and try again." }
+        if (await rateLimit("twoFactorVerify", existingSession.user.id)) {
+            return { error: TOO_MANY_ATTEMPTS }
         }
     } else {
         // Pending login (first factor passed, no full session yet). We require a
@@ -290,7 +293,7 @@ export async function verifyTwoFactorLogin(
             }) as VerifyTwoFactorResponse
         }
     } catch (error: unknown) {
-        return { error: mapApiError(error) }
+        return { error: toUserMessage(error, "Verification failed") }
     }
 
     const sessionWhere = existingSession?.session

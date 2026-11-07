@@ -13,6 +13,10 @@ const sessionUpdate = vi.fn()
 const revalidatePath = vi.fn()
 const userSecurityFindUnique = vi.fn()
 const twoFactorIsEnabled = vi.fn()
+const twoFactorInitiateSetup = vi.fn()
+const twoFactorDisable = vi.fn()
+const twoFactorRegenerate = vi.fn()
+const getAuthUserState = vi.fn()
 // redirect() throws to unwind the action; mirror that so code after it can't run.
 const redirect = vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT ${url}`)
@@ -63,7 +67,14 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/services/two-factor", () => ({
     TwoFactorService: {
         isEnabled: twoFactorIsEnabled,
+        initiateSetup: twoFactorInitiateSetup,
+        disable: twoFactorDisable,
+        regenerateBackupCodes: twoFactorRegenerate,
     },
+}))
+
+vi.mock("@/lib/data/auth", () => ({
+    getAuthUserState,
 }))
 
 function createCookieStore(cookieValue?: string) {
@@ -217,7 +228,8 @@ describe("verifyTwoFactorLogin", () => {
 
     it("returns the error without redirecting or verifying the session when the code is wrong", async () => {
         getSession.mockResolvedValue(null)
-        verifyTOTP.mockRejectedValue(new Error("Invalid verification code"))
+        const { APIError } = await import("@better-auth/core/error")
+        verifyTOTP.mockRejectedValue(APIError.from("UNAUTHORIZED", { code: "INVALID_CODE", message: "Invalid code" }))
 
         const { verifyTwoFactorLogin } = await import("@/actions/two-factor")
         const result = await verifyTwoFactorLogin("123456", "totp")
@@ -225,5 +237,73 @@ describe("verifyTwoFactorLogin", () => {
         expect(result).toEqual({ error: "Invalid verification code" })
         expect(sessionUpdate).not.toHaveBeenCalled()
         expect(redirect).not.toHaveBeenCalled()
+    })
+})
+
+describe("2FA management actions", () => {
+    beforeEach(async () => {
+        vi.clearAllMocks()
+        headers.mockResolvedValue(new Headers())
+        rateLimit.mockResolvedValue(null)
+        const { auth } = await import("@/auth")
+        vi.mocked(auth).mockResolvedValue({
+            user: { id: "user_1", twoFactorEnabled: true },
+            twoFactorVerified: false,
+        } as never)
+        getAuthUserState.mockResolvedValue({ id: "user_1", banned: false })
+    })
+
+    it.each([
+        ["initiateTwoFactorSetup", (m: typeof import("@/actions/two-factor")) => m.initiateTwoFactorSetup()],
+        ["getTwoFactorStatus", (m: typeof import("@/actions/two-factor")) => m.getTwoFactorStatus()],
+        ["verifyAndEnableTwoFactor", (m: typeof import("@/actions/two-factor")) => m.verifyAndEnableTwoFactor("123456")],
+        ["disableTwoFactor", (m: typeof import("@/actions/two-factor")) => m.disableTwoFactor("123456")],
+        ["regenerateBackupCodes", (m: typeof import("@/actions/two-factor")) => m.regenerateBackupCodes("123456")],
+    ])("%s rejects a suspended account before touching 2FA state", async (_name, run) => {
+        getAuthUserState.mockResolvedValue({ id: "user_1", banned: true })
+        const actions = await import("@/actions/two-factor")
+
+        await expect(run(actions)).resolves.toEqual({ error: "Account suspended" })
+        expect(verifyTOTP).not.toHaveBeenCalled()
+        expect(verifyBackupCode).not.toHaveBeenCalled()
+        expect(twoFactorInitiateSetup).not.toHaveBeenCalled()
+        expect(twoFactorDisable).not.toHaveBeenCalled()
+        expect(twoFactorRegenerate).not.toHaveBeenCalled()
+    })
+
+    it("disables 2FA with a backup code when the input isn't a 6-digit TOTP", async () => {
+        const { disableTwoFactor } = await import("@/actions/two-factor")
+
+        await expect(disableTwoFactor(" abcde-fghijklmnop ")).resolves.toEqual({ success: true })
+        expect(verifyBackupCode).toHaveBeenCalledWith(expect.objectContaining({ body: { code: "abcde-fghijklmnop" } }))
+        expect(verifyTOTP).not.toHaveBeenCalled()
+        expect(twoFactorDisable).toHaveBeenCalledWith("user_1")
+    })
+
+    it("never returns an internal error message to the browser", async () => {
+        twoFactorInitiateSetup.mockRejectedValue(new Error("connect ECONNREFUSED 10.0.0.5:5432"))
+        const { initiateTwoFactorSetup } = await import("@/actions/two-factor")
+
+        await expect(initiateTwoFactorSetup()).resolves.toEqual({ error: "Failed to initiate 2FA setup" })
+    })
+
+    it("maps an expired pending-2FA cookie to a sign-in-again message", async () => {
+        const { APIError } = await import("@better-auth/core/error")
+        verifyBackupCode.mockRejectedValue(
+            APIError.from("UNAUTHORIZED", { code: "INVALID_TWO_FACTOR_COOKIE", message: "Invalid two factor cookie" }),
+        )
+        const { regenerateBackupCodes } = await import("@/actions/two-factor")
+
+        await expect(regenerateBackupCodes("abcde-fghijklmnop")).resolves.toEqual({
+            error: "Session expired. Please sign in again.",
+        })
+    })
+
+    it("passes typed client errors through", async () => {
+        const { ValidationError } = await import("@/lib/api-error-utils")
+        twoFactorInitiateSetup.mockRejectedValue(new ValidationError("2FA is already enabled for this account"))
+        const { initiateTwoFactorSetup } = await import("@/actions/two-factor")
+
+        await expect(initiateTwoFactorSetup()).resolves.toEqual({ error: "2FA is already enabled for this account" })
     })
 })
