@@ -11,8 +11,8 @@ import { ApiError, type UpgradeRequiredDetails } from "@/lib/errors"
 import { rateLimit, getClientIp } from "@/lib/infra/rate-limit"
 import { buildMultipartUploadParts, getChunkPresignedUrls } from "@/lib/infra/storage"
 import { createLogger } from "@/lib/logger"
+import { createOwnedDrop } from "@/lib/services/drop/create"
 import { preparePublicDropDownload } from "@/lib/services/drop/download"
-import { storeNewDropOwnerKey } from "@/lib/services/drop/owner-key"
 import { recordAccessEvent } from "@/lib/services/drop/recipient"
 import {
     DropService,
@@ -108,18 +108,11 @@ export async function createDropAction(input: z.infer<typeof createDropActionSch
     const result = await runScopedAction(
         { schema: createDropActionSchema, data: input, rateLimitKey: "dropCreate" },
         async (validated, scope): Promise<CreateDropActionResult> => {
-            // orgKeyGeneration is stripped from the client payload but ignored —
-            // the trusted server scope decides org-ownership and resolves the org
-            // key generation authoritatively (see storeNewDropOwnerKey).
+            // A client-sent orgKeyGeneration is ignored: the server scope decides
+            // team ownership and resolves the team key generation itself.
             const { wrappedKey, vaultId, vaultGeneration, orgKeyGeneration: _ignoredOrgGen, ...dropInput } = validated
 
-            const result = await DropService.createDrop(scope, dropInput)
-
-            // Rolls the drop back when the owner key can't be stored.
-            const keyStored = await storeNewDropOwnerKey(scope, result.dropId, { wrappedKey, vaultId, vaultGeneration })
-            if (!keyStored) {
-                return { error: "Failed to store drop encryption key" }
-            }
+            const result = await createOwnedDrop(scope, dropInput, { wrappedKey, vaultId, vaultGeneration })
 
             return {
                 dropId: result.dropId,

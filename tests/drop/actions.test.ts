@@ -144,6 +144,22 @@ describe("createDropAction", () => {
         })
     })
 
+    it("rejects a key wrapped to a stale vault before creating the drop", async () => {
+        const { createDropAction } = await import("@/actions/drop")
+
+        const result = await createDropAction({
+            iv: "1234567890123456",
+            fileCount: 1,
+            wrappedKey: "wrapped-key-material",
+            vaultId: "cmau000000000000000000001",
+            vaultGeneration: 2,
+        })
+
+        expect(result).toEqual({ error: "Vault generation mismatch", code: "CONFLICT" })
+        expect(createDrop).not.toHaveBeenCalled()
+        expect(prisma.dropOwnerKey.create).not.toHaveBeenCalled()
+    })
+
     it("rolls back the incomplete drop when owner key persistence fails", async () => {
         ;(prisma.dropOwnerKey.create as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("db failed"))
 

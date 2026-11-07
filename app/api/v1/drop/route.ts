@@ -7,18 +7,16 @@
 
 import { apiError, apiList, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
-import { isOrgScope, ownerWhere, type OwnerScope } from "@/lib/auth/ownership"
+import { isOrgScope, type OwnerScope } from "@/lib/auth/ownership"
 import { getTurnstileError } from "@/lib/auth/turnstile"
 import { effectiveStorageLimit, getDropLimits } from "@/lib/billing/limits"
 import { getOrgLimitContext } from "@/lib/data/auth"
 import { getUserById } from "@/lib/data/user"
 import { getClientIp, checkRateLimit, rateLimiters } from "@/lib/infra/rate-limit"
-import { prisma } from "@/lib/prisma"
+import { createOwnedDrop } from "@/lib/services/drop/create"
 import { DropService, type DropListItem } from "@/lib/services/drop/service"
 import { issueUploadToken } from "@/lib/services/drop/upload-token"
 import { createDropApiSchema } from "@/lib/validations/drop"
-import { DropOwnerKeyConflictError, persistOwnedDropKey } from "@/lib/vault/drop-owner-keys"
-import { checkVaultIdentity, vaultIdentityErrorResponse } from "@/lib/vault/identity"
 
 export const GET = withPolicy(
     {
@@ -121,64 +119,9 @@ export const POST = withPolicy(
             )
         }
 
-        let orgBinding: { organizationId: string; orgKeyGeneration: number } | undefined
-        if (ownerKey && scope) {
-            if (isOrgScope(scope)) {
-                const organization = await prisma.organization.findUnique({
-                    where: { id: scope.organizationId },
-                    select: { orgKeyGeneration: true },
-                })
-                if (!organization || organization.orgKeyGeneration < 1) {
-                    return apiError("Team encryption key is not set up yet", ErrorCodes.CONFLICT, ctx.requestId, 409)
-                }
-                orgBinding = {
-                    organizationId: scope.organizationId,
-                    orgKeyGeneration: organization.orgKeyGeneration,
-                }
-            } else {
-                const security = await prisma.userSecurity.findUnique({
-                    where: { userId: scope.userId },
-                    select: { id: true, vaultGeneration: true },
-                })
-                const identityError = vaultIdentityErrorResponse(
-                    checkVaultIdentity(security, {
-                        vaultId: ownerKey.vaultId,
-                        vaultGeneration: ownerKey.vaultGeneration,
-                    }),
-                    ctx.requestId,
-                )
-                if (identityError) return identityError
-            }
-        }
-
-        const result = await DropService.createDrop(scope, dropInput)
-
-        if (ownerKey && ctx.userId) {
-            try {
-                await persistOwnedDropKey(
-                    prisma,
-                    ctx.userId,
-                    result.dropId,
-                    ownerKey.wrappedKey,
-                    ownerKey.vaultGeneration,
-                    orgBinding,
-                )
-            } catch (error) {
-                await prisma.drop.deleteMany({
-                    where: {
-                        id: result.dropId,
-                        ...(scope ? ownerWhere(scope) : { userId: ctx.userId }),
-                        uploadComplete: false,
-                    },
-                })
-
-                if (error instanceof DropOwnerKeyConflictError) {
-                    return apiError("Drop key not found", ErrorCodes.NOT_FOUND, ctx.requestId, 404)
-                }
-
-                return apiError("Failed to store drop encryption key", ErrorCodes.INTERNAL_ERROR, ctx.requestId, 500)
-            }
-        }
+        const result = scope
+            ? await createOwnedDrop(scope, dropInput, ownerKey)
+            : await DropService.createDrop(null, dropInput)
 
         // Guests receive an upload capability bound to this drop. The raw token
         // is shown once; only its SHA-256 is stored server-side.

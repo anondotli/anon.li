@@ -7,7 +7,13 @@ import { prisma } from "@/lib/prisma"
 import { DropOwnerKeyConflictError, persistOwnedDropKey } from "@/lib/vault/drop-owner-keys"
 import { FormOwnerKeyConflictError, persistOwnedFormKey } from "@/lib/vault/form-owner-keys"
 import { requireVaultIdentity, vaultIdentityMessage } from "@/lib/vault/identity"
-import { getMemberOrgIds, isOrgMember, requireOrgVaultAccess, type VaultUser } from "@/lib/vault/org-access"
+import {
+    getMemberOrgIds,
+    getOrgKeyGeneration,
+    isOrgMember,
+    requireOrgVaultAccess,
+    type VaultUser,
+} from "@/lib/vault/org-access"
 
 /**
  * Owner keys: each Drop's and Form's content key, wrapped either to the
@@ -164,11 +170,31 @@ export async function getScopedDropKey(scope: OwnerScope, dropId: string) {
     return key
 }
 
+export interface DropKeyOrgBinding {
+    organizationId: string
+    orgKeyGeneration: number
+}
+
 /**
- * Store the owner key of a Drop in the caller's scope. Team Drops are bound to
- * the team's current vault key generation; personal Drops must match the
- * user's current vault.
+ * Where a Drop owner key in this scope is bound. Team Drops are wrapped to the
+ * team key, so the binding is the team's current generation (resolved here,
+ * never trusted from the client). Personal Drops must be wrapped to the user's
+ * current vault, so the claimed vault identity is checked instead.
  */
+export async function resolveDropKeyBinding(
+    scope: OwnerScope,
+    claimed: { vaultId: string; vaultGeneration: number },
+): Promise<DropKeyOrgBinding | undefined> {
+    if (isOrgScope(scope)) {
+        const orgKeyGeneration = await getOrgKeyGeneration(scope.organizationId)
+        if (orgKeyGeneration < 1) throw new ConflictError("Team encryption key is not set up yet")
+        return { organizationId: scope.organizationId, orgKeyGeneration }
+    }
+    requireVaultIdentity(await getVaultIdentity(scope.userId), claimed)
+    return undefined
+}
+
+/** Store the owner key of an existing Drop in the caller's scope. */
 export async function storeScopedDropKey(scope: OwnerScope, actorUserId: string, input: PersonalOwnerKeyInput) {
     const drop = await prisma.drop.findFirst({
         where: { id: input.resourceId, ...ownerWhere(scope) },
@@ -176,20 +202,7 @@ export async function storeScopedDropKey(scope: OwnerScope, actorUserId: string,
     })
     if (!drop) throw new NotFoundError("Drop not found")
 
-    let orgBinding: { organizationId: string; orgKeyGeneration: number } | undefined
-    if (isOrgScope(scope)) {
-        const organization = await prisma.organization.findUnique({
-            where: { id: scope.organizationId },
-            select: { orgKeyGeneration: true },
-        })
-        if (!organization || organization.orgKeyGeneration < 1) {
-            throw new ConflictError("Team encryption key is not set up yet")
-        }
-        orgBinding = { organizationId: scope.organizationId, orgKeyGeneration: organization.orgKeyGeneration }
-    } else {
-        requireVaultIdentity(await getVaultIdentity(scope.userId), input)
-    }
-
+    const orgBinding = await resolveDropKeyBinding(scope, input)
     try {
         await persistOwnedDropKey(
             prisma,

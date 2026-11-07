@@ -75,7 +75,7 @@ type DropWithFilesRelation = Drop & {
     files: { id: string; encryptedName: string; size: bigint; mimeType: string; iv: string }[]
 }
 
-interface CreateDropInput {
+export interface CreateDropInput {
     iv: string
     encryptedTitle?: string
     encryptedMessage?: string
