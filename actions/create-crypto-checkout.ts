@@ -15,12 +15,10 @@ import {
     type CryptoTier,
 } from "@/lib/billing/crypto-prices"
 import { getNOWPaymentsClient } from "@/lib/billing/nowpayments"
-import { entitlingSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
 import { createCryptoPayment } from "@/lib/data/crypto-payment"
-import { ConflictError, ValidationError } from "@/lib/errors"
-import { prisma } from "@/lib/prisma"
+import { ValidationError } from "@/lib/errors"
 import { publicEnv } from "@/lib/public-env"
-import { recentDunningWhere } from "@/lib/services/billing/dunning"
+import { assertNoLivePersonalSubscription } from "@/lib/services/billing/checkout"
 
 interface CryptoCheckoutParams {
     product: CryptoProduct
@@ -44,29 +42,9 @@ export async function createCryptoCheckout(params: CryptoCheckoutParams) {
         }
 
         // A running card subscription (or one in dunning) would be billed
-        // alongside the crypto period. A running CRYPTO subscription is
-        // fine: crypto never auto-renews, so paying again is the renewal
-        // and the webhook extends from the current period end.
-        const existingSub = await prisma.subscription.findFirst({
-            where: {
-                userId,
-                organizationId: null,
-                provider: { not: "crypto" },
-                OR: [entitlingSubscriptionWhere(), recentDunningWhere()],
-            },
-            select: { status: true },
-        })
-
-        if (existingSub?.status === "past_due") {
-            throw new ConflictError(
-                "Your subscription has a failed payment. Update your payment method from the billing portal instead of starting a new subscription.",
-            )
-        }
-        if (existingSub) {
-            throw new ConflictError(
-                "You already have an active subscription. Please wait for it to expire or cancel it first.",
-            )
-        }
+        // alongside the crypto period; a running crypto subscription is
+        // renewed by paying again.
+        await assertNoLivePersonalSubscription(userId, { exceptProvider: "crypto" })
 
         const orderId = `crypto_${nanoid(21)}`
         const appUrl = publicEnv.NEXT_PUBLIC_APP_URL

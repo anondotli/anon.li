@@ -57,6 +57,9 @@ vi.mock("@/lib/api/safe-action", () => ({
         },
     ),
 }))
+vi.mock("@/lib/data/user", () => ({
+    getUserBillingState: vi.fn().mockResolvedValue({ email: "user@example.com", stripeCustomerId: null }),
+}))
 vi.mock("@/lib/billing/stripe", () => ({
     stripe: {
         checkout: { sessions: { create: sessionsCreate } },
@@ -79,6 +82,7 @@ vi.mock("@/lib/data/crypto-payment", () => ({
 import { createCheckoutSession } from "@/actions/create-checkout-session"
 import { createCryptoCheckout } from "@/actions/create-crypto-checkout"
 import { createTeamCheckoutSession } from "@/actions/create-team-checkout"
+import { getUserBillingState } from "@/lib/data/user"
 
 describe("checkout guards", () => {
     beforeEach(() => {
@@ -164,6 +168,16 @@ describe("checkout guards", () => {
                 }),
             }),
         )
+    })
+
+    it("reuses the user's existing Stripe customer instead of creating another", async () => {
+        vi.mocked(getUserBillingState).mockResolvedValueOnce({ email: "user@example.com", stripeCustomerId: "cus_123" })
+
+        await createCheckoutSession({ product: "alias", tier: "plus", frequency: "monthly" })
+
+        const params = sessionsCreate.mock.calls[0]![0]
+        expect(params).toMatchObject({ customer: "cus_123" })
+        expect(params).not.toHaveProperty("customer_email")
     })
 
     it("lets a running crypto subscriber renew (only non-crypto subscriptions block)", async () => {

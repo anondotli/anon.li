@@ -68,6 +68,9 @@ vi.mock("@/lib/api/safe-action", () => ({
         },
     ),
 }))
+vi.mock("@/lib/data/user", () => ({
+    getUserBillingState: vi.fn().mockResolvedValue({ email: "user@example.com", stripeCustomerId: null }),
+}))
 vi.mock("@/lib/billing/stripe", () => ({
     stripe: {
         checkout: { sessions: { create: sessionsCreate } },

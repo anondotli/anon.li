@@ -7,11 +7,10 @@ import { runScopedAction } from "@/lib/api/safe-action"
 import { isOrgScope } from "@/lib/auth/ownership"
 import { stripe } from "@/lib/billing/stripe"
 import { getBusinessPriceId } from "@/lib/billing/stripe-prices"
-import { activeTeamSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
-import { ConflictError, ServiceUnavailableError, ValidationError } from "@/lib/errors"
+import { ServiceUnavailableError, ValidationError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
 import { publicEnv } from "@/lib/public-env"
-import { recentDunningWhere } from "@/lib/services/billing/dunning"
+import { assertNoLiveTeamSubscription } from "@/lib/services/billing/checkout"
 
 interface TeamCheckoutParams {
     frequency: "monthly" | "yearly"
@@ -47,22 +46,7 @@ export async function createTeamCheckoutSession(params: TeamCheckoutParams) {
                 )
             }
 
-            // One live subscription per org. One in dunning (past_due/unpaid)
-            // is still live at Stripe; a second checkout would double-bill.
-            const existing = await prisma.subscription.findFirst({
-                where: {
-                    OR: [activeTeamSubscriptionWhere(organizationId), { organizationId, ...recentDunningWhere() }],
-                },
-                select: { status: true },
-            })
-            if (existing?.status === "past_due") {
-                throw new ConflictError(
-                    "Your team's subscription has a failed payment. Update the payment method from the billing portal instead of starting a new subscription.",
-                )
-            }
-            if (existing) {
-                throw new ConflictError("Your team already has an active subscription. Manage it from billing.")
-            }
+            await assertNoLiveTeamSubscription(organizationId)
 
             // Owner chooses how many seats to buy (default 2); never below the
             // current member count so existing members can't be left unpaid.
