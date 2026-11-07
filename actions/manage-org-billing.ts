@@ -6,6 +6,7 @@ import { z } from "zod"
 import { runScopedAction, type ActionState } from "@/lib/api/safe-action"
 import { isOrgScope } from "@/lib/auth/ownership"
 import { stripe } from "@/lib/billing/stripe"
+import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { ValidationError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
@@ -22,7 +23,7 @@ async function getActiveOrgStripeSub(organizationId: string) {
         where: {
             organizationId,
             provider: "stripe",
-            status: { in: ["active", "trialing"] },
+            status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
             providerSubscriptionId: { not: null },
         },
         orderBy: { createdAt: "desc" },

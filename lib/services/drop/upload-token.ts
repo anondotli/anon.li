@@ -9,9 +9,10 @@ import "server-only"
 
 import crypto from "crypto"
 
+import { DAY_MS } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 
-const TOKEN_TTL_MS = 24 * 60 * 60 * 1000
+const TOKEN_TTL_MS = DAY_MS
 export const FORM_UPLOAD_TOKEN_TTL_MS = 6 * 60 * 60 * 1000
 
 export function hashUploadToken(raw: string): string {

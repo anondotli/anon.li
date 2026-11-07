@@ -11,6 +11,7 @@ import "server-only"
  */
 
 import type { Product, PaidTier } from "@/config/plans"
+import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { DAY_MS } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 
@@ -41,7 +42,7 @@ export async function getEffectiveTiers(userId: string | null): Promise<Effectiv
     const [subscriptions, user] = await Promise.all([
         prisma.subscription.findMany({
             where: {
-                status: { in: ["active", "trialing"] },
+                status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
                 // Personal subs OR subs owned by any org the user is a member of
                 // (seat-based inheritance): a member inherits the org's plan.
                 OR: [{ userId, organizationId: null }, { organization: { members: { some: { userId } } } }],

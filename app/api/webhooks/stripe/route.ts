@@ -5,6 +5,7 @@ import Stripe from "stripe"
 import { getPlanFromPriceId } from "@/config/plans"
 import { captureServerEvent, flushPostHog, trackServerEvent } from "@/lib/analytics/posthog.server"
 import { stripe } from "@/lib/billing/stripe"
+import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { CHECKOUT_RECOVERY_THROTTLE_DAYS } from "@/lib/constants"
 import { getUserIdByEmail, getUserIdByStripeCustomerId } from "@/lib/data/user"
 import { getRedis } from "@/lib/infra/redis"
@@ -367,8 +368,8 @@ async function handleCheckoutSessionExpired(event: Stripe.Event): Promise<void> 
     // checkout checks the org's subscriptions, a personal one the user's.
     const activeSubscriptions = await prisma.subscription.count({
         where: organizationId
-            ? { organizationId, status: { in: ["active", "trialing"] } }
-            : { userId, organizationId: null, status: { in: ["active", "trialing"] } },
+            ? { organizationId, status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] } }
+            : { userId, organizationId: null, status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] } },
     })
     if (activeSubscriptions > 0) {
         logger.info("Checkout expired but a subscription is already active; skipping recovery email", {

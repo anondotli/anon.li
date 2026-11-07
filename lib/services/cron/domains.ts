@@ -3,7 +3,7 @@ import "server-only"
 import dns from "dns"
 import util from "util"
 
-import { REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/constants"
+import { DAY_MS, REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/constants"
 import { getOrgAdminEmails } from "@/lib/data/organization"
 import { sendDomainDeletedEmail, sendDomainUnverifiedEmail } from "@/lib/email/send"
 import { createLogger } from "@/lib/logger"
@@ -14,7 +14,6 @@ const resolveTxt = util.promisify(dns.resolveTxt)
 const DNS_TIMEOUT_MS = 10_000
 const STALE_CLEANUP_BATCH_SIZE = 100
 const REVERIFICATION_BATCH_SIZE = 50
-const DAY_MS = 24 * 60 * 60 * 1000
 /** Never-verified claims are abandoned after this long. */
 const NEVER_VERIFIED_TTL_MS = DAY_MS
 // Days a revoked (previously verified) domain survives before cleanup. Lives in

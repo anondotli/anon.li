@@ -41,8 +41,10 @@ export const ARGON2_TIME = 3 // iterations
 export const ARGON2_PARALLELISM = 1
 export const ARGON2_HASH_LENGTH = 32 // bytes (AES-256 key)
 
-/** 1 day in milliseconds */
-export const DAY_MS = 86_400_000
+/** Durations in milliseconds */
+const MINUTE_MS = 60_000
+export const HOUR_MS = 60 * MINUTE_MS
+export const DAY_MS = 24 * HOUR_MS
 
 /** Days of grace period after subscription expires */
 export const SUBSCRIPTION_GRACE_PERIOD_DAYS = 3

@@ -1,4 +1,5 @@
 import "server-only"
+import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { prisma } from "@/lib/prisma"
 
 /**
@@ -40,7 +41,7 @@ export async function buildOrgDataExport(organizationId: string) {
             select: { id: true, createdAt: true },
         }),
         prisma.subscription.findMany({
-            where: { organizationId, status: { in: ["active", "trialing"] } },
+            where: { organizationId, status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] } },
             select: { product: true, tier: true, seats: true, status: true, currentPeriodEnd: true },
         }),
         prisma.auditLog.findMany({

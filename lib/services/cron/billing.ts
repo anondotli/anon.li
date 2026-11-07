@@ -1,5 +1,6 @@
 import "server-only"
 
+import { DAY_MS } from "@/lib/constants"
 import { getCryptoRenewalReminderUsers } from "@/lib/data/user"
 import { getRedis } from "@/lib/infra/redis"
 import { createLogger } from "@/lib/logger"
@@ -111,7 +112,7 @@ async function processCryptoRenewalReminders(): Promise<{ sent: number; errors: 
     for (const user of users) {
         if (!user.currentPeriodEnd) continue
 
-        const daysRemaining = Math.ceil((user.currentPeriodEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+        const daysRemaining = Math.ceil((user.currentPeriodEnd.getTime() - now.getTime()) / DAY_MS)
 
         // Scope dedupe to the paid period, so every period (e.g. each month of
         // a monthly plan, or a renewal) gets its own 14-day and 3-day reminder.

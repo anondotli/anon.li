@@ -9,6 +9,7 @@ import { z } from "zod"
 
 import { apiError, apiList, apiSuccessWithStatus, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { DAY_MS } from "@/lib/constants"
 import { getApiKeys } from "@/lib/data/api-key"
 import { ApiKeyService } from "@/lib/services/api-key"
 
@@ -76,7 +77,7 @@ export const POST = withPolicy(
         }
 
         const expiresAt = validation.data.expires_in_days
-            ? new Date(Date.now() + validation.data.expires_in_days * 86_400_000)
+            ? new Date(Date.now() + validation.data.expires_in_days * DAY_MS)
             : undefined
 
         const apiKey = await ApiKeyService.createWithMetadata(

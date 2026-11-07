@@ -1,6 +1,7 @@
 import "server-only"
 
 import { ALIAS_PLANS, BUNDLE_PLANS, PLAN_ENTITLEMENTS } from "@/config/plans"
+import { DAY_MS } from "@/lib/constants"
 import { getHeavyFreeUsers } from "@/lib/data/user"
 import { getGrowthEmailExcludeList } from "@/lib/email/growth-exclude"
 import { sendPowerUserUpsellEmail } from "@/lib/email/send"
@@ -13,7 +14,7 @@ const MIN_ALIASES = 5
 const MIN_EMAILS_FORWARDED = 15
 const COOLDOWN_DAYS = 21
 const MAX_PER_RUN = 50
-const MIN_ACCOUNT_AGE_MS = 24 * 60 * 60 * 1000
+const MIN_ACCOUNT_AGE_MS = DAY_MS
 
 const PAGE_SIZE = MAX_PER_RUN * 4
 const MAX_PAGES = 10

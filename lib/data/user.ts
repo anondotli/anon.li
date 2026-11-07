@@ -3,7 +3,7 @@ import "server-only"
 import type { User } from "@prisma/client"
 
 import type { SubscriptionLike } from "@/lib/billing/limits"
-import { entitlingSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
+import { ENTITLING_SUBSCRIPTION_STATUSES, entitlingSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
 import { DAY_MS } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 import { recentDunningWhere } from "@/lib/services/billing/dunning"
@@ -21,7 +21,7 @@ export async function getUserById(id: string): Promise<UserWithSubscriptions | n
             subscriptions: {
                 where: {
                     organizationId: null,
-                    status: { in: ["active", "trialing"] },
+                    status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
                 },
                 select: {
                     status: true,
@@ -35,7 +35,7 @@ export async function getUserById(id: string): Promise<UserWithSubscriptions | n
                     organization: {
                         select: {
                             subscriptions: {
-                                where: { status: { in: ["active", "trialing"] } },
+                                where: { status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] } },
                                 select: {
                                     status: true,
                                     product: true,
@@ -178,13 +178,13 @@ export async function getDripCohort(opts: {
             subscriptions: {
                 none: {
                     organizationId: null,
-                    status: { in: ["active", "trialing"] },
+                    status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
                 },
             },
             memberships: {
                 none: {
                     organization: {
-                        subscriptions: { some: { status: { in: ["active", "trialing"] } } },
+                        subscriptions: { some: { status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] } } },
                     },
                 },
             },
@@ -280,7 +280,7 @@ export async function getCryptoRenewalReminderUsers(now: Date, windowEnd: Date) 
         where: {
             provider: "crypto",
             organizationId: null,
-            status: { in: ["active", "trialing"] },
+            status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
             currentPeriodEnd: { gt: now, lte: windowEnd },
         },
         select: {

@@ -1,6 +1,7 @@
 import "server-only"
 
 import { BUNDLE_PLANS, ALIAS_PLANS, DROP_PLANS, FORM_PLANS } from "@/config/plans"
+import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { DAY_MS } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 import { recentDunningWhere } from "@/lib/services/billing/dunning"
@@ -22,7 +23,7 @@ export async function getUserSubscriptionPlan(user: { id: string }) {
         where: {
             userId: user.id,
             organizationId: null,
-            status: { in: ["active", "trialing"] },
+            status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
         },
         orderBy: { createdAt: "desc" },
     })

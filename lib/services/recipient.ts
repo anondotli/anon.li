@@ -8,6 +8,7 @@ import { z } from "zod"
 
 import { ownerWhere, personalScope, assertCanManage, type OwnerScope } from "@/lib/auth/ownership"
 import { getRecipientLimit, assertOrgPlanActive, getEffectiveTier } from "@/lib/billing/limits"
+import { DAY_MS } from "@/lib/constants"
 import { getOrgLimitContext } from "@/lib/data/auth"
 import {
     getRecipientsWithAliasCount,
@@ -111,7 +112,7 @@ export class RecipientService {
 
         // Generate verification token before the transaction
         const verificationToken = randomBytes(32).toString("hex")
-        const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+        const verificationExpiry = new Date(Date.now() + DAY_MS) // 24 hours
 
         // Use a serializable transaction to prevent TOCTOU race on the recipient limit
         const recipient = await prisma.$transaction(
@@ -195,7 +196,7 @@ export class RecipientService {
 
         // Generate new verification token
         const verificationToken = randomBytes(32).toString("hex")
-        const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+        const verificationExpiry = new Date(Date.now() + DAY_MS) // 24 hours
 
         await updateRecipient(recipientId, scope, {
             verificationToken,

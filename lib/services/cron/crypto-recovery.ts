@@ -3,6 +3,7 @@ import "server-only"
 import type { Redis } from "@upstash/redis"
 
 import { captureServerEvent, flushPostHog } from "@/lib/analytics/posthog.server"
+import { DAY_MS, HOUR_MS } from "@/lib/constants"
 import {
     getRecoverableCryptoInvoices,
     expireCryptoInvoice,
@@ -14,8 +15,6 @@ import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("CronCryptoRecovery")
 
-const HOUR_MS = 60 * 60 * 1000
-const DAY_MS = 24 * HOUR_MS
 // Crypto payments that are going to happen usually happen within the first
 // couple of hours; a same-day reminder recovers invoices while the intent is
 // still fresh. (Plan WS2: remind on `waiting` > 2 h; the cron runs hourly.)

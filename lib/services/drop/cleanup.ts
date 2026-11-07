@@ -9,6 +9,7 @@ import "server-only"
 
 import type { Prisma } from "@prisma/client"
 
+import { DAY_MS } from "@/lib/constants"
 import { deleteObject, deleteObjects, abortMultipartUpload } from "@/lib/infra/storage"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
@@ -262,7 +263,7 @@ export class DropCleanupService {
     }> {
         const BATCH_SIZE = 100
         const now = Date.now()
-        const oneDayAgo = new Date(now - 24 * 60 * 60 * 1000)
+        const oneDayAgo = new Date(now - DAY_MS)
         const twoHoursAgo = new Date(now - 2 * 60 * 60 * 1000)
         let totalFound = 0
         let totalDeleted = 0

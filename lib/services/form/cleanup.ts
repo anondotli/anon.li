@@ -11,7 +11,7 @@ import type { Prisma } from "@prisma/client"
 
 import { PLAN_ENTITLEMENTS } from "@/config/plans"
 import { orgScope, personalScope, type OwnerScope } from "@/lib/auth/ownership"
-import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
+import { DAY_MS, DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { isDunningSubscription, isWithinDunningWindow } from "@/lib/services/billing/dunning"
@@ -22,7 +22,6 @@ import { getFormOwnerEntitlements } from "./entitlements"
 const logger = createLogger("FormCleanupService")
 const BATCH_SIZE = 200
 
-const DAY_MS = 24 * 60 * 60 * 1000
 const GRACE_DAYS = 7
 const USAGE_LEDGER_RETENTION_DAYS = 90
 

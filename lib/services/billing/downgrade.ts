@@ -18,7 +18,11 @@ import "server-only"
 import { Prisma } from "@prisma/client"
 
 import { getPlanLimits, getDropLimits, getRecipientLimit } from "@/lib/billing/limits"
-import { entitlingSubscriptionWhere, isEntitlingSubscription } from "@/lib/billing/subscription-entitlement"
+import {
+    ENTITLING_SUBSCRIPTION_STATUSES,
+    entitlingSubscriptionWhere,
+    isEntitlingSubscription,
+} from "@/lib/billing/subscription-entitlement"
 import {
     DAY_MS,
     DOWNGRADE_SCHEDULING_DELAY_DAYS,
@@ -58,7 +62,7 @@ function entitlementSelect() {
         subscriptions: {
             where: {
                 organizationId: null,
-                status: { in: ["active", "trialing"] },
+                status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
             },
             select: ENTITLEMENT_SUBSCRIPTION_FIELDS,
         },
@@ -291,7 +295,7 @@ export class BillingDowngradeService {
             where: {
                 userId,
                 organizationId: null,
-                status: { in: ["active", "trialing"] },
+                status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
                 OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: new Date(Date.now() - DAY_MS) } }],
             },
         })
@@ -678,7 +682,7 @@ export class BillingDowngradeService {
                 subscriptions: {
                     none: {
                         organizationId: null,
-                        status: { in: ["active", "trialing"] },
+                        status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
                     },
                 },
                 // Team members keep the team's limits on personal resources

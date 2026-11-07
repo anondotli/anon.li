@@ -2,6 +2,7 @@ import "server-only"
 
 import type Stripe from "stripe"
 
+import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { DAY_MS, SUBSCRIPTION_GRACE_PERIOD_DAYS } from "@/lib/constants"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
@@ -40,7 +41,7 @@ async function hasOtherActivePersonalSubscription(userId: string): Promise<boole
         where: {
             userId,
             organizationId: null,
-            status: { in: ["active", "trialing"] },
+            status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
         },
     })
     return count > 0

@@ -5,6 +5,7 @@ import Stripe from "stripe"
 
 import { getPlanFromPriceId } from "@/config/plans"
 import { stripe } from "@/lib/billing/stripe"
+import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { DAY_MS, SUBSCRIPTION_GRACE_PERIOD_DAYS } from "@/lib/constants"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
@@ -113,7 +114,7 @@ async function syncOrganizationFormRetentionGrace(
             subscriptions: {
                 none: {
                     product: { in: [...FORM_ENTITLING_PRODUCTS] },
-                    status: { in: ["active", "trialing"] },
+                    status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
                 },
             },
         },
@@ -141,7 +142,7 @@ async function syncPersonalFormRetentionGrace(userId: string, status: string, pr
                 none: {
                     organizationId: null,
                     product: { in: [...FORM_ENTITLING_PRODUCTS] },
-                    status: { in: ["active", "trialing"] },
+                    status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
                 },
             },
         },
@@ -460,7 +461,7 @@ export async function reconcileStaleStripeSubscriptions(limit = 100): Promise<{
             provider: "stripe",
             providerSubscriptionId: { not: null },
             OR: [
-                { status: { in: ["active", "trialing"] }, currentPeriodEnd: { lt: cutoff } },
+                { status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] }, currentPeriodEnd: { lt: cutoff } },
                 {
                     status: "past_due",
                     updatedAt: { lt: pastDueCutoff },
@@ -577,7 +578,7 @@ export async function findConflictingStripeSubscription(
             provider: "stripe",
             OR: [
                 {
-                    status: { in: ["active", "trialing"] },
+                    status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
                     OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: new Date(Date.now() - DAY_MS) } }],
                 },
                 recentDunningWhere(),

@@ -1,5 +1,6 @@
 import "server-only"
 
+import { DAY_MS } from "@/lib/constants"
 import { getDripCohort } from "@/lib/data/user"
 import { getGrowthEmailExcludeList } from "@/lib/email/growth-exclude"
 import { sendDripDay1Email, sendDripDay3Email, sendDripDay7Email, sendDripDay14Email } from "@/lib/email/send"
@@ -8,7 +9,6 @@ import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("CronDrip")
 
-const DAY_MS = 24 * 60 * 60 * 1000
 const MAX_PER_STAGE = 200
 // Already-emailed users stay in the 2-day cohort window. Page past them so a
 // busy signup day can't fill every page with skips and starve later signups;

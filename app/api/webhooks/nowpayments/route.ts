@@ -5,6 +5,7 @@ import { flushPostHog, trackServerEvent } from "@/lib/analytics/posthog.server"
 import { isNowPaymentsPaymentStatus } from "@/lib/billing/crypto-payment-status"
 import { isValidCryptoProduct, isValidCryptoTier } from "@/lib/billing/crypto-prices"
 import { NOWPaymentsClient } from "@/lib/billing/nowpayments"
+import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { getUserBillingState } from "@/lib/data/user"
 import { webhookEventLedger } from "@/lib/infra/webhook-events"
 import { createLogger } from "@/lib/logger"
@@ -134,7 +135,7 @@ export async function POST(req: Request) {
                     const entitling = await tx.subscription.count({
                         where: {
                             providerSubscriptionId: syntheticSubId,
-                            status: { in: ["active", "trialing"] },
+                            status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
                         },
                     })
                     await tx.cryptoPayment.update({

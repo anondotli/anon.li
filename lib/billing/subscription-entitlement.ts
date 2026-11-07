@@ -13,8 +13,13 @@ import { DAY_MS } from "@/lib/constants"
  * Pure (no prisma client import) so client-safe modules can share it.
  */
 
-/** Subscription statuses that grant access. */
-const ENTITLING_SUBSCRIPTION_STATUSES = ["active", "trialing"] as const
+/** Subscription statuses that grant access (before the period-end check). */
+export const ENTITLING_SUBSCRIPTION_STATUSES = ["active", "trialing"] as const
+
+/** True when a subscription status is one that grants access. */
+function isEntitlingStatus(status: string): boolean {
+    return (ENTITLING_SUBSCRIPTION_STATUSES as readonly string[]).includes(status)
+}
 
 /**
  * Access grace after `currentPeriodEnd` before a still-"active" row stops
@@ -30,7 +35,7 @@ export type EntitlementCheckable = {
 
 /** Whether a subscription row currently entitles its owner. */
 export function isEntitlingSubscription(sub: EntitlementCheckable, now: number = Date.now()): boolean {
-    if (!(ENTITLING_SUBSCRIPTION_STATUSES as readonly string[]).includes(sub.status)) return false
+    if (!isEntitlingStatus(sub.status)) return false
     if (sub.currentPeriodEnd && sub.currentPeriodEnd.getTime() + SUBSCRIPTION_ACCESS_GRACE_MS < now) return false
     return true
 }

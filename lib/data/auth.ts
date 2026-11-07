@@ -4,7 +4,11 @@ import type { Prisma } from "@prisma/client"
 import { cache } from "react"
 
 import type { SubscriptionLike } from "@/lib/billing/limits"
-import { activeTeamSubscriptionWhere, entitlingSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
+import {
+    activeTeamSubscriptionWhere,
+    ENTITLING_SUBSCRIPTION_STATUSES,
+    entitlingSubscriptionWhere,
+} from "@/lib/billing/subscription-entitlement"
 import { prisma } from "@/lib/prisma"
 
 interface AuthUserState {
@@ -38,7 +42,7 @@ const ACTIVE_SUBSCRIPTION_FIELDS = {
 const ACTIVE_PERSONAL_SUBSCRIPTION_SELECT = {
     where: {
         organizationId: null,
-        status: { in: ["active", "trialing"] },
+        status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
     },
     select: ACTIVE_SUBSCRIPTION_FIELDS,
 } satisfies Prisma.User$subscriptionsArgs

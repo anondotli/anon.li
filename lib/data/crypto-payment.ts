@@ -1,5 +1,6 @@
 import "server-only"
 
+import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { prisma } from "@/lib/prisma"
 
 export async function createCryptoPayment(data: {
@@ -73,7 +74,7 @@ export async function getRecoverableCryptoInvoices(opts: {
             select: {
                 email: true,
                 subscriptions: {
-                    where: { organizationId: null, status: { in: ["active", "trialing"] } },
+                    where: { organizationId: null, status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] } },
                     select: { id: true },
                     take: 1,
                 },

@@ -14,6 +14,7 @@ import {
     type Tier,
     type BillingFrequency,
 } from "@/lib/billing/stripe-prices"
+import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { getUserBillingState } from "@/lib/data/user"
 import { ValidationError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
@@ -96,7 +97,7 @@ export async function createSubscriptionChangeSession(params: {
                     userId,
                     provider: "stripe",
                     organizationId: null,
-                    status: { in: ["active", "trialing"] },
+                    status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
                     providerSubscriptionId: { not: null },
                 },
                 select: { providerSubscriptionId: true },

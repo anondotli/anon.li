@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 
+import { DAY_MS } from "@/lib/constants"
 import { validateCronAuth } from "@/lib/infra/cron-auth"
 import { withCronLock } from "@/lib/infra/cron-lock"
 import { createLogger } from "@/lib/logger"
@@ -115,7 +116,7 @@ async function runCleanup(): Promise<NextResponse> {
         const expiredSessionsDeleted = await runTask<number>("expiredSessions", 0, () => cleanupExpiredSessions())
 
         const fortyEightHoursFromNow = new Date(now.getTime() + 48 * 60 * 60 * 1000)
-        const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000)
+        const twentyFourHoursAgo = new Date(now.getTime() - DAY_MS)
 
         // Every not-yet-notified drop expiring within 48h, not a fixed 24–48h
         // band: a send that fails is retried on the next daily run instead of

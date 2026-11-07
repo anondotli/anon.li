@@ -1,12 +1,12 @@
 import "server-only"
 import { ALIAS_PLANS, BUNDLE_PLANS, BUSINESS_PLAN, BUSINESS_SEAT_PRICE, DROP_PLANS, FORM_PLANS } from "@/config/plans"
 import { captureServerEvent, flushPostHog } from "@/lib/analytics/posthog.server"
+import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
+import { DAY_MS } from "@/lib/constants"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 
 const logger = createLogger("CronBusinessSnapshot")
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 const PLANS_BY_PRODUCT: Record<
     string,
@@ -64,7 +64,7 @@ export async function handleBusinessSnapshotCron(): Promise<{
     const [activeSubs, aliasActiveGroups, totalRegisteredUsers] = await Promise.all([
         prisma.subscription.findMany({
             where: {
-                status: { in: ["active", "trialing"] },
+                status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
                 // A prepaid crypto period that lapsed (past the one-day access
                 // grace) is not revenue even before the billing cron expires it.
                 OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: new Date(Date.now() - DAY_MS) } }],

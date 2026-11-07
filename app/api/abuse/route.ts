@@ -5,6 +5,7 @@ import { Resend } from "resend"
 import { z } from "zod"
 
 import { validateTurnstileToken } from "@/lib/auth/turnstile"
+import { DAY_MS } from "@/lib/constants"
 import { hashIp } from "@/lib/crypto/ip-hash"
 import { encryptReportKey } from "@/lib/crypto/report-encryption"
 import { emailFrom, mailboxAddress } from "@/lib/email/from"
@@ -132,7 +133,7 @@ export async function POST(req: Request) {
         const ipHash = hashIp(ip)
 
         // Deduplicate: same IP + same resource within 24h
-        const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000)
+        const twentyFourHoursAgo = new Date(Date.now() - DAY_MS)
         const existingReport = await prisma.abuseReport.findFirst({
             where: {
                 reporterIp: ipHash,

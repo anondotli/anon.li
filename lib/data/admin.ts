@@ -16,6 +16,8 @@ import {
 import { CRYPTO_NEEDS_REVIEW_STATUS } from "@/lib/billing/crypto-payment-status"
 import { getUsdToEurRate } from "@/lib/billing/fx"
 import { effectiveStorageLimit, getDropLimits } from "@/lib/billing/limits"
+import { ENTITLING_SUBSCRIPTION_STATUSES, isEntitlingSubscription } from "@/lib/billing/subscription-entitlement"
+import { DAY_MS } from "@/lib/constants"
 import { safeDecryptReportKey } from "@/lib/crypto/report-encryption"
 import { FREE_TEAM_MEMBER_LIMIT } from "@/lib/org/seats"
 import { prisma } from "@/lib/prisma"
@@ -489,7 +491,6 @@ type AdminDeletionRequestRow = {
     user: UserRef & { isAdmin: boolean }
 }
 
-const ACTIVE_SUBSCRIPTION_STATUSES = new Set(["active", "trialing"])
 const PAID_TIERS = new Set<string>(["plus", "pro"])
 const PRODUCTS = new Set<string>(["bundle", "alias", "drop", "form"])
 
@@ -523,13 +524,8 @@ function isProduct(product: string): product is Product {
     return PRODUCTS.has(product)
 }
 
-function isSubscriptionCurrentlyActive(subscription: Pick<AdminSubscriptionSummary, "status" | "currentPeriodEnd">) {
-    if (!ACTIVE_SUBSCRIPTION_STATUSES.has(subscription.status)) return false
-    return !subscription.currentPeriodEnd || subscription.currentPeriodEnd.getTime() >= Date.now()
-}
-
 function getPrimarySubscription(subscriptions: AdminSubscriptionSummary[]) {
-    return subscriptions.find(isSubscriptionCurrentlyActive) ?? subscriptions[0] ?? null
+    return subscriptions.find(isEntitlingSubscription) ?? subscriptions[0] ?? null
 }
 
 function getAdminStorageLimit(user: {
@@ -543,13 +539,13 @@ function getAdminStorageLimit(user: {
 
     const planLimit =
         subscription &&
-        isSubscriptionCurrentlyActive(subscription) &&
+        isEntitlingSubscription(subscription) &&
         isProduct(subscription.product) &&
         (subscription.product === "bundle" || subscription.product === "drop") &&
         isPaidTier(subscription.tier)
             ? STORAGE_LIMITS[subscription.tier]
             : getDropLimits({
-                  subscriptions: user.subscriptions.filter(isSubscriptionCurrentlyActive).map((s) => ({
+                  subscriptions: user.subscriptions.filter(isEntitlingSubscription).map((s) => ({
                       status: s.status,
                       product: s.product,
                       tier: s.tier,
@@ -1657,8 +1653,8 @@ export async function getAdminAccessUser(userId: string) {
 
 export async function getAdminDashboardStats() {
     const now = new Date()
-    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
-    const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000)
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * DAY_MS)
+    const sixtyDaysAgo = new Date(now.getTime() - 60 * DAY_MS)
 
     // New-this-period vs the period before, so KPI cards can show deltas.
     const createdBetween = (gte: Date, lt: Date) => ({ createdAt: { gte, lt } })
@@ -1716,7 +1712,9 @@ export async function getAdminDashboardStats() {
         prisma.abuseReport.count({ where: { status: "pending", priority: { in: ["urgent", "high"] } } }),
         prisma.deletionRequest.count(),
         prisma.orphanedFile.count(),
-        prisma.subscription.count({ where: { status: { in: ["active", "trialing"] }, ...notAdminOwned } }),
+        prisma.subscription.count({
+            where: { status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] }, ...notAdminOwned },
+        }),
         prisma.cryptoPayment.count({ where: { status: { in: ["waiting", "confirming"] } } }),
         prisma.alias.count({ where: { scheduledForRemovalAt: { not: null }, ...notAdminOwned } }),
         prisma.recipient.count({ where: { scheduledForRemovalAt: { not: null } } }),
@@ -1733,7 +1731,11 @@ export async function getAdminDashboardStats() {
         prisma.organization.count(),
         prisma.member.count(),
         prisma.subscription.count({
-            where: { organizationId: { not: null }, status: { in: ["active", "trialing"] }, ...notAdminOwned },
+            where: {
+                organizationId: { not: null },
+                status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
+                ...notAdminOwned,
+            },
         }),
         prisma.user.count({ where: { ...createdSince(thirtyDaysAgo), isAdmin: false } }),
         prisma.user.count({ where: { ...createdBetween(sixtyDaysAgo, thirtyDaysAgo), isAdmin: false } }),
@@ -2003,7 +2005,7 @@ export async function getAdminOrganizations(searchParams: SearchParams) {
                     createdAt: true,
                     _count: { select: { members: true } },
                     subscriptions: {
-                        where: { status: { in: ["active", "trialing"] } },
+                        where: { status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] } },
                         orderBy: { seats: "desc" },
                         select: { seats: true, tier: true, status: true, product: true },
                         take: 1,
@@ -2018,7 +2020,7 @@ export async function getAdminOrganizations(searchParams: SearchParams) {
         prisma.organization.count(),
         prisma.member.count(),
         prisma.subscription.count({
-            where: { organizationId: { not: null }, status: { in: ["active", "trialing"] } },
+            where: { organizationId: { not: null }, status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] } },
         }),
     ])
 
@@ -2371,7 +2373,6 @@ export async function getAdminFormSubmissions(formId: string) {
 // Analytics (time-series + revenue)
 // ============================================================================
 
-const DAY_MS = 24 * 60 * 60 * 1000
 const ANALYTICS_RANGES = new Set([7, 30, 90])
 
 export function parseAnalyticsRange(value?: string): 7 | 30 | 90 {
@@ -2504,7 +2505,7 @@ export async function getAdminRevenueSeries(days: number) {
         >`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "subscriptions" WHERE "createdAt" >= ${since} AND "provider" = 'crypto' AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = "subscriptions"."userId" AND u."isAdmin" = true) GROUP BY bucket`,
         prisma.subscription.findMany({
             where: {
-                status: { in: ["active", "trialing"] },
+                status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
                 NOT: { user: { isAdmin: true } },
                 // A prepaid crypto period that lapsed (past the one-day access
                 // grace) is not revenue even before the billing cron expires it.
