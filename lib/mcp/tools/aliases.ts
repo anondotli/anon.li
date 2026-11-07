@@ -1,8 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
 
-import { resolveAlias } from "@/app/api/v1/alias/_utils"
 import { personalScope } from "@/lib/auth/ownership"
+import { resolveAlias } from "@/lib/data/alias"
 import { registerMcpTool } from "@/lib/mcp/define-tool"
 import { toolError, toolResult } from "@/lib/mcp/invoke"
 import type { McpSession } from "@/lib/mcp/types"

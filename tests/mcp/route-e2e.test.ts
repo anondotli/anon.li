@@ -126,7 +126,7 @@ vi.mock("@/lib/services/alias", () => ({ AliasService }))
 const resolveAlias = vi.fn(async (identifier: string) =>
     identifier === aliasRow.id || identifier === aliasRow.email ? aliasRow : null,
 )
-vi.mock("@/app/api/v1/alias/_utils", () => ({ resolveAlias }))
+vi.mock("@/lib/data/alias", () => ({ resolveAlias }))
 
 const RecipientService = {
     getRecipients: vi.fn(async () => [

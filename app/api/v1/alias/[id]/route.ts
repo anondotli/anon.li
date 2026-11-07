@@ -12,7 +12,7 @@ import { z } from "zod"
 
 import { apiError, apiSuccess, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
-import { getAliasById } from "@/lib/data/alias"
+import { getAliasById, resolveAlias } from "@/lib/data/alias"
 import { AliasService } from "@/lib/services/alias"
 import { encryptedAliasMetadataSchema } from "@/lib/validations/alias"
 
@@ -20,7 +20,6 @@ import {
     aliasPlaintextMetadataError,
     hasAliasMetadataFields,
     hasPlaintextAliasMetadataFields,
-    resolveAlias,
     toAddyFormat,
 } from "../_utils"
 

@@ -2,12 +2,10 @@ import "server-only"
 
 import type { Alias, User } from "@prisma/client"
 
-import { ownerWhere, type OwnerScope } from "@/lib/auth/ownership"
+import { isWithinScope, ownerWhere, type OwnerScope } from "@/lib/auth/ownership"
 import { prisma } from "@/lib/prisma"
 
-export async function getAliasByEmail(
-    email: string,
-): Promise<(Alias & { user: Pick<User, "id" | "banned"> | null }) | null> {
+async function getAliasByEmail(email: string): Promise<(Alias & { user: Pick<User, "id" | "banned"> | null }) | null> {
     return await prisma.alias.findUnique({
         where: { email },
         include: {
@@ -73,4 +71,16 @@ export async function getAliasById(id: string, scope: OwnerScope): Promise<Alias
     return await prisma.alias.findFirst({
         where: { id, ...ownerWhere(scope) },
     })
+}
+
+/**
+ * Resolve an alias identifier that can be either a UUID or an email address.
+ */
+export async function resolveAlias(identifier: string, scope: OwnerScope) {
+    if (identifier.includes("@")) {
+        // Alias addresses are stored lowercase; email lookups are case-insensitive.
+        const alias = await getAliasByEmail(identifier.trim().toLowerCase())
+        return alias && isWithinScope(alias, scope) ? alias : null
+    }
+    return getAliasById(identifier, scope)
 }

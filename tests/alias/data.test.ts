@@ -5,17 +5,26 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { aliasFindMany, aliasGroupBy } = vi.hoisted(() => ({
+const { aliasFindMany, aliasFindUnique, aliasFindFirst, aliasGroupBy } = vi.hoisted(() => ({
     aliasFindMany: vi.fn(),
+    aliasFindUnique: vi.fn(),
+    aliasFindFirst: vi.fn(),
     aliasGroupBy: vi.fn(),
 }))
 
 vi.mock("@/lib/prisma", () => ({
-    prisma: { alias: { findMany: aliasFindMany, groupBy: aliasGroupBy } },
+    prisma: {
+        alias: {
+            findMany: aliasFindMany,
+            findUnique: aliasFindUnique,
+            findFirst: aliasFindFirst,
+            groupBy: aliasGroupBy,
+        },
+    },
 }))
 
 import { personalScope } from "@/lib/auth/ownership"
-import { getAliases, countAliasesByFormat } from "@/lib/data/alias"
+import { countAliasesByFormat, getAliases, resolveAlias } from "@/lib/data/alias"
 
 const scope = personalScope("user-1")
 
@@ -59,5 +68,22 @@ describe("countAliasesByFormat", () => {
     it("treats missing formats as zero", async () => {
         aliasGroupBy.mockResolvedValue([{ format: "RANDOM", _count: { _all: 4 } }])
         await expect(countAliasesByFormat(scope)).resolves.toEqual({ random: 4, custom: 0, total: 4 })
+    })
+})
+
+describe("resolveAlias", () => {
+    it("looks addresses up case-insensitively", async () => {
+        aliasFindUnique.mockResolvedValue({ id: "alias1", userId: "user-1", organizationId: null })
+
+        const alias = await resolveAlias("Shop@Anon.LI", scope)
+
+        expect(aliasFindUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { email: "shop@anon.li" } }))
+        expect(alias).toMatchObject({ id: "alias1" })
+    })
+
+    it("does not return an address owned outside the caller's scope", async () => {
+        aliasFindUnique.mockResolvedValue({ id: "alias1", userId: "someone-else", organizationId: null })
+
+        await expect(resolveAlias("shop@anon.li", scope)).resolves.toBeNull()
     })
 })

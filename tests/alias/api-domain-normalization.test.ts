@@ -8,11 +8,10 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest"
 
 import { PATCH } from "@/app/api/v1/alias/[id]/route"
-import { resolveAlias } from "@/app/api/v1/alias/_utils"
 import { POST as createDomain } from "@/app/api/v1/domain/route"
 import { validateApiKey, hasExplicitApiKey } from "@/lib/api/auth"
 import { personalScope } from "@/lib/auth/ownership"
-import { getAliasByEmail, getAliasById } from "@/lib/data/alias"
+import { getAliasById, resolveAlias } from "@/lib/data/alias"
 import { AliasService } from "@/lib/services/alias"
 import { DomainService } from "@/lib/services/domain"
 
@@ -27,10 +26,7 @@ vi.mock("@/lib/services/domain", () => ({
     DomainService: { createDomain: vi.fn() },
 }))
 
-vi.mock("@/lib/data/alias", () => ({
-    getAliasById: vi.fn(),
-    getAliasByEmail: vi.fn(),
-}))
+vi.mock("@/lib/data/alias", () => ({ resolveAlias: vi.fn(), getAliasById: vi.fn() }))
 
 vi.mock("@/lib/api/auth", () => ({
     validateApiKey: vi.fn(),
@@ -80,6 +76,7 @@ describe("v1 alias/domain input handling", () => {
             apiKeyId: "key1",
         })
         ;(hasExplicitApiKey as unknown as Mock).mockReturnValue(false)
+        ;(resolveAlias as unknown as Mock).mockResolvedValue(aliasRow)
         ;(getAliasById as unknown as Mock).mockResolvedValue(aliasRow)
     })
 
@@ -136,15 +133,6 @@ describe("v1 alias/domain input handling", () => {
         expect(res.status).toBe(409)
         const body = await res.json()
         expect(body.error.code).toBe("ORG_KEY_GENERATION_MISMATCH")
-    })
-
-    it("resolves aliases by email case-insensitively", async () => {
-        ;(getAliasByEmail as unknown as Mock).mockResolvedValue(aliasRow)
-
-        const alias = await resolveAlias("Shop@Anon.LI", personalScope("user1"))
-
-        expect(getAliasByEmail).toHaveBeenCalledWith("shop@anon.li")
-        expect(alias).toMatchObject({ id: "alias1" })
     })
 
     it("POST /domain accepts mixed-case input and lowercases it", async () => {

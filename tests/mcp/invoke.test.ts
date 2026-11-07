@@ -32,7 +32,7 @@ vi.mock("@/lib/services/alias", () => ({ AliasService: {} }))
 vi.mock("@/lib/services/drop/service", () => ({ DropService: {} }))
 vi.mock("@/lib/services/form/service", () => ({ FormService: {} }))
 vi.mock("@/lib/services/recipient", () => ({ RecipientService: {} }))
-vi.mock("@/app/api/v1/alias/_utils", () => ({ resolveAlias: vi.fn() }))
+vi.mock("@/lib/data/alias", () => ({ resolveAlias: vi.fn() }))
 
 vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimiters: { aliasCreate: {}, api: {} },

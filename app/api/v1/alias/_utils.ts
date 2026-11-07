@@ -1,6 +1,4 @@
 import { apiError, ErrorCodes } from "@/lib/api/response"
-import { isWithinScope, type OwnerScope } from "@/lib/auth/ownership"
-import { getAliasByEmail, getAliasById } from "@/lib/data/alias"
 
 interface AliasRecipientInfo {
     id: string
@@ -78,16 +76,4 @@ export function aliasPlaintextMetadataError(requestId: string) {
         requestId,
         400,
     )
-}
-
-/**
- * Resolve an alias identifier that can be either a UUID or an email address.
- */
-export async function resolveAlias(identifier: string, scope: OwnerScope) {
-    if (identifier.includes("@")) {
-        // Alias addresses are stored lowercase; email lookups are case-insensitive.
-        const alias = await getAliasByEmail(identifier.trim().toLowerCase())
-        return alias && isWithinScope(alias, scope) ? alias : null
-    }
-    return getAliasById(identifier, scope)
 }

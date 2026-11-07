@@ -20,16 +20,7 @@ vi.mock("@/lib/services/alias", () => ({
     AliasService: { getAliases, countAliases, createAlias, toggleAlias, updateAlias, deleteAlias },
 }))
 
-vi.mock("@/app/api/v1/alias/_utils", () => ({
-    resolveAlias,
-    toAddyFormat: (a: { id: string; email: string; active: boolean; createdAt: Date; updatedAt: Date }) => ({
-        id: a.id,
-        email: a.email,
-        active: a.active,
-        created_at: a.createdAt.toISOString(),
-        updated_at: a.updatedAt.toISOString(),
-    }),
-}))
+vi.mock("@/lib/data/alias", () => ({ resolveAlias }))
 
 vi.mock("@/lib/mcp/invoke", () => ({
     invokeTool,

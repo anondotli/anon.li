@@ -4,7 +4,7 @@ import { PATCH } from "@/app/api/v1/alias/[id]/route"
 import { POST } from "@/app/api/v1/alias/route"
 import { validateApiKey, hasExplicitApiKey } from "@/lib/api/auth"
 import { personalScope } from "@/lib/auth/ownership"
-import { getAliasById } from "@/lib/data/alias"
+import { getAliasById, resolveAlias } from "@/lib/data/alias"
 import { AliasService } from "@/lib/services/alias"
 
 // Mock dependencies
@@ -17,10 +17,7 @@ vi.mock("@/lib/services/alias", () => ({
     },
 }))
 
-vi.mock("@/lib/data/alias", () => ({
-    getAliasById: vi.fn(),
-    getAliasByEmail: vi.fn(),
-}))
+vi.mock("@/lib/data/alias", () => ({ resolveAlias: vi.fn(), getAliasById: vi.fn() }))
 
 vi.mock("@/lib/api/auth", () => ({
     validateApiKey: vi.fn(),
@@ -134,7 +131,7 @@ describe("POST /api/v1/alias Validation", () => {
     })
 
     it("should reject plaintext metadata updates", async () => {
-        ;(getAliasById as unknown as Mock).mockResolvedValue({
+        ;(resolveAlias as unknown as Mock).mockResolvedValue({
             id: "alias1",
             email: "test@anon.li",
             active: true,
@@ -162,7 +159,7 @@ describe("POST /api/v1/alias Validation", () => {
             iv: "abcdefghijklmnop",
             ct: "ciphertext",
         })
-        ;(getAliasById as unknown as Mock).mockResolvedValue({
+        const aliasRow = {
             id: "alias1",
             email: "test@anon.li",
             active: true,
@@ -171,7 +168,9 @@ describe("POST /api/v1/alias Validation", () => {
             createdAt: new Date("2026-04-15T00:00:00.000Z"),
             updatedAt: new Date("2026-04-15T00:00:00.000Z"),
             userId: "user1",
-        })
+        }
+        ;(resolveAlias as unknown as Mock).mockResolvedValue(aliasRow)
+        ;(getAliasById as unknown as Mock).mockResolvedValue(aliasRow)
 
         const req = new Request("http://localhost/api/v1/alias/alias1", {
             method: "PATCH",
