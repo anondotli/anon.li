@@ -4,6 +4,13 @@ import nextTypeScript from "eslint-config-next/typescript"
 import prettier from "eslint-config-prettier/flat"
 import jsxA11y from "eslint-plugin-jsx-a11y"
 
+/** Configuration is read through typed accessors; only framework-provided variables may be read directly. */
+const envRestriction = {
+  selector:
+    "MemberExpression[object.type='MemberExpression'][object.object.name='process'][object.property.name='env'][property.name!=/^(NODE_ENV|NEXT_RUNTIME|NEXT_PHASE|VERCEL|VERCEL_ENV|VERCEL_URL|CI)$/]",
+  message: "Read configuration through `env` (lib/env.ts) or `publicEnv` (lib/public-env.ts).",
+}
+
 export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
@@ -79,14 +86,7 @@ export default defineConfig([
       "tests/**",
     ],
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector:
-            "MemberExpression[object.type='MemberExpression'][object.object.name='process'][object.property.name='env'][property.name!=/^(NODE_ENV|NEXT_RUNTIME|NEXT_PHASE|VERCEL|VERCEL_ENV|VERCEL_URL|CI)$/]",
-          message: "Read configuration through `env` (lib/env.ts) or `publicEnv` (lib/public-env.ts).",
-        },
-      ],
+      "no-restricted-syntax": ["error", envRestriction],
     },
   },
   {
@@ -107,6 +107,24 @@ export default defineConfig([
               allowTypeImports: true,
             },
           ],
+        },
+      ],
+    },
+  },
+  {
+    // lib/data is the read side; every write belongs to a service that owns
+    // the invariant it maintains.
+    name: "anon.li/layers/data",
+    files: ["lib/data/**/*.ts"],
+    rules: {
+      // Flat config replaces, not merges, rule options: repeat the env guard.
+      "no-restricted-syntax": [
+        "error",
+        envRestriction,
+        {
+          selector:
+            "CallExpression > MemberExpression.callee[property.name=/^(create|createMany|createManyAndReturn|update|updateMany|updateManyAndReturn|upsert|delete|deleteMany|\\$executeRaw|\\$executeRawUnsafe|\\$transaction)$/]",
+          message: "lib/data is read-only: move this write into a service in lib/services.",
         },
       ],
     },
