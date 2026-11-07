@@ -227,6 +227,7 @@ export function FilePreview({
 
                 {/* Video preview */}
                 {mimeType.startsWith("video/") && previewUrl && (
+                    // eslint-disable-next-line jsx-a11y/media-has-caption -- Previews of the sender's own encrypted files; no caption track exists.
                     <video src={previewUrl} controls className="mx-auto max-h-[400px] max-w-full">
                         Your browser does not support video playback.
                     </video>
@@ -238,6 +239,7 @@ export function FilePreview({
                         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
                             <Play className="h-8 w-8 text-primary" />
                         </div>
+                        {/* eslint-disable-next-line jsx-a11y/media-has-caption -- Previews of the sender's own encrypted files; no caption track exists. */}
                         <audio src={previewUrl} controls className="w-full max-w-md" />
                     </div>
                 )}

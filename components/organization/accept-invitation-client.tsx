@@ -48,15 +48,22 @@ export function AcceptInvitationClient({ invitationId }: { invitationId: string 
 
     useEffect(() => {
         let active = true
-        authClient.organization.getInvitation({ query: { id: invitationId } }).then(({ data, error }) => {
-            if (!active) return
-            if (error || !data) {
-                setError(friendlyInvitationError(error?.message, "This invitation is invalid or has expired."))
-            } else {
-                setInvitation(data as InvitationView)
-            }
-            setLoading(false)
-        })
+        authClient.organization
+            .getInvitation({ query: { id: invitationId } })
+            .then(({ data, error }) => {
+                if (!active) return
+                if (error || !data) {
+                    setError(friendlyInvitationError(error?.message, "This invitation is invalid or has expired."))
+                } else {
+                    setInvitation(data as InvitationView)
+                }
+                setLoading(false)
+            })
+            .catch(() => {
+                if (!active) return
+                setError("Couldn't load this invitation. Check your connection and try again.")
+                setLoading(false)
+            })
         return () => {
             active = false
         }

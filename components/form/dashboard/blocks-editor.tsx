@@ -548,11 +548,12 @@ function FieldRow({
     const fieldName = field.label || `Question ${index + 1}`
 
     return (
+        // Clicking the row is a pointer shortcut for the "Edit" item in its
+        // actions menu, which is the keyboard path.
         <div
+            role="presentation"
             className="group/row relative flex items-center gap-3 px-3 py-3 sm:px-4 sm:py-3.5"
             onClick={onClick}
-            role="button"
-            tabIndex={-1}
         >
             <button
                 type="button"
@@ -579,7 +580,7 @@ function FieldRow({
                 <Icon className="h-4 w-4" />
             </span>
 
-            <div className="min-w-0 flex-1 space-y-1" onClick={(event) => event.stopPropagation()}>
+            <div role="presentation" className="min-w-0 flex-1 space-y-1" onClick={(event) => event.stopPropagation()}>
                 <div className="flex items-baseline gap-2">
                     <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                         Question {index + 1}
@@ -603,7 +604,7 @@ function FieldRow({
                 />
             </div>
 
-            <div className="flex items-center gap-0.5" onClick={(event) => event.stopPropagation()}>
+            <div role="presentation" className="flex items-center gap-0.5" onClick={(event) => event.stopPropagation()}>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button

@@ -18,9 +18,12 @@ interface ContentAccessCardProps {
 export function ContentAccessCard({ report, drop }: ContentAccessCardProps) {
     if (report.serviceType !== "drop" || !report.decryptionKey) return null
 
-    const handleCopy = (text: string, label: string) => {
-        copyToClipboard(text)
-        toast.success(`${label} copied`)
+    const handleCopy = async (text: string, label: string) => {
+        if (await copyToClipboard(text)) {
+            toast.success(`${label} copied`)
+        } else {
+            toast.error("Couldn't copy to the clipboard")
+        }
     }
 
     return (

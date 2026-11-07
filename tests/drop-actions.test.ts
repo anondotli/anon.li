@@ -1,9 +1,7 @@
-/**
- * @vitest-environment node
- */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { personalScope } from "@/lib/ownership"
+import { prisma } from "@/lib/prisma"
 
 const auth = vi.fn()
 const rateLimit = vi.fn()
@@ -76,8 +74,6 @@ vi.mock("@/lib/prisma", () => ({
         },
     },
 }))
-
-import { prisma } from "@/lib/prisma"
 
 describe("createDropAction", () => {
     beforeEach(() => {

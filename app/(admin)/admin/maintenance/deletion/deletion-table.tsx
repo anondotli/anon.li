@@ -111,8 +111,15 @@ export function DeletionTable({ requests, total, page, totalPages, search, statu
         {
             header: "Actions",
             accessor: (row) => (
-                <div className="flex gap-2" onClick={(event) => event.stopPropagation()}>
-                    <Button variant="outline" size="sm" onClick={() => setDialog({ type: "process", request: row })}>
+                <div className="flex gap-2">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(event) => {
+                            event.stopPropagation()
+                            setDialog({ type: "process", request: row })
+                        }}
+                    >
                         <RotateCcw className="h-4 w-4" />
                         Retry
                     </Button>

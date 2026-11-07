@@ -84,8 +84,8 @@ export function CryptoSuccessContent({ orderId }: CryptoSuccessContentProps) {
             }
         }
 
-        fetchStatus()
-        const interval = setInterval(fetchStatus, 5000)
+        void fetchStatus()
+        const interval = setInterval(() => void fetchStatus(), 5000)
 
         return () => {
             cancelled = true

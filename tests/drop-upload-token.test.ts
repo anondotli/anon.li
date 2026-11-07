@@ -4,7 +4,11 @@
  * revocation on drop completion.
  */
 
+import crypto from "crypto"
+
 import { describe, it, expect, vi, beforeEach } from "vitest"
+
+import { issueUploadToken, getValidUploadTokenForRequest, revokeUploadTokens } from "@/lib/services/drop-upload-token"
 
 const { uploadTokenCreate, uploadTokenFindUnique, uploadTokenDeleteMany } = vi.hoisted(() => ({
     uploadTokenCreate: vi.fn(),
@@ -21,10 +25,6 @@ vi.mock("@/lib/prisma", () => ({
         },
     },
 }))
-
-import { issueUploadToken, getValidUploadTokenForRequest, revokeUploadTokens } from "@/lib/services/drop-upload-token"
-
-import crypto from "crypto"
 
 function sha256(raw: string): string {
     return crypto.createHash("sha256").update(raw).digest("hex")

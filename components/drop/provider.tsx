@@ -74,14 +74,15 @@ export function FileDropProvider({ children, isRefreshing }: { children: React.R
     )
 
     React.useEffect(() => {
+        const onDrop = (e: DragEvent) => void handleDrop(e)
         window.addEventListener("dragover", handleDragOver)
         window.addEventListener("dragleave", handleDragLeave)
-        window.addEventListener("drop", handleDrop)
+        window.addEventListener("drop", onDrop)
 
         return () => {
             window.removeEventListener("dragover", handleDragOver)
             window.removeEventListener("dragleave", handleDragLeave)
-            window.removeEventListener("drop", handleDrop)
+            window.removeEventListener("drop", onDrop)
         }
     }, [handleDragOver, handleDragLeave, handleDrop])
 

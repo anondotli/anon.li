@@ -10,10 +10,9 @@
  * Cleanup operations are in drop-cleanup.ts (used by cron).
  */
 
-// `Prisma` is a value import (not `import type`) because the drop-id collision
-// retry in createDrop needs `Prisma.PrismaClientKnownRequestError` at runtime.
-import { Prisma } from "@prisma/client"
-import type { Drop } from "@prisma/client"
+// `Prisma` is a value import because the drop-id collision retry in
+// createDrop needs `Prisma.PrismaClientKnownRequestError` at runtime.
+import { Prisma, type Drop } from "@prisma/client"
 import { customAlphabet } from "nanoid"
 
 import { DROP_FEATURES, GUEST_MAX_DROP_BYTES, GUEST_MAX_FILES_PER_DROP, PLAN_ENTITLEMENTS } from "@/config/plans"

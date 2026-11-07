@@ -22,7 +22,9 @@ describe("useDelayedCallback", () => {
         })
         expect(callback).not.toHaveBeenCalled()
 
-        act(() => vi.advanceTimersByTime(1))
+        act(() => {
+            vi.advanceTimersByTime(1)
+        })
         expect(callback).toHaveBeenCalledOnce()
     })
 
@@ -33,7 +35,9 @@ describe("useDelayedCallback", () => {
 
         act(() => result.current.schedule())
         unmount()
-        act(() => vi.runAllTimers())
+        act(() => {
+            vi.runAllTimers()
+        })
 
         expect(callback).not.toHaveBeenCalled()
     })

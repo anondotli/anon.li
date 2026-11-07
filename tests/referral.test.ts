@@ -1,15 +1,8 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest"
 
 import { STORAGE_LIMITS, PLAN_ENTITLEMENTS } from "@/config/plans"
+import { getUserAndLimits } from "@/lib/drop-utils"
 import { getEffectiveTier, getDropLimits, getPlanLimits } from "@/lib/limits"
-
-vi.mock("@/lib/prisma", () => ({
-    prisma: {
-        user: { findUnique: vi.fn(), update: vi.fn(), count: vi.fn() },
-        $transaction: vi.fn(),
-    },
-}))
-
 import { prisma } from "@/lib/prisma"
 import {
     claimReferral,
@@ -18,7 +11,13 @@ import {
     REFERRAL_PLUS_MAX_DAYS,
     REFERRAL_REWARD_DAYS,
 } from "@/lib/services/referral"
-import { getUserAndLimits } from "@/lib/drop-utils"
+
+vi.mock("@/lib/prisma", () => ({
+    prisma: {
+        user: { findUnique: vi.fn(), update: vi.fn(), count: vi.fn() },
+        $transaction: vi.fn(),
+    },
+}))
 
 const prismaMock = prisma as unknown as {
     user: { findUnique: Mock; update: Mock; count: Mock }

@@ -68,7 +68,7 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
         }
     }
 
-    const handleSetDefault = async () => {
+    const handleSetDefault = () => {
         startTransition(async () => {
             try {
                 const result = await setDefaultRecipient(recipient.id)
@@ -83,7 +83,7 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
         })
     }
 
-    const handleResendVerification = async () => {
+    const handleResendVerification = () => {
         startTransition(async () => {
             try {
                 const result = await resendVerificationAction(recipient.id)
@@ -137,7 +137,7 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
                                     size="icon"
                                     onClick={(e) => {
                                         e.stopPropagation()
-                                        handleCopyEmail()
+                                        void handleCopyEmail()
                                     }}
                                     className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
                                     aria-label={`Copy ${recipient.email}`}

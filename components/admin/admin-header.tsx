@@ -69,7 +69,8 @@ export function AdminHeader() {
                         </SheetTitle>
                         <SheetDescription className="sr-only">Admin navigation menu</SheetDescription>
                     </SheetHeader>
-                    <div className="overflow-y-auto px-4 py-4" onClick={() => setMobileOpen(false)}>
+                    {/* Delegated: any navigation inside closes the sheet. */}
+                    <div role="presentation" className="overflow-y-auto px-4 py-4" onClick={() => setMobileOpen(false)}>
                         <AdminNav />
                     </div>
                 </SheetContent>

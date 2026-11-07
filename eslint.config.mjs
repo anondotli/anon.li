@@ -2,34 +2,86 @@ import { defineConfig, globalIgnores } from "eslint/config"
 import nextVitals from "eslint-config-next/core-web-vitals"
 import nextTypeScript from "eslint-config-next/typescript"
 import prettier from "eslint-config-prettier/flat"
+import jsxA11y from "eslint-plugin-jsx-a11y"
 
 export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
   {
+    name: "anon.li/rules",
     rules: {
-      "react/no-unknown-property": "off",
-      "react/react-in-jsx-scope": "off",
-      "react/prop-types": "off",
       "@typescript-eslint/no-explicit-any": "error",
-      "@typescript-eslint/no-unused-vars": [
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      // Type-only imports are erased; with verbatimModuleSyntax they must be marked.
+      "@typescript-eslint/consistent-type-imports": [
+        "error",
+        // `typeof import("…")` stays allowed for vi.importActual and friends.
+        { prefer: "type-imports", fixStyle: "inline-type-imports", disallowTypeAnnotations: false },
+      ],
+      "@typescript-eslint/no-import-type-side-effects": "error",
+      "import/no-duplicates": ["error", { "prefer-inline": true }],
+      "import/order": [
         "error",
         {
-          argsIgnorePattern: "^_",
-          varsIgnorePattern: "^_",
+          groups: ["builtin", "external", "internal", ["parent", "sibling", "index"]],
+          pathGroups: [{ pattern: "@/**", group: "internal" }],
+          pathGroupsExcludedImportTypes: ["builtin"],
+          "newlines-between": "always",
+          alphabetize: { order: "asc", caseInsensitive: true },
+        },
+      ],
+      // Server code logs through lib/logger.ts (sanitized, structured).
+      "no-console": "error",
+      ...jsxA11y.flatConfigs.recommended.rules,
+      // autoFocus is used only where moving focus is the expected behavior: a
+      // dialog's first field, an inline editor the user just opened, or a code
+      // entry step (WAI-ARIA dialog pattern).
+      "jsx-a11y/no-autofocus": "off",
+      // Radix-based form controls render native, labelable elements.
+      "jsx-a11y/label-has-associated-control": [
+        "error",
+        {
+          controlComponents: ["Checkbox", "Input", "RadioGroupItem", "Switch", "Textarea"],
+          assert: "either",
+          depth: 3,
         },
       ],
     },
   },
+  {
+    name: "anon.li/type-aware",
+    files: ["**/*.{ts,tsx,mts}"],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      "@typescript-eslint/await-thenable": "error",
+      "@typescript-eslint/no-floating-promises": "error",
+      // JSX handlers may be async; React ignores their return value.
+      "@typescript-eslint/no-misused-promises": ["error", { checksVoidReturn: { attributes: false } }],
+      "@typescript-eslint/switch-exhaustiveness-check": ["error", { considerDefaultExhaustiveForUnions: true }],
+    },
+  },
+  {
+    // Loosely typed mocks (`mockImplementation(async …)` on a cast vi.fn())
+    // trip checksVoidReturn without a real misuse.
+    name: "anon.li/tests",
+    files: ["tests/**", "**/*.test.{ts,tsx}"],
+    rules: { "@typescript-eslint/no-misused-promises": "off" },
+  },
+  {
+    // The logger itself, and the guard that tells people bare `bun test` is
+    // blocked, are the only console writers.
+    name: "anon.li/console",
+    files: ["lib/logger.ts", "tests/bun-test-guard.ts"],
+    rules: { "no-console": "off" },
+  },
   // Formatting is Prettier's job; turn off any stylistic rule it would fight.
   prettier,
   globalIgnores([
-    ".next/**",
-    "out/**",
-    "build/**",
     "next-env.d.ts",
-    // Gitignored local ops scripts; absent in CI, so linting them locally would
-    // make `bun run lint` disagree with CI.
+    // Gitignored local ops scripts; absent in CI, so linting them locally
+    // would make `bun run lint` disagree with CI.
     "scripts/**",
   ]),
 ])

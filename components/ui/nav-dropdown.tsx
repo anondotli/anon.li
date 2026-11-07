@@ -29,6 +29,7 @@ export function NavDropdown({ trigger, children }: { trigger: string; children: 
 
   return (
     <div
+      role="presentation"
       className="group relative flex items-center"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => {
@@ -67,6 +68,7 @@ export function NavDropdown({ trigger, children }: { trigger: string; children: 
       </button>
       <div
         id={panelId}
+        role="presentation"
         onClick={handlePanelClick}
         className={cn(
           "absolute top-full left-0 z-50 hidden pt-1.5",

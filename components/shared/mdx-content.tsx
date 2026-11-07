@@ -1,20 +1,26 @@
-import { cn } from "@/lib/utils"
-
 import { AlertCircle, Info, AlertTriangle, CheckCircle2, Terminal } from "lucide-react"
 import { MDXRemote } from "next-mdx-remote/rsc"
 import * as React from "react"
+import remarkGfm from "remark-gfm"
+
+import { remarkHeadingIds } from "@/lib/heading-slug"
+import { cn } from "@/lib/utils"
 
 interface VideoProps {
     src: string
     title: string
     poster?: string
+    /** WebVTT captions URL. Required for any video with speech. */
+    captions?: string
 }
 
-function Video({ src, title, poster }: VideoProps) {
+function Video({ src, title, poster, captions }: VideoProps) {
     return (
         <figure className="not-prose my-10 overflow-hidden rounded-2xl border border-border/60 bg-black shadow-sm">
+            {/* eslint-disable-next-line jsx-a11y/media-has-caption -- The caption track is rendered conditionally from `captions`, which the rule can't see. */}
             <video className="block aspect-video h-auto w-full" controls playsInline preload="metadata" poster={poster}>
                 <source src={src} />
+                {captions ? <track kind="captions" src={captions} srcLang="en" label="English" default /> : null}
                 Your browser does not support HTML5 video playback.
             </video>
             <figcaption className="sr-only">{title}</figcaption>
@@ -93,29 +99,45 @@ function Step({ step, title, children }: StepProps) {
 }
 
 const components = {
-    h1: (props: React.ComponentProps<"h1">) => (
-        <h1 className="mt-2 scroll-m-20 font-serif text-4xl font-bold tracking-tight" {...props} />
+    h1: ({ children, ...props }: React.ComponentProps<"h1">) => (
+        <h1 className="mt-2 scroll-m-20 font-serif text-4xl font-bold tracking-tight" {...props}>
+            {children}
+        </h1>
     ),
     // h2/h3 ids come from remarkHeadingIds (lib/heading-slug.ts) so they match
     // the docs table of contents exactly.
-    h2: (props: React.ComponentProps<"h2">) => (
-        <h2 className="mt-12 scroll-m-24 border-b pb-2 font-serif text-2xl font-semibold first:mt-0" {...props} />
+    h2: ({ children, ...props }: React.ComponentProps<"h2">) => (
+        <h2 className="mt-12 scroll-m-24 border-b pb-2 font-serif text-2xl font-semibold first:mt-0" {...props}>
+            {children}
+        </h2>
     ),
-    h3: (props: React.ComponentProps<"h3">) => <h3 className="mt-8 scroll-m-24 font-serif text-xl" {...props} />,
-    h4: (props: React.ComponentProps<"h4">) => (
-        <h4 className="mt-8 scroll-m-20 font-serif text-lg font-semibold tracking-tight" {...props} />
+    h3: ({ children, ...props }: React.ComponentProps<"h3">) => (
+        <h3 className="mt-8 scroll-m-24 font-serif text-xl" {...props}>
+            {children}
+        </h3>
     ),
-    h5: (props: React.ComponentProps<"h5">) => (
-        <h5 className="mt-8 scroll-m-20 font-serif text-base font-semibold tracking-tight" {...props} />
+    h4: ({ children, ...props }: React.ComponentProps<"h4">) => (
+        <h4 className="mt-8 scroll-m-20 font-serif text-lg font-semibold tracking-tight" {...props}>
+            {children}
+        </h4>
     ),
-    h6: (props: React.ComponentProps<"h6">) => (
-        <h6 className="mt-8 scroll-m-20 font-serif text-sm font-semibold tracking-tight" {...props} />
+    h5: ({ children, ...props }: React.ComponentProps<"h5">) => (
+        <h5 className="mt-8 scroll-m-20 font-serif text-base font-semibold tracking-tight" {...props}>
+            {children}
+        </h5>
     ),
-    a: (props: React.ComponentProps<"a">) => (
+    h6: ({ children, ...props }: React.ComponentProps<"h6">) => (
+        <h6 className="mt-8 scroll-m-20 font-serif text-sm font-semibold tracking-tight" {...props}>
+            {children}
+        </h6>
+    ),
+    a: ({ children, ...props }: React.ComponentProps<"a">) => (
         <a
             className="font-medium text-primary underline decoration-primary/30 underline-offset-4 transition-colors hover:decoration-primary"
             {...props}
-        />
+        >
+            {children}
+        </a>
     ),
     p: (props: React.ComponentProps<"p">) => <p className="leading-7 [&:not(:first-child)]:mt-6" {...props} />,
     ul: (props: React.ComponentProps<"ul">) => (
@@ -183,10 +205,6 @@ const components = {
     Step,
     Video,
 }
-
-import remarkGfm from "remark-gfm"
-
-import { remarkHeadingIds } from "@/lib/heading-slug"
 
 export const mdxRemarkPlugins = [remarkGfm, remarkHeadingIds]
 

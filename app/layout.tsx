@@ -1,13 +1,12 @@
 import type { Metadata, Viewport } from "next"
-
-import { siteConfig } from "@/config/site"
-
 import localFont from "next/font/local"
 
-import "./globals.css"
 import { ThemeProvider } from "@/components/shared/theme-provider"
 import { LazyToaster } from "@/components/ui/lazy-toaster"
+import { siteConfig } from "@/config/site"
 import { THEME_INIT_SCRIPT } from "@/lib/theme-init"
+
+import "./globals.css"
 
 const geistSans = localFont({
     src: [

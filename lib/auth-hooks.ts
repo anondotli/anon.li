@@ -153,6 +153,9 @@ export async function mcpOAuthBeforeHook(ctx: AuthHookContext, resolveSession: R
             if (session) await assertActiveVerifiedAccount(session)
             return
         }
+        default:
+            // Every other auth endpoint needs no MCP OAuth gating.
+            return
     }
 }
 

@@ -150,7 +150,7 @@ export function clearVaultForSignOut(source: string): Promise<void> {
 
 export function signOutWithVaultCleanup(source: string, redirectTo = "/") {
     void clearVaultForSignOut(source)
-    authClient.signOut({
+    void authClient.signOut({
         fetchOptions: {
             onSuccess: () => {
                 window.location.replace(redirectTo)

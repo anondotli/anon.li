@@ -5,12 +5,13 @@
  * Bundle price to alias-only power users, ~2.8x the price they actually need.
  * It must anchor on Alias Plus, priced in USD like the rest of the site, with
  * the Bundle offered only as a secondary upsell.
- *
- * @vitest-environment node
  */
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
 import { ALIAS_PLANS, BUNDLE_PLANS, PLAN_ENTITLEMENTS } from "@/config/plans"
+import { getHeavyFreeUsers } from "@/lib/data/user"
+import { sendPowerUserUpsellEmail } from "@/lib/resend"
+import { handleHeavyUserUpsellCron } from "@/lib/services/cron-heavy-user-upsell"
 
 const { redisGet, redisSet } = vi.hoisted(() => ({
     redisGet: vi.fn(),
@@ -31,10 +32,6 @@ vi.mock("@/lib/data/user", () => ({
 vi.mock("@/lib/resend", () => ({
     sendPowerUserUpsellEmail: vi.fn(),
 }))
-
-import { getHeavyFreeUsers } from "@/lib/data/user"
-import { sendPowerUserUpsellEmail } from "@/lib/resend"
-import { handleHeavyUserUpsellCron } from "@/lib/services/cron-heavy-user-upsell"
 
 const CANDIDATE = {
     id: "u1",

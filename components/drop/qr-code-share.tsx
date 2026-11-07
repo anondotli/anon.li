@@ -71,7 +71,7 @@ export function QRCodeShare({
             }
         }
 
-        generate()
+        void generate()
 
         return () => {
             cancelled = true

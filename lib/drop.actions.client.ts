@@ -11,12 +11,10 @@ import {
     type RecordDownloadActionResult,
 } from "@/actions/drop"
 import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
+import type { DropMetadata } from "@/lib/drop.client"
 
 // Re-export uploadChunk from drop.client.ts - this still needs direct S3 upload
 export { uploadChunk } from "@/lib/drop.client"
-
-// Import types needed locally
-import type { DropMetadata } from "@/lib/drop.client"
 
 // Re-export types from drop.client.ts for compatibility
 export type { DropMetadata } from "@/lib/drop.client"

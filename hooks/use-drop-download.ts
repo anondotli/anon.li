@@ -236,7 +236,7 @@ export function useDropDownload({ dropId, initialDrop = null, initialError = nul
             }
         }
 
-        fetchDrop()
+        void fetchDrop()
     }, [dropId, initialDrop, initialError])
 
     // Decrypt content when we have both drop and key
@@ -342,7 +342,7 @@ export function useDropDownload({ dropId, initialDrop = null, initialError = nul
             }
         }
 
-        decryptContent()
+        void decryptContent()
     }, [rawDrop, keyString])
 
     // Handle password submission

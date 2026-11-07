@@ -195,7 +195,7 @@ export function FileUploader({
 
             const maxDlValue = config.maxDownloads ? parseInt(config.maxDownloads, 10) : undefined
 
-            upload({
+            void upload({
                 title: config.title || undefined,
                 message: config.message || undefined,
                 expiryDays: expiryValue,

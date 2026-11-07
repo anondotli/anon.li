@@ -79,14 +79,14 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                 toast.error("Please enter a valid 6-digit code")
                 return
             }
-            verifyCode(code)
+            void verifyCode(code)
         } else {
             const sanitized = backupCode.replace(/\s/g, "")
             if (!/^[A-Za-z0-9]{5}-[A-Za-z0-9]{11}$/.test(sanitized)) {
                 toast.error("Invalid backup code format")
                 return
             }
-            verifyCode(sanitized)
+            void verifyCode(sanitized)
         }
     }
 
@@ -111,7 +111,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
 
         // Auto-submit when 6 digits are entered
         if (value.length === 6) {
-            verifyCode(value)
+            void verifyCode(value)
         }
     }
 

@@ -1,12 +1,19 @@
 /**
- * @vitest-environment node
  *
  * Missed-webhook sync paths apply the same loss / recovery side effects the
  * webhook would have, and crypto activation never supersedes a live Stripe
  * subscription.
  */
+import type { Prisma } from "@prisma/client"
 import Stripe from "stripe"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import {
+    createCryptoSubscription,
+    findConflictingStripeSubscription,
+    reconcileStaleStripeSubscriptions,
+    syncSubscriptionFromStripe,
+} from "@/lib/services/subscription-sync"
 
 const mocks = vi.hoisted(() => ({
     retrieve: vi.fn(),
@@ -45,15 +52,6 @@ vi.mock("@/lib/services/subscription-loss", () => ({
     handleLostSubscription: mocks.handleLostSubscription,
     handleRecoveredSubscription: mocks.handleRecoveredSubscription,
 }))
-
-import {
-    createCryptoSubscription,
-    findConflictingStripeSubscription,
-    reconcileStaleStripeSubscriptions,
-    syncSubscriptionFromStripe,
-} from "@/lib/services/subscription-sync"
-
-import type { Prisma } from "@prisma/client"
 
 function stripeSub(status: string) {
     return {

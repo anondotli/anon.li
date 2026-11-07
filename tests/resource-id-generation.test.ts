@@ -1,12 +1,16 @@
 /**
  * Drop / Form id generation length + collision handling.
- * @vitest-environment node
  *
  * Ids are 8 lowercase-base36 chars (~41 bits). That is a much smaller keyspace
  * than the previous 16/12 chars, so creation now handles a collision instead of
  * surfacing a raw Prisma P2002 as a 500.
  */
+import { Prisma } from "@prisma/client"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { personalScope } from "@/lib/ownership"
+import { DropService } from "@/lib/services/drop"
+import { FormService } from "@/lib/services/form"
 
 const dropCreate = vi.hoisted(() => vi.fn())
 const formFindUnique = vi.hoisted(() => vi.fn())
@@ -46,12 +50,6 @@ vi.mock("@/lib/drop-utils", () => ({
 vi.mock("@/lib/services/form-entitlements", () => ({ getFormOwnerEntitlements }))
 vi.mock("@/lib/posthog.server", () => ({ trackServerEvent: vi.fn() }))
 vi.mock("next/server", () => ({ after: vi.fn() }))
-
-import { Prisma } from "@prisma/client"
-
-import { personalScope } from "@/lib/ownership"
-import { DropService } from "@/lib/services/drop"
-import { FormService } from "@/lib/services/form"
 
 const EIGHT_CHAR_ID = /^[a-z0-9]{8}$/
 

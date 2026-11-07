@@ -8,6 +8,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { DELETE } from "@/app/api/vault/org-keys/own/route"
 import { hashCiphertext } from "@/lib/vault/ciphertext-hash"
 
 const { getVaultSession, enforceVaultRequestGuards, prisma } = vi.hoisted(() => ({
@@ -23,8 +24,6 @@ vi.mock("@/lib/prisma", () => ({ prisma }))
 vi.mock("@/lib/vault/server", () => ({ getVaultSession }))
 vi.mock("@/lib/vault/http", () => ({ enforceVaultRequestGuards }))
 vi.mock("@/lib/vault/api", () => ({ logVaultError: vi.fn(), logVaultWarn: vi.fn() }))
-
-import { DELETE } from "@/app/api/vault/org-keys/own/route"
 
 const SEALED = "sealed-grant-ciphertext"
 let HASH: string
