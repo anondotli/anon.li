@@ -90,6 +90,48 @@ export default defineConfig([
     },
   },
   {
+    // Routes, pages and server actions reach the database through lib/data
+    // (reads) and lib/services (writes), never through Prisma directly.
+    name: "anon.li/layers/server",
+    files: ["app/**/*.{ts,tsx}", "actions/**/*.ts"],
+    // The readiness probe pings the database itself.
+    ignores: ["app/api/health/ready/route.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/lib/prisma",
+              message: "Read through lib/data and write through lib/services.",
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // UI code may share service and Prisma types but never import them at runtime.
+    name: "anon.li/layers/ui",
+    files: ["components/**/*.{ts,tsx}", "hooks/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [{ name: "@/lib/prisma", message: "UI code never touches the database.", allowTypeImports: true }],
+          patterns: [
+            {
+              group: ["@/lib/services/*", "@/lib/services/**"],
+              message: "Call a server action or API route; UI code may import service types only.",
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Loosely typed mocks (`mockImplementation(async …)` on a cast vi.fn())
     // trip checksVoidReturn without a real misuse.
     name: "anon.li/tests",
