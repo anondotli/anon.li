@@ -1,10 +1,9 @@
 import { z } from "zod"
 
-import { apiError, apiSuccess, ErrorCodes, withNoStore } from "@/lib/api/response"
+import { apiSuccess, withNoStore } from "@/lib/api/response"
 import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
-import { isOrgScope, ownerWhere } from "@/lib/auth/ownership"
-import { prisma } from "@/lib/prisma"
-import { DropOwnerKeyConflictError, persistOwnedDropKey } from "@/lib/vault/drop-owner-keys"
+import { ValidationError } from "@/lib/errors"
+import { getScopedDropKey, listScopedDropKeys, storeScopedDropKey } from "@/lib/services/vault/owner-keys"
 import {
     vaultGenerationSchema,
     vaultIdSchema,
@@ -23,186 +22,56 @@ const storeDropKeySchema = z
     })
     .strict()
 
-export const GET = withPolicy(
-    {
-        auth: "api_key",
-        organizationAccess: "subscribed",
-        rateLimit: "vaultDropKeysRead",
-    },
-    async (ctx) => {
-        if (!ctx.userId) {
-            return withNoStore(apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401))
-        }
+type ScopedDropKey = Awaited<ReturnType<typeof listScopedDropKeys>>[number]
 
+function toApiDropKey(key: ScopedDropKey) {
+    return {
+        drop_id: key.dropId,
+        wrapped_key: key.wrappedKey,
+        vault_generation: key.vaultGeneration,
+        ...(key.organizationId
+            ? { organization_id: key.organizationId, org_key_generation: key.orgKeyGeneration }
+            : {}),
+    }
+}
+
+export const GET = withPolicy(
+    { auth: "api_key", organizationAccess: "subscribed", rateLimit: "vaultDropKeysRead" },
+    async (ctx) => {
         const scope = scopeFromContext(ctx)
         const url = new URL(ctx.request.url)
         const dropId = url.searchParams.get("drop_id") || url.searchParams.get("dropId")
-
-        if (dropId) {
-            if (!vaultResourceIdSchema.safeParse(dropId).success) {
-                return withNoStore(apiError("Invalid drop id", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400))
-            }
-            const dropKey = await prisma.dropOwnerKey.findFirst({
-                where: {
-                    dropId,
-                    ...ownerWhere(scope),
-                    drop: ownerWhere(scope),
-                },
-                select: {
-                    dropId: true,
-                    wrappedKey: true,
-                    vaultGeneration: true,
-                    organizationId: true,
-                    orgKeyGeneration: true,
-                },
-            })
-
-            if (!dropKey) {
-                return withNoStore(apiError("Drop key not found", ErrorCodes.NOT_FOUND, ctx.requestId, 404))
-            }
-
-            return withNoStore(
-                apiSuccess(
-                    {
-                        drop_id: dropKey.dropId,
-                        wrapped_key: dropKey.wrappedKey,
-                        vault_generation: dropKey.vaultGeneration,
-                        ...(dropKey.organizationId
-                            ? {
-                                  organization_id: dropKey.organizationId,
-                                  org_key_generation: dropKey.orgKeyGeneration,
-                              }
-                            : {}),
-                    },
-                    ctx.requestId,
-                ),
-            )
+        if (!dropId) {
+            const keys = await listScopedDropKeys(scope)
+            return withNoStore(apiSuccess(keys.map(toApiDropKey), ctx.requestId))
         }
-
-        const dropKeys = await prisma.dropOwnerKey.findMany({
-            where: {
-                ...ownerWhere(scope),
-                drop: ownerWhere(scope),
-            },
-            orderBy: { updatedAt: "desc" },
-            select: {
-                dropId: true,
-                wrappedKey: true,
-                vaultGeneration: true,
-                organizationId: true,
-                orgKeyGeneration: true,
-            },
-        })
-
-        return withNoStore(
-            apiSuccess(
-                dropKeys.map((dropKey) => ({
-                    drop_id: dropKey.dropId,
-                    wrapped_key: dropKey.wrappedKey,
-                    vault_generation: dropKey.vaultGeneration,
-                    ...(dropKey.organizationId
-                        ? {
-                              organization_id: dropKey.organizationId,
-                              org_key_generation: dropKey.orgKeyGeneration,
-                          }
-                        : {}),
-                })),
-                ctx.requestId,
-            ),
-        )
+        if (!vaultResourceIdSchema.safeParse(dropId).success) throw new ValidationError("Invalid drop id")
+        const key = await getScopedDropKey(scope, dropId)
+        return withNoStore(apiSuccess(toApiDropKey(key), ctx.requestId))
     },
 )
 
 export const POST = withPolicy(
-    {
-        auth: "api_key",
-        organizationAccess: "subscribed",
-        requireCsrf: true,
-        rateLimit: "vaultOps",
-    },
+    { auth: "api_key", organizationAccess: "subscribed", requireCsrf: true, rateLimit: "vaultOps" },
     async (ctx) => {
-        if (!ctx.userId) {
-            return withNoStore(apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401))
-        }
-
+        const body = storeDropKeySchema.safeParse(await ctx.request.json().catch(() => null))
+        if (!body.success) throw new ValidationError("Invalid request body")
         const scope = scopeFromContext(ctx)
-        const body = await ctx.request.json().catch(() => null)
-        const validation = storeDropKeySchema.safeParse(body)
-        if (!validation.success) {
-            return withNoStore(apiError("Invalid request body", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400))
-        }
-
-        const drop = await prisma.drop.findFirst({
-            where: { id: validation.data.drop_id, ...ownerWhere(scope) },
-            select: { id: true },
+        const stored = await storeScopedDropKey(scope, scope.userId, {
+            resourceId: body.data.drop_id,
+            wrappedKey: body.data.wrapped_key,
+            vaultId: body.data.vault_id,
+            vaultGeneration: body.data.vault_generation,
         })
-
-        if (!drop) {
-            return withNoStore(apiError("Drop not found", ErrorCodes.NOT_FOUND, ctx.requestId, 404))
-        }
-
-        let orgBinding: { organizationId: string; orgKeyGeneration: number } | undefined
-        if (isOrgScope(scope)) {
-            const organization = await prisma.organization.findUnique({
-                where: { id: scope.organizationId },
-                select: { orgKeyGeneration: true },
-            })
-            if (!organization || organization.orgKeyGeneration < 1) {
-                return withNoStore(
-                    apiError("Team encryption key is not set up yet", ErrorCodes.CONFLICT, ctx.requestId, 409),
-                )
-            }
-            orgBinding = {
-                organizationId: scope.organizationId,
-                orgKeyGeneration: organization.orgKeyGeneration,
-            }
-        } else {
-            const security = await prisma.userSecurity.findUnique({
-                where: { userId: scope.userId },
-                select: { id: true, vaultGeneration: true },
-            })
-
-            if (!security) {
-                return withNoStore(
-                    apiError("Vault security is not configured", ErrorCodes.NOT_FOUND, ctx.requestId, 404),
-                )
-            }
-
-            if (validation.data.vault_id !== security.id) {
-                return withNoStore(apiError("Vault identity mismatch", ErrorCodes.CONFLICT, ctx.requestId, 409))
-            }
-
-            if (validation.data.vault_generation !== security.vaultGeneration) {
-                return withNoStore(apiError("Vault generation mismatch", ErrorCodes.CONFLICT, ctx.requestId, 409))
-            }
-        }
-
-        try {
-            await persistOwnedDropKey(
-                prisma,
-                ctx.userId,
-                validation.data.drop_id,
-                validation.data.wrapped_key,
-                validation.data.vault_generation,
-                orgBinding,
-            )
-        } catch (error) {
-            if (error instanceof DropOwnerKeyConflictError) {
-                return withNoStore(apiError("Drop key not found", ErrorCodes.NOT_FOUND, ctx.requestId, 404))
-            }
-
-            throw error
-        }
-
         return withNoStore(
             apiSuccess(
                 {
-                    drop_id: validation.data.drop_id,
-                    vault_generation: validation.data.vault_generation,
-                    ...(orgBinding
+                    drop_id: stored.dropId,
+                    vault_generation: stored.vaultGeneration,
+                    ...(stored.orgBinding
                         ? {
-                              organization_id: orgBinding.organizationId,
-                              org_key_generation: orgBinding.orgKeyGeneration,
+                              organization_id: stored.orgBinding.organizationId,
+                              org_key_generation: stored.orgBinding.orgKeyGeneration,
                           }
                         : {}),
                 },

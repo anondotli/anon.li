@@ -29,7 +29,7 @@ const VAULT_IDENTITY_MESSAGES: Record<VaultIdentityReason, string> = {
     generation: "Vault generation mismatch",
 }
 
-function vaultIdentityMessage(reason: VaultIdentityReason): string {
+export function vaultIdentityMessage(reason: VaultIdentityReason): string {
     return VAULT_IDENTITY_MESSAGES[reason]
 }
 

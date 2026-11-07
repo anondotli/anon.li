@@ -2,6 +2,7 @@ import "server-only"
 
 import { apiError, ErrorCodes, withNoStore } from "@/lib/api/response"
 import { meetsMinRole, type OrgRole } from "@/lib/auth/ownership"
+import { ForbiddenError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
 
 /**
@@ -81,35 +82,46 @@ export async function getMemberOrgIds(
  * Returns a ready-to-send 403 response when blocked, or null when allowed —
  * same shape as `enforceVaultRequestGuards`.
  */
+/**
+ * Throwing form of {@link assertOrgVaultAccess} for service code: rejects with
+ * ForbiddenError when the organization's vault policy blocks the caller.
+ */
+export async function requireOrgVaultAccess(params: {
+    user: { id: string; twoFactorEnabled?: boolean | null }
+    organizationId: string
+    write?: boolean
+}): Promise<void> {
+    const organization = await prisma.organization.findUnique({
+        where: { id: params.organizationId },
+        select: { enforce2FA: true, suspendedAt: true },
+    })
+    // Missing org: let the caller's own membership/existence check answer.
+    if (!organization) return
+    if (organization.enforce2FA && !params.user.twoFactorEnabled) {
+        throw new ForbiddenError(
+            "This team requires two-factor authentication. Enable 2FA to access team encryption keys.",
+        )
+    }
+    if (params.write && organization.suspendedAt) {
+        throw new ForbiddenError("This team is suspended")
+    }
+}
+
 export async function assertOrgVaultAccess(params: {
     user: { id: string; twoFactorEnabled?: boolean | null }
     organizationId: string
     requestId: string
     write?: boolean
 }): Promise<Response | null> {
-    const organization = await prisma.organization.findUnique({
-        where: { id: params.organizationId },
-        select: { enforce2FA: true, suspendedAt: true },
-    })
-    // Missing org: let the caller's own membership/existence check answer.
-    if (!organization) return null
-
-    if (organization.enforce2FA && !params.user.twoFactorEnabled) {
-        return withNoStore(
-            apiError(
-                "This team requires two-factor authentication. Enable 2FA to access team encryption keys.",
-                ErrorCodes.FORBIDDEN,
-                params.requestId,
-                403,
-            ),
-        )
+    try {
+        await requireOrgVaultAccess(params)
+        return null
+    } catch (error) {
+        if (error instanceof ForbiddenError) {
+            return withNoStore(apiError(error.message, ErrorCodes.FORBIDDEN, params.requestId, 403))
+        }
+        throw error
     }
-
-    if (params.write && organization.suspendedAt) {
-        return withNoStore(apiError("This team is suspended", ErrorCodes.FORBIDDEN, params.requestId, 403))
-    }
-
-    return null
 }
 
 /**

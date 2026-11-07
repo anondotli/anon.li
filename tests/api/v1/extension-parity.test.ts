@@ -59,23 +59,9 @@ const mockPolicyContext: {
     rateLimitHeaders: null,
 }
 
-vi.mock("@/lib/api/route-policy", () => ({
-    withPolicy:
-        (_policy: unknown, handler: (ctx: unknown, routeContext: unknown) => Promise<Response>) =>
-        (request: Request, routeContext?: unknown) =>
-            handler(
-                {
-                    ...mockPolicyContext,
-                    request,
-                },
-                routeContext,
-            ),
-    scopeFromContext: (ctx: typeof mockPolicyContext) => ({
-        userId: ctx.userId,
-        organizationId: ctx.organizationId,
-        role: ctx.orgRole,
-    }),
-}))
+vi.mock("@/lib/api/route-policy", async () =>
+    (await import("@/tests/helpers/route-policy")).fakeRoutePolicy(() => mockPolicyContext),
+)
 
 vi.mock("@/lib/prisma", () => ({
     prisma,

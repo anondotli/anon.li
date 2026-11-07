@@ -38,20 +38,9 @@ const createCheckoutSession = vi.fn()
 
 class DropOwnerKeyConflictError extends Error {}
 
-vi.mock("@/lib/api/route-policy", () => ({
-    withPolicy:
-        (
-            _policy: unknown,
-            handler: (ctx: TestContext & { request: Request }, routeContext?: unknown) => Promise<Response>,
-        ) =>
-        (request: Request, routeContext?: unknown) =>
-            handler({ ...context, request }, routeContext),
-    scopeFromContext: (ctx: TestContext) => ({
-        userId: ctx.userId,
-        organizationId: ctx.organizationId,
-        role: ctx.orgRole,
-    }),
-}))
+vi.mock("@/lib/api/route-policy", async () =>
+    (await import("@/tests/helpers/route-policy")).fakeRoutePolicy(() => context),
+)
 
 vi.mock("@/lib/prisma", () => ({ prisma }))
 vi.mock("@/lib/services/drop/service", () => ({
@@ -311,16 +300,14 @@ describe("personal-only v1 endpoints", () => {
         prisma.subscription.findFirst.mockResolvedValueOnce({ id: "sub-1", status: "active" })
         const { POST } = await import("@/app/api/v1/checkout/route")
 
-        // withPolicy is a pass-through here; it maps ConflictError to 409
-        // (tests/api/route-policy-hardening.test.ts).
-        await expect(
-            POST(
-                new Request("https://anon.li/api/v1/checkout", {
-                    method: "POST",
-                    body: JSON.stringify({ product: "drop", tier: "plus", frequency: "monthly" }),
-                }),
-            ),
-        ).rejects.toMatchObject({ name: "ConflictError", statusCode: 409 })
+        const response = await POST(
+            new Request("https://anon.li/api/v1/checkout", {
+                method: "POST",
+                body: JSON.stringify({ product: "drop", tier: "plus", frequency: "monthly" }),
+            }),
+        )
+
+        expect(response.status).toBe(409)
         expect(getUserBillingState).not.toHaveBeenCalled()
         expect(createCheckoutSession).not.toHaveBeenCalled()
     })
