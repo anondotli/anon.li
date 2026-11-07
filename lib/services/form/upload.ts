@@ -6,6 +6,7 @@ import { plaintextSizeFromEncrypted } from "@/lib/drop/size"
 import { UpgradeRequiredError, ValidationError } from "@/lib/errors"
 import { FormSchemaDoc, type FormField } from "@/lib/form/schema"
 import { prisma } from "@/lib/prisma"
+import { DropService } from "@/lib/services/drop/service"
 import { getValidUploadTokenForRequest, hashUploadToken } from "@/lib/services/drop/upload-token"
 
 import { getFormOwnerEntitlements } from "./entitlements"
@@ -388,7 +389,6 @@ export async function revokeFormStagingUpload(formId: string, rawToken: string):
         return true
     }
 
-    const { DropService } = await import("@/lib/services/drop/service")
     const ownerScope = drop.organizationId
         ? orgScope(drop.userId, drop.organizationId, "owner")
         : personalScope(drop.userId)

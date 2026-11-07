@@ -78,7 +78,7 @@ const originalEnv = process.env
 
 // Create mock Redis instance — tryClaimEvent uses SET NX, markEventProcessed uses SET, releaseEventClaim uses DEL
 const mockRedisSet = vi.fn().mockResolvedValue("OK") // SET NX returns 'OK' on success, null if already exists
-const mockRedisDel = vi.fn().mockResolvedValue(1)
+const mockRedisDel = vi.hoisted(() => vi.fn().mockResolvedValue(1))
 
 vi.mock("@upstash/redis", () => ({
     Redis: class MockRedis {
@@ -105,10 +105,12 @@ vi.mock("@/lib/services/billing/subscription-sync", () => {
     return {
         upsertStripeSubscription: mockUpsertStripeSubscription,
         markSubscriptionCanceledLocally: mockMarkSubscriptionCanceledLocally,
-        claimSubscriptionLossNotification: mockClaimSubscriptionLossNotification,
         InvalidSubscriptionOwnershipError,
     }
 })
+vi.mock("@/lib/services/billing/loss-notification", () => ({
+    claimSubscriptionLossNotification: mockClaimSubscriptionLossNotification,
+}))
 
 const { mockHandleOrgSubscriptionLoss, mockRestoreOrgDropGrace } = vi.hoisted(() => ({
     mockHandleOrgSubscriptionLoss: vi.fn().mockResolvedValue(undefined),
@@ -127,10 +129,10 @@ vi.mock("@/lib/data/organization", () => ({
 }))
 
 // Create mock functions for resend
-const mockSendSubscriptionCanceledEmail = vi.fn().mockResolvedValue({ success: true })
-const mockSendPaymentActionRequiredEmail = vi.fn().mockResolvedValue({ success: true })
-const mockSendDowngradeWarningEmail = vi.fn().mockResolvedValue({ success: true })
-const mockSendCheckoutRecoveryEmail = vi.fn().mockResolvedValue({ success: true })
+const mockSendSubscriptionCanceledEmail = vi.hoisted(() => vi.fn().mockResolvedValue({ success: true }))
+const mockSendPaymentActionRequiredEmail = vi.hoisted(() => vi.fn().mockResolvedValue({ success: true }))
+const mockSendDowngradeWarningEmail = vi.hoisted(() => vi.fn().mockResolvedValue({ success: true }))
+const mockSendCheckoutRecoveryEmail = vi.hoisted(() => vi.fn().mockResolvedValue({ success: true }))
 
 vi.mock("@/lib/email/send", () => ({
     getResendClient: vi.fn(),
@@ -154,15 +156,17 @@ vi.mock("@/lib/email/send", () => ({
 }))
 
 // Mock BillingDowngradeService to isolate webhook tests
-const mockRecordDowngrade = vi.fn().mockResolvedValue(undefined)
-const mockCancelDowngrade = vi.fn().mockResolvedValue(undefined)
-const mockHandlePersonalSubscriptionLoss = vi.fn().mockResolvedValue(new Date())
-const mockCalculateExcess = vi.fn().mockResolvedValue({
-    excessRandom: 0,
-    excessCustom: 0,
-    excessDomains: 0,
-    excessRecipients: 0,
-})
+const mockRecordDowngrade = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
+const mockCancelDowngrade = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
+const mockHandlePersonalSubscriptionLoss = vi.hoisted(() => vi.fn().mockResolvedValue(new Date()))
+const mockCalculateExcess = vi.hoisted(() =>
+    vi.fn().mockResolvedValue({
+        excessRandom: 0,
+        excessCustom: 0,
+        excessDomains: 0,
+        excessRecipients: 0,
+    }),
+)
 
 vi.mock("@/lib/services/billing/downgrade", () => ({
     BillingDowngradeService: {

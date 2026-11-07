@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 import { prisma } from "@/lib/prisma"
 import { AdminService } from "@/lib/services/admin"
 
-const requestDeletion = vi.fn()
-const processDeletion = vi.fn()
-const completeDeletion = vi.fn()
-const cleanupOrphanedFiles = vi.fn()
+const requestDeletion = vi.hoisted(() => vi.fn())
+const processDeletion = vi.hoisted(() => vi.fn())
+const completeDeletion = vi.hoisted(() => vi.fn())
+const cleanupOrphanedFiles = vi.hoisted(() => vi.fn())
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {

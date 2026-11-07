@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client"
 import { getDropLimits } from "@/lib/billing/limits"
 import { getOrgLimitContext } from "@/lib/data/auth"
 import { getOrgAdminEmails } from "@/lib/data/organization"
+import { sendSubscriptionCanceledEmail } from "@/lib/email/send"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { audit } from "@/lib/services/audit"
@@ -57,7 +58,6 @@ export async function handleOrgSubscriptionLoss(
     const emails = await getOrgAdminEmails(organizationId)
     if (emails.length > 0) {
         try {
-            const { sendSubscriptionCanceledEmail } = await import("@/lib/email/send")
             await Promise.all(emails.map((email) => sendSubscriptionCanceledEmail(email, dropGraceExpiry)))
         } catch (error) {
             // Never throw from a webhook path — Stripe would retry and re-send.

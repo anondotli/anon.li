@@ -15,6 +15,7 @@ import { DAY_MS, DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS 
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { isDunningSubscription, isWithinDunningWindow } from "@/lib/services/billing/dunning"
+import { DropService } from "@/lib/services/drop/service"
 
 import { markAttachmentDropForReaping } from "./attachment-drop"
 import { getFormOwnerEntitlements } from "./entitlements"
@@ -281,7 +282,6 @@ export class FormCleanupService {
                 continue
             }
 
-            const { DropService } = await import("@/lib/services/drop/service")
             for (const sub of expired) {
                 try {
                     const owner = ownerByFormId.get(sub.formId)
@@ -389,7 +389,6 @@ export class FormCleanupService {
                 continue
             }
 
-            const { DropService } = await import("@/lib/services/drop/service")
             for (const form of forms) {
                 try {
                     const ownerScope = cleanupScope(form)

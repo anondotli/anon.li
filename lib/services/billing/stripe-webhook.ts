@@ -7,10 +7,14 @@ import { stripe } from "@/lib/billing/stripe"
 import { getPlanFromPriceId } from "@/lib/billing/stripe-prices"
 import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { CHECKOUT_RECOVERY_THROTTLE_DAYS } from "@/lib/constants"
+import { getOrgAdminEmails } from "@/lib/data/organization"
 import { getUserIdByEmail, getUserIdByStripeCustomerId } from "@/lib/data/user"
+import { sendCheckoutRecoveryEmail, sendPaymentActionRequiredEmail } from "@/lib/email/send"
 import { getRedis } from "@/lib/infra/redis"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
+import { BillingDowngradeService } from "@/lib/services/billing/downgrade"
+import { restoreOrgDropGrace } from "@/lib/services/billing/org-billing"
 import { handleLostSubscription, LOST_STRIPE_STATUSES } from "@/lib/services/billing/subscription-loss"
 import {
     InvalidSubscriptionOwnershipError,
@@ -114,7 +118,6 @@ async function syncCanonicalSubscription(subscription: Stripe.Subscription): Pro
             data: { formRetentionGraceUntil: null },
         })
         // Recovered: undo the drop grace expiry a loss may have stamped.
-        const { restoreOrgDropGrace } = await import("@/lib/services/billing/org-billing")
         await restoreOrgDropGrace(local.organizationId)
     }
 
@@ -245,7 +248,6 @@ async function handleCheckoutSessionCompleted(event: Stripe.Event): Promise<void
     // personal account. Do not clear an unrelated personal downgrade merely
     // because that user paid on behalf of their team.
     if (!subscriptionWithOwnership.metadata?.organizationId) {
-        const { BillingDowngradeService } = await import("@/lib/services/billing/downgrade")
         await BillingDowngradeService.cancelDowngrade(userId)
     }
 
@@ -384,7 +386,6 @@ async function handleCheckoutSessionExpired(event: Stripe.Event): Promise<void> 
     }
 
     try {
-        const { sendCheckoutRecoveryEmail } = await import("@/lib/email/send")
         const result = await sendCheckoutRecoveryEmail(
             user.email,
             userId,
@@ -419,7 +420,6 @@ async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
     // has since been deleted. Personal downgrade state still requires a user.
     const context = await syncCanonicalSubscription(subscription)
     if (!context.organizationId && context.user) {
-        const { BillingDowngradeService } = await import("@/lib/services/billing/downgrade")
         await BillingDowngradeService.cancelDowngrade(context.user.id)
     }
 }
@@ -486,9 +486,7 @@ async function handleInvoicePaymentActionRequired(invoice: Stripe.Invoice) {
     }
 
     if (invoice.hosted_invoice_url) {
-        const { sendPaymentActionRequiredEmail } = await import("@/lib/email/send")
         if (context.organizationId) {
-            const { getOrgAdminEmails } = await import("@/lib/data/organization")
             const emails = await getOrgAdminEmails(context.organizationId)
             await Promise.all(emails.map((email) => sendPaymentActionRequiredEmail(email, invoice.hosted_invoice_url!)))
         } else if (context.user) {
@@ -672,7 +670,6 @@ async function handleCustomerSubscriptionResumed(subscription: Stripe.Subscripti
     // Personal downgrade state still requires a live user.
     const context = await syncCanonicalSubscription(subscription)
     if (!context.organizationId && context.user) {
-        const { BillingDowngradeService } = await import("@/lib/services/billing/downgrade")
         await BillingDowngradeService.cancelDowngrade(context.user.id)
     }
 }

@@ -11,6 +11,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma"
 import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api"
 import { nextCookies } from "better-auth/next-js"
 import { twoFactor, magicLink, captcha, organization, jwt } from "better-auth/plugins"
+import { headers } from "next/headers"
 
 import { trackServerEvent } from "@/lib/analytics/posthog.server"
 import {
@@ -74,13 +75,11 @@ function authRateLimitIdentifier(kind: "actor" | "target", value: string): strin
 /**
  * The user who PERFORMED the current request, for org member-lifecycle audit
  * attribution (better-auth's member hooks expose only the affected member, not
- * the actor). Resolved from the acting session. Dynamic import breaks the
- * auth/server ⇄ auth/session module cycle. Returns null if it can't be resolved.
+ * the actor). Resolved from the acting session; null if it can't be resolved.
  */
 async function resolveActorId(): Promise<string | null> {
     try {
-        const { getSession } = await import("@/lib/auth/session")
-        const session = await getSession()
+        const session = await auth.api.getSession({ headers: await headers() })
         return session?.user?.id ?? null
     } catch {
         return null

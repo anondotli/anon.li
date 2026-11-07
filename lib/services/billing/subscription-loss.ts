@@ -7,7 +7,9 @@ import { DAY_MS, SUBSCRIPTION_GRACE_PERIOD_DAYS } from "@/lib/constants"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 
-import { claimSubscriptionLossNotification } from "./subscription-sync"
+import { BillingDowngradeService } from "./downgrade"
+import { claimSubscriptionLossNotification } from "./loss-notification"
+import { handleOrgSubscriptionLoss, restoreOrgDropGrace } from "./org-billing"
 
 const logger = createLogger("SubscriptionLoss")
 
@@ -68,7 +70,6 @@ export async function handleLostSubscription(
     if (context.organizationId) {
         const notify = opts.notify ?? (await claimSubscriptionLossNotification(subscriptionId))
         const expiryDate = new Date(Date.now() + SUBSCRIPTION_GRACE_PERIOD_DAYS * DAY_MS)
-        const { handleOrgSubscriptionLoss } = await import("./org-billing")
         await handleOrgSubscriptionLoss(context.organizationId, expiryDate, { notify })
         return
     }
@@ -89,7 +90,6 @@ export async function handleLostSubscription(
     }
 
     const notify = opts.notify ?? (await claimSubscriptionLossNotification(subscriptionId))
-    const { BillingDowngradeService } = await import("./downgrade")
     await BillingDowngradeService.handlePersonalSubscriptionLoss(context.user.id, context.user.email, { notify })
 }
 
@@ -103,11 +103,9 @@ export async function handleRecoveredSubscription(context: {
     userId: string | null
 }): Promise<void> {
     if (context.organizationId) {
-        const { restoreOrgDropGrace } = await import("./org-billing")
         await restoreOrgDropGrace(context.organizationId)
         return
     }
     if (!context.userId) return
-    const { BillingDowngradeService } = await import("./downgrade")
     await BillingDowngradeService.cancelDowngrade(context.userId)
 }

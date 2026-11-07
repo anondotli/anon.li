@@ -4,6 +4,8 @@ import { APIError } from "@better-auth/core/error"
 
 import { revokeOrganizationMemberAccess } from "@/lib/auth/hooks"
 import { createLogger } from "@/lib/logger"
+import { DeletionService } from "@/lib/services/deletion"
+import { eraseOrgDrops } from "@/lib/services/erasure"
 
 import { getOrgSeatUsage } from "./seats"
 
@@ -45,7 +47,6 @@ export async function assertInvitationSeatAvailable(organizationId: string): Pro
  */
 export async function prepareOrganizationDeletion(organizationId: string): Promise<void> {
     try {
-        const { DeletionService } = await import("@/lib/services/deletion")
         await DeletionService.cancelOrganizationStripeSubscriptions(organizationId)
     } catch (error) {
         logger.error("Blocked team deletion: Stripe cancellation not confirmed", error, { organizationId })
@@ -61,7 +62,6 @@ export async function prepareOrganizationDeletion(organizationId: string): Promi
     // Best-effort: failed keys are tracked as orphaned files for cron retry —
     // storage never blocks org deletion.
     try {
-        const { eraseOrgDrops } = await import("@/lib/services/erasure")
         await eraseOrgDrops(organizationId)
     } catch (error) {
         logger.error("Failed to erase org drops before deletion", error, { organizationId })

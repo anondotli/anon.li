@@ -4,7 +4,7 @@ import { Search, X, Filter } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 
-import { AliasItem } from "@/components/alias"
+import { AliasItem } from "@/components/alias/alias-item"
 import { decryptAliasMetadata, getAliasMetadataReadKeys } from "@/components/alias/alias-metadata-key"
 import { saveAliasMetadata } from "@/components/alias/alias-metadata-write"
 import { Button } from "@/components/ui/button"

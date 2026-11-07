@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: { subscription: { count: mocks.subscriptionCount } } }))
-vi.mock("@/lib/services/billing/subscription-sync", () => ({ claimSubscriptionLossNotification: mocks.claim }))
+vi.mock("@/lib/services/billing/loss-notification", () => ({ claimSubscriptionLossNotification: mocks.claim }))
 vi.mock("@/lib/services/billing/downgrade", () => ({
     BillingDowngradeService: {
         handlePersonalSubscriptionLoss: mocks.handlePersonalSubscriptionLoss,

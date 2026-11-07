@@ -1,19 +1,23 @@
 import "server-only"
 
+import { flushPostHog } from "@/lib/analytics/posthog.server"
 import { DAY_MS } from "@/lib/constants"
 import { getCryptoRenewalReminderUsers } from "@/lib/data/user"
+import { sendCryptoRenewalReminderEmail } from "@/lib/email/send"
 import { getRedis } from "@/lib/infra/redis"
 import { createLogger } from "@/lib/logger"
+import { recheckHeldCryptoPayments } from "@/lib/services/billing/crypto-activation"
+import { expireLapsedCryptoSubscriptions } from "@/lib/services/billing/crypto-subscription"
+import { BillingDowngradeService } from "@/lib/services/billing/downgrade"
+import { reconcileStaleStripeSubscriptions } from "@/lib/services/billing/subscription-sync"
 
 const logger = createLogger("CronBilling")
 
 export async function handleBillingCron() {
-    const { BillingDowngradeService } = await import("@/lib/services/billing/downgrade")
-
     // Expire lapsed crypto rows first so their owners enter the downgrade
     // flow in this same run's bookkeeping rather than a day later.
     const cryptoExpiry = await expireCryptoSubscriptions()
-    const heldCryptoPayments = await recheckHeldCryptoPayments()
+    const heldCryptoPayments = await recheckHeldPayments()
     // Lapsed complimentary referral Plus has no provider signal; start its
     // downgrade flow here, before scheduling picks up existing markers.
     const referralPlusLapses = await processReferralPlusLapses(BillingDowngradeService)
@@ -49,12 +53,10 @@ async function processReferralPlusLapses(service: {
  * Paid crypto invoices held for review (a live Stripe subscription conflicted)
  * get no further provider callbacks; activate them once the conflict is gone.
  */
-async function recheckHeldCryptoPayments() {
+async function recheckHeldPayments() {
     try {
-        const { recheckHeldCryptoPayments: recheck } = await import("@/lib/services/billing/crypto-activation")
-        const result = await recheck()
+        const result = await recheckHeldCryptoPayments()
         if (result.activated > 0) {
-            const { flushPostHog } = await import("@/lib/analytics/posthog.server")
             await flushPostHog()
         }
         return result
@@ -71,7 +73,6 @@ async function recheckHeldCryptoPayments() {
  */
 async function expireCryptoSubscriptions() {
     try {
-        const { expireLapsedCryptoSubscriptions } = await import("@/lib/services/billing/crypto-subscription")
         return await expireLapsedCryptoSubscriptions()
     } catch (error) {
         logger.error("Crypto subscription expiry failed", error)
@@ -89,7 +90,6 @@ async function expireCryptoSubscriptions() {
  */
 async function reconcileSubscriptions() {
     try {
-        const { reconcileStaleStripeSubscriptions } = await import("@/lib/services/billing/subscription-sync")
         return await reconcileStaleStripeSubscriptions()
     } catch (error) {
         logger.error("Subscription reconciliation failed", error)
@@ -107,7 +107,6 @@ async function processCryptoRenewalReminders(): Promise<{ sent: number; errors: 
     fourteenDaysOut.setDate(fourteenDaysOut.getDate() + 14)
 
     const users = await getCryptoRenewalReminderUsers(now, fourteenDaysOut)
-    const { sendCryptoRenewalReminderEmail } = await import("@/lib/email/send")
 
     for (const user of users) {
         if (!user.currentPeriodEnd) continue

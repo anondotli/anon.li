@@ -51,6 +51,8 @@ vi.mock("@/lib/services/billing/subscription-sync", () => ({
     InvalidSubscriptionOwnershipError: class InvalidSubscriptionOwnershipError extends Error {},
     upsertStripeSubscription,
     markSubscriptionCanceledLocally: vi.fn().mockResolvedValue(undefined),
+}))
+vi.mock("@/lib/services/billing/loss-notification", () => ({
     claimSubscriptionLossNotification: vi.fn().mockResolvedValue(true),
 }))
 vi.mock("@/lib/prisma", () => ({

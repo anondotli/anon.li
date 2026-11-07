@@ -32,6 +32,7 @@ import {
 import { FormSchemaDoc, withFormMeta, type FormSchemaDoc as FormSchemaDocType } from "@/lib/form/schema"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
+import { DropService } from "@/lib/services/drop/service"
 import { hashUploadToken } from "@/lib/services/drop/upload-token"
 import { persistOwnedFormKey, type OwnerKeyOrgBinding } from "@/lib/vault/form-owner-keys"
 
@@ -721,9 +722,6 @@ export class FormService {
         // Deleting a shared org form + its submissions is destructive → admin+.
         assertCanManage(form, scope)
 
-        // Import lazily to break potential circular deps with DropService
-        const { DropService } = await import("@/lib/services/drop/service")
-
         // Staging Drops are not related through FormSubmission yet. Delete the
         // ones visible now; the durable formStagingId marker keeps any racing
         // straggler private so the hourly cleanup can safely reap it later.
@@ -1172,7 +1170,6 @@ export class FormService {
         assertCanManage(sub.form, scope)
 
         if (sub.attachedDropId) {
-            const { DropService } = await import("@/lib/services/drop/service")
             try {
                 await DropService.deleteDrop(sub.attachedDropId, scope)
             } catch (err) {

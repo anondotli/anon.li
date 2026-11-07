@@ -11,6 +11,7 @@ import "server-only"
 
 import type { Prisma } from "@prisma/client"
 
+import { stripe } from "@/lib/billing/stripe"
 import { ServiceUnavailableError, ValidationError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
@@ -47,9 +48,6 @@ async function cancelStripeSubscriptions(
         select: { id: true, providerSubscriptionId: true },
     })
     if (subscriptions.length === 0) return
-
-    // Loaded lazily: lib/billing/stripe throws at import time without billing env.
-    const { stripe } = await import("@/lib/billing/stripe")
 
     for (const subscription of subscriptions) {
         const providerSubscriptionId = subscription.providerSubscriptionId!

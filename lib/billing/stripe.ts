@@ -4,16 +4,21 @@ import Stripe from "stripe"
 
 import { env } from "@/lib/env"
 
-// Validate required Stripe environment variables at startup
-if (!env.STRIPE_SECRET_KEY) {
-    throw new Error("STRIPE_SECRET_KEY is required for billing functionality")
+let client: Stripe | null = null
+
+function getClient(): Stripe {
+    client ??= new Stripe(env.STRIPE_SECRET_KEY, {
+        typescript: true,
+        timeout: 15_000, // 15s timeout for Stripe API calls
+    })
+    return client
 }
 
-if (!env.STRIPE_WEBHOOK_SECRET) {
-    throw new Error("STRIPE_WEBHOOK_SECRET is required for billing functionality")
-}
-
-export const stripe = new Stripe(env.STRIPE_SECRET_KEY, {
-    typescript: true,
-    timeout: 15_000, // 15s timeout for Stripe API calls
+/**
+ * The Stripe client, created on first use: importing billing code never
+ * requires Stripe configuration, and `env` reports a missing key the first
+ * time a Stripe call needs it.
+ */
+export const stripe: Stripe = new Proxy({} as Stripe, {
+    get: (_target, property) => Reflect.get(getClient(), property) as unknown,
 })

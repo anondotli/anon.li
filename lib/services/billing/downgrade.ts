@@ -29,6 +29,12 @@ import {
     DOWNGRADE_DELETION_DELAY_DAYS,
     SUBSCRIPTION_GRACE_PERIOD_DAYS,
 } from "@/lib/constants"
+import {
+    sendDowngradeWarningEmail,
+    sendSubscriptionCanceledEmail,
+    sendResourcesScheduledForRemovalEmail,
+    sendResourcesDeletedEmail,
+} from "@/lib/email/send"
 import { abortMultipartUpload, deleteObject } from "@/lib/infra/storage"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
@@ -362,13 +368,11 @@ export class BillingDowngradeService {
                     Date.now() + (DOWNGRADE_SCHEDULING_DELAY_DAYS + DOWNGRADE_DELETION_DELAY_DAYS) * DAY_MS,
                 )
 
-                const { sendDowngradeWarningEmail } = await import("@/lib/email/send")
                 await sendDowngradeWarningEmail(email, excess, schedulingDate, deletionDate, {
                     count: stampedDrops?.count ?? 0,
                     expiresAt: dropExpiryDate,
                 })
             } else {
-                const { sendSubscriptionCanceledEmail } = await import("@/lib/email/send")
                 await sendSubscriptionCanceledEmail(email, dropExpiryDate)
             }
         } catch (error) {
@@ -637,7 +641,6 @@ export class BillingDowngradeService {
             const deletionDate = new Date(now)
             deletionDate.setDate(deletionDate.getDate() + DOWNGRADE_DELETION_DELAY_DAYS)
 
-            const { sendResourcesScheduledForRemovalEmail } = await import("@/lib/email/send")
             await sendResourcesScheduledForRemovalEmail(
                 user.email,
                 {
@@ -944,7 +947,6 @@ export class BillingDowngradeService {
         const totalDeleted = aliasesDeleted + domainsDeleted + recipientsDeleted
         if (totalDeleted > 0) {
             try {
-                const { sendResourcesDeletedEmail } = await import("@/lib/email/send")
                 await sendResourcesDeletedEmail(user.email, {
                     aliasesDeleted,
                     domainsDeleted,

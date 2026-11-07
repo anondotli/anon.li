@@ -5,6 +5,8 @@ import { DAY_MS } from "@/lib/constants"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 
+import { BillingDowngradeService } from "./downgrade"
+
 const logger = createLogger("CryptoSubscription")
 
 /**
@@ -109,7 +111,6 @@ export async function expireLapsedCryptoSubscriptions(limit = 100): Promise<{
  * personal subscription. Returns whether the downgrade was applied.
  */
 export async function handleCryptoSubscriptionLoss(userId: string, email: string | null): Promise<boolean> {
-    const { BillingDowngradeService } = await import("./downgrade")
     if (await BillingDowngradeService.hasActivePersonalSubscription(userId)) {
         logger.info("Skipping crypto downgrade side effects; user retains another active subscription", { userId })
         return false

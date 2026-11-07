@@ -12,6 +12,7 @@ import {
 } from "@/config/plans"
 import { UpgradeRequiredError, type UpgradeRequiredDetails } from "@/lib/errors"
 
+import { getEffectiveTiers } from "./entitlements"
 import { isEntitlingSubscription, type EntitlementCheckable } from "./subscription-entitlement"
 
 type DropFeatures = (typeof DROP_FEATURES)[keyof typeof DROP_FEATURES]
@@ -141,7 +142,6 @@ export function getDropLimits(user?: UserSub | null): DropLimits {
 }
 
 export async function getFormLimitsAsync(userId: string | null): Promise<FormEntitlements> {
-    const { getEffectiveTiers } = await import("./entitlements")
     const tiers = await getEffectiveTiers(userId)
     return PLAN_ENTITLEMENTS.form[tiers.form]
 }

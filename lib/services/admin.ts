@@ -1,5 +1,7 @@
 import "server-only"
 
+import { flushPostHog } from "@/lib/analytics/posthog.server"
+import { CRYPTO_NEEDS_REVIEW_STATUS } from "@/lib/billing/crypto-payment-status"
 import { safeDecryptReportKey } from "@/lib/crypto/report-encryption"
 import {
     sendAbuseWarningEmail,
@@ -10,6 +12,10 @@ import {
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors"
 import { abortMultipartUpload } from "@/lib/infra/storage"
 import { prisma } from "@/lib/prisma"
+import { clearReservedAliasCache } from "@/lib/services/alias"
+import { activateCryptoPayment } from "@/lib/services/billing/crypto-activation"
+import { DeletionService } from "@/lib/services/deletion"
+import { DropCleanupService } from "@/lib/services/drop/cleanup"
 import { deleteDropFilesAndReleaseQuota, type ClaimedDropFile } from "@/lib/services/drop/storage"
 
 // Legacy takedownDrop wrote disabledAt right after takenDownAt in one update.
@@ -312,7 +318,6 @@ export class AdminService {
             throw new NotFoundError("User not found")
         }
 
-        const { DeletionService } = await import("@/lib/services/deletion")
         const requestId = await DeletionService.requestDeletion(userId)
 
         return { success: true, requestId }
@@ -620,7 +625,6 @@ export class AdminService {
         // No "already completed" rejection: a finished request has its row deleted
         // by completeDeletion, so the only rows that exist here are retryable
         // ("pending" or "active_systems_deleted"). Both are safe to re-run.
-        const { DeletionService } = await import("@/lib/services/deletion")
         await DeletionService.processDeletion(requestId)
         await DeletionService.completeDeletion(requestId)
 
@@ -628,7 +632,6 @@ export class AdminService {
     }
 
     static async cleanupOrphanedFiles() {
-        const { DropCleanupService } = await import("@/lib/services/drop/cleanup")
         return DropCleanupService.cleanupOrphanedFiles(false)
     }
 
@@ -920,7 +923,6 @@ export class AdminService {
 
         // Drop this instance's cached list so the change applies immediately
         // here (other instances pick it up within the cache TTL).
-        const { clearReservedAliasCache } = await import("@/lib/services/alias")
         clearReservedAliasCache()
 
         return normalized.sort()
@@ -957,7 +959,6 @@ export class AdminService {
         // Stop billing first: the org's Subscription rows cascade with the org,
         // which would otherwise leave Stripe charging a deleted team. Throws
         // (and nothing is deleted) if a cancellation can't be confirmed.
-        const { DeletionService } = await import("@/lib/services/deletion")
         await DeletionService.cancelOrganizationStripeSubscriptions(organizationId)
 
         // Enqueue R2 blob cleanup for org-owned drops BEFORE the cascade delete
@@ -1193,7 +1194,6 @@ export class AdminService {
      * check is skipped; every other activation invariant still applies.
      */
     static async activateHeldCryptoPayment(paymentId: string) {
-        const { CRYPTO_NEEDS_REVIEW_STATUS } = await import("@/lib/billing/crypto-payment-status")
         const payment = await prisma.cryptoPayment.findUnique({
             where: { id: paymentId },
             select: {
@@ -1214,12 +1214,10 @@ export class AdminService {
             throw new ValidationError("Only payments held for review can be activated")
         }
 
-        const { activateCryptoPayment } = await import("@/lib/services/billing/crypto-activation")
         const outcome = await activateCryptoPayment(payment, { status: "finished" }, { ignoreConflict: true })
         if (outcome.kind !== "activated") {
             throw new ValidationError("The payment changed state and could not be activated")
         }
-        const { flushPostHog } = await import("@/lib/analytics/posthog.server")
         await flushPostHog()
         return { userId: payment.userId, orderId: payment.orderId, periodEnd: outcome.periodEnd }
     }
