@@ -55,7 +55,11 @@ bun run check
 
 Tests run on Vitest: use `bun run test`, not bare `bun test` (Bun's built-in runner is deliberately blocked with a pointer to the right command). `*.test.ts` files run in a Node environment and `*.test.tsx` in jsdom; a `.ts` test that needs browser globals adds a `// @vitest-environment jsdom` docblock.
 
-`bun run check` runs ESLint, strict type-checking, Knip, the complete Vitest suite, and a production build.
+`bun run check` runs ESLint (zero warnings allowed), strict type-checking, Knip, the dependency audit, the complete Vitest suite, and a production build.
+
+## Dependencies
+
+Add a dependency only when the platform or an existing package can't do the job. Dependency bumps go in their own commit, never mixed into a feature or fix. Holds, overrides, and the audit policy are documented in [docs/dependencies.md](docs/dependencies.md); any new override or audit exception needs a row there.
 
 ## Database changes
 
@@ -68,8 +72,8 @@ bun run db:migrate --name concise_migration_name
 - Review the generated SQL; do not treat generated migrations as automatically safe.
 - Make migrations compatible with existing production data and call out backfills, table rewrites, or long locks in the pull request.
 - Do not use `bun run db:push` for setup. It skips objects that exist only in migration SQL (for example the partial unique index `domains_domain_verified_key`) and writes no migration history, so `db:migrate:deploy` can no longer be applied to that database. Keep it for throwaway prototyping on a database you will drop. Setup and production both use `bun run db:migrate:deploy`.
-- CI applies every migration to a fresh PostgreSQL 17 and fails if the result differs from `prisma/schema.prisma`.
-- Never edit or reorder an already-deployed migration.
+- CI applies every migration to a fresh PostgreSQL 17 and fails if the result differs from `prisma/schema.prisma`, if the schema is invalid or unformatted (`bunx prisma format`), or if a committed migration was edited, renamed, or deleted.
+- Never edit or reorder a committed migration; ship a new one instead.
 
 ## Security and privacy invariants
 

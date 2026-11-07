@@ -78,12 +78,12 @@ model User {
   // referralPlusUntil grants complimentary Plus and is deliberately kept OUT of
   // the Subscription table so it never collides with Stripe/crypto reconciliation
   // or "is this a paying customer?" checks (checkout guard, billing portal, etc.).
-  referralCode      String?   @unique @map("referral_code")
-  referredByUserId  String?   @map("referred_by_user_id")
-  referredBy        User?     @relation("UserReferrals", fields: [referredByUserId], references: [id], onDelete: SetNull)
-  referrals         User[]    @relation("UserReferrals")
-  referralPlusUntil DateTime? @map("referral_plus_until")
-  referralClaimedAt DateTime? @map("referral_claimed_at")
+  referralCode               String?   @unique @map("referral_code")
+  referredByUserId           String?   @map("referred_by_user_id")
+  referredBy                 User?     @relation("UserReferrals", fields: [referredByUserId], references: [id], onDelete: SetNull)
+  referrals                  User[]    @relation("UserReferrals")
+  referralPlusUntil          DateTime? @map("referral_plus_until")
+  referralClaimedAt          DateTime? @map("referral_claimed_at")
   // Set by the billing cron once a lapsed referral Plus window has entered the
   // downgrade flow, so the lapse is handled exactly once. Cleared by every new
   // referral grant (a fresh window gets its own lapse handling).
