@@ -6,13 +6,14 @@ import type { z } from "zod"
 
 import { type ActionState, runScopedAction } from "@/lib/api/safe-action"
 import type { DropMetadata } from "@/lib/drop/api.client"
+import { DROP_UNAVAILABLE_MESSAGES } from "@/lib/drop/availability"
 import { getPublicDropMetadata } from "@/lib/drop/metadata"
 import { ApiError, type UpgradeRequiredDetails } from "@/lib/errors"
 import { rateLimit, getClientIp } from "@/lib/infra/rate-limit"
 import { buildMultipartUploadParts, getChunkPresignedUrls } from "@/lib/infra/storage"
 import { createLogger } from "@/lib/logger"
 import { createOwnedDrop } from "@/lib/services/drop/create"
-import { preparePublicDropDownload } from "@/lib/services/drop/download"
+import { downloadWholeDrop } from "@/lib/services/drop/download"
 import { recordAccessEvent } from "@/lib/services/drop/recipient"
 import {
     DropService,
@@ -337,9 +338,9 @@ export async function recordDownloadAction(
             return { error: "Invalid drop ID" }
         }
 
-        const download = await preparePublicDropDownload(dropId, recipientToken ?? null)
-        if ("error" in download) {
-            return { error: download.error }
+        const download = await downloadWholeDrop(dropId, recipientToken ?? null)
+        if (!download.ok) {
+            return { error: DROP_UNAVAILABLE_MESSAGES[download.reason] }
         }
 
         // Owner-facing access log: one event for the whole-drop (ZIP) download.

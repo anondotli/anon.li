@@ -115,6 +115,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
                 uploadComplete: true,
                 takenDown: false,
                 customKey: false,
+                uploadTokens: [],
             },
         })
         ;(getPresignedDownloadUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("https://r2.example/file")
@@ -145,6 +146,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
                 uploadComplete: true,
                 takenDown: false,
                 customKey: false,
+                uploadTokens: [],
                 restrictToRecipients: false,
             },
         })
@@ -184,6 +186,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
                 uploadComplete: true,
                 takenDown: false,
                 customKey: false,
+                uploadTokens: [],
             },
         })
         ;(getPresignedDownloadUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("https://r2.example/file")
@@ -220,6 +223,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
                 uploadComplete: true,
                 takenDown: false,
                 customKey: false,
+                uploadTokens: [],
             },
         })
         ;(getPresignedDownloadUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("https://r2.example/file")
@@ -255,6 +259,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
                 uploadComplete: true,
                 takenDown: false,
                 customKey: false,
+                uploadTokens: [],
                 restrictToRecipients: true,
             },
         })
@@ -296,6 +301,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
                 uploadComplete: true,
                 takenDown: false,
                 customKey: false,
+                uploadTokens: [],
                 restrictToRecipients: true,
             },
         })

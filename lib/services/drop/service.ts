@@ -24,6 +24,7 @@ import { getDropLimits, getEffectiveTier, assertOrgPlanActive } from "@/lib/bill
 import { getOrgLimitContext } from "@/lib/data/auth"
 import { standaloneDropWhere } from "@/lib/data/drop"
 import { getUserById } from "@/lib/data/user"
+import { DROP_UNAVAILABLE_MESSAGES, dropUnavailableReason } from "@/lib/drop/availability"
 import { encryptedStorageLimit, plaintextSizeFromEncrypted } from "@/lib/drop/size"
 import {
     calculateExpiry,
@@ -1343,36 +1344,9 @@ export class DropService {
             },
         })
 
-        if (!drop || drop.deletedAt) {
-            return null
-        }
-
-        if (drop.takenDown) {
-            throw new ForbiddenError("This drop has been removed due to a policy violation.")
-        }
-
-        if (drop.disabled) {
-            throw new ForbiddenError("This link has been disabled by the owner.")
-        }
-
-        if (!drop.uploadComplete) {
-            throw new ForbiddenError("This drop is not yet available.")
-        }
-
-        // A completed upload is still private staging until recordSubmission
-        // atomically consumes its form-bound token and creates the submission.
-        if (drop.formStagingId || drop.uploadTokens.length > 0) {
-            throw new ForbiddenError("This drop is not yet available.")
-        }
-
-        // Check download limit
-        if (drop.maxDownloads && drop.downloads >= drop.maxDownloads) {
-            throw new ForbiddenError("Download limit reached.")
-        }
-
-        if (drop.expiresAt && new Date() > drop.expiresAt) {
-            throw new ForbiddenError("This drop has expired.")
-        }
+        const unavailable = dropUnavailableReason(drop)
+        if (unavailable === "missing" || !drop) return null
+        if (unavailable) throw new ForbiddenError(DROP_UNAVAILABLE_MESSAGES[unavailable])
 
         const filesWithMetadata = drop.files.map((f) => ({
             id: f.id,

@@ -47,27 +47,42 @@ vi.mock("@/lib/infra/storage", () => ({
     LIMITED_DROP_PRESIGNED_URL_EXPIRES: 120,
 }))
 
+const availableDrop = {
+    id: "drop-123",
+    deletedAt: null,
+    disabled: false,
+    takenDown: false,
+    uploadComplete: true,
+    expiresAt: null,
+    maxDownloads: 3,
+    downloads: 0,
+    restrictToRecipients: true,
+    formStagingId: null,
+    uploadTokens: [],
+    files: [
+        { id: "file-1", storageKey: "d/fi/file-1" },
+        { id: "file-2", storageKey: "d/fi/file-2" },
+    ],
+}
+
 describe("recordDownloadAction", () => {
     beforeEach(() => {
         vi.clearAllMocks()
         rateLimit.mockResolvedValue(null)
-        findDrop.mockResolvedValue({
-            id: "drop-123",
-            deletedAt: null,
-            disabled: false,
-            takenDown: false,
-            uploadComplete: true,
-            expiresAt: null,
-            maxDownloads: 3,
-            downloads: 0,
-            restrictToRecipients: true,
-            files: [
-                { id: "file-1", storageKey: "d/fi/file-1" },
-                { id: "file-2", storageKey: "d/fi/file-2" },
-            ],
-        })
+        findDrop.mockResolvedValue(availableDrop)
         resolveDownloadAccess.mockResolvedValue({ allowed: true, recipientId: "recipient-123" })
         consumeDownload.mockResolvedValue(true)
+    })
+
+    it("refuses a form attachment that is still in staging", async () => {
+        findDrop.mockResolvedValue({ ...availableDrop, formStagingId: "form-1" })
+        const { recordDownloadAction } = await import("@/actions/drop")
+
+        const result = await recordDownloadAction("drop-123", "recipient-secret")
+
+        expect(result).toEqual({ error: "This drop is not yet available." })
+        expect(getPresignedDownloadUrl).not.toHaveBeenCalled()
+        expect(consumeDownload).not.toHaveBeenCalled()
     })
 
     it("does not consume either allowance when batch presigning fails", async () => {
