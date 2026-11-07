@@ -8,6 +8,7 @@ import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import { getTurnstileError } from "@/lib/turnstile"
 import { normalizeEmail } from "@/lib/vault/server"
+import { NotFoundError } from "@/lib/api-error-utils"
 
 const logger = createLogger("SessionActions")
 const PASSWORD_RESET_SUCCESS_MESSAGE = "If this email exists in our system, check your email for the reset link."
@@ -58,7 +59,7 @@ export async function revokeSessionAction(sessionId: string): Promise<ActionStat
             })
 
             if (!session || session.userId !== userId) {
-                throw new Error("Session not found")
+                throw new NotFoundError("Session not found")
             }
 
             await prisma.session.delete({ where: { id: sessionId } })
