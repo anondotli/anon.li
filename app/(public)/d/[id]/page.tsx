@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DropDownloadPage } from "@/components/drop";
 import { getPublicDropMetadata } from "@/lib/drop-metadata";
 import { siteConfig } from "@/config/site";
+import { ApiError } from "@/lib/api-error-utils";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -18,7 +19,11 @@ export default async function DropPage({ params }: PageProps) {
       initialError = "Drop not found";
     }
   } catch (error) {
-    initialError = error instanceof Error ? error.message : "Failed to load drop";
+    // Typed client errors (taken down, disabled, expired) carry visitor-facing
+    // messages; anything else must not leak internals to the page.
+    initialError = error instanceof ApiError && error.statusCode < 500
+      ? error.message
+      : "Failed to load drop";
   }
 
   return (

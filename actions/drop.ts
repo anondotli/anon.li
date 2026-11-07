@@ -20,7 +20,7 @@ import { createLogger } from "@/lib/logger"
 import { type ActionState, runScopedAction } from "@/lib/safe-action"
 import { addFileActionSchema, addRecipientsSchema } from "@/lib/validations/drop"
 import { assertVaultIdentity } from "@/lib/vault/identity"
-import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
+import { ApiError, type UpgradeRequiredDetails } from "@/lib/api-error-utils"
 import {
     DropOwnerKeyConflictError,
     persistOwnedDropKey,
@@ -447,6 +447,11 @@ export async function getDropAction(dropId: string): Promise<GetDropActionResult
 
         return { drop }
     } catch (error) {
+        // Unavailable drops (taken down, disabled, still uploading, expired)
+        // throw typed errors whose messages are written for the visitor.
+        if (error instanceof ApiError && error.statusCode < 500) {
+            return { error: error.message }
+        }
         logger.error("getDropAction error", error)
         return { error: "Failed to load drop" }
     }
