@@ -11,8 +11,8 @@ import { CardRibbon } from "@/components/marketing/pricing/card-ribbon"
 import { Button } from "@/components/ui/button"
 import type { PlanDefinition } from "@/config/plans"
 import type { Promotion } from "@/config/promotions"
+import type { AppSession } from "@/lib/auth/session"
 import { cn } from "@/lib/utils"
-import type { User } from "@/types/auth"
 
 type PlanTone = "default" | "popular" | "dark"
 
@@ -55,7 +55,7 @@ type ProductType = "bundle" | "alias" | "drop" | "form"
 
 interface PricingPlanCardProps {
     plan: PlanDefinition
-    user: User | null | undefined
+    user: AppSession["user"] | null | undefined
     isYearly: boolean
     planId: string
     product: ProductType

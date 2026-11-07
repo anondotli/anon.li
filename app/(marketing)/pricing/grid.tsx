@@ -13,10 +13,10 @@ import { PricingTrustRow } from "@/components/marketing/pricing/trust-row"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BUNDLE_PLANS, ALIAS_PLANS, DROP_PLANS, FORM_PLANS, type PlanDefinition } from "@/config/plans"
 import type { Promotion } from "@/config/promotions"
-import type { User } from "@/types/auth"
+import type { AppSession } from "@/lib/auth/session"
 
 interface PricingGridProps {
-    user: User | null
+    user: AppSession["user"] | null
     currentPlanId: string | null
     /** Running promotion, already filtered server-side to non-paying viewers. */
     promotion: Promotion | null

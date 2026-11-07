@@ -9,7 +9,7 @@ import { PaymentMethodDialog } from "@/components/billing"
 import { Button } from "@/components/ui/button"
 import type { Promotion } from "@/config/promotions"
 import { analytics } from "@/lib/analytics/events"
-import type { User } from "@/types/auth"
+import type { AppSession } from "@/lib/auth/session"
 
 function getTierDisplayName(planId: string): string {
     const tier = planId.includes("_") ? planId.split("_")[1] : planId
@@ -20,7 +20,7 @@ function getTierDisplayName(planId: string): string {
 }
 
 interface PricingActionProps {
-    user: User | null | undefined
+    user: AppSession["user"] | null | undefined
     planId: string
     isYearly?: boolean
     className?: string

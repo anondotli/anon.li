@@ -6,10 +6,10 @@ import * as React from "react"
 
 import { AuthDialog } from "@/components/auth"
 import { Button, type ButtonProps } from "@/components/ui/button"
-import type { User } from "@/types/auth"
+import type { AppSession } from "@/lib/auth/session"
 
 interface HomeCTAProps {
-    user: User | null | undefined
+    user: AppSession["user"] | null | undefined
     children?: React.ReactNode
     variant?: ButtonProps["variant"]
     size?: ButtonProps["size"]

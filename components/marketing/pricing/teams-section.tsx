@@ -7,10 +7,10 @@ import { FeatureItem } from "@/components/marketing/feature-item"
 import { CardRibbon } from "@/components/marketing/pricing/card-ribbon"
 import { Button } from "@/components/ui/button"
 import { BUSINESS_PLAN, ENTERPRISE_PLAN, BUSINESS_SEAT_PRICE } from "@/config/plans"
-import type { User } from "@/types/auth"
+import type { AppSession } from "@/lib/auth/session"
 
 interface PricingTeamsSectionProps {
-    user: User | null
+    user: AppSession["user"] | null
     isYearly: boolean
 }
 
