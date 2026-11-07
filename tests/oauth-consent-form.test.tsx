@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
 vi.mock("sonner", () => ({ toast: { error: toastError } }))

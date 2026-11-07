@@ -7,11 +7,12 @@
  * Pro Drop quota but the free Alias quota — the same per-product resolution
  * the resource limits use. bundle/business plans grant every product.
  */
-import { getProductTier, type UserSub } from "@/lib/limits"
-import { ALIAS_LIMITS, DROP_LIMITS, FORM_LIMITS } from "@/config/plans"
-import { monthlyApiLimiters } from "@/lib/rate-limit"
 import type { Ratelimit } from "@upstash/ratelimit"
+
+import { ALIAS_LIMITS, DROP_LIMITS, FORM_LIMITS } from "@/config/plans"
+import { getProductTier, type UserSub } from "@/lib/limits"
 import { createLogger } from "@/lib/logger"
+import { monthlyApiLimiters } from "@/lib/rate-limit"
 
 const logger = createLogger("ApiRateLimit")
 

@@ -33,10 +33,10 @@ vi.mock("@/components/vault/vault-provider", () => ({
 }))
 vi.mock("@/components/recipients/recipient-pgp-dialog", () => ({ RecipientPgpDialog: () => null }))
 
-import { AliasItem } from "@/components/alias/alias-item"
-import { RecipientItem } from "@/components/recipients/recipient-item"
-import { AddRecipientDialog } from "@/components/recipients/add-recipient-dialog"
 import { DataExportSection } from "@/app/(dashboard)/dashboard/settings/data-export"
+import { AliasItem } from "@/components/alias/alias-item"
+import { AddRecipientDialog } from "@/components/recipients/add-recipient-dialog"
+import { RecipientItem } from "@/components/recipients/recipient-item"
 
 const alias = {
     id: "alias-1",

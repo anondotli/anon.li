@@ -1,5 +1,5 @@
-import { BUSINESS_SEAT_PRICE } from "@/config/plans"
 import { docsConfig } from "@/config/docs"
+import { BUSINESS_SEAT_PRICE } from "@/config/plans"
 import { getAllFilesFrontMatter, type FrontMatter } from "@/lib/mdx"
 import { getPublicPricingCatalog } from "@/lib/public-pricing"
 

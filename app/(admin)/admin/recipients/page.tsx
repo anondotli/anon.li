@@ -1,7 +1,9 @@
 import { Suspense } from "react"
+
 import { PageHeader } from "@/components/admin/page-header"
-import { RecipientsTable } from "./recipients-table"
 import { getAdminRecipients } from "@/lib/data/admin"
+
+import { RecipientsTable } from "./recipients-table"
 
 export default async function RecipientsPage({
     searchParams,

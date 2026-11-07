@@ -1,16 +1,17 @@
-import { auth } from "@/auth"
-import { redirect } from "next/navigation"
-import { AddDomainDialog, DomainItem } from "@/components/domain"
-import { getPlanLimits } from "@/lib/limits"
-import { scopeFromSession } from "@/lib/auth-session"
-import { getDomains } from "@/lib/data/domain"
-import { getOrgLimitContext, isOrgSubscribed } from "@/lib/data/auth"
-import { getUserById } from "@/lib/data/user"
-import { TeamWorkspaceLocked } from "@/components/dashboard/team/team-workspace-locked"
-import { Progress } from "@/components/ui/progress"
 import { AlertTriangle, Globe } from "lucide-react"
 import Link from "next/link"
+import { redirect } from "next/navigation"
+
+import { auth } from "@/auth"
+import { TeamWorkspaceLocked } from "@/components/dashboard/team/team-workspace-locked"
+import { AddDomainDialog, DomainItem } from "@/components/domain"
+import { Progress } from "@/components/ui/progress"
+import { scopeFromSession } from "@/lib/auth-session"
 import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
+import { getOrgLimitContext, isOrgSubscribed } from "@/lib/data/auth"
+import { getDomains } from "@/lib/data/domain"
+import { getUserById } from "@/lib/data/user"
+import { getPlanLimits } from "@/lib/limits"
 export default async function DomainsPage() {
     const session = await auth()
     if (!session?.user?.id) redirect("/login")

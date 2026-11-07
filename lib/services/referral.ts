@@ -1,9 +1,10 @@
 import "server-only"
 
 import { customAlphabet } from "nanoid"
-import { prisma } from "@/lib/prisma"
+
 import { DAY_MS } from "@/lib/constants"
 import { createLogger } from "@/lib/logger"
+import { prisma } from "@/lib/prisma"
 
 const logger = createLogger("Referral")
 

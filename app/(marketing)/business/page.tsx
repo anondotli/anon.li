@@ -1,5 +1,3 @@
-import Link from "next/link"
-import { Metadata } from "next"
 import {
     Building2,
     Users,
@@ -15,12 +13,15 @@ import {
     ClipboardList,
     Sparkles,
 } from "lucide-react"
+import type { Metadata } from "next"
+import Link from "next/link"
+
+import { FeatureCard } from "@/components/marketing/feature-card"
+import { MarketingBadge } from "@/components/marketing/marketing-badge"
+import { PageHero } from "@/components/marketing/page-hero"
+import { StepCard } from "@/components/marketing/step-card"
 import { Button } from "@/components/ui/button"
 import { buildOpenGraph } from "@/config/open-graph"
-import { FeatureCard } from "@/components/marketing/feature-card"
-import { StepCard } from "@/components/marketing/step-card"
-import { PageHero } from "@/components/marketing/page-hero"
-import { MarketingBadge } from "@/components/marketing/marketing-badge"
 
 // Zero-knowledge sharing flow, rendered as a semantic ordered list. The final
 // step is the "proof" line and uses the lock marker instead of a number.

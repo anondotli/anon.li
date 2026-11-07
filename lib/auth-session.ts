@@ -1,9 +1,10 @@
-import { cache } from "react"
-import { auth } from "@/lib/auth"
-import { getAuthUserState } from "@/lib/data/auth"
-import { isOrgRole, type OrgRole } from "@/lib/auth-permissions"
-import { orgScope, personalScope, type OwnerScope } from "@/lib/ownership"
 import { headers } from "next/headers"
+import { cache } from "react"
+
+import { auth } from "@/lib/auth"
+import { isOrgRole, type OrgRole } from "@/lib/auth-permissions"
+import { getAuthUserState } from "@/lib/data/auth"
+import { orgScope, personalScope, type OwnerScope } from "@/lib/ownership"
 
 export interface AppSession {
     user: {

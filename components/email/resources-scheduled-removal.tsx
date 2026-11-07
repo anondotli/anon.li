@@ -1,6 +1,6 @@
 import { EmailLayout } from "./layout"
-import { emailUrl } from "./styles"
 import { EmailHeader, InfoBox, ContentRow, EmailCTA, emailColors } from "./primitives"
+import { emailUrl } from "./styles"
 
 interface ResourcesScheduledRemovalEmailProps {
     aliases: { email: string; format: string }[]

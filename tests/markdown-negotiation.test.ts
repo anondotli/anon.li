@@ -1,8 +1,8 @@
 /**
  * @vitest-environment node
  */
-import { afterEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import proxy from "@/proxy"
 

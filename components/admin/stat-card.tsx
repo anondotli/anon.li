@@ -1,7 +1,8 @@
-import { Card, CardContent } from "@/components/ui/card"
-import { LucideIcon, ArrowUpRight, ArrowDownRight } from "lucide-react"
+import { type LucideIcon, ArrowUpRight, ArrowDownRight } from "lucide-react"
 import Link from "next/link"
-import { ReactNode } from "react"
+import type { ReactNode } from "react"
+
+import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
 type StatVariant = "default" | "destructive" | "success" | "warning"

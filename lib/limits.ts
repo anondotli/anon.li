@@ -10,8 +10,8 @@ import {
     type PaidTier,
     type Product,
 } from "@/config/plans"
-import { isEntitlingSubscription, type EntitlementCheckable } from "@/lib/subscription-entitlement"
 import { UpgradeRequiredError, type UpgradeRequiredDetails } from "@/lib/api-error-utils"
+import { isEntitlingSubscription, type EntitlementCheckable } from "@/lib/subscription-entitlement"
 
 type DropFeatures = (typeof DROP_FEATURES)[keyof typeof DROP_FEATURES]
 type DropLimits = {

@@ -1,8 +1,9 @@
 import { Star } from "lucide-react"
-import { cn } from "@/lib/utils"
+
 import type { AddressValue } from "@/lib/form-schema"
-import type { FormFieldMeta } from "./shared"
-import { formatAnswerText, isEmptyAnswer } from "./shared"
+import { cn } from "@/lib/utils"
+
+import { type FormFieldMeta, formatAnswerText, isEmptyAnswer } from "./shared"
 
 function ScaleBadge({ value, max, size = "sm" }: { value: number; max?: number; size?: "sm" | "md" }) {
     return (

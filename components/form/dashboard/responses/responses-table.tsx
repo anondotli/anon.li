@@ -1,10 +1,12 @@
 import { AlertCircle, Paperclip } from "lucide-react"
-import { cn } from "@/lib/utils"
+
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { cn } from "@/lib/utils"
+
 import { AnswerCell } from "./answer-display"
-import type { DecodedState } from "./use-responses"
 import type { FormFieldMeta, SubmissionMeta } from "./shared"
+import type { DecodedState } from "./use-responses"
 
 export interface ResponseRow {
     meta: SubmissionMeta

@@ -1,7 +1,9 @@
 import { Suspense } from "react"
+
 import { PageHeader } from "@/components/admin/page-header"
-import { ApiKeysTable } from "./api-keys-table"
 import { getAdminApiKeys } from "@/lib/data/admin"
+
+import { ApiKeysTable } from "./api-keys-table"
 
 export default async function ApiKeysPage({
     searchParams,

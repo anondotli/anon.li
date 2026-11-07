@@ -1,9 +1,9 @@
 /**
  * @vitest-environment jsdom
  */
+import { cleanup, render, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, render, screen } from "@testing-library/react"
 
 vi.mock("next/link", () => ({
     default: ({ children, href, ...props }: { children: ReactNode; href: string }) => (

@@ -9,8 +9,8 @@
  */
 import { describe, expect, it } from "vitest"
 
-import { FormId, SubmissionId } from "@/lib/validations/form"
 import { addFileActionSchema, addRecipientsSchema } from "@/lib/validations/drop"
+import { FormId, SubmissionId } from "@/lib/validations/form"
 
 const NEW_FORM_ID = "a1b2c3d4" // 8 chars
 const LEGACY_FORM_ID = "abc123def456" // 12 chars

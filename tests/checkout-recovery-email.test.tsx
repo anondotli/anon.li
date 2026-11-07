@@ -1,8 +1,9 @@
 /**
  * @vitest-environment jsdom
  */
-import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, render, screen } from "@testing-library/react"
+import { afterEach, describe, expect, it } from "vitest"
+
 import { CheckoutRecoveryEmail } from "@/components/email/checkout-recovery"
 
 afterEach(() => {

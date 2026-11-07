@@ -1,14 +1,15 @@
-import { auth } from "@/auth"
-import { PricingGrid } from "./grid"
-import { prisma } from "@/lib/prisma"
-import { getUserSubscriptionPlan } from "@/lib/subscription"
-import { PricingSummary } from "./pricing-summary"
+import type { Metadata } from "next"
 
-import { Metadata } from "next"
-import { siteConfig } from "@/config/site"
+import { auth } from "@/auth"
 import { buildOpenGraph } from "@/config/open-graph"
-import { getPricingJsonLd } from "@/lib/public-pricing"
+import { siteConfig } from "@/config/site"
+import { prisma } from "@/lib/prisma"
 import { getPromotionForUser } from "@/lib/promotions"
+import { getPricingJsonLd } from "@/lib/public-pricing"
+import { getUserSubscriptionPlan } from "@/lib/subscription"
+
+import { PricingGrid } from "./grid"
+import { PricingSummary } from "./pricing-summary"
 
 export const metadata: Metadata = {
     title: siteConfig.pricing.metadata?.title,

@@ -8,6 +8,7 @@
  * signed in.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
 import type { VaultSyncMessage } from "@/lib/vault/sync"
 
 type SyncModule = typeof import("@/lib/vault/sync")

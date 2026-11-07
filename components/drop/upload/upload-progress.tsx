@@ -1,9 +1,10 @@
 "use client"
 
 import { Upload, RotateCcw, AlertCircle } from "lucide-react"
+
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { type UploadProgress as HookUploadProgress } from "@/hooks/use-drop-upload"
+import type { UploadProgress as HookUploadProgress } from "@/hooks/use-drop-upload"
 
 interface UploadProgressProps {
     progress: HookUploadProgress

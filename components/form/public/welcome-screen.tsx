@@ -1,8 +1,10 @@
 "use client"
 
-import { useEffect, useRef } from "react"
 import { ArrowRight, Clock } from "lucide-react"
+import { useEffect, useRef } from "react"
+
 import { Button } from "@/components/ui/button"
+
 import { PressEnterHint } from "./keyboard-hint"
 
 interface Props {

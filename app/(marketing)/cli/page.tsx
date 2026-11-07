@@ -1,15 +1,17 @@
-import Link from "next/link"
-import { Metadata } from "next"
-import { Button } from "@/components/ui/button"
 import { Terminal, Download, Mail, Lock, Key, Globe } from "lucide-react"
-import { FeatureCard } from "@/components/marketing/feature-card"
-import { StepCard } from "@/components/marketing/step-card"
-import { PageHero } from "@/components/marketing/page-hero"
-import { MarketingBadge } from "@/components/marketing/marketing-badge"
+import type { Metadata } from "next"
+import Link from "next/link"
+
 import { CtaBanner } from "@/components/marketing/cta-banner"
+import { FeatureCard } from "@/components/marketing/feature-card"
 import { HeroTrustBar } from "@/components/marketing/hero-trust-bar"
-import { InstallCommands } from "./install-commands"
+import { MarketingBadge } from "@/components/marketing/marketing-badge"
+import { PageHero } from "@/components/marketing/page-hero"
+import { StepCard } from "@/components/marketing/step-card"
+import { Button } from "@/components/ui/button"
 import { buildOpenGraph } from "@/config/open-graph"
+
+import { InstallCommands } from "./install-commands"
 
 export const metadata: Metadata = {
     title: "CLI",

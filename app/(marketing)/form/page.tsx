@@ -1,5 +1,3 @@
-import Link from "next/link"
-import { Metadata } from "next"
 import {
     Lock,
     ClipboardList,
@@ -12,15 +10,18 @@ import {
     LayoutList,
     Sparkles,
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { FeatureCard } from "@/components/marketing/feature-card"
-import { StepCard } from "@/components/marketing/step-card"
-import { PageHero } from "@/components/marketing/page-hero"
-import { MarketingBadge } from "@/components/marketing/marketing-badge"
+import type { Metadata } from "next"
+import Link from "next/link"
+
 import { CtaBanner } from "@/components/marketing/cta-banner"
+import { FeatureCard } from "@/components/marketing/feature-card"
 import { HeroTrustBar } from "@/components/marketing/hero-trust-bar"
-import { siteConfig } from "@/config/site"
+import { MarketingBadge } from "@/components/marketing/marketing-badge"
+import { PageHero } from "@/components/marketing/page-hero"
+import { StepCard } from "@/components/marketing/step-card"
+import { Button } from "@/components/ui/button"
 import { buildOpenGraph } from "@/config/open-graph"
+import { siteConfig } from "@/config/site"
 
 export const metadata: Metadata = {
     title: siteConfig.form.metadata?.title,

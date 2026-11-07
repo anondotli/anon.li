@@ -1,6 +1,3 @@
-import Link from "next/link"
-import { useEffect, useState } from "react"
-import { toast } from "sonner"
 import {
     AlertCircle,
     ChevronLeft,
@@ -11,7 +8,11 @@ import {
     RefreshCw,
     Trash2,
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import Link from "next/link"
+import { useEffect, useState } from "react"
+import { toast } from "sonner"
+
+import { deleteSubmissionAction } from "@/actions/form"
 import {
     AlertDialog,
     AlertDialogAction,
@@ -22,11 +23,11 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { deleteSubmissionAction } from "@/actions/form"
+import { Button } from "@/components/ui/button"
+
 import { AnswerBlock } from "./answer-display"
+import { type FormFieldMeta, type SubmissionMeta, formatBytes, historicalAnswerEntries } from "./shared"
 import type { DecodedState } from "./use-responses"
-import type { FormFieldMeta, SubmissionMeta } from "./shared"
-import { formatBytes, historicalAnswerEntries } from "./shared"
 
 export function SubmissionDetail({
     fields,

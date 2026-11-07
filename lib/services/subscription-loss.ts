@@ -1,7 +1,8 @@
 import type Stripe from "stripe"
-import { prisma } from "@/lib/prisma"
-import { createLogger } from "@/lib/logger"
+
 import { DAY_MS, SUBSCRIPTION_GRACE_PERIOD_DAYS } from "@/lib/constants"
+import { createLogger } from "@/lib/logger"
+import { prisma } from "@/lib/prisma"
 import { claimSubscriptionLossNotification } from "@/lib/services/subscription-sync"
 
 const logger = createLogger("SubscriptionLoss")

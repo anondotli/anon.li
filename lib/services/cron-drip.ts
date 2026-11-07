@@ -1,7 +1,8 @@
 import { Redis } from "@upstash/redis"
+
 import { getDripCohort } from "@/lib/data/user"
-import { createLogger } from "@/lib/logger"
 import { getGrowthEmailExcludeList } from "@/lib/growth-email-exclude"
+import { createLogger } from "@/lib/logger"
 import { sendDripDay1Email, sendDripDay3Email, sendDripDay7Email, sendDripDay14Email } from "@/lib/resend"
 
 const logger = createLogger("CronDrip")

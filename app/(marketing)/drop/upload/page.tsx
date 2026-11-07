@@ -1,6 +1,3 @@
-import type { Metadata } from "next"
-import Link from "next/link"
-import { redirect } from "next/navigation"
 import {
     Lock,
     Timer,
@@ -14,20 +11,24 @@ import {
     ArrowRight,
     Sparkles,
 } from "lucide-react"
+import type { Metadata } from "next"
+import Link from "next/link"
+import { redirect } from "next/navigation"
+
 import { auth } from "@/auth"
-import { Button } from "@/components/ui/button"
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { GuestUploader } from "@/components/drop/guest-uploader"
+import { CtaBanner } from "@/components/marketing/cta-banner"
 import { FeatureCard } from "@/components/marketing/feature-card"
-import { StepCard } from "@/components/marketing/step-card"
 import { GlowBackground } from "@/components/marketing/glow-background"
 import { MarketingBadge } from "@/components/marketing/marketing-badge"
-import { CtaBanner } from "@/components/marketing/cta-banner"
+import { StepCard } from "@/components/marketing/step-card"
 import { TrustIndicatorBar } from "@/components/marketing/trust-indicator-bar"
-import { GuestUploader } from "@/components/drop/guest-uploader"
-import { GUEST_MAX_DROP_BYTES, GUEST_MAX_FILES_PER_DROP, PLAN_ENTITLEMENTS } from "@/config/plans"
-import { formatBytes } from "@/lib/format"
-import { siteConfig } from "@/config/site"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { Button } from "@/components/ui/button"
 import { buildOpenGraph } from "@/config/open-graph"
+import { GUEST_MAX_DROP_BYTES, GUEST_MAX_FILES_PER_DROP, PLAN_ENTITLEMENTS } from "@/config/plans"
+import { siteConfig } from "@/config/site"
+import { formatBytes } from "@/lib/format"
 
 const PAGE_URL = `${siteConfig.default.url}/drop/upload`
 const FILE_SIZE_LABEL = formatBytes(GUEST_MAX_DROP_BYTES)

@@ -1,11 +1,12 @@
 "use server"
 
 import { z } from "zod"
+
+import { ValidationError } from "@/lib/api-error-utils"
+import { getAuthUserState } from "@/lib/data/auth"
+import { isOrgScope } from "@/lib/ownership"
 import { prisma } from "@/lib/prisma"
 import { runScopedAction, type ActionState } from "@/lib/safe-action"
-import { isOrgScope } from "@/lib/ownership"
-import { getAuthUserState } from "@/lib/data/auth"
-import { ValidationError } from "@/lib/api-error-utils"
 import { audit } from "@/lib/services/audit"
 
 const schema = z.object({ enforce2FA: z.boolean() })

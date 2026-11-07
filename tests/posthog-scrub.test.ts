@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest"
+
 import { scrubPostHogEvent, type PostHogEventLike } from "@/lib/posthog-scrub"
 
 describe("scrubPostHogEvent", () => {

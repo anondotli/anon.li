@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { afterEach, describe, expect, it, vi } from "vitest"
+
 import { MAX_IN_MEMORY_DOWNLOAD_SIZE, prepareDownloadDestination } from "@/lib/drop-download-destination.client"
 
 interface PickerWindow extends Window {

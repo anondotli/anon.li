@@ -1,7 +1,15 @@
 import { useState, useCallback, useEffect, useRef } from "react"
 import { toast } from "sonner"
-import { cryptoService, CryptoConfig, calculateEncryptedSize } from "@/lib/crypto.client"
+
+import { useOptionalVault } from "@/components/vault/vault-provider"
+import { DROP_FEATURES, GUEST_MAX_FILES_PER_DROP, PLAN_ENTITLEMENTS } from "@/config/plans"
+import { analytics } from "@/lib/analytics"
+import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
 import { pMapLimit } from "@/lib/async-utils"
+import { authClient } from "@/lib/auth-client"
+import { DROP_PASSWORD_MIN_LENGTH } from "@/lib/constants"
+import { cryptoService, CryptoConfig, calculateEncryptedSize } from "@/lib/crypto.client"
+import { getUploadFilePath } from "@/lib/drop-file-selection"
 import {
     createDrop,
     addFileToDrop,
@@ -10,15 +18,8 @@ import {
     UpgradeRequiredClientError,
 } from "@/lib/drop.actions.client"
 import { createGuestDrop, addFileToGuestDrop, finishGuestDrop, abortGuestFileUpload } from "@/lib/drop.actions.guest"
-import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
-import { DROP_FEATURES, GUEST_MAX_FILES_PER_DROP, PLAN_ENTITLEMENTS } from "@/config/plans"
-import { DROP_PASSWORD_MIN_LENGTH } from "@/lib/constants"
 import { extractStoredKeyMaterial } from "@/lib/vault/crypto"
 import { upsertCachedWrappedDropKey } from "@/lib/vault/drop-keys-client"
-import { useOptionalVault } from "@/components/vault/vault-provider"
-import { authClient } from "@/lib/auth-client"
-import { analytics } from "@/lib/analytics"
-import { getUploadFilePath } from "@/lib/drop-file-selection"
 
 type UploadPhase = "idle" | "encrypting" | "uploading" | "finalizing" | "complete" | "error"
 

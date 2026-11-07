@@ -1,9 +1,10 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
 import { Loader2 } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
+
 import { analytics } from "@/lib/analytics"
 
 /** How often (ms) and how many times to re-read the plan while Stripe's webhook lands. */

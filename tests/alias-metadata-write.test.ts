@@ -14,8 +14,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/actions/alias", () => ({ updateAliasEncryptedMetadataAction: mocks.updateAliasEncryptedMetadataAction }))
 // The real withOrgKeyGenerationRetry from lib/vault/org-vault-client is used.
 
-import { generateVaultKey } from "@/lib/vault/crypto"
 import { saveAliasMetadata } from "@/components/alias/alias-metadata-write"
+import { generateVaultKey } from "@/lib/vault/crypto"
 import { ORG_KEY_GENERATION_MISMATCH_CODE } from "@/lib/vault/error-codes"
 
 const mismatch = { error: "Team encryption key changed — please retry", code: ORG_KEY_GENERATION_MISMATCH_CODE }

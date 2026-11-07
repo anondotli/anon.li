@@ -1,14 +1,14 @@
-import Link from "next/link"
-import { Metadata } from "next"
 import { Code2, FileText, Key, Lock, Mail, Shield, Terminal, Users } from "lucide-react"
+import type { Metadata } from "next"
+import Link from "next/link"
 
-import { Button } from "@/components/ui/button"
-import { FeatureCard } from "@/components/marketing/feature-card"
-import { StepCard } from "@/components/marketing/step-card"
-import { PageHero } from "@/components/marketing/page-hero"
-import { MarketingBadge } from "@/components/marketing/marketing-badge"
 import { CtaBanner } from "@/components/marketing/cta-banner"
+import { FeatureCard } from "@/components/marketing/feature-card"
 import { HeroTrustBar } from "@/components/marketing/hero-trust-bar"
+import { MarketingBadge } from "@/components/marketing/marketing-badge"
+import { PageHero } from "@/components/marketing/page-hero"
+import { StepCard } from "@/components/marketing/step-card"
+import { Button } from "@/components/ui/button"
 import { buildOpenGraph } from "@/config/open-graph"
 
 export const metadata: Metadata = {

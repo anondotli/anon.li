@@ -1,13 +1,14 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import { X, Plus, Save } from "lucide-react"
+import { useState, useEffect } from "react"
 import { toast } from "sonner"
+
 import { getReservedAliases, updateReservedAliases } from "@/actions/admin"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 
 export function ReservedAliasesEditor() {
     const [aliases, setAliases] = useState<string[]>([])

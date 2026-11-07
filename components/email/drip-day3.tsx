@@ -1,5 +1,4 @@
 import { EmailLayout } from "./layout"
-import { emailUrl } from "./styles"
 import {
     EmailSimpleHeader,
     EmailDivider,
@@ -10,6 +9,7 @@ import {
     emailTextStyles,
     FooterNote,
 } from "./primitives"
+import { emailUrl } from "./styles"
 
 interface DripDay3EmailProps {
     unsubscribeUrl?: string

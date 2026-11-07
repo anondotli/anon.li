@@ -2,6 +2,7 @@
  * @vitest-environment node
  */
 import { afterEach, describe, expect, it, vi } from "vitest"
+
 import { getMcpJwksUrl } from "@/lib/mcp/oauth-metadata"
 
 afterEach(() => {

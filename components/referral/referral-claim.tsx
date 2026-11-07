@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { toast } from "sonner"
+
 import { claimReferralFromCookie } from "@/actions/referral"
 
 /**

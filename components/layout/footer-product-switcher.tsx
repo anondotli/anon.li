@@ -1,13 +1,14 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { ChevronDown } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
+
 import { Icons } from "@/components/shared/icons"
-import { ChevronDown } from "lucide-react"
 import { productOptions } from "@/config/navigation"
-import { cn } from "@/lib/utils"
 import { getProductContext, siteConfig } from "@/config/site"
+import { cn } from "@/lib/utils"
 
 export function FooterProductSwitcher() {
     const pathname = usePathname()

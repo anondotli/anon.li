@@ -1,12 +1,13 @@
 import "server-only"
 
 import { APIError } from "@better-auth/core/error"
+
+import { getAuthUserState, getOrganizationSuspension } from "@/lib/data/auth"
+import { createLogger } from "@/lib/logger"
+import { isSafeMcpRedirectUri, validateMcpClientRegistration } from "@/lib/mcp/client-registration"
 import { prisma } from "@/lib/prisma"
 import { isRateLimitOutage, rateLimit } from "@/lib/rate-limit"
-import { getAuthUserState, getOrganizationSuspension } from "@/lib/data/auth"
 import { recordMemberRemoved } from "@/lib/services/audit"
-import { isSafeMcpRedirectUri, validateMcpClientRegistration } from "@/lib/mcp/client-registration"
-import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("AuthHooks")
 

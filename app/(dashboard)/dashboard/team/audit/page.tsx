@@ -1,13 +1,14 @@
-import { redirect } from "next/navigation"
 import { ScrollText, ShieldAlert } from "lucide-react"
+import { redirect } from "next/navigation"
+
 import { auth } from "@/auth"
-import { prisma } from "@/lib/prisma"
-import { getOrgAuditLogs } from "@/lib/data/audit"
-import { meetsMinRole } from "@/lib/ownership"
-import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { Card } from "@/components/ui/card"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { getOrgAuditLogs } from "@/lib/data/audit"
+import { meetsMinRole } from "@/lib/ownership"
+import { prisma } from "@/lib/prisma"
 
 export const metadata = {
     title: "Audit log",

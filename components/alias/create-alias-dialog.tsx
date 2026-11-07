@@ -1,5 +1,14 @@
 "use client"
 
+import { Plus, Loader2, Sparkles, Mail, ShieldCheck, Users, ChevronDown } from "lucide-react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { toast } from "sonner"
+
+import { createAliasAction } from "@/actions/alias"
+import { AliasMetadataKeyError } from "@/components/alias/alias-metadata-key"
+import { saveAliasMetadata } from "@/components/alias/alias-metadata-write"
 import { Button } from "@/components/ui/button"
 import {
     Dialog,
@@ -9,14 +18,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { toast } from "sonner"
-import { useRouter } from "next/navigation"
-import { useState } from "react"
-import { Plus, Loader2, Sparkles, Mail, ShieldCheck, Users, ChevronDown } from "lucide-react"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -24,13 +25,13 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import Link from "next/link"
-import { createAliasAction } from "@/actions/alias"
-import { analytics } from "@/lib/analytics"
-import { useVault } from "@/components/vault/vault-provider"
-import { AliasMetadataKeyError } from "@/components/alias/alias-metadata-key"
-import { saveAliasMetadata } from "@/components/alias/alias-metadata-write"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { UpgradeRequiredDialog } from "@/components/upgrade/upgrade-required-dialog"
+import { useVault } from "@/components/vault/vault-provider"
+import { analytics } from "@/lib/analytics"
 import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
 
 interface Domain {

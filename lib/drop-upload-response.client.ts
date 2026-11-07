@@ -1,6 +1,7 @@
 "use client"
 
 import { z } from "zod"
+
 import { MAX_CHUNKS_PER_FILE } from "@/lib/constants"
 
 const identifierSchema = z.string().min(1).max(2_048)

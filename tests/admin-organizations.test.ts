@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
+
 import { prisma } from "@/lib/prisma"
 
 vi.mock("@/lib/prisma", () => ({

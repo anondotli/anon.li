@@ -1,7 +1,8 @@
-import * as React from "react"
-import { MDXRemote } from "next-mdx-remote/rsc"
 import { cn } from "@/lib/utils"
+
 import { AlertCircle, Info, AlertTriangle, CheckCircle2, Terminal } from "lucide-react"
+import { MDXRemote } from "next-mdx-remote/rsc"
+import * as React from "react"
 
 interface VideoProps {
     src: string
@@ -184,6 +185,7 @@ const components = {
 }
 
 import remarkGfm from "remark-gfm"
+
 import { remarkHeadingIds } from "@/lib/heading-slug"
 
 export const mdxRemarkPlugins = [remarkGfm, remarkHeadingIds]

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }))
 
 import posthog from "posthog-js"
+
 import { analytics } from "@/lib/analytics"
 
 const capture = posthog.capture as unknown as Mock

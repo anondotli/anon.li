@@ -1,8 +1,9 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
-import { Icons } from "@/components/shared/icons"
 import { Globe } from "lucide-react"
+
+import { Icons } from "@/components/shared/icons"
+import { Button } from "@/components/ui/button"
 
 export function BrowserBadges() {
     return (

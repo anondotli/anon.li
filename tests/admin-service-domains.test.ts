@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { AdminService } from "@/lib/services/admin"
+
 import { prisma } from "@/lib/prisma"
+import { AdminService } from "@/lib/services/admin"
 
 // Mock resend
 vi.mock("resend", () => {

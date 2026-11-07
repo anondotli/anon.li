@@ -1,6 +1,6 @@
 /** @vitest-environment node */
-import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Prisma } from "@prisma/client"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { auth, getAuthUserState, getOrganizationSuspension, rateLimit, logError } = vi.hoisted(() => ({
     auth: vi.fn(),
@@ -19,7 +19,6 @@ vi.mock("@/lib/rate-limit", () => ({
 }))
 vi.mock("@/lib/logger", () => ({ logError }))
 
-import { runAdminAction, runScopedAction } from "@/lib/safe-action"
 import {
     ConflictError,
     ForbiddenError,
@@ -28,6 +27,7 @@ import {
     UpgradeRequiredError,
     ValidationError,
 } from "@/lib/api-error-utils"
+import { runAdminAction, runScopedAction } from "@/lib/safe-action"
 
 function session(overrides: { twoFactorEnabled?: boolean; twoFactorVerified?: boolean } = {}) {
     return {

@@ -1,10 +1,19 @@
 "use client"
 
-import { useState } from "react"
+import { Ban, CheckCircle, KeyRound, ShieldCheck, ShieldOff, Trash2 } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
+import { useState } from "react"
+import { toast } from "sonner"
+
+import {
+    suspendOrganization,
+    unsuspendOrganization,
+    deleteOrganization,
+    setOrgEnforce2FA,
+    recommendOrgKeyRotation,
+} from "@/actions/admin"
 import { ConfirmDialog } from "@/components/admin/confirm-dialog"
+import { Button } from "@/components/ui/button"
 import {
     Dialog,
     DialogContent,
@@ -13,15 +22,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog"
-import { Ban, CheckCircle, KeyRound, ShieldCheck, ShieldOff, Trash2 } from "lucide-react"
-import { toast } from "sonner"
-import {
-    suspendOrganization,
-    unsuspendOrganization,
-    deleteOrganization,
-    setOrgEnforce2FA,
-    recommendOrgKeyRotation,
-} from "@/actions/admin"
+import { Textarea } from "@/components/ui/textarea"
 
 interface OrgActionsProps {
     org: { id: string; name: string; enforce2FA: boolean; suspended: boolean }

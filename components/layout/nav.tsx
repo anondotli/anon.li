@@ -1,18 +1,5 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
-import { usePathname, useRouter } from "next/navigation"
-import Link from "next/link"
-import { Icons } from "@/components/shared/icons"
-import { Button } from "@/components/ui/button"
-import {
-    NavigationMenu,
-    NavigationMenuContent,
-    NavigationMenuItem,
-    NavigationMenuLink,
-    NavigationMenuList,
-    NavigationMenuTrigger,
-} from "@/components/ui/navigation-menu"
 import {
     BookOpen,
     Code2,
@@ -28,10 +15,24 @@ import {
     Terminal,
     Puzzle,
 } from "lucide-react"
-import { siteConfig, getProductContext } from "@/config/site"
-import { productOptions, landingPages } from "@/config/navigation"
-import { NavDropdown } from "@/components/ui/nav-dropdown"
 import dynamic from "next/dynamic"
+import Link from "next/link"
+import { usePathname, useRouter } from "next/navigation"
+import React, { useState, useEffect } from "react"
+
+import { Icons } from "@/components/shared/icons"
+import { Button } from "@/components/ui/button"
+import { NavDropdown } from "@/components/ui/nav-dropdown"
+import {
+    NavigationMenu,
+    NavigationMenuContent,
+    NavigationMenuItem,
+    NavigationMenuLink,
+    NavigationMenuList,
+    NavigationMenuTrigger,
+} from "@/components/ui/navigation-menu"
+import { productOptions, landingPages } from "@/config/navigation"
+import { siteConfig, getProductContext } from "@/config/site"
 
 const SiteMobileNav = dynamic(() => import("./mobile-nav").then((m) => m.SiteMobileNav), {
     ssr: false,

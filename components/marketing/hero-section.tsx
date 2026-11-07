@@ -1,8 +1,9 @@
-import { PageHero } from "./page-hero"
-import { MarketingBadge } from "./marketing-badge"
+import { HERO_TRUST_INDICATORS } from "@/config/claims"
+
 import { HeroAuthCta } from "./auth-aware-cta"
 import { HeroTrustBar } from "./hero-trust-bar"
-import { HERO_TRUST_INDICATORS } from "@/config/claims"
+import { MarketingBadge } from "./marketing-badge"
+import { PageHero } from "./page-hero"
 
 export function HeroSection() {
     return (

@@ -1,12 +1,13 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { ArrowLeft, Ban, CheckCircle, Trash2, Mail, FileBox, Shield, CreditCard } from "lucide-react"
 import Link from "next/link"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { toast } from "sonner"
+
+import { banUser, unbanUser, deleteUser } from "@/actions/admin"
+import { EntityLink } from "@/components/admin/entity-link"
 import {
     AlertDialog,
     AlertDialogAction,
@@ -17,15 +18,16 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { ArrowLeft, Ban, CheckCircle, Trash2, Mail, FileBox, Shield, CreditCard } from "lucide-react"
+import { Separator } from "@/components/ui/separator"
+import { Textarea } from "@/components/ui/textarea"
 import { formatBytes, formatDateTime } from "@/lib/format"
-import { EntityLink } from "@/components/admin/entity-link"
+
 import { UserManagePanel } from "./user-manage-panel"
-import { banUser, unbanUser, deleteUser } from "@/actions/admin"
-import { toast } from "sonner"
 
 interface UserDetailClientProps {
     user: {

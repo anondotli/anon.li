@@ -1,4 +1,5 @@
 import type { NextConfig } from "next"
+
 import { HOMEPAGE_LINK_HEADER } from "./config/agent-discovery"
 
 const securityHeaders = [

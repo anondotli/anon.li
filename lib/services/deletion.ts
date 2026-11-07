@@ -7,12 +7,13 @@
  * Each transition is idempotent and can be retried safely.
  */
 
+import type { Prisma } from "@prisma/client"
+
+import { ServiceUnavailableError, ValidationError } from "@/lib/api-error-utils"
+import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { eraseUserDrops } from "@/lib/services/erasure"
 import { purgePersonalVaultKeysOps } from "@/lib/vault/personal-purge"
-import { createLogger } from "@/lib/logger"
-import type { Prisma } from "@prisma/client"
-import { ServiceUnavailableError, ValidationError } from "@/lib/api-error-utils"
 
 const logger = createLogger("DeletionService")
 

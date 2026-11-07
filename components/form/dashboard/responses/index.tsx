@@ -1,35 +1,5 @@
 "use client"
 
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useCallback, useMemo, useState, useTransition } from "react"
-import { toast } from "sonner"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { EmptyState } from "@/components/ui/empty-state"
-import { SegmentedControl } from "@/components/ui/segmented-control"
-import { Stat } from "@/components/ui/stat"
-import { CopyField } from "@/components/ui/copy-field"
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import {
     AlertTriangle,
     ArrowLeft,
@@ -43,15 +13,46 @@ import {
     Share2,
     Trash2,
 } from "lucide-react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useCallback, useMemo, useState, useTransition } from "react"
+import { toast } from "sonner"
+
 import { toggleFormAction, deleteFormAction } from "@/actions/form"
-import { useResponses } from "./use-responses"
-import { ResponsesTable, type ResponseRow } from "./responses-table"
-import { ResponsesSummary } from "./summary"
-import { SubmissionDetail } from "./submission-detail"
-import { ExportMenu } from "./export-menu"
 import { getFormStatus, StatusDot } from "@/components/form/dashboard/form-status"
-import type { FormMeta, ResponseStats, SubmissionMeta } from "./shared"
-import { buildSearchHaystack } from "./shared"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
+import { CopyField } from "@/components/ui/copy-field"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Input } from "@/components/ui/input"
+import { SegmentedControl } from "@/components/ui/segmented-control"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { Stat } from "@/components/ui/stat"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+
+import { ExportMenu } from "./export-menu"
+import { ResponsesTable, type ResponseRow } from "./responses-table"
+import { type FormMeta, type ResponseStats, type SubmissionMeta, buildSearchHaystack } from "./shared"
+import { SubmissionDetail } from "./submission-detail"
+import { ResponsesSummary } from "./summary"
+import { useResponses } from "./use-responses"
 
 const DEFAULT_APP_ORIGIN = "https://anon.li"
 

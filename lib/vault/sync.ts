@@ -1,7 +1,7 @@
 "use client"
 
-import { VAULT_CAPSULE_STORAGE_KEY, VAULT_SIGNAL_STORAGE_KEY, readCapsule } from "@/lib/vault/trusted-browser"
 import { getVaultStorageSupport } from "@/lib/vault/storage-support"
+import { VAULT_CAPSULE_STORAGE_KEY, VAULT_SIGNAL_STORAGE_KEY, readCapsule } from "@/lib/vault/trusted-browser"
 
 const CHANNEL_NAME = "anon-vault"
 

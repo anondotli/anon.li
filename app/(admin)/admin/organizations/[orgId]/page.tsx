@@ -1,17 +1,19 @@
-import { notFound } from "next/navigation"
-import Link from "next/link"
 import { Building2, Users, KeyRound, ShieldCheck, Ban } from "lucide-react"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+
+import { UserLink } from "@/components/admin/entity-link"
+import { PageHeader } from "@/components/admin/page-header"
+import { StatusBadge } from "@/components/admin/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { UserLink } from "@/components/admin/entity-link"
-import { PageHeader } from "@/components/admin/page-header"
-import { StatusBadge } from "@/components/admin/status-badge"
 import { getAdminOrgDetail } from "@/lib/data/admin"
 import { formatDateTime, formatRelativeTime } from "@/lib/format"
-import { OrgActions } from "./org-actions"
+
 import { MemberActions, InvitationCancel } from "./member-actions"
+import { OrgActions } from "./org-actions"
 
 interface OrgDetailPageProps {
     params: Promise<{ orgId: string }>

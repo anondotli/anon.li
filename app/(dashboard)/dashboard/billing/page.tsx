@@ -1,11 +1,13 @@
-import { auth } from "@/auth"
 import { redirect } from "next/navigation"
-import { prisma } from "@/lib/prisma"
-import { BillingToast } from "./billing-toast"
-import { BillingContent } from "./billing-content"
-import { getUserSubscriptionPlan } from "@/lib/subscription"
-import { getReferralStats, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
+
+import { auth } from "@/auth"
 import { getCryptoIntervalForStripePriceId } from "@/lib/crypto-prices"
+import { prisma } from "@/lib/prisma"
+import { getReferralStats, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
+import { getUserSubscriptionPlan } from "@/lib/subscription"
+
+import { BillingContent } from "./billing-content"
+import { BillingToast } from "./billing-toast"
 
 export default async function BillingPage() {
     const session = await auth()

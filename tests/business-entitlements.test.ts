@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest"
-import { getPlanLimits, getDropLimits, getEffectiveTier } from "@/lib/limits"
+
 import { PLAN_ENTITLEMENTS } from "@/config/plans"
+import { getPlanLimits, getDropLimits, getEffectiveTier } from "@/lib/limits"
 
 function withSub(product: string, tier: string) {
     return {

@@ -3,14 +3,15 @@
  */
 import { cleanup, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { SubmissionDetail } from "@/components/form/dashboard/responses/submission-detail"
-import { useResponses } from "@/components/form/dashboard/responses/use-responses"
+
 import {
     buildCsv,
     parseDecryptedSubmissionPayload,
     type DecryptedSubmission,
     type FormFieldMeta,
 } from "@/components/form/dashboard/responses/shared"
+import { SubmissionDetail } from "@/components/form/dashboard/responses/submission-detail"
+import { useResponses } from "@/components/form/dashboard/responses/use-responses"
 
 const responseMocks = vi.hoisted(() => ({
     decryptFromSubmission: vi.fn(),

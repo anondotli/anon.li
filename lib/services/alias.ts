@@ -1,21 +1,8 @@
-import { z } from "zod"
 import { randomBytes } from "crypto"
-import { getPlanLimits, getEffectiveTier, assertOrgPlanActive, type UserSub } from "@/lib/limits"
-import { createLogger } from "@/lib/logger"
-import {
-    getAliasById,
-    getAliases as dbGetAliases,
-    countAliases as dbCountAliases,
-    deleteAliasById as dbDeleteAlias,
-} from "@/lib/data/alias"
-import { ownerWhere, assertCanManage, type OwnerScope } from "@/lib/ownership"
-import { getUserById, type UserWithSubscriptions } from "@/lib/data/user"
-import { getOrgLimitContext } from "@/lib/data/auth"
-import { getDomains } from "@/lib/data/domain"
-import { getRecipientById, getDefaultRecipient, getRecipientByScopeAndEmail } from "@/lib/data/recipient"
-import { prisma } from "@/lib/prisma"
+
 import { Prisma, type Recipient } from "@prisma/client"
-import { ErrorCodes } from "@/lib/api-response"
+import { z } from "zod"
+
 import {
     ValidationError,
     NotFoundError,
@@ -23,6 +10,21 @@ import {
     ConflictError,
     UpgradeRequiredError,
 } from "@/lib/api-error-utils"
+import { ErrorCodes } from "@/lib/api-response"
+import {
+    getAliasById,
+    getAliases as dbGetAliases,
+    countAliases as dbCountAliases,
+    deleteAliasById as dbDeleteAlias,
+} from "@/lib/data/alias"
+import { getOrgLimitContext } from "@/lib/data/auth"
+import { getDomains } from "@/lib/data/domain"
+import { getRecipientById, getDefaultRecipient, getRecipientByScopeAndEmail } from "@/lib/data/recipient"
+import { getUserById, type UserWithSubscriptions } from "@/lib/data/user"
+import { getPlanLimits, getEffectiveTier, assertOrgPlanActive, type UserSub } from "@/lib/limits"
+import { createLogger } from "@/lib/logger"
+import { ownerWhere, assertCanManage, type OwnerScope } from "@/lib/ownership"
+import { prisma } from "@/lib/prisma"
 import { LOCAL_PART_PATTERN } from "@/lib/validations/alias"
 
 const logger = createLogger("AliasService")

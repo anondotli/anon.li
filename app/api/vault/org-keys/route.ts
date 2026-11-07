@@ -1,11 +1,12 @@
 import { z } from "zod"
-import { prisma } from "@/lib/prisma"
+
 import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api-response"
+import { prisma } from "@/lib/prisma"
+import { audit } from "@/lib/services/audit"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
-import { getVaultSession } from "@/lib/vault/server"
 import { enforceVaultRequestGuards } from "@/lib/vault/http"
 import { assertOrgVaultAccess, isOrgManager } from "@/lib/vault/org-access"
-import { audit } from "@/lib/services/audit"
+import { getVaultSession } from "@/lib/vault/server"
 
 /**
  * Org shared-E2EE member keys (ORG-E2EE-DESIGN.md §3b/§5).

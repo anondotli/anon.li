@@ -1,11 +1,12 @@
 "use client"
 
-import * as React from "react"
-import { Button, ButtonProps } from "@/components/ui/button"
-import { AuthDialog } from "@/components/auth"
-import Link from "next/link"
 import { ArrowRight } from "lucide-react"
-import { User } from "@/types/auth"
+import Link from "next/link"
+import * as React from "react"
+
+import { AuthDialog } from "@/components/auth"
+import { Button, type ButtonProps } from "@/components/ui/button"
+import type { User } from "@/types/auth"
 
 interface HomeCTAProps {
     user: User | null | undefined

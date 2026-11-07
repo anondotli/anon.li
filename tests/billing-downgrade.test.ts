@@ -2,8 +2,8 @@
  * Tests for BillingDowngradeService
  * @vitest-environment node
  */
-import { describe, it, expect, vi, beforeEach } from "vitest"
 import { Prisma } from "@prisma/client"
+import { describe, it, expect, vi, beforeEach, type Mock } from "vitest"
 
 const mockDeleteObject = vi.hoisted(() => vi.fn())
 const mockDeleteDropFilesAndReleaseQuota = vi.hoisted(() => vi.fn())
@@ -104,9 +104,8 @@ vi.mock("@/lib/limits", () => ({
     getDropLimits: (...args: unknown[]) => mockGetDropLimitsImpl(...args),
 }))
 
-import { BillingDowngradeService } from "@/lib/services/billing-downgrade"
 import { prisma } from "@/lib/prisma"
-import type { Mock } from "vitest"
+import { BillingDowngradeService } from "@/lib/services/billing-downgrade"
 
 const mockUserFindUnique = prisma.user.findUnique as Mock
 const mockUserFindMany = prisma.user.findMany as Mock

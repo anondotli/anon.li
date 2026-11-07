@@ -38,8 +38,8 @@ vi.mock("@/lib/safe-action", () => ({
     }),
 }))
 
-import { AdminService } from "@/lib/services/admin"
 import { activateHeldCryptoPayment } from "@/actions/admin"
+import { AdminService } from "@/lib/services/admin"
 
 const heldPayment = {
     id: "cp_1",

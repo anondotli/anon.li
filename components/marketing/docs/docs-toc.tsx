@@ -1,8 +1,9 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { cn } from "@/lib/utils"
+
 import type { DocHeading } from "@/lib/heading-slug"
+import { cn } from "@/lib/utils"
 
 interface DocsTableOfContentsProps {
     /** From extractHeadings() — same slugger as the rendered heading ids. */

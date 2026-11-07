@@ -2,12 +2,13 @@
 
 import { useActionState, useEffect } from "react"
 import { useFormStatus } from "react-dom"
+import { toast } from "sonner" // Assuming sonner or similar toaster is used, usually shadcn uses sonner or useToast
+
+import { updateProfile, type State } from "@/actions/update-profile"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { updateProfile, type State } from "@/actions/update-profile"
-import { toast } from "sonner" // Assuming sonner or similar toaster is used, usually shadcn uses sonner or useToast
 
 const initialState: State = null
 

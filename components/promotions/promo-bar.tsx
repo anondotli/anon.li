@@ -1,14 +1,14 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import Link from "next/link"
 import { Check, Copy, X } from "lucide-react"
+import Link from "next/link"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
 import type { Promotion } from "@/config/promotions"
 import { useClipboard } from "@/hooks/use-clipboard"
-import { cn } from "@/lib/utils"
 import { readLocalStorage, writeLocalStorage } from "@/lib/browser-storage"
+import { cn } from "@/lib/utils"
 
 const endDayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
 const endTimeFmt = new Intl.DateTimeFormat("en-US", {

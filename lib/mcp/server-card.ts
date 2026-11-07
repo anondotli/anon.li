@@ -1,4 +1,5 @@
 import { SUPPORTED_PROTOCOL_VERSIONS, type Implementation, type ServerCapabilities } from "@modelcontextprotocol/server"
+
 import { siteConfig } from "../../config/site"
 
 export const MCP_SERVER_INFO = {

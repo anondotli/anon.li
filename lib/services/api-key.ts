@@ -1,9 +1,10 @@
 import crypto from "crypto"
-import { createApiKeyRecord, deleteApiKeyById, getApiKeyById } from "@/lib/data/api-key"
-import { getUserById } from "@/lib/data/user"
+
 import { ApiError, NotFoundError } from "@/lib/api-error-utils"
-import { assertCanAccess, assertCanManage, isOrgScope, type OwnerScope } from "@/lib/ownership"
+import { createApiKeyRecord, deleteApiKeyById, getApiKeyById } from "@/lib/data/api-key"
 import { isOrgSubscribed } from "@/lib/data/auth"
+import { getUserById } from "@/lib/data/user"
+import { assertCanAccess, assertCanManage, isOrgScope, type OwnerScope } from "@/lib/ownership"
 
 export class ApiKeyService {
     static hashKey(key: string): string {

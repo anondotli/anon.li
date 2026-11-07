@@ -7,6 +7,7 @@
  * last current-generation grant of the org.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
+
 import { hashCiphertext } from "@/lib/vault/ciphertext-hash"
 
 const { getVaultSession, enforceVaultRequestGuards, prisma } = vi.hoisted(() => ({

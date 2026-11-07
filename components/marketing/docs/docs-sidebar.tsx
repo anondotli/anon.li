@@ -1,10 +1,11 @@
 "use client"
 
-import Link from "next/link"
 import { ChevronRight, Menu, X } from "lucide-react"
-import { cn } from "@/lib/utils"
+import Link from "next/link"
 import { useState } from "react"
+
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 interface SidebarSection {
     title: string

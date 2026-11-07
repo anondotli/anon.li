@@ -1,16 +1,17 @@
 "use client"
 
-import * as React from "react"
 import { ArrowLeft, Check, Mail, RotateCw } from "lucide-react"
-import { authClient } from "@/lib/auth-client"
-import { analytics } from "@/lib/analytics"
+import * as React from "react"
+
 import { Icons } from "@/components/shared/icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Turnstile } from "@/components/ui/turnstile"
-import { cn } from "@/lib/utils"
+import { analytics } from "@/lib/analytics"
+import { authClient } from "@/lib/auth-client"
 import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
+import { cn } from "@/lib/utils"
 
 const RESEND_COOLDOWN = 60
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!

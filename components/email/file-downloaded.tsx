@@ -1,6 +1,6 @@
 import { EmailLayout } from "./layout"
-import { emailUrl } from "./styles"
 import { EmailHeader, StatBox, EmailCTA, emailColors } from "./primitives"
+import { emailUrl } from "./styles"
 
 interface FileDownloadedEmailProps {
     downloadCount: number

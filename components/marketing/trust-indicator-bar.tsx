@@ -1,4 +1,5 @@
 import { getTrustIndicators } from "@/config/claims"
+
 import { HeroTrustBar } from "./hero-trust-bar"
 
 interface TrustIndicatorBarProps {

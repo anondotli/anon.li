@@ -1,6 +1,5 @@
 "use client"
 
-import { useState } from "react"
 import {
     CheckCircle2,
     AlertCircle,
@@ -12,10 +11,12 @@ import {
     ChevronUp,
     Globe,
 } from "lucide-react"
+import { useState } from "react"
 import { toast } from "sonner"
 
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { verifyDomainAction, deleteDomainAction, regenerateDkimAction } from "@/actions/domain"
+import { DomainDnsStep } from "@/components/domain/domain-dns-step"
+import { DomainOwnershipStep } from "@/components/domain/domain-ownership-step"
 import {
     AlertDialog,
     AlertDialogAction,
@@ -27,10 +28,9 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { DomainOwnershipStep } from "@/components/domain/domain-ownership-step"
-import { DomainDnsStep } from "@/components/domain/domain-dns-step"
-import { verifyDomainAction, deleteDomainAction, regenerateDkimAction } from "@/actions/domain"
 
 interface DomainItemProps {
     domain: {

@@ -1,9 +1,3 @@
-import type { Metadata } from "next"
-import Link from "next/link"
-import { siteConfig } from "@/config/site"
-import { buildOpenGraph } from "@/config/open-graph"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
     Shield,
     Lock,
@@ -17,8 +11,15 @@ import {
     DatabaseBackup,
     Info,
 } from "lucide-react"
+import type { Metadata } from "next"
+import Link from "next/link"
+
 import { ClaimCards } from "@/components/marketing/claim-cards"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { getClaimsByClass, getClaimsByIds } from "@/config/claims"
+import { buildOpenGraph } from "@/config/open-graph"
+import { siteConfig } from "@/config/site"
 
 export const metadata: Metadata = {
     title: siteConfig.security.metadata?.title,

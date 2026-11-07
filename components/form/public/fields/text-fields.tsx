@@ -1,10 +1,11 @@
 import { forwardRef, useImperativeHandle, useRef, useEffect } from "react"
+
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { cn } from "@/lib/utils"
-import type { FieldAccessibilityProps, FieldPresentation } from "./types"
-import { asString } from "./types"
 import { textAnswerMaxLength, type FormField } from "@/lib/form-schema"
+import { cn } from "@/lib/utils"
+
+import { type FieldAccessibilityProps, type FieldPresentation , asString } from "./types"
 
 const SPOTLIGHT_INPUT =
     "h-14 rounded-none border-0 border-b-2 border-border/50 bg-transparent px-0 text-2xl shadow-none placeholder:text-muted-foreground/40 focus-visible:border-foreground focus-visible:ring-0 sm:h-16 sm:text-3xl"

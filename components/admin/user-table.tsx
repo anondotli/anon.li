@@ -1,8 +1,9 @@
 "use client"
 
 import { Badge } from "@/components/ui/badge"
-import { DataTable, Column } from "./data-table"
 import { formatDate, formatBytes } from "@/lib/format"
+
+import { DataTable, type Column } from "./data-table"
 
 interface User {
     id: string

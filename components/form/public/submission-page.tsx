@@ -1,20 +1,16 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
 import { Loader2, AlertCircle, Eye, EyeOff, Lock, Shield } from "lucide-react"
+import Link from "next/link"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { ZodError } from "zod"
+
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { Turnstile } from "@/components/ui/turnstile"
-import { cryptoService } from "@/lib/crypto.client"
 import { encryptForForm } from "@/lib/crypto/asymmetric"
-import type { FormField, FormSchemaDoc as FormSchemaDocument } from "@/lib/form-schema"
-import {
-    FormSchemaDoc as FormSchemaValidator,
-    MAX_FORM_SUBMISSION_FILES,
-    isFieldVisible,
-    validateAnswersAgainstSchema,
-} from "@/lib/form-schema"
+import { cryptoService } from "@/lib/crypto.client"
 import { collectFormFieldErrors } from "@/lib/form-answer-validation"
 import {
     revokeFormAttachmentUpload,
@@ -23,14 +19,20 @@ import {
     type SelectedFormFile,
     type UploadedFormFile,
 } from "@/lib/form-file-upload.client"
-import { FormShell } from "./form-shell"
-import { WelcomeScreen } from "./welcome-screen"
-import { ThankYouScreen } from "./thank-you-screen"
-import { OneQuestionFlow } from "./one-question-flow"
+import { type FormField, type FormSchemaDoc as FormSchemaDocument ,
+    FormSchemaDoc as FormSchemaValidator,
+    MAX_FORM_SUBMISSION_FILES,
+    isFieldVisible,
+    validateAnswersAgainstSchema,
+} from "@/lib/form-schema"
+
 import { ClassicFlow } from "./classic-flow"
+import { FormShell } from "./form-shell"
 import { Notice } from "./notice"
-import Link from "next/link"
-import { ZodError } from "zod"
+import { OneQuestionFlow } from "./one-question-flow"
+import { ThankYouScreen } from "./thank-you-screen"
+import { WelcomeScreen } from "./welcome-screen"
+
 
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!
 

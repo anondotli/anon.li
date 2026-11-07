@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect, useRef } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
+import { useEffect, useRef } from "react"
 import { toast } from "sonner"
+
 import { analytics } from "@/lib/analytics"
 
 export function BillingToast() {

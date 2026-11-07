@@ -1,9 +1,9 @@
 /**
  * @vitest-environment node
  */
-import { describe, expect, it } from "vitest"
 import { compileMDX } from "next-mdx-remote/rsc"
 import { renderToStaticMarkup } from "react-dom/server"
+import { describe, expect, it } from "vitest"
 
 import { mdxRemarkPlugins } from "@/components/shared/mdx-content"
 import { createHeadingSlugger, extractHeadings, headingTextFromMarkdown } from "@/lib/heading-slug"

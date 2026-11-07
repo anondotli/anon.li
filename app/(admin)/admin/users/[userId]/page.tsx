@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation"
+
 import { getAdminUserDetail } from "@/lib/data/admin"
+
 import { UserDetailClient } from "./user-detail-client"
 
 interface UserDetailPageProps {

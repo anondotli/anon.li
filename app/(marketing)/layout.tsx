@@ -1,6 +1,6 @@
-import { SiteHeader } from "@/components/layout/header"
 import { LazyFileDropProvider } from "@/components/drop/lazy-provider"
 import { SiteFooter } from "@/components/layout/footer"
+import { SiteHeader } from "@/components/layout/header"
 import { MarketingPromoBar } from "@/components/promotions/marketing-promo-bar"
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {

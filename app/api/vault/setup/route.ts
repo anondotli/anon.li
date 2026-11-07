@@ -1,5 +1,9 @@
-import { prisma } from "@/lib/prisma"
+import { z } from "zod"
+
 import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api-response"
+import { prisma } from "@/lib/prisma"
+import { logVaultError, logVaultWarn } from "@/lib/vault/api"
+import { enforceVaultRequestGuards } from "@/lib/vault/http"
 import {
     getCredentialAccount,
     getVaultSession,
@@ -7,10 +11,7 @@ import {
     verifyCredentialSecret,
     VAULT_KDF_VERSION,
 } from "@/lib/vault/server"
-import { logVaultError, logVaultWarn } from "@/lib/vault/api"
-import { enforceVaultRequestGuards } from "@/lib/vault/http"
 import { authSaltSchema, authSecretSchema, vaultSaltSchema, wrappedVaultKeySchema } from "@/lib/vault/validation"
-import { z } from "zod"
 
 const ROUTE_NAME = "setup"
 

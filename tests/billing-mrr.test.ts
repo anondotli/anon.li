@@ -5,6 +5,7 @@
  * @vitest-environment node
  */
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
+
 import { BUNDLE_PLANS, BUSINESS_PLAN, BUSINESS_SEAT_PRICE } from "@/config/plans"
 import { getUsdToEurRate } from "@/lib/fx"
 import { prisma } from "@/lib/prisma"

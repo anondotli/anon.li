@@ -1,7 +1,8 @@
-import { auth } from "@/lib/auth"
 import { oauthProviderAuthServerMetadata } from "@better-auth/oauth-provider"
-import { normalizeMcpAuthorizationMetadata } from "@/lib/mcp/oauth-metadata"
+
+import { auth } from "@/lib/auth"
 import { mcpDiscoveryCorsHeaders, withDiscoveryCors } from "@/lib/mcp/http"
+import { normalizeMcpAuthorizationMetadata } from "@/lib/mcp/oauth-metadata"
 
 export const dynamic = "force-dynamic"
 

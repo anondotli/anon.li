@@ -1,18 +1,16 @@
 "use client"
 
+import { ArrowLeft, KeyRound } from "lucide-react"
 import * as React from "react"
 import { toast } from "sonner"
-import { ArrowLeft, KeyRound } from "lucide-react"
-import { authClient } from "@/lib/auth-client"
-import { useVault } from "@/components/vault/vault-provider"
+
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { clearTrustedBrowserState } from "@/lib/vault/trusted-browser"
-import { broadcastVaultMessage } from "@/lib/vault/sync"
+import { useVault } from "@/components/vault/vault-provider"
+import { authClient } from "@/lib/auth-client"
 import { readVaultApiData, signOutWithVaultCleanup, VaultApiError } from "@/lib/vault/client"
-import { isVaultSessionFresh, SESSION_NOT_FRESH_ERROR_CODE } from "@/lib/vault/session-freshness"
 import {
     base64UrlToArrayBuffer,
     arrayBufferToBase64Url,
@@ -22,6 +20,9 @@ import {
     unwrapVaultKey,
     wrapVaultKey,
 } from "@/lib/vault/crypto"
+import { isVaultSessionFresh, SESSION_NOT_FRESH_ERROR_CODE } from "@/lib/vault/session-freshness"
+import { broadcastVaultMessage } from "@/lib/vault/sync"
+import { clearTrustedBrowserState } from "@/lib/vault/trusted-browser"
 
 export function PasswordSettings() {
     const { data: session } = authClient.useSession()

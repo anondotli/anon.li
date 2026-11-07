@@ -1,9 +1,10 @@
 "use client"
 
-import * as React from "react"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { LoginForm } from "@/components/auth/login-form"
 import Link from "next/link"
+import * as React from "react"
+
+import { LoginForm } from "@/components/auth/login-form"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
 interface AuthDialogProps {
     open: boolean

@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client"
+
 import type { OwnerKeyOrgBinding } from "@/lib/vault/drop-owner-keys"
 
 export type { OwnerKeyOrgBinding } from "@/lib/vault/drop-owner-keys"

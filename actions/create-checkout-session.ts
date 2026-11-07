@@ -1,8 +1,15 @@
 "use server"
 
-import { stripe } from "@/lib/stripe"
 import { redirect } from "next/navigation"
-import Stripe from "stripe"
+import type Stripe from "stripe"
+
+import { ConflictError, ServiceUnavailableError, ValidationError } from "@/lib/api-error-utils"
+import { createLogger } from "@/lib/logger"
+import { trackServerEvent } from "@/lib/posthog.server"
+import { prisma } from "@/lib/prisma"
+import { runSecureAction } from "@/lib/safe-action"
+import { recentDunningWhere } from "@/lib/services/billing-dunning"
+import { stripe } from "@/lib/stripe"
 import {
     getStripePriceId,
     isValidProduct,
@@ -12,13 +19,7 @@ import {
     type Tier,
     type BillingFrequency,
 } from "@/lib/stripe-prices"
-import { runSecureAction } from "@/lib/safe-action"
-import { ConflictError, ServiceUnavailableError, ValidationError } from "@/lib/api-error-utils"
-import { createLogger } from "@/lib/logger"
-import { prisma } from "@/lib/prisma"
-import { recentDunningWhere } from "@/lib/services/billing-dunning"
 import { entitlingSubscriptionWhere } from "@/lib/subscription-entitlement"
-import { trackServerEvent } from "@/lib/posthog.server"
 
 const logger = createLogger("StripeCheckout")
 

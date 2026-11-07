@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation"
+
 import { auth } from "@/auth"
-import { prisma } from "@/lib/prisma"
-import { FREE_TEAM_MEMBER_LIMIT } from "@/lib/org-seats"
-import { activeTeamSubscriptionWhere } from "@/lib/subscription-entitlement"
-import { TeamManagement } from "@/components/dashboard/team/team-management"
 import { TeamCheckoutReturn } from "@/components/dashboard/team/team-checkout-return"
+import { TeamManagement } from "@/components/dashboard/team/team-management"
+import { FREE_TEAM_MEMBER_LIMIT } from "@/lib/org-seats"
+import { prisma } from "@/lib/prisma"
+import { activeTeamSubscriptionWhere } from "@/lib/subscription-entitlement"
 
 export const metadata = {
     title: "Team",

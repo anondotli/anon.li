@@ -1,8 +1,5 @@
 "use client"
 
-import { useState, useTransition } from "react"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import {
     Trash2,
     Copy,
@@ -17,7 +14,13 @@ import {
     RefreshCw,
     AlertTriangle,
 } from "lucide-react"
+import { useState, useTransition } from "react"
+import { toast } from "sonner"
+
 import { setDefaultRecipient, resendVerificationAction, deleteRecipientAction } from "@/actions/recipient"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import {
     Dialog,
     DialogContent,
@@ -28,11 +31,10 @@ import {
     DialogTrigger,
     DialogClose,
 } from "@/components/ui/dialog"
-import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
-import { toast } from "sonner"
-import { formatRelativeTime } from "@/lib/format"
-import { RecipientPgpDialog } from "./recipient-pgp-dialog"
 import { useClipboard } from "@/hooks/use-clipboard"
+import { formatRelativeTime } from "@/lib/format"
+
+import { RecipientPgpDialog } from "./recipient-pgp-dialog"
 
 interface Recipient {
     id: string

@@ -1,19 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { Building2, Check, ChevronsUpDown, Loader2, Plus, User } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { authClient } from "@/lib/auth-client"
-import { useOptionalVault } from "@/components/vault/vault-provider"
-import { seedOrgVaultKey } from "@/lib/vault/org-vault-client"
-import { validateOrganizationName } from "@/lib/validations/organization"
+import { useState } from "react"
+import { toast } from "sonner"
+
 import { Button } from "@/components/ui/button"
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import {
     Dialog,
     DialogContent,
@@ -22,11 +14,20 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
-import { toast } from "sonner"
-import { Building2, Check, ChevronsUpDown, Loader2, Plus, User } from "lucide-react"
+import { useOptionalVault } from "@/components/vault/vault-provider"
+import { authClient } from "@/lib/auth-client"
+import { validateOrganizationName } from "@/lib/validations/organization"
+import { seedOrgVaultKey } from "@/lib/vault/org-vault-client"
 
 function slugify(name: string): string {
     const base = name

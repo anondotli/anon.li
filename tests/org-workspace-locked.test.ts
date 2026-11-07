@@ -7,8 +7,9 @@
  * its numeric limit, so the gate can't be bypassed by adding a new resource type.
  */
 import { describe, expect, it } from "vitest"
-import { assertOrgPlanActive } from "@/lib/limits"
+
 import { UpgradeRequiredError } from "@/lib/api-error-utils"
+import { assertOrgPlanActive } from "@/lib/limits"
 
 describe("assertOrgPlanActive (purchase-first Teams gate)", () => {
     it("throws a 402 UpgradeRequiredError for an org with no active subscription", () => {

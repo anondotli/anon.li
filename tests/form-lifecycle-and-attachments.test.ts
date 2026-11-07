@@ -34,9 +34,9 @@ vi.mock("@/lib/logger", () => ({
     createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }))
 
+import { hashUploadToken } from "@/lib/services/drop-upload-token"
 import { FormService } from "@/lib/services/form"
 import { revokeFormStagingUpload } from "@/lib/services/form-upload"
-import { hashUploadToken } from "@/lib/services/drop-upload-token"
 
 const schemaJson = JSON.stringify({
     version: 1,

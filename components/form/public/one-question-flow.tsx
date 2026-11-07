@@ -1,12 +1,14 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { FormField, FormSchemaDoc } from "@/lib/form-schema"
+
 import { useVisibleFormFields } from "@/components/form/use-visible-form-fields"
 import { isFormAnswerEmpty, validateFormFieldAnswer } from "@/lib/form-answer-validation"
-import { QuestionFrame, type QuestionFrameHandle } from "./question-frame"
-import { ProgressRail } from "./progress-rail"
+import type { FormField, FormSchemaDoc } from "@/lib/form-schema"
+
 import { getFieldBehavior, letterToIndex } from "./fields"
+import { ProgressRail } from "./progress-rail"
+import { QuestionFrame, type QuestionFrameHandle } from "./question-frame"
 
 interface Props {
     schema: FormSchemaDoc

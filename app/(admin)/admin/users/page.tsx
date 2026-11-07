@@ -1,6 +1,7 @@
 import { Suspense } from "react"
-import { UserTable } from "@/components/admin/user-table"
+
 import { PageHeader } from "@/components/admin/page-header"
+import { UserTable } from "@/components/admin/user-table"
 import { getAdminUsers } from "@/lib/data/admin"
 
 interface UsersPageProps {

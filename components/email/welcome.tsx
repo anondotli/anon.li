@@ -1,6 +1,6 @@
 import { EmailLayout } from "./layout"
-import { emailUrl } from "./styles"
 import { EmailSimpleHeader, EmailDivider, Section, FeatureRow, EmailCTAInline } from "./primitives"
+import { emailUrl } from "./styles"
 
 export function WelcomeEmail() {
     return (

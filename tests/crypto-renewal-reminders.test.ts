@@ -40,8 +40,8 @@ vi.mock("@/lib/services/crypto-subscription", () => ({
     expireLapsedCryptoSubscriptions: vi.fn().mockResolvedValue({ expired: 0, downgraded: 0, errors: 0 }),
 }))
 
-import { handleBillingCron } from "@/lib/services/cron-billing"
 import { getRecoverableCryptoInvoices } from "@/lib/data/crypto-payment"
+import { handleBillingCron } from "@/lib/services/cron-billing"
 
 const DAY = 86_400_000
 

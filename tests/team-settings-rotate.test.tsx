@@ -6,8 +6,8 @@
  * require an explicit confirmation, be disabled (with a hint) when the vault is
  * locked, and surface the "rotation recommended" notice after a member is removed.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock("@/actions/org-settings", () => ({ setOrgEnforce2FA: vi.fn() }))

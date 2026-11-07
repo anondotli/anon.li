@@ -1,10 +1,11 @@
+import { Mail, FileUp, Shield, HelpCircle, ArrowRight, Terminal, ClipboardList } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { siteConfig } from "@/config/site"
-import { buildOpenGraph } from "@/config/open-graph"
-import { Button } from "@/components/ui/button"
+
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { Mail, FileUp, Shield, HelpCircle, ArrowRight, Terminal, ClipboardList } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { buildOpenGraph } from "@/config/open-graph"
+import { siteConfig } from "@/config/site"
 
 export const metadata: Metadata = {
     title: siteConfig.faq.metadata?.title,

@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
+
 import { DropDownloadPage } from "@/components/drop"
-import { getPublicDropMetadata } from "@/lib/drop-metadata"
 import { siteConfig } from "@/config/site"
 import { ApiError } from "@/lib/api-error-utils"
+import { getPublicDropMetadata } from "@/lib/drop-metadata"
 
 interface PageProps {
     params: Promise<{ id: string }>

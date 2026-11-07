@@ -78,8 +78,8 @@ vi.mock("@/lib/data/crypto-payment", () => ({
 }))
 
 import { createCheckoutSession } from "@/actions/create-checkout-session"
-import { createTeamCheckoutSession } from "@/actions/create-team-checkout"
 import { createCryptoCheckout } from "@/actions/create-crypto-checkout"
+import { createTeamCheckoutSession } from "@/actions/create-team-checkout"
 
 describe("checkout guards", () => {
     beforeEach(() => {

@@ -5,15 +5,16 @@
  * - alias lookups by email are case-insensitive;
  * - POST /domain lowercases before validating, so "Example.COM" is accepted.
  */
-import { describe, it, expect, vi, beforeEach, Mock } from "vitest"
+import { describe, it, expect, vi, beforeEach, type Mock } from "vitest"
+
 import { PATCH } from "@/app/api/v1/alias/[id]/route"
-import { POST as createDomain } from "@/app/api/v1/domain/route"
 import { resolveAlias } from "@/app/api/v1/alias/_utils"
-import { AliasService } from "@/lib/services/alias"
-import { DomainService } from "@/lib/services/domain"
+import { POST as createDomain } from "@/app/api/v1/domain/route"
 import { validateApiKey, hasExplicitApiKey } from "@/lib/api-auth"
 import { getAliasByEmail, getAliasById } from "@/lib/data/alias"
 import { personalScope } from "@/lib/ownership"
+import { AliasService } from "@/lib/services/alias"
+import { DomainService } from "@/lib/services/domain"
 
 vi.mock("@/lib/services/alias", () => ({
     AliasService: {

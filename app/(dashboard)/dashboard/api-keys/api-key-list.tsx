@@ -1,10 +1,11 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
-import { deleteApiKeyAction } from "@/actions/api-key"
 import { Loader2, Trash2 } from "lucide-react"
-import { toast } from "sonner"
 import { useState } from "react"
+import { toast } from "sonner"
+
+import { deleteApiKeyAction } from "@/actions/api-key"
+import { Button } from "@/components/ui/button"
 import { formatRelativeTime } from "@/lib/format"
 
 interface ApiKey {

@@ -38,9 +38,9 @@ vi.mock("@/lib/vault/sync", () => ({ broadcastVaultMessage: vi.fn() }))
 const CURRENT_KEY = { name: "current" } as unknown as CryptoKey
 const NEW_KEY = { name: "new" } as unknown as CryptoKey
 
-import { clearOrgVaultKeyCache, rotateOrgVaultKey } from "@/lib/vault/org-vault-client"
-import { VaultApiError } from "@/lib/vault/client"
 import { hashCiphertext } from "@/lib/vault/ciphertext-hash"
+import { VaultApiError } from "@/lib/vault/client"
+import { clearOrgVaultKeyCache, rotateOrgVaultKey } from "@/lib/vault/org-vault-client"
 
 const sealed = JSON.stringify({ ephemeralPublicKey: "A".repeat(87), iv: "B".repeat(16), ciphertext: "C".repeat(40) })
 let postedBody: Record<string, unknown> | null

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+
 import { cryptoService } from "@/lib/crypto.client"
 
 describe("Drop metadata encryption", () => {

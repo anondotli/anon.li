@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { DropCleanupService } from "@/lib/services/drop-cleanup"
+
 import { prisma } from "@/lib/prisma"
+import { DropCleanupService } from "@/lib/services/drop-cleanup"
 import * as storage from "@/lib/storage"
 
 // Mock prisma

@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import crypto from "crypto"
+
 import type { CryptoPayment } from "@prisma/client"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
@@ -138,9 +139,10 @@ function sortObjectForMock(obj: Record<string, unknown>): Record<string, unknown
 }
 
 // Must import after mocks
-import { POST } from "./route"
 import { prisma } from "@/lib/prisma"
 import { createCryptoSubscription } from "@/lib/services/subscription-sync"
+
+import { POST } from "./route"
 
 const IPN_SECRET = "test-ipn-secret"
 const originalEnv = process.env

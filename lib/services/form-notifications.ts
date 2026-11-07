@@ -1,7 +1,7 @@
-import { prisma } from "@/lib/prisma"
-import { createLogger } from "@/lib/logger"
-import { sendEmail } from "@/lib/resend"
 import { getOrgAdminEmails } from "@/lib/data/organization"
+import { createLogger } from "@/lib/logger"
+import { prisma } from "@/lib/prisma"
+import { sendEmail } from "@/lib/resend"
 import { sanitizeEmailSubject, sanitizeEmailUserContent } from "@/lib/utils"
 
 const logger = createLogger("FormNotifications")

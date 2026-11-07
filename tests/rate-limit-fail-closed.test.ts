@@ -1,8 +1,9 @@
 /**
  * @vitest-environment node
  */
-import { describe, it, expect, vi } from "vitest"
 import type { Ratelimit } from "@upstash/ratelimit"
+import { describe, it, expect, vi } from "vitest"
+
 import { checkRateLimit, rateLimit, rateLimiters } from "@/lib/rate-limit"
 
 // A limiter whose backing store (Upstash/Redis) is unreachable.

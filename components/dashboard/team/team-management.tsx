@@ -1,44 +1,5 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { authClient } from "@/lib/auth-client"
-import { useOptionalVault } from "@/components/vault/vault-provider"
-import {
-    bootstrapOrgVault,
-    ORG_KEY_REGRANT_REQUIRED_MESSAGE,
-    ORG_KEY_UNRECOVERABLE_MESSAGE,
-    rotateOrgVaultKey,
-} from "@/lib/vault/org-vault-client"
-import { createTeamCheckoutSession } from "@/actions/create-team-checkout"
-import { createOrgPortalSession, updateOrgSeats } from "@/actions/manage-org-billing"
-import { BUSINESS_PLAN, BUSINESS_SEAT_PRICE, ENTERPRISE_PLAN } from "@/config/plans"
-import { formatDate } from "@/lib/format"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { CardRibbon } from "@/components/marketing/pricing/card-ribbon"
-import { FeatureItem } from "@/components/marketing/feature-item"
-import { EmptyState } from "@/components/ui/empty-state"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-import { TeamSettingsDialog } from "@/components/dashboard/team/team-settings-dialog"
-import { cn } from "@/lib/utils"
-import { toast } from "sonner"
 import {
     Building2,
     CreditCard,
@@ -55,6 +16,46 @@ import {
     Users,
     X,
 } from "lucide-react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
+import { toast } from "sonner"
+
+import { createTeamCheckoutSession } from "@/actions/create-team-checkout"
+import { createOrgPortalSession, updateOrgSeats } from "@/actions/manage-org-billing"
+import { TeamSettingsDialog } from "@/components/dashboard/team/team-settings-dialog"
+import { FeatureItem } from "@/components/marketing/feature-item"
+import { CardRibbon } from "@/components/marketing/pricing/card-ribbon"
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useOptionalVault } from "@/components/vault/vault-provider"
+import { BUSINESS_PLAN, BUSINESS_SEAT_PRICE, ENTERPRISE_PLAN } from "@/config/plans"
+import { authClient } from "@/lib/auth-client"
+import { formatDate } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import {
+    bootstrapOrgVault,
+    ORG_KEY_REGRANT_REQUIRED_MESSAGE,
+    ORG_KEY_UNRECOVERABLE_MESSAGE,
+    rotateOrgVaultKey,
+} from "@/lib/vault/org-vault-client"
 
 type Role = "owner" | "admin" | "member"
 

@@ -12,9 +12,10 @@
  */
 
 import crypto from "crypto"
-import { prisma } from "@/lib/prisma"
+
 import { hashIp } from "@/lib/ip-hash"
 import { createLogger } from "@/lib/logger"
+import { prisma } from "@/lib/prisma"
 
 const logger = createLogger("DropRecipient")
 

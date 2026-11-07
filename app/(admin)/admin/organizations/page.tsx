@@ -1,6 +1,8 @@
 import { Suspense } from "react"
+
 import { PageHeader } from "@/components/admin/page-header"
 import { getAdminOrganizations } from "@/lib/data/admin"
+
 import { OrganizationsTable, OrganizationsTableSkeleton } from "./organizations-table"
 
 export default async function OrganizationsPage({

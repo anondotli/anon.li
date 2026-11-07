@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
+
 import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("RootError")

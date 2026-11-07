@@ -1,8 +1,10 @@
 "use client"
 
-import Link from "next/link"
 import { ArrowRight, Gift } from "lucide-react"
+import Link from "next/link"
+
 import { Card, CardContent } from "@/components/ui/card"
+
 import { SubscriptionSummary } from "./subscription-summary"
 
 const referralDateFmt = new Intl.DateTimeFormat("en-US", {

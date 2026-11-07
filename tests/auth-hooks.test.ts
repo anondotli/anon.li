@@ -1,8 +1,8 @@
 /**
  * @vitest-environment node
  */
-import { beforeEach, describe, expect, it, vi } from "vitest"
 import { APIError } from "@better-auth/core/error"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const h = vi.hoisted(() => ({
     rateLimit: vi.fn(async (_type: string): Promise<Response | null> => null),

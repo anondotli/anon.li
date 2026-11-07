@@ -1,5 +1,5 @@
-import { prisma } from "@/lib/prisma"
 import { ownerWhere, type OwnerScope } from "@/lib/ownership"
+import { prisma } from "@/lib/prisma"
 
 export async function getApiKeys(scope: OwnerScope) {
     return await prisma.apiKey.findMany({

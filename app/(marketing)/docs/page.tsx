@@ -1,9 +1,10 @@
-import { getAllFilesFrontMatter, FrontMatter } from "@/lib/mdx"
-import { DocsCard } from "@/components/marketing/docs"
-import { docsConfig, getDocsContentSlugCandidatesFromHref } from "@/config/docs"
 import { BookOpen, Code2, Scale, Rocket, Terminal } from "lucide-react"
 import Link from "next/link"
+
+import { DocsCard } from "@/components/marketing/docs"
+import { docsConfig, getDocsContentSlugCandidatesFromHref } from "@/config/docs"
 import { buildOpenGraph } from "@/config/open-graph"
+import { getAllFilesFrontMatter, type FrontMatter } from "@/lib/mdx"
 
 export const metadata = {
     title: "Documentation",

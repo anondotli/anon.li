@@ -1,10 +1,11 @@
 import { z } from "zod"
-import { prisma } from "@/lib/prisma"
+
 import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api-response"
+import { prisma } from "@/lib/prisma"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
-import { getVaultSession } from "@/lib/vault/server"
 import { enforceVaultRequestGuards } from "@/lib/vault/http"
 import { assertOrgVaultAccess, isOrgManager } from "@/lib/vault/org-access"
+import { getVaultSession } from "@/lib/vault/server"
 
 /**
  * Pending org-key grants (ORG-E2EE-DESIGN.md §5/§10.3).

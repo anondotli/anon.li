@@ -1,5 +1,6 @@
 import fs from "fs"
 import path from "path"
+
 import { parseFrontmatter } from "@/lib/frontmatter"
 
 const root = process.cwd()

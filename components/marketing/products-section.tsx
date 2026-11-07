@@ -1,4 +1,3 @@
-import Link from "next/link"
 import {
     BarChart3,
     CheckSquare,
@@ -22,6 +21,8 @@ import {
     Terminal,
     Users,
 } from "lucide-react"
+import Link from "next/link"
+
 import { DROP_PRO_LIMIT_LABELS } from "@/config/features"
 
 export function ProductsSection() {

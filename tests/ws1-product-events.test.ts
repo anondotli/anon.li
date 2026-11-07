@@ -45,9 +45,9 @@ vi.mock("@/lib/services/form-entitlements", () => ({
     getFormOwnerEntitlements,
 }))
 
+import { personalScope } from "@/lib/ownership"
 import { DomainService } from "@/lib/services/domain"
 import { FormService } from "@/lib/services/form"
-import { personalScope } from "@/lib/ownership"
 
 const scope = personalScope("user-1")
 

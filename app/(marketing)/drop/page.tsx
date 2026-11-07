@@ -1,6 +1,3 @@
-import Link from "next/link"
-import { Metadata } from "next"
-import { Button } from "@/components/ui/button"
 import {
     Upload,
     Lock,
@@ -14,17 +11,20 @@ import {
     FileText,
     ShieldCheck,
 } from "lucide-react"
-import { Icons } from "@/components/shared/icons"
-import { FeatureCard } from "@/components/marketing/feature-card"
-import { StepCard } from "@/components/marketing/step-card"
-import { PageHero } from "@/components/marketing/page-hero"
-import { MarketingBadge } from "@/components/marketing/marketing-badge"
-import { CtaBanner } from "@/components/marketing/cta-banner"
-import { TrustIndicatorBar } from "@/components/marketing/trust-indicator-bar"
-import { DROP_PRO_LIMIT_LABELS } from "@/config/features"
+import type { Metadata } from "next"
+import Link from "next/link"
 
-import { siteConfig } from "@/config/site"
+import { CtaBanner } from "@/components/marketing/cta-banner"
+import { FeatureCard } from "@/components/marketing/feature-card"
+import { MarketingBadge } from "@/components/marketing/marketing-badge"
+import { PageHero } from "@/components/marketing/page-hero"
+import { StepCard } from "@/components/marketing/step-card"
+import { TrustIndicatorBar } from "@/components/marketing/trust-indicator-bar"
+import { Icons } from "@/components/shared/icons"
+import { Button } from "@/components/ui/button"
+import { DROP_PRO_LIMIT_LABELS } from "@/config/features"
 import { buildOpenGraph } from "@/config/open-graph"
+import { siteConfig } from "@/config/site"
 
 export const metadata: Metadata = {
     title: siteConfig.drop.metadata?.title,

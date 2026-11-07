@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation"
+
 import { getAdminDropDetail } from "@/lib/data/admin"
+
 import { DropDetailClient } from "./drop-detail-client"
 
 interface DropDetailPageProps {

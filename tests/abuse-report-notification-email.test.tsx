@@ -4,8 +4,9 @@
  * The staff abuse-report alert links to the matching admin report and shows
  * only the fields it is given.
  */
-import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, render } from "@testing-library/react"
+import { afterEach, describe, expect, it } from "vitest"
+
 import { AbuseReportNotificationEmail } from "@/components/email/abuse-report-notification"
 
 afterEach(() => {

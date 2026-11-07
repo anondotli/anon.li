@@ -1,10 +1,12 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { Trash2 } from "lucide-react"
 import Link from "next/link"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { toast } from "sonner"
+
+import { deleteAlias } from "@/actions/admin"
 import {
     AlertDialog,
     AlertDialogAction,
@@ -15,11 +17,11 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { DataTable, Column } from "./data-table"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/format"
-import { deleteAlias } from "@/actions/admin"
-import { toast } from "sonner"
-import { Trash2 } from "lucide-react"
+
+import { DataTable, type Column } from "./data-table"
 
 interface Alias {
     id: string

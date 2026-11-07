@@ -1,6 +1,7 @@
 import "server-only"
 import { after } from "next/server"
 import { PostHog } from "posthog-node"
+
 import { sanitizeError, sanitizeObject, sanitizeString, setErrorSink } from "@/lib/logger"
 
 // Server-side PostHog: error tracking (via the logger sink) + authoritative,

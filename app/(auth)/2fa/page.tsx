@@ -1,10 +1,12 @@
-import { Metadata } from "next"
-import { redirect } from "next/navigation"
+import type { Metadata } from "next"
 import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
+
 import { auth } from "@/auth"
 import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
-import { TwoFactorVerifyForm } from "./verify-form"
+
 import { LogoutButton } from "./logout-button"
+import { TwoFactorVerifyForm } from "./verify-form"
 
 export const metadata: Metadata = {
     title: "Verify 2FA",

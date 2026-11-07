@@ -25,9 +25,9 @@ vi.mock("@/lib/vault/http", () => ({ enforceVaultRequestGuards }))
 vi.mock("@/lib/vault/api", () => ({ logVaultError: vi.fn(), logVaultWarn: vi.fn() }))
 vi.mock("@/lib/services/audit", () => ({ audit: vi.fn() }))
 
-import { assertOrgVaultAccess, getMemberOrgIds } from "@/lib/vault/org-access"
 import { GET as getDropKeys } from "@/app/api/vault/drop-keys/route"
 import { GET as getOrgKey, POST as grantOrgKey } from "@/app/api/vault/org-keys/route"
+import { assertOrgVaultAccess, getMemberOrgIds } from "@/lib/vault/org-access"
 
 beforeEach(() => {
     vi.clearAllMocks()

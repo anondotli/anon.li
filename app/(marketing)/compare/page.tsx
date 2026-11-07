@@ -1,6 +1,7 @@
-import { Metadata } from "next"
-import Link from "next/link"
 import { ArrowRight, Shield, Zap, DollarSign } from "lucide-react"
+import type { Metadata } from "next"
+import Link from "next/link"
+
 import { comparisons } from "@/config/comparisons"
 import { buildOpenGraph } from "@/config/open-graph"
 

@@ -6,9 +6,9 @@
  */
 
 import { apiError, apiSuccess, ErrorCodes } from "@/lib/api-response"
+import { isWithinScope } from "@/lib/ownership"
 import { prisma } from "@/lib/prisma"
 import { withPolicy, scopeFromContext } from "@/lib/route-policy"
-import { isWithinScope } from "@/lib/ownership"
 import { DomainService } from "@/lib/services/domain"
 
 export const dynamic = "force-dynamic"

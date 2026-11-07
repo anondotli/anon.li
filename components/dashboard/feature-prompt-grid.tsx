@@ -1,7 +1,5 @@
 "use client"
 
-import Link from "next/link"
-import { useEffect, useState } from "react"
 import {
     Code2,
     Fingerprint,
@@ -16,13 +14,15 @@ import {
     Terminal,
     Users,
     X,
+    type LucideIcon,
 } from "lucide-react"
-import type { LucideIcon } from "lucide-react"
+import Link from "next/link"
+import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { getFeaturesByIds } from "@/config/features"
-import { cn } from "@/lib/utils"
 import { readLocalStorage, writeLocalStorage } from "@/lib/browser-storage"
+import { cn } from "@/lib/utils"
 
 const ICONS: Record<string, LucideIcon> = {
     alias_recipients: Users,

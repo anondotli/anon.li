@@ -1,10 +1,11 @@
-import { prisma } from "@/lib/prisma"
+import { z } from "zod"
+
 import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api-response"
-import { getCredentialAccount, getVaultSession, hashCredentialSecret, verifyCredentialSecret } from "@/lib/vault/server"
+import { prisma } from "@/lib/prisma"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
 import { enforceVaultRequestGuards } from "@/lib/vault/http"
+import { getCredentialAccount, getVaultSession, hashCredentialSecret, verifyCredentialSecret } from "@/lib/vault/server"
 import { authSaltSchema, authSecretSchema, vaultSaltSchema, wrappedVaultKeySchema } from "@/lib/vault/validation"
-import { z } from "zod"
 
 const ROUTE_NAME = "change-password"
 

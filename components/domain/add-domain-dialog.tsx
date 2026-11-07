@@ -1,5 +1,10 @@
 "use client"
 
+import { Plus, Loader2, Globe, ArrowRight } from "lucide-react"
+import { useState } from "react"
+import { toast } from "sonner"
+
+import { addDomainAction } from "@/actions/domain"
 import { Button } from "@/components/ui/button"
 import {
     Dialog,
@@ -10,12 +15,8 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { toast } from "sonner"
-import { useState } from "react"
-import { Plus, Loader2, Globe, ArrowRight } from "lucide-react"
-import { sanitizeDomain } from "@/lib/utils"
-import { addDomainAction } from "@/actions/domain"
 import { analytics } from "@/lib/analytics"
+import { sanitizeDomain } from "@/lib/utils"
 
 export function AddDomainDialog() {
     const [open, setOpen] = useState(false)

@@ -1,10 +1,10 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
-import { useState } from "react"
 import { Loader2, Trash2, AlertTriangle, Mail, FileText, Globe, Settings } from "lucide-react"
+import { useState } from "react"
 import { toast } from "sonner"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+
+import { deleteAccountAction } from "@/actions/settings"
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -15,12 +15,13 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { deleteAccountAction } from "@/actions/settings"
 import { clearVaultForSignOut } from "@/lib/vault/client"
-import { clearVaultRuntime } from "@/lib/vault/runtime"
 import { clearOrgVaultKeyCache } from "@/lib/vault/org-vault-client"
+import { clearVaultRuntime } from "@/lib/vault/runtime"
 
 export function DeleteAccountSection() {
     const [loading, setLoading] = useState(false)

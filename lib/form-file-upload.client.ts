@@ -2,12 +2,12 @@
 
 import { pMapLimit } from "@/lib/async-utils"
 import { CryptoConfig, calculateEncryptedSize, cryptoService } from "@/lib/crypto.client"
-import { uploadChunk } from "@/lib/drop.client"
 import {
     parseProvisionedFileResponse,
     parseUploadTargetResponse,
     type ProvisionedFileResponse,
 } from "@/lib/drop-upload-response.client"
+import { uploadChunk } from "@/lib/drop.client"
 
 export type SelectedFormFile = {
     fieldId: string

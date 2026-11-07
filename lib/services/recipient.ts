@@ -1,7 +1,10 @@
-import { z } from "zod"
 import { randomBytes } from "crypto"
+
+import { Prisma } from "@prisma/client"
 import * as openpgp from "openpgp"
-import { getRecipientLimit, assertOrgPlanActive, getEffectiveTier } from "@/lib/limits"
+import { z } from "zod"
+
+import { NotFoundError, ValidationError, ConflictError, UpgradeRequiredError } from "@/lib/api-error-utils"
 import { getOrgLimitContext } from "@/lib/data/auth"
 import {
     getRecipientsWithAliasCount,
@@ -18,13 +21,12 @@ import {
     updateRecipientPgpKey,
     createDefaultRecipientForUser,
 } from "@/lib/data/recipient"
-import { prisma } from "@/lib/prisma"
-import { Prisma } from "@prisma/client"
 import { getUserById } from "@/lib/data/user"
-import { sendRecipientVerificationEmail } from "@/lib/resend"
+import { getRecipientLimit, assertOrgPlanActive, getEffectiveTier } from "@/lib/limits"
 import { createLogger } from "@/lib/logger"
-import { NotFoundError, ValidationError, ConflictError, UpgradeRequiredError } from "@/lib/api-error-utils"
 import { ownerWhere, personalScope, assertCanManage, type OwnerScope } from "@/lib/ownership"
+import { prisma } from "@/lib/prisma"
+import { sendRecipientVerificationEmail } from "@/lib/resend"
 
 /** Error code for an expired recipient-verification link. */
 export const RECIPIENT_TOKEN_EXPIRED = "RECIPIENT_TOKEN_EXPIRED"

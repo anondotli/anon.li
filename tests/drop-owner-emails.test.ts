@@ -49,8 +49,8 @@ vi.mock("@/components/email/file-downloaded", () => ({
     FileDownloadedEmail: (props: unknown) => ({ props }),
 }))
 
-import { DropService } from "@/lib/services/drop"
 import { personalScope } from "@/lib/ownership"
+import { DropService } from "@/lib/services/drop"
 
 function committedDrop(overrides: Record<string, unknown> = {}) {
     return {

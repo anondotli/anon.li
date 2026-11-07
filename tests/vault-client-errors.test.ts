@@ -7,6 +7,7 @@
  * as a bare "Request failed" (e.g. when changing the vault password).
  */
 import { afterEach, describe, expect, it, vi } from "vitest"
+
 import { readVaultApiData, VaultApiError } from "@/lib/vault/client"
 
 function stubResponse(status: number, body: unknown) {

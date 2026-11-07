@@ -8,9 +8,9 @@
  * the canonical PLAN_ENTITLEMENTS config in config/plans.ts.
  */
 
-import { prisma } from "@/lib/prisma"
 import type { Product, PaidTier } from "@/config/plans"
 import { DAY_MS } from "@/lib/constants"
+import { prisma } from "@/lib/prisma"
 
 type EffectiveTiers = {
     alias: "free" | PaidTier

@@ -1,16 +1,17 @@
 "use client"
 
-import * as React from "react"
-import Link from "next/link"
 import { AlertCircle, Lock, LockKeyhole } from "lucide-react"
+import Link from "next/link"
+import * as React from "react"
+
+import { Icons } from "@/components/shared/icons"
 import { Button } from "@/components/ui/button"
-import { useVault } from "@/components/vault/vault-provider"
+import { TrustBrowserToggle } from "@/components/vault/trust-browser-toggle"
 import { VaultAuthShell } from "@/components/vault/vault-auth-shell"
 import { VaultPasswordInput } from "@/components/vault/vault-password-input"
-import { TrustBrowserToggle } from "@/components/vault/trust-browser-toggle"
-import { getVaultStorageSupport, type VaultStorageSupport } from "@/lib/vault/storage-support"
+import { useVault } from "@/components/vault/vault-provider"
 import { cn } from "@/lib/utils"
-import { Icons } from "@/components/shared/icons"
+import { getVaultStorageSupport, type VaultStorageSupport } from "@/lib/vault/storage-support"
 
 const subscribeStorageSupport = () => () => {}
 let cachedStorageSupport: VaultStorageSupport | null = null

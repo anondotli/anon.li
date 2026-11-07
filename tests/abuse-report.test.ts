@@ -5,8 +5,8 @@
  * and rate-limit gates are the security boundary. This covers the report-status
  * lookup (token validation + per-IP throttle) and the report-intake gate.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest"
 import { NextResponse } from "next/server"
+import { describe, it, expect, vi, beforeEach } from "vitest"
 
 const {
     rateLimit,

@@ -101,8 +101,8 @@ vi.mock("@/lib/limits", () => ({
 }))
 
 import { auth } from "@/auth"
-import { prisma } from "@/lib/prisma"
 import { validateCsrf } from "@/lib/csrf"
+import { prisma } from "@/lib/prisma"
 
 describe("POST /api/v1/drop/[id]/file validation", () => {
     beforeEach(() => {

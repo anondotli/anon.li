@@ -28,7 +28,6 @@ vi.mock("@/lib/prisma", () => {
     }
 })
 
-import { prisma } from "@/lib/prisma"
 import { ADMIN_PAGE_SIZE } from "@/lib/admin/constants"
 import {
     getAdminApiKeys,
@@ -40,6 +39,7 @@ import {
     getAdminTakedowns,
     getAdminUsers,
 } from "@/lib/data/admin"
+import { prisma } from "@/lib/prisma"
 
 type Model = { findMany: Mock; count: Mock }
 const db = prisma as unknown as Record<

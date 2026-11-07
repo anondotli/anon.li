@@ -19,8 +19,8 @@ vi.mock("@/auth", () => ({ auth: mocks.auth }))
 vi.mock("@/components/organization/accept-invitation-client", () => ({ AcceptInvitationClient: () => null }))
 vi.mock("@/app/(auth)/login/login-content", () => ({ LoginPageContent: () => null }))
 
-import AcceptInvitationPage from "@/app/accept-invitation/[id]/page"
 import LoginPage from "@/app/(auth)/login/page"
+import AcceptInvitationPage from "@/app/accept-invitation/[id]/page"
 
 const pending = { user: { id: "u1", twoFactorEnabled: true }, twoFactorVerified: false }
 const verified = { user: { id: "u1", twoFactorEnabled: true }, twoFactorVerified: true }

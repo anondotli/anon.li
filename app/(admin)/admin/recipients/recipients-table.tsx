@@ -1,10 +1,11 @@
 "use client"
 
-import { DataTable, type Column } from "@/components/admin/data-table"
-import { VerificationBadge } from "@/components/admin/verification-badge"
-import { UserLink } from "@/components/admin/entity-link"
-import { formatRelativeTime } from "@/lib/format"
 import { Key } from "lucide-react"
+
+import { DataTable, type Column } from "@/components/admin/data-table"
+import { UserLink } from "@/components/admin/entity-link"
+import { VerificationBadge } from "@/components/admin/verification-badge"
+import { formatRelativeTime } from "@/lib/format"
 
 interface RecipientWithUser {
     id: string

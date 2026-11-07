@@ -1,8 +1,8 @@
 "use client"
 
 import { DataTable, type Column } from "@/components/admin/data-table"
-import { VerificationBadge, DomainVerificationStatus } from "@/components/admin/verification-badge"
 import { UserLink } from "@/components/admin/entity-link"
+import { VerificationBadge, DomainVerificationStatus } from "@/components/admin/verification-badge"
 import { formatRelativeTime } from "@/lib/format"
 
 interface DomainWithUser {

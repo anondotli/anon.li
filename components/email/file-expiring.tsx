@@ -1,6 +1,6 @@
 import { EmailLayout } from "./layout"
-import { emailUrl } from "./styles"
 import { EmailHeader, EmailCTA, emailColors } from "./primitives"
+import { emailUrl } from "./styles"
 
 interface FileExpiringEmailProps {
     hoursRemaining: number

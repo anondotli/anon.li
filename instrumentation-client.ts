@@ -1,5 +1,6 @@
 import posthog from "posthog-js"
 import { config as zodConfig } from "zod/v4/core"
+
 import { scrubPostHogEvent } from "@/lib/posthog-scrub"
 
 // Zod 4 probes `new Function("")` the first time it parses an object schema to

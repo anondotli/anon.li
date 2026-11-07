@@ -1,7 +1,5 @@
 "use client"
 
-import { useState } from "react"
-import Link from "next/link"
 import {
     Key,
     Clock,
@@ -14,11 +12,14 @@ import {
     ArrowRight,
     MessageSquare,
 } from "lucide-react"
+import Link from "next/link"
+import { useState } from "react"
+
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Switch } from "@/components/ui/switch"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { DROP_PASSWORD_MIN_LENGTH } from "@/lib/constants"
 

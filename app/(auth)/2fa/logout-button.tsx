@@ -1,8 +1,9 @@
 "use client"
 
 import { ChevronLeft } from "lucide-react"
-import { cn } from "@/lib/utils"
+
 import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { signOutWithVaultCleanup } from "@/lib/vault/client"
 
 export function LogoutButton() {

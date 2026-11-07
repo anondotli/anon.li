@@ -5,7 +5,9 @@
  * lib/api-response.ts bundle) must match the server's ErrorCodes exactly.
  */
 import { describe, expect, it } from "vitest"
+
 import { ErrorCodes } from "@/lib/api-response"
+import { CIPHERTEXT_HASH_PATTERN, hashCiphertext, hashNullableCiphertext } from "@/lib/vault/ciphertext-hash"
 import {
     ORG_KEY_GENERATION_MISMATCH_CODE,
     ORG_KEY_LAST_HOLDER_CODE,
@@ -13,7 +15,6 @@ import {
     VAULT_ALREADY_CONFIGURED_CODE,
 } from "@/lib/vault/error-codes"
 import { SESSION_NOT_FRESH_ERROR_CODE } from "@/lib/vault/session-freshness"
-import { CIPHERTEXT_HASH_PATTERN, hashCiphertext, hashNullableCiphertext } from "@/lib/vault/ciphertext-hash"
 
 describe("vault client error codes", () => {
     it("mirror the server ErrorCodes", () => {

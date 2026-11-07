@@ -5,8 +5,8 @@
  * lifecycle into our access-granting status. A wrong mapping silently grants or
  * revokes paid access, so the full table is pinned here.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest"
 import type Stripe from "stripe"
+import { describe, it, expect, vi, beforeEach } from "vitest"
 
 const { mockSubscriptionFindUnique, mockSubscriptionUpdateMany, mockOrganizationUpdateMany, mockUserUpdateMany } =
     vi.hoisted(() => ({

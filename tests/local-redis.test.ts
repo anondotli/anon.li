@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from "vitest"
 import type { Redis } from "@upstash/redis"
+import { describe, expect, it, vi } from "vitest"
+
 import { isLoopbackRedisUrl, withStockRedisScripts } from "@/lib/local-redis"
 
 describe("isLoopbackRedisUrl", () => {

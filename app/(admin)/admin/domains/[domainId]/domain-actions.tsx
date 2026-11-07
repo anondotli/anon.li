@@ -1,12 +1,13 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { Button } from "@/components/ui/button"
-import { ConfirmDialog } from "@/components/admin/confirm-dialog"
 import { CheckCircle, Trash2 } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
 import { toast } from "sonner"
+
 import { forceVerifyDomain, deleteDomain } from "@/actions/admin"
+import { ConfirmDialog } from "@/components/admin/confirm-dialog"
+import { Button } from "@/components/ui/button"
 
 interface Domain {
     id: string

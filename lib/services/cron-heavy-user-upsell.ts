@@ -1,8 +1,9 @@
 import { Redis } from "@upstash/redis"
+
 import { ALIAS_PLANS, BUNDLE_PLANS, PLAN_ENTITLEMENTS } from "@/config/plans"
 import { getHeavyFreeUsers } from "@/lib/data/user"
-import { createLogger } from "@/lib/logger"
 import { getGrowthEmailExcludeList } from "@/lib/growth-email-exclude"
+import { createLogger } from "@/lib/logger"
 import { sendPowerUserUpsellEmail } from "@/lib/resend"
 
 const logger = createLogger("CronHeavyUserUpsell")

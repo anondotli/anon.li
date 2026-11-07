@@ -48,9 +48,10 @@ vi.mock("@/lib/posthog.server", () => ({ trackServerEvent: vi.fn() }))
 vi.mock("next/server", () => ({ after: vi.fn() }))
 
 import { Prisma } from "@prisma/client"
+
+import { personalScope } from "@/lib/ownership"
 import { DropService } from "@/lib/services/drop"
 import { FormService } from "@/lib/services/form"
-import { personalScope } from "@/lib/ownership"
 
 const EIGHT_CHAR_ID = /^[a-z0-9]{8}$/
 

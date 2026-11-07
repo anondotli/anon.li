@@ -1,12 +1,14 @@
+import { KeyRound, ShieldCheck, Ban, CheckCircle2 } from "lucide-react"
 import { notFound } from "next/navigation"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+
+import { UserLink } from "@/components/admin/entity-link"
 import { PageHeader } from "@/components/admin/page-header"
 import { StatCard } from "@/components/admin/stat-card"
 import { StatusBadge } from "@/components/admin/status-badge"
-import { UserLink } from "@/components/admin/entity-link"
-import { KeyRound, ShieldCheck, Ban, CheckCircle2 } from "lucide-react"
-import { formatDate } from "@/lib/format"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { getAdminOauthAppDetail } from "@/lib/data/admin"
+import { formatDate } from "@/lib/format"
+
 import { OauthAppActions } from "./oauth-app-actions"
 
 export default async function OauthAppDetailPage({ params }: { params: Promise<{ appId: string }> }) {

@@ -1,8 +1,8 @@
 "use server"
 
 import { ConflictError } from "@/lib/api-error-utils"
-import { DeletionService } from "@/lib/services/deletion"
 import { runSecureAction, type ActionState } from "@/lib/safe-action"
+import { DeletionService } from "@/lib/services/deletion"
 
 /**
  * Delete an account immediately from live systems.

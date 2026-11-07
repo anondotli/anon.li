@@ -1,17 +1,18 @@
 "use client"
 
-import { useState, useCallback, useEffect, createElement } from "react"
 import { Eye, EyeOff, Loader2, Play } from "lucide-react"
+import { useState, useCallback, useEffect, createElement } from "react"
+
 import { Button } from "@/components/ui/button"
-import { cryptoService } from "@/lib/crypto.client"
-import { getPreviewIcon } from "@/lib/file-icons"
 import {
     MAX_IMAGE_PREVIEW_SIZE,
     MAX_VIDEO_PREVIEW_SIZE,
     MAX_AUDIO_PREVIEW_SIZE,
     MAX_TEXT_PREVIEW_SIZE,
 } from "@/lib/constants"
+import { cryptoService } from "@/lib/crypto.client"
 import { fetchAuthorizedDropFile } from "@/lib/drop-download.client"
+import { getPreviewIcon } from "@/lib/file-icons"
 
 interface FilePreviewProps {
     dropId: string

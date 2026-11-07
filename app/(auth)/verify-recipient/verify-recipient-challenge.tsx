@@ -1,11 +1,13 @@
 "use client"
 
-import { useState, useTransition } from "react"
 import { MailCheck } from "lucide-react"
+import { useState, useTransition } from "react"
+
 import { verifyRecipientByTokenAction, type RecipientVerificationResult } from "@/actions/recipient-verification"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Turnstile } from "@/components/ui/turnstile"
+
 import { VerifyRecipientResultCard } from "./verify-recipient-result"
 
 const TURNSTILE_REQUIRED_MESSAGE = "Verification required. Please complete the challenge."

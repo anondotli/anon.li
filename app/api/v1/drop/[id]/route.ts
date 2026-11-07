@@ -13,12 +13,12 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 
 import { apiError, ErrorCodes, generateRequestId } from "@/lib/api-response"
+import { getPublicDropMetadata } from "@/lib/drop-metadata"
+import type { OwnerScope } from "@/lib/ownership"
 import { getClientIp, rateLimit } from "@/lib/rate-limit"
 import { withPolicy, scopeFromContext } from "@/lib/route-policy"
-import { type OwnerScope } from "@/lib/ownership"
 import { DropService } from "@/lib/services/drop"
 import { resolveTokenUploadAccess, scopeForTokenUploadAccess } from "@/lib/services/form-upload"
-import { getPublicDropMetadata } from "@/lib/drop-metadata"
 import { finishDropApiSchema } from "@/lib/validations/drop"
 
 interface RouteParams {

@@ -1,9 +1,10 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { DomainService } from "@/lib/services/domain"
+
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
 import { runScopedAction, type ActionState } from "@/lib/safe-action"
+import { DomainService } from "@/lib/services/domain"
 
 interface VerifyResult {
     verified: boolean

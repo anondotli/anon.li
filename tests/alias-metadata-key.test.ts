@@ -7,7 +7,6 @@
  */
 import { describe, expect, it, vi } from "vitest"
 
-import { encryptVaultText, generateVaultKey } from "@/lib/vault/crypto"
 import {
     AliasMetadataKeyError,
     TEAM_KEY_NOT_GRANTED_MESSAGE,
@@ -16,6 +15,7 @@ import {
     getAliasMetadataWriteKey,
     rekeyAliasMetadata,
 } from "@/components/alias/alias-metadata-key"
+import { encryptVaultText, generateVaultKey } from "@/lib/vault/crypto"
 
 const context = { aliasId: "alias-1", field: "label" as const }
 

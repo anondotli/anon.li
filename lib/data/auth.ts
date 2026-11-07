@@ -1,7 +1,8 @@
-import { cache } from "react"
-import { prisma } from "@/lib/prisma"
-import type { SubscriptionLike } from "@/lib/limits"
 import type { Prisma } from "@prisma/client"
+import { cache } from "react"
+
+import type { SubscriptionLike } from "@/lib/limits"
+import { prisma } from "@/lib/prisma"
 import { activeTeamSubscriptionWhere, entitlingSubscriptionWhere } from "@/lib/subscription-entitlement"
 
 interface AuthUserState {

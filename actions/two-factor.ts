@@ -1,18 +1,19 @@
 "use server"
 
-import { auth } from "@/auth"
-import { auth as betterAuth } from "@/lib/auth"
+import { APIError } from "@better-auth/core/error"
 import { revalidatePath } from "next/cache"
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
-import { TwoFactorService } from "@/lib/services/two-factor"
-import { rateLimit } from "@/lib/rate-limit"
-import { prisma } from "@/lib/prisma"
-import { APIError } from "@better-auth/core/error"
-import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
+
+import { auth } from "@/auth"
 import { ApiError } from "@/lib/api-error-utils"
+import { auth as betterAuth } from "@/lib/auth"
 import { getAuthUserState } from "@/lib/data/auth"
 import { createLogger } from "@/lib/logger"
+import { prisma } from "@/lib/prisma"
+import { rateLimit } from "@/lib/rate-limit"
+import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
+import { TwoFactorService } from "@/lib/services/two-factor"
 
 const logger = createLogger("TwoFactorActions")
 

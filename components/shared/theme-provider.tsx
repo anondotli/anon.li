@@ -1,7 +1,7 @@
 "use client"
 
-import * as React from "react"
 import { ThemeProvider as NextThemesProvider } from "next-themes"
+import * as React from "react"
 
 // next-themes renders an inline <script>. Server HTML keeps it executable (its
 // hash is pinned in the CSP); on the client React never runs it anyway, and a

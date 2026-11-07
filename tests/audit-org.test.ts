@@ -17,8 +17,8 @@ vi.mock("@/lib/logger", () => ({
     createLogger: () => ({ error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn() }),
 }))
 
-import { audit } from "@/lib/services/audit"
 import { getOrgAuditLogs } from "@/lib/data/audit"
+import { audit } from "@/lib/services/audit"
 
 beforeEach(() => {
     vi.clearAllMocks()

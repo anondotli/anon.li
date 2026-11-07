@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
 import { formatRelativeTime } from "@/lib/format"
 
 const NOW = new Date("2026-01-15T12:00:00Z").getTime()

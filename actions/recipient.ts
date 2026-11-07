@@ -1,8 +1,9 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { RecipientService } from "@/lib/services/recipient"
+
 import { type ActionState, runScopedAction } from "@/lib/safe-action"
+import { RecipientService } from "@/lib/services/recipient"
 
 export async function setDefaultRecipient(recipientId: string): Promise<ActionState> {
     return runScopedAction({ rateLimitKey: "recipientOps" }, async (_, scope) => {

@@ -1,16 +1,17 @@
 "use client"
 
-import { useState } from "react"
+import { RotateCcw } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { toast } from "sonner"
+
+import { processDeletionRequest } from "@/actions/admin"
+import { ConfirmDialog } from "@/components/admin/confirm-dialog"
+import { DataTable, type Column } from "@/components/admin/data-table"
+import { UserLink } from "@/components/admin/entity-link"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { DataTable, type Column } from "@/components/admin/data-table"
-import { ConfirmDialog } from "@/components/admin/confirm-dialog"
-import { UserLink } from "@/components/admin/entity-link"
 import { formatDateTime, formatRelativeTime } from "@/lib/format"
-import { processDeletionRequest } from "@/actions/admin"
-import { toast } from "sonner"
-import { RotateCcw } from "lucide-react"
 
 interface DeletionRequestRow {
     id: string

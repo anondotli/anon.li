@@ -1,6 +1,3 @@
-import Link from "next/link"
-import { Metadata } from "next"
-import { Button } from "@/components/ui/button"
 import {
     Mail,
     FileUp,
@@ -13,13 +10,18 @@ import {
     Puzzle,
     ExternalLink,
 } from "lucide-react"
-import { FeatureCard } from "@/components/marketing/feature-card"
-import { StepCard } from "@/components/marketing/step-card"
-import { PageHero } from "@/components/marketing/page-hero"
-import { MarketingBadge } from "@/components/marketing/marketing-badge"
+import type { Metadata } from "next"
+import Link from "next/link"
+
 import { CtaBanner } from "@/components/marketing/cta-banner"
-import { BrowserBadges } from "./browser-badges"
+import { FeatureCard } from "@/components/marketing/feature-card"
+import { MarketingBadge } from "@/components/marketing/marketing-badge"
+import { PageHero } from "@/components/marketing/page-hero"
+import { StepCard } from "@/components/marketing/step-card"
+import { Button } from "@/components/ui/button"
 import { buildOpenGraph } from "@/config/open-graph"
+
+import { BrowserBadges } from "./browser-badges"
 
 export const metadata: Metadata = {
     title: "Browser Extension",

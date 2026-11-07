@@ -1,4 +1,5 @@
 import { KeyRound, ShieldCheck, Globe, Lock, Bitcoin } from "lucide-react"
+
 import { Icons } from "@/components/shared/icons"
 
 /**

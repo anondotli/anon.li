@@ -1,10 +1,11 @@
 import dns from "dns"
 import util from "util"
-import { prisma } from "@/lib/prisma"
-import { createLogger } from "@/lib/logger"
-import { sendDomainDeletedEmail, sendDomainUnverifiedEmail } from "@/lib/resend"
-import { getOrgAdminEmails } from "@/lib/data/organization"
+
 import { REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/constants"
+import { getOrgAdminEmails } from "@/lib/data/organization"
+import { createLogger } from "@/lib/logger"
+import { prisma } from "@/lib/prisma"
+import { sendDomainDeletedEmail, sendDomainUnverifiedEmail } from "@/lib/resend"
 
 const logger = createLogger("CronDomains")
 const resolveTxt = util.promisify(dns.resolveTxt)

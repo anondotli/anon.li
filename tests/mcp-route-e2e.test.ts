@@ -13,11 +13,11 @@
  * declared `outputSchema`, so any drift between a handler and its schema fails
  * here the same way it fails in Claude.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { Client as ModernClient, StreamableHTTPClientTransport as ModernTransport } from "@modelcontextprotocol/client"
 import { Client as LegacyClient } from "@modelcontextprotocol/sdk/client/index.js"
 import { StreamableHTTPClientTransport as LegacyTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js"
-import { Client as ModernClient, StreamableHTTPClientTransport as ModernTransport } from "@modelcontextprotocol/client"
 import { LATEST_PROTOCOL_VERSION } from "@modelcontextprotocol/server"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 process.env.NEXT_PUBLIC_APP_URL = "https://anon.li"
 

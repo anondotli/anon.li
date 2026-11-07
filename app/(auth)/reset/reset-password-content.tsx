@@ -1,18 +1,19 @@
 "use client"
 
-import * as React from "react"
+import { AlertCircle, AlertTriangle, CheckCircle2, ArrowLeft, KeyRound, Mail } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { authClient } from "@/lib/auth-client"
+import * as React from "react"
+
 import { requestPasswordResetAction } from "@/actions/session"
+import { Icons } from "@/components/shared/icons"
 import { Button } from "@/components/ui/button"
 import { IconInput } from "@/components/ui/icon-input"
 import { Label } from "@/components/ui/label"
 import { Turnstile } from "@/components/ui/turnstile"
-import { Icons } from "@/components/shared/icons"
 import { VaultAuthShell, type VaultAuthTone } from "@/components/vault/vault-auth-shell"
 import { VaultPasswordInput } from "@/components/vault/vault-password-input"
-import { AlertCircle, AlertTriangle, CheckCircle2, ArrowLeft, KeyRound, Mail } from "lucide-react"
+import { authClient } from "@/lib/auth-client"
 
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!
 

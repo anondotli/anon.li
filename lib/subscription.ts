@@ -1,6 +1,6 @@
-import { prisma } from "@/lib/prisma"
 import { BUNDLE_PLANS, ALIAS_PLANS, DROP_PLANS, FORM_PLANS } from "@/config/plans"
 import { DAY_MS } from "@/lib/constants"
+import { prisma } from "@/lib/prisma"
 import { recentDunningWhere } from "@/lib/services/billing-dunning"
 
 function planFor(product: string, tier: string) {

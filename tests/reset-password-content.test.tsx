@@ -1,9 +1,9 @@
 /**
  * @vitest-environment jsdom
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type * as React from "react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const navigationMocks = vi.hoisted(() => ({
     useSearchParams: vi.fn(),

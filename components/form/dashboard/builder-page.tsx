@@ -1,10 +1,5 @@
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import type { ReactNode } from "react"
-import { useRouter } from "next/navigation"
-import Link from "next/link"
-import { toast } from "sonner"
 import {
     AlertTriangle,
     ArrowLeft,
@@ -26,31 +21,42 @@ import {
     ShieldCheck,
     Sparkles,
 } from "lucide-react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { toast } from "sonner"
+
+import { createFormAction, updateFormAction } from "@/actions/form"
+import { ClassicFlow } from "@/components/form/public/classic-flow"
+import { QuestionFrame } from "@/components/form/public/question-frame"
+import { useVisibleFormFields } from "@/components/form/use-visible-form-fields"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { EmptyState } from "@/components/ui/empty-state"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { EmptyState } from "@/components/ui/empty-state"
-import { useVault } from "@/components/vault/vault-provider"
+import { Textarea } from "@/components/ui/textarea"
 import { UpgradeRequiredDialog } from "@/components/upgrade/upgrade-required-dialog"
-import { generateKeypair } from "@/lib/crypto/asymmetric"
-import { wrapVaultPayload, base64UrlToArrayBuffer } from "@/lib/vault/crypto"
-import { authClient } from "@/lib/auth-client"
-import { FormSchemaDoc, EMPTY_FORM_SCHEMA, serializeSchema, withFormMeta } from "@/lib/form-schema"
-import type { FormSchemaDoc as FormSchemaDocType } from "@/lib/form-schema"
-import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
+import { useVault } from "@/components/vault/vault-provider"
 import type { FormEntitlements } from "@/config/plans"
-import { createFormAction, updateFormAction } from "@/actions/form"
-import { FormBlocksEditor } from "./blocks-editor"
-import { FormPasswordDialog, type PasswordPayload } from "./form-password-dialog"
-import { buildFormInput } from "./form-input"
-import { useVisibleFormFields } from "@/components/form/use-visible-form-fields"
-import { QuestionFrame } from "@/components/form/public/question-frame"
-import { ClassicFlow } from "@/components/form/public/classic-flow"
+import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
+import { authClient } from "@/lib/auth-client"
+import { generateKeypair } from "@/lib/crypto/asymmetric"
+import {
+    FormSchemaDoc,
+    EMPTY_FORM_SCHEMA,
+    serializeSchema,
+    withFormMeta,
+    type FormSchemaDoc as FormSchemaDocType,
+} from "@/lib/form-schema"
 import { cn } from "@/lib/utils"
+import { wrapVaultPayload, base64UrlToArrayBuffer } from "@/lib/vault/crypto"
+
+import { FormBlocksEditor } from "./blocks-editor"
+import { buildFormInput } from "./form-input"
+import { FormPasswordDialog, type PasswordPayload } from "./form-password-dialog"
 
 type EditorMode = "build" | "preview" | "json"
 type BuilderMode = "create" | "edit"

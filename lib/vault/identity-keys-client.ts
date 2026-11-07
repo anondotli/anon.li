@@ -1,12 +1,12 @@
 "use client"
 
 import { readVaultApiData } from "@/lib/vault/client"
+import { IdentityMaterialSchema, parseVaultData } from "@/lib/vault/client-schemas"
 import {
     provisionIdentityKeypair,
     recoverIdentityPrivateKey,
     type StoredIdentityKeypair,
 } from "@/lib/vault/identity-keypair"
-import { IdentityMaterialSchema, parseVaultData } from "@/lib/vault/client-schemas"
 
 /**
  * Ensure the user has an identity keypair provisioned for the CURRENT vault

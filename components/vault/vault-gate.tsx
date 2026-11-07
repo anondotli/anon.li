@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+
 import { UnlockPrompt } from "@/components/vault/unlock-prompt"
 import { useVault } from "@/components/vault/vault-provider"
 

@@ -1,6 +1,6 @@
 import { EmailLayout } from "./layout"
-import { emailUrl } from "./styles"
 import { EmailHeader, InfoBox, FileInfoCard, AccentCard, EmailCTA, ContentRow, emailColors } from "./primitives"
+import { emailUrl } from "./styles"
 
 interface DropTakedownEmailProps {
     fileId: string

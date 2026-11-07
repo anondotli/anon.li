@@ -1,20 +1,21 @@
-import { headers } from "next/headers"
-import Stripe from "stripe"
-import { getUserIdByEmail, getUserIdByStripeCustomerId } from "@/lib/data/user"
-import { prisma } from "@/lib/prisma"
-import { stripe } from "@/lib/stripe"
-import { NextResponse, after } from "next/server"
 import { Redis } from "@upstash/redis"
-import { createLogger } from "@/lib/logger"
+import { headers } from "next/headers"
+import { NextResponse, after } from "next/server"
+import Stripe from "stripe"
+
+import { getPlanFromPriceId } from "@/config/plans"
 import { CHECKOUT_RECOVERY_THROTTLE_DAYS } from "@/lib/constants"
+import { getUserIdByEmail, getUserIdByStripeCustomerId } from "@/lib/data/user"
+import { createLogger } from "@/lib/logger"
+import { captureServerEvent, flushPostHog, trackServerEvent } from "@/lib/posthog.server"
+import { prisma } from "@/lib/prisma"
+import { handleLostSubscription, LOST_STRIPE_STATUSES } from "@/lib/services/subscription-loss"
 import {
     InvalidSubscriptionOwnershipError,
     markSubscriptionCanceledLocally,
     upsertStripeSubscription,
 } from "@/lib/services/subscription-sync"
-import { handleLostSubscription, LOST_STRIPE_STATUSES } from "@/lib/services/subscription-loss"
-import { captureServerEvent, flushPostHog, trackServerEvent } from "@/lib/posthog.server"
-import { getPlanFromPriceId } from "@/config/plans"
+import { stripe } from "@/lib/stripe"
 
 const logger = createLogger("StripeWebhook")
 

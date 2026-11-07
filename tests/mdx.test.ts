@@ -1,4 +1,5 @@
 import { expect, test } from "vitest"
+
 import { getFile, getFiles, getAllFilesFrontMatter } from "../lib/mdx"
 
 test("getFiles returns list of files", async () => {

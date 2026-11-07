@@ -1,7 +1,8 @@
 "use client"
 
-import React, { useId, useRef, useState } from "react"
 import { ChevronDown } from "lucide-react"
+import React, { useId, useRef, useState } from "react"
+
 import { cn } from "@/lib/utils"
 
 /**

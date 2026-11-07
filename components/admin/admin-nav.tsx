@@ -1,10 +1,12 @@
 "use client"
 
+import { ChevronDown, ChevronRight } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
+
 import { cn } from "@/lib/utils"
-import { ChevronDown, ChevronRight } from "lucide-react"
+
 import { navGroups, isNavItemActive, type NavGroup } from "./nav-config"
 
 function AdminNavGroup({ group }: { group: NavGroup }) {

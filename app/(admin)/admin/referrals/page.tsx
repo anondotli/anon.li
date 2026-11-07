@@ -1,6 +1,8 @@
 import { Suspense } from "react"
+
 import { PageHeader } from "@/components/admin/page-header"
 import { getAdminReferrals } from "@/lib/data/admin"
+
 import { ReferralsTable, ReferralsTableSkeleton } from "./referrals-table"
 
 export default async function ReferralsPage({

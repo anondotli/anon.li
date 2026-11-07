@@ -2,8 +2,8 @@
 
 import { Tag } from "lucide-react"
 
-import type { Promotion } from "@/config/promotions"
 import { formatPromotionEnd, PromoCodeButton } from "@/components/promotions/promo-bar"
+import type { Promotion } from "@/config/promotions"
 
 /** Offer callout at the top of /pricing. Only rendered for viewers who aren't paying customers. */
 export function PricingPromoBanner({ promotion }: { promotion: Promotion }) {

@@ -1,7 +1,8 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import { X, Sparkles, HardDrive, Gauge, Clock, Bell } from "lucide-react"
+import { useState, useEffect } from "react"
+
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { DROP_PRO_LIMIT_LABELS } from "@/config/features"

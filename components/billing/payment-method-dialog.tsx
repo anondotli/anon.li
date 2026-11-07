@@ -1,12 +1,13 @@
 "use client"
 
+import { CreditCard, Bitcoin } from "lucide-react"
 import { useTransition } from "react"
 import { toast } from "sonner"
-import { CreditCard, Bitcoin } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+
 import { createCheckoutSession } from "@/actions/create-checkout-session"
 import { createCryptoCheckout } from "@/actions/create-crypto-checkout"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { Promotion } from "@/config/promotions"
 
 interface PaymentMethodDialogProps {

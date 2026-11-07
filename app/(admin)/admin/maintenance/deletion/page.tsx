@@ -1,5 +1,7 @@
 import { Suspense } from "react"
+
 import { getAdminDeletionRequests } from "@/lib/data/admin"
+
 import { DeletionTable } from "./deletion-table"
 
 export default async function MaintenanceDeletionPage({

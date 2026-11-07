@@ -5,10 +5,11 @@
  * both personally and within an org, and a constraint race surfaces as a clean
  * ConflictError rather than an unhandled Prisma P2002.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Prisma } from "@prisma/client"
-import { orgScope, personalScope } from "@/lib/ownership"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
 import { ConflictError, UpgradeRequiredError } from "@/lib/api-error-utils"
+import { orgScope, personalScope } from "@/lib/ownership"
 
 const { recipientDeleteMany } = vi.hoisted(() => ({ recipientDeleteMany: vi.fn() }))
 

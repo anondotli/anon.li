@@ -1,10 +1,11 @@
 import { Users, FileBox, Mail, ClipboardList, Inbox, DollarSign, Euro } from "lucide-react"
-import { PageHeader } from "@/components/admin/page-header"
-import { StatCard } from "@/components/admin/stat-card"
-import { ChartCard } from "@/components/admin/charts/chart-card"
-import { RangeTabs } from "@/components/admin/charts/range-tabs"
+
 import { AreaTrend } from "@/components/admin/charts/area-trend"
 import { BarSeries } from "@/components/admin/charts/bar-series"
+import { ChartCard } from "@/components/admin/charts/chart-card"
+import { RangeTabs } from "@/components/admin/charts/range-tabs"
+import { PageHeader } from "@/components/admin/page-header"
+import { StatCard } from "@/components/admin/stat-card"
 import { getAdminGrowthSeries, getAdminRevenueSeries, parseAnalyticsRange } from "@/lib/data/admin"
 
 export const dynamic = "force-dynamic"

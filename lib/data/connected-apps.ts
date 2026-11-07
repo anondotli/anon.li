@@ -1,7 +1,7 @@
 import "server-only"
 
-import { prisma } from "@/lib/prisma"
 import { mcpScopeLabel } from "@/lib/mcp/oauth-metadata"
+import { prisma } from "@/lib/prisma"
 import { parseHttpsUrl } from "@/lib/url-safety"
 
 export interface ConnectedApp {

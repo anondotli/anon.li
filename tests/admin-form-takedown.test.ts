@@ -26,8 +26,8 @@ vi.mock("@/lib/services/drop-storage", () => ({
 }))
 vi.mock("@/lib/storage", () => ({ abortMultipartUpload: vi.fn() }))
 
-import { AdminService } from "@/lib/services/admin"
 import { prisma } from "@/lib/prisma"
+import { AdminService } from "@/lib/services/admin"
 
 const db = prisma as unknown as {
     form: { findUnique: Mock; update: Mock; updateMany: Mock }

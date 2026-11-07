@@ -1,6 +1,6 @@
 import { EmailLayout } from "./layout"
-import { emailUrl } from "./styles"
 import { EmailHeader, InfoBox, AccentCard, ContentRow, EmailCTA, emailColors } from "./primitives"
+import { emailUrl } from "./styles"
 
 interface AbuseWarningEmailProps {
     reason: string

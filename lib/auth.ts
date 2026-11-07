@@ -1,34 +1,15 @@
-import { betterAuth } from "better-auth"
-import { prismaAdapter } from "better-auth/adapters/prisma"
-import { twoFactor, magicLink, captcha, organization, jwt } from "better-auth/plugins"
-import { nextCookies } from "better-auth/next-js"
-import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api"
-import { APIError } from "@better-auth/core/error"
-import { mcp } from "@better-auth/mcp"
+import { createHmac } from "node:crypto"
+
 import { cimd } from "@better-auth/cimd"
 import { fetchClientMetadataResource } from "@better-auth/cimd/node"
-import { createHmac } from "node:crypto"
-import { prisma } from "@/lib/prisma"
-import {
-    sendAccountVerificationEmail,
-    sendMagicLinkEmail,
-    sendOrganizationInvitationEmail,
-    sendPasswordResetEmail,
-    sendWelcomeEmail,
-} from "@/lib/resend"
-import { ac, roles } from "@/lib/auth-permissions"
-import {
-    recordInvitationSent,
-    recordMemberAdded,
-    recordMemberRemoved,
-    recordMemberRoleChanged,
-} from "@/lib/services/audit"
-import { getOrgSeatLimit } from "@/lib/org-seats"
-import { validateOrganizationName } from "@/lib/validations/organization"
-import { isRateLimitOutage, rateLimit } from "@/lib/rate-limit"
-import { trackServerEvent } from "@/lib/posthog.server"
-import { MCP_OAUTH_SCOPES, getMcpIssuer, getMcpResource } from "@/lib/mcp/oauth-metadata"
-import { purgePersonalVaultKeysOps } from "@/lib/vault/personal-purge"
+import { APIError } from "@better-auth/core/error"
+import { mcp } from "@better-auth/mcp"
+import { betterAuth } from "better-auth"
+import { prismaAdapter } from "better-auth/adapters/prisma"
+import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api"
+import { nextCookies } from "better-auth/next-js"
+import { twoFactor, magicLink, captcha, organization, jwt } from "better-auth/plugins"
+
 import {
     mcpOAuthBeforeHook,
     organizationAfterHook,
@@ -36,11 +17,32 @@ import {
     rateLimitedAuthError,
     twoFactorSessionAfterHook,
 } from "@/lib/auth-hooks"
+import { ac, roles } from "@/lib/auth-permissions"
+import { MCP_OAUTH_SCOPES, getMcpIssuer, getMcpResource } from "@/lib/mcp/oauth-metadata"
 import {
     assertInvitationSeatAvailable,
     prepareOrganizationDeletion,
     revokeRemovedMemberAccess,
 } from "@/lib/org-lifecycle"
+import { getOrgSeatLimit } from "@/lib/org-seats"
+import { trackServerEvent } from "@/lib/posthog.server"
+import { prisma } from "@/lib/prisma"
+import { isRateLimitOutage, rateLimit } from "@/lib/rate-limit"
+import {
+    sendAccountVerificationEmail,
+    sendMagicLinkEmail,
+    sendOrganizationInvitationEmail,
+    sendPasswordResetEmail,
+    sendWelcomeEmail,
+} from "@/lib/resend"
+import {
+    recordInvitationSent,
+    recordMemberAdded,
+    recordMemberRemoved,
+    recordMemberRoleChanged,
+} from "@/lib/services/audit"
+import { validateOrganizationName } from "@/lib/validations/organization"
+import { purgePersonalVaultKeysOps } from "@/lib/vault/personal-purge"
 
 const ACCOUNT_DELETION_PENDING_MESSAGE = "Account deletion is already in progress for this user."
 

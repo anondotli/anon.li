@@ -6,12 +6,11 @@
  */
 
 import { apiError, apiList, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api-response"
-import { checkVaultIdentity, vaultIdentityErrorResponse } from "@/lib/vault/identity"
+import { getOrgLimitContext } from "@/lib/data/auth"
+import { getUserById } from "@/lib/data/user"
 import { effectiveStorageLimit, getDropLimits } from "@/lib/limits"
 import { isOrgScope, ownerWhere, type OwnerScope } from "@/lib/ownership"
 import { prisma } from "@/lib/prisma"
-import { getOrgLimitContext } from "@/lib/data/auth"
-import { getUserById } from "@/lib/data/user"
 import { getClientIp, checkRateLimit, rateLimiters } from "@/lib/rate-limit"
 import { withPolicy, scopeFromContext } from "@/lib/route-policy"
 import { DropService, type DropListItem } from "@/lib/services/drop"
@@ -19,6 +18,7 @@ import { issueUploadToken } from "@/lib/services/drop-upload-token"
 import { getTurnstileError } from "@/lib/turnstile"
 import { createDropApiSchema } from "@/lib/validations/drop"
 import { DropOwnerKeyConflictError, persistOwnedDropKey } from "@/lib/vault/drop-owner-keys"
+import { checkVaultIdentity, vaultIdentityErrorResponse } from "@/lib/vault/identity"
 
 export const GET = withPolicy(
     {

@@ -22,27 +22,28 @@
  * generation is below the org's current generation is treated as stale.
  */
 
-import type { SealedBox } from "@/lib/crypto/asymmetric"
+import { z } from "zod"
+
 import { rekeyAliasMetadata } from "@/components/alias/alias-metadata-key"
-import { readVaultApiData, VaultApiError } from "@/lib/vault/client"
-import { unwrapVaultManagedKey, unwrapVaultPayload, wrapVaultManagedKey, wrapVaultPayload } from "@/lib/vault/crypto"
-import { recoverIdentityPrivateKey } from "@/lib/vault/identity-keypair"
-import { generateOrgVaultKey, unwrapOrgVaultKeyForMember, wrapOrgVaultKeyForMember } from "@/lib/vault/org-vault-key"
-import { broadcastVaultMessage } from "@/lib/vault/sync"
+import type { SealedBox } from "@/lib/crypto/asymmetric"
+import { aesGcmIvSchema } from "@/lib/validations/encoding"
 import { hashCiphertext, hashNullableCiphertext } from "@/lib/vault/ciphertext-hash"
-import {
-    ORG_KEY_GENERATION_MISMATCH_CODE,
-    ORG_KEY_LAST_HOLDER_CODE,
-    ROTATION_DATA_CHANGED_CODE,
-} from "@/lib/vault/error-codes"
+import { readVaultApiData, VaultApiError } from "@/lib/vault/client"
 import {
     IdentityMaterialSchema,
     OwnMemberKeyResponseSchema,
     PendingMemberSchema,
     parseVaultData,
 } from "@/lib/vault/client-schemas"
-import { z } from "zod"
-import { aesGcmIvSchema } from "@/lib/validations/encoding"
+import { unwrapVaultManagedKey, unwrapVaultPayload, wrapVaultManagedKey, wrapVaultPayload } from "@/lib/vault/crypto"
+import {
+    ORG_KEY_GENERATION_MISMATCH_CODE,
+    ORG_KEY_LAST_HOLDER_CODE,
+    ROTATION_DATA_CHANGED_CODE,
+} from "@/lib/vault/error-codes"
+import { recoverIdentityPrivateKey } from "@/lib/vault/identity-keypair"
+import { generateOrgVaultKey, unwrapOrgVaultKeyForMember, wrapOrgVaultKeyForMember } from "@/lib/vault/org-vault-key"
+import { broadcastVaultMessage } from "@/lib/vault/sync"
 
 interface IdentityMaterial {
     identityPublicKey: string | null

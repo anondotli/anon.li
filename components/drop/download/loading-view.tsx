@@ -1,6 +1,7 @@
 "use client"
 
 import { Loader2 } from "lucide-react"
+
 import { PageWrapper } from "./page-wrapper"
 
 export function LoadingView() {

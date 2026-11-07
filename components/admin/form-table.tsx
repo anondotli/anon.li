@@ -1,9 +1,11 @@
 "use client"
 
 import Link from "next/link"
+
 import { Badge } from "@/components/ui/badge"
-import { DataTable, Column } from "./data-table"
 import { formatDate } from "@/lib/format"
+
+import { DataTable, type Column } from "./data-table"
 
 interface Form {
     id: string

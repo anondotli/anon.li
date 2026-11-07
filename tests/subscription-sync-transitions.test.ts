@@ -5,8 +5,8 @@
  * webhook would have, and crypto activation never supersedes a live Stripe
  * subscription.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest"
 import Stripe from "stripe"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
     retrieve: vi.fn(),
@@ -52,6 +52,7 @@ import {
     reconcileStaleStripeSubscriptions,
     syncSubscriptionFromStripe,
 } from "@/lib/services/subscription-sync"
+
 import type { Prisma } from "@prisma/client"
 
 function stripeSub(status: string) {

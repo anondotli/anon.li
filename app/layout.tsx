@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next"
+
 import { siteConfig } from "@/config/site"
+
 import localFont from "next/font/local"
+
 import "./globals.css"
 import { ThemeProvider } from "@/components/shared/theme-provider"
 import { LazyToaster } from "@/components/ui/lazy-toaster"

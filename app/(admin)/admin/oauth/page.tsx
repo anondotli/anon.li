@@ -1,7 +1,9 @@
 import { Suspense } from "react"
+
 import { PageHeader } from "@/components/admin/page-header"
-import { OauthAppsTable } from "./oauth-table"
 import { getAdminOauthApps } from "@/lib/data/admin"
+
+import { OauthAppsTable } from "./oauth-table"
 
 export default async function OauthAppsPage({
     searchParams,

@@ -1,13 +1,13 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import { Check, Copy, Gift, PartyPopper, X } from "lucide-react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { analytics } from "@/lib/analytics"
 import { useClipboard } from "@/hooks/use-clipboard"
+import { analytics } from "@/lib/analytics"
 import { readLocalStorage, writeLocalStorage } from "@/lib/browser-storage"
 
 /**

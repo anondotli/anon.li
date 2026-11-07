@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server"
+import { type NextRequest, NextResponse } from "next/server"
+
 import { verifyUnsubscribeToken } from "@/lib/email-unsubscribe"
-import { prisma } from "@/lib/prisma"
 import { createLogger } from "@/lib/logger"
+import { prisma } from "@/lib/prisma"
 
 const logger = createLogger("EmailUnsubscribe")
 

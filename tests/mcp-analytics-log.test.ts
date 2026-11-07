@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+
 import { isMcpAnalyticsProblem, scrubMcpAnalyticsEvent } from "@/lib/mcp/analytics-log"
 
 describe("isMcpAnalyticsProblem", () => {

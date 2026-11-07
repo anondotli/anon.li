@@ -1,9 +1,10 @@
 "use client"
 
-import { useState } from "react"
-import { useSearchParams } from "next/navigation"
-import { LoginForm } from "@/components/auth"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
+import { useState } from "react"
+
+import { LoginForm } from "@/components/auth"
 import { Icons } from "@/components/shared/icons"
 
 const PRODUCT_DASHBOARDS: Record<string, string> = {

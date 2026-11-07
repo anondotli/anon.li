@@ -1,7 +1,8 @@
-import { auth } from "@/auth"
 import { notFound, redirect } from "next/navigation"
-import { AdminNav } from "@/components/admin/admin-nav"
+
+import { auth } from "@/auth"
 import { AdminHeader } from "@/components/admin/admin-header"
+import { AdminNav } from "@/components/admin/admin-nav"
 import { AdminCommandPalette } from "@/components/admin/command-palette"
 import { getAdminAccessUser } from "@/lib/data/admin"
 

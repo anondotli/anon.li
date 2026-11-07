@@ -1,4 +1,3 @@
-import Link from "next/link"
 import {
     Ban,
     Bird,
@@ -27,8 +26,10 @@ import {
     Terminal,
     Trash2,
     Users,
+    type LucideIcon,
 } from "lucide-react"
-import type { LucideIcon } from "lucide-react"
+import Link from "next/link"
+
 import { FeatureCard } from "@/components/marketing/feature-card"
 import { getClaimById } from "@/config/claims"
 import { getFeaturesByIds, type FeaturePresentation } from "@/config/features"

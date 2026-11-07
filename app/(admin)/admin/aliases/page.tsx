@@ -1,4 +1,5 @@
 import { Suspense } from "react"
+
 import { AliasTable } from "@/components/admin/alias-table"
 import { PageHeader } from "@/components/admin/page-header"
 import { getAdminAliases } from "@/lib/data/admin"

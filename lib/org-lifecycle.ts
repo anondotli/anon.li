@@ -1,9 +1,10 @@
 import "server-only"
 
 import { APIError } from "@better-auth/core/error"
-import { getOrgSeatUsage } from "@/lib/org-seats"
+
 import { revokeOrganizationMemberAccess } from "@/lib/auth-hooks"
 import { createLogger } from "@/lib/logger"
+import { getOrgSeatUsage } from "@/lib/org-seats"
 
 /**
  * Organization lifecycle steps wired into better-auth's `organizationHooks`

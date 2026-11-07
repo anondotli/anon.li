@@ -3,12 +3,13 @@
  * it must accept Bitwarden's exact request, never store the plaintext
  * description, and surface error messages where Bitwarden reads them.
  */
-import { describe, it, expect, vi, beforeEach, Mock } from "vitest"
+import { describe, it, expect, vi, beforeEach, type Mock } from "vitest"
+
 import { POST } from "@/app/api/v1/aliases/route"
-import { AliasService } from "@/lib/services/alias"
 import { validateApiKey, hasExplicitApiKey } from "@/lib/api-auth"
 import { ValidationError } from "@/lib/api-error-utils"
 import { personalScope } from "@/lib/ownership"
+import { AliasService } from "@/lib/services/alias"
 
 vi.mock("@/lib/services/alias", () => ({
     AliasService: {

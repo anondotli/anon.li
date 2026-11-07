@@ -1,10 +1,11 @@
-import { z } from "zod"
 import type { McpServer } from "@modelcontextprotocol/server"
-import { DropService } from "@/lib/services/drop"
-import { toolResult } from "@/lib/mcp/invoke"
+import { z } from "zod"
+
 import { registerMcpTool } from "@/lib/mcp/define-tool"
-import { personalScope } from "@/lib/ownership"
+import { toolResult } from "@/lib/mcp/invoke"
 import type { McpSession } from "@/lib/mcp/types"
+import { personalScope } from "@/lib/ownership"
+import { DropService } from "@/lib/services/drop"
 
 const dropId = z.string().trim().min(1).max(64).describe("Drop ID, as returned by list_drops")
 

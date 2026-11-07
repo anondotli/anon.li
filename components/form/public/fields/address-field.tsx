@@ -1,9 +1,8 @@
 "use client"
 
 import { forwardRef, useImperativeHandle, useRef, useEffect } from "react"
+
 import { Input } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
-import type { FieldAccessibilityProps, FieldPresentation } from "./types"
 import {
     getAddressParts,
     enabledAddressParts,
@@ -13,6 +12,9 @@ import {
     type AddressValue,
     type AddressPart,
 } from "@/lib/form-schema"
+import { cn } from "@/lib/utils"
+
+import type { FieldAccessibilityProps, FieldPresentation } from "./types"
 
 interface AddressHandle {
     focus: () => void

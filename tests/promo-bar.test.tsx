@@ -1,9 +1,9 @@
 /**
  * @vitest-environment jsdom
  */
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { act } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }))
 
@@ -13,9 +13,9 @@ vi.mock("@/lib/auth-client", () => ({ authClient: { useSession: () => session.cu
 const pathname = vi.hoisted(() => ({ current: "/" }))
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }))
 
-import { getActivePromotion, type Promotion } from "@/config/promotions"
 import { MarketingPromoBar } from "@/components/promotions/marketing-promo-bar"
 import { PromoBar } from "@/components/promotions/promo-bar"
+import { getActivePromotion, type Promotion } from "@/config/promotions"
 
 const DURING = new Date("2026-11-27T12:00:00Z")
 const AFTER = new Date("2026-12-06T23:59:00Z")

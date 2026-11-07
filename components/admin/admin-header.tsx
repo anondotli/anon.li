@@ -1,11 +1,13 @@
 "use client"
 
-import { useState } from "react"
-import Link from "next/link"
 import { Shield, Menu, LogOut, Search } from "lucide-react"
+import Link from "next/link"
+import { useState } from "react"
+
+import { ModeToggle } from "@/components/shared/mode-toggle"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
-import { ModeToggle } from "@/components/shared/mode-toggle"
+
 import { AdminNav } from "./admin-nav"
 import { OPEN_COMMAND_PALETTE_EVENT } from "./command-palette"
 

@@ -1,23 +1,23 @@
 "use client"
 
-import { useState, useCallback, useMemo, useEffect } from "react"
 import { Upload } from "lucide-react"
+import { useState, useCallback, useMemo, useEffect } from "react"
 import { toast } from "sonner"
-import { useFileDrop } from "@/hooks/use-file-drop"
-import { useDropUpload } from "@/hooks/use-drop-upload"
-import { formatBytes } from "@/lib/format"
-import { DROP_PASSWORD_MIN_LENGTH } from "@/lib/constants"
-import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
 
 import { Button } from "@/components/ui/button"
 import { Turnstile } from "@/components/ui/turnstile"
 import { UpgradeRequiredDialog } from "@/components/upgrade/upgrade-required-dialog"
+import { useDropUpload } from "@/hooks/use-drop-upload"
+import { useFileDrop } from "@/hooks/use-file-drop"
+import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
+import { DROP_PASSWORD_MIN_LENGTH } from "@/lib/constants"
+import { formatBytes } from "@/lib/format"
 
+import { DropSettings, type DropConfig } from "./upload/drop-settings"
 import { DropZone } from "./upload/drop-zone"
 import { FileList } from "./upload/file-list"
-import { DropSettings, type DropConfig } from "./upload/drop-settings"
-import { UploadProgress } from "./upload/upload-progress"
 import { SuccessView } from "./upload/success-view"
+import { UploadProgress } from "./upload/upload-progress"
 
 interface FileUploaderProps {
     onUploadComplete?: (fileId: string, shareUrl: string) => void

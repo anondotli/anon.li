@@ -1,7 +1,9 @@
 import { Suspense } from "react"
+
 import { PageHeader } from "@/components/admin/page-header"
-import { DomainsTable } from "./domains-table"
 import { getAdminDomains } from "@/lib/data/admin"
+
+import { DomainsTable } from "./domains-table"
 
 export default async function DomainsPage({
     searchParams,

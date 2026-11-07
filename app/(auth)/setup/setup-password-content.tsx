@@ -1,20 +1,18 @@
 "use client"
 
-import * as React from "react"
-import { useRouter } from "next/navigation"
-import Link from "next/link"
 import { AlertCircle, ArrowLeft, Check, Lock } from "lucide-react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import * as React from "react"
+
+import { Icons } from "@/components/shared/icons"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { Icons } from "@/components/shared/icons"
+import { TrustBrowserToggle } from "@/components/vault/trust-browser-toggle"
 import { VaultAuthShell } from "@/components/vault/vault-auth-shell"
 import { VaultPasswordInput } from "@/components/vault/vault-password-input"
-import { TrustBrowserToggle } from "@/components/vault/trust-browser-toggle"
 import { cn } from "@/lib/utils"
-import { broadcastVaultMessage } from "@/lib/vault/sync"
 import { persistTrustedBrowser, readVaultApiData, signOutWithVaultCleanup, VaultApiError } from "@/lib/vault/client"
-import { VAULT_ALREADY_CONFIGURED_CODE } from "@/lib/vault/error-codes"
-import { SESSION_NOT_FRESH_ERROR_CODE } from "@/lib/vault/session-freshness"
 import {
     arrayBufferToBase64Url,
     deriveAuthSecret,
@@ -23,8 +21,11 @@ import {
     generateVaultKey,
     wrapVaultKey,
 } from "@/lib/vault/crypto"
+import { VAULT_ALREADY_CONFIGURED_CODE } from "@/lib/vault/error-codes"
 import { setVaultRuntime } from "@/lib/vault/runtime"
+import { SESSION_NOT_FRESH_ERROR_CODE } from "@/lib/vault/session-freshness"
 import { getVaultStorageSupport, type VaultStorageSupport } from "@/lib/vault/storage-support"
+import { broadcastVaultMessage } from "@/lib/vault/sync"
 
 interface SetupPasswordPageContentProps {
     callbackUrl: string

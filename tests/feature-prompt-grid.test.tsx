@@ -1,8 +1,8 @@
 /**
  * @vitest-environment jsdom
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { FeaturePromptGrid } from "@/components/dashboard/feature-prompt-grid"
 import { DASHBOARD_FEATURE_PROMPTS } from "@/config/features"

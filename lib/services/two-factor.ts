@@ -1,9 +1,9 @@
-import QRCode from "qrcode"
-import { symmetricEncrypt } from "better-auth/crypto"
-import { generateRandomString } from "better-auth/crypto"
 import { createOTP } from "@better-auth/utils/otp"
-import { prisma } from "@/lib/prisma"
+import { symmetricEncrypt, generateRandomString } from "better-auth/crypto"
+import QRCode from "qrcode"
+
 import { NotFoundError, ValidationError } from "@/lib/api-error-utils"
+import { prisma } from "@/lib/prisma"
 
 const APP_NAME = "anon.li"
 

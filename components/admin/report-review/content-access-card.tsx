@@ -1,12 +1,14 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Copy, ExternalLink, Shield, Lock } from "lucide-react"
-import { copyToClipboard, getFullUrl, openFileWithKey } from "./utils"
-import type { Report, DropDetails } from "./types"
 import { toast } from "sonner"
+
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
+
+import type { Report, DropDetails } from "./types"
+import { copyToClipboard, getFullUrl, openFileWithKey } from "./utils"
 
 interface ContentAccessCardProps {
     report: Report

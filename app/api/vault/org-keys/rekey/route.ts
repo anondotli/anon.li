@@ -1,14 +1,15 @@
-import { z } from "zod"
 import { Prisma } from "@prisma/client"
-import { prisma } from "@/lib/prisma"
+import { z } from "zod"
+
 import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api-response"
-import { logVaultError, logVaultWarn } from "@/lib/vault/api"
-import { getVaultSession } from "@/lib/vault/server"
-import { enforceVaultRequestGuards } from "@/lib/vault/http"
-import { assertOrgVaultAccess, isOrgManager } from "@/lib/vault/org-access"
+import { prisma } from "@/lib/prisma"
 import { audit } from "@/lib/services/audit"
 import { encryptedAliasMetadataSchema } from "@/lib/validations/alias"
+import { logVaultError, logVaultWarn } from "@/lib/vault/api"
 import { CIPHERTEXT_HASH_PATTERN, hashNullableCiphertext } from "@/lib/vault/ciphertext-hash"
+import { enforceVaultRequestGuards } from "@/lib/vault/http"
+import { assertOrgVaultAccess, isOrgManager } from "@/lib/vault/org-access"
+import { getVaultSession } from "@/lib/vault/server"
 
 /**
  * Bulk re-key of org-owned owner keys for a team key ROTATION (ORG-E2EE §6).

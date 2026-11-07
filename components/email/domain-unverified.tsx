@@ -1,7 +1,8 @@
-import { EmailLayout } from "./layout"
-import { emailUrl } from "./styles"
-import { EmailHeader, ContentRow, EmailCTA, emailColors } from "./primitives"
 import { REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/constants"
+
+import { EmailLayout } from "./layout"
+import { EmailHeader, ContentRow, EmailCTA, emailColors } from "./primitives"
+import { emailUrl } from "./styles"
 
 interface DomainUnverifiedEmailProps {
     domain: string

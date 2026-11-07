@@ -2,9 +2,9 @@
 
 import { Check, Copy, Download, Link2Off, Trash2, Users } from "lucide-react"
 
+import { QRCodeShare } from "@/components/drop/qr-code-share"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { QRCodeShare } from "@/components/drop/qr-code-share"
 
 interface DropListActionsProps {
     copied: boolean

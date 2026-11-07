@@ -1,12 +1,13 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { ArrowLeft, Ban, Inbox, Calendar, User, RotateCcw, Power, PowerOff, Trash2 } from "lucide-react"
 import Link from "next/link"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { toast } from "sonner"
+
+import { takedownForm, restoreForm, toggleFormActive, hardDeleteForm } from "@/actions/admin"
+import { ConfirmDialog } from "@/components/admin/confirm-dialog"
 import {
     AlertDialog,
     AlertDialogAction,
@@ -17,13 +18,13 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
+import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
-import { ConfirmDialog } from "@/components/admin/confirm-dialog"
-import { ArrowLeft, Ban, Inbox, Calendar, User, RotateCcw, Power, PowerOff, Trash2 } from "lucide-react"
 import { formatDateTime, formatDate } from "@/lib/format"
-import { takedownForm, restoreForm, toggleFormActive, hardDeleteForm } from "@/actions/admin"
-import { toast } from "sonner"
 
 interface FormDetailClientProps {
     form: {

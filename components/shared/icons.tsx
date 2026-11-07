@@ -1,4 +1,4 @@
-import { Loader2, LucideProps, Mail, Moon, SunMedium } from "lucide-react"
+import { Loader2, type LucideProps, Mail, Moon, SunMedium } from "lucide-react"
 
 export const Icons = {
     spinner: Loader2,

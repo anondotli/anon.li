@@ -1,7 +1,8 @@
 import "server-only"
 
-import { PrismaClient } from "@prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
+import { PrismaClient } from "@prisma/client"
+
 import { databaseSslOption } from "@/lib/database-ssl"
 
 const prismaClientSingleton = () => {

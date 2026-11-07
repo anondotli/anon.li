@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import type { Subscription } from "@prisma/client"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 
 // Mock environment variables for Stripe price IDs
 const MOCK_BUNDLE_PLUS_MONTHLY = "price_bundle_plus_monthly"

@@ -1,17 +1,18 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import { ChevronDown } from "lucide-react"
 import { cva } from "class-variance-authority"
+import { ChevronDown } from "lucide-react"
+import Link from "next/link"
+import { useMemo, useState } from "react"
+
+import { FeatureItem } from "@/components/marketing/feature-item"
 import { PricingAction } from "@/components/marketing/pricing/action"
 import { CardRibbon } from "@/components/marketing/pricing/card-ribbon"
-import { FeatureItem } from "@/components/marketing/feature-item"
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-import Link from "next/link"
-import { type PlanDefinition } from "@/config/plans"
+import type { PlanDefinition } from "@/config/plans"
 import type { Promotion } from "@/config/promotions"
-import { User } from "@/types/auth"
+import { cn } from "@/lib/utils"
+import type { User } from "@/types/auth"
 
 type PlanTone = "default" | "popular" | "dark"
 

@@ -1,10 +1,11 @@
+import { ShieldCheck, Lock, ArrowRight } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ShieldCheck, Lock, ArrowRight } from "lucide-react"
-import { buildOpenGraph } from "@/config/open-graph"
+
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { buildOpenGraph } from "@/config/open-graph"
 
 /*
  * Sub-processors disclosure. Entries below are grounded in the services actually

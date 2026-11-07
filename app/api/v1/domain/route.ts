@@ -8,9 +8,9 @@
 import { z } from "zod"
 
 import { apiError, apiList, apiSuccessWithStatus, ErrorCodes, zodErrorToDetails } from "@/lib/api-response"
+import { ownerWhere } from "@/lib/ownership"
 import { prisma } from "@/lib/prisma"
 import { withPolicy, scopeFromContext } from "@/lib/route-policy"
-import { ownerWhere } from "@/lib/ownership"
 import { DomainService } from "@/lib/services/domain"
 
 export const dynamic = "force-dynamic"

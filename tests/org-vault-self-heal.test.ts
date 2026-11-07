@@ -35,6 +35,8 @@ vi.mock("@/lib/vault/org-vault-key", () => ({
 vi.mock("@/lib/vault/sync", () => ({ broadcastVaultMessage: vi.fn() }))
 vi.mock("@/components/alias/alias-metadata-key", () => ({ rekeyAliasMetadata: vi.fn() }))
 
+import { hashCiphertext } from "@/lib/vault/ciphertext-hash"
+import { VaultApiError } from "@/lib/vault/client"
 import {
     bootstrapOrgVault,
     clearOrgVaultKeyCache,
@@ -43,8 +45,6 @@ import {
     observeOrgKeyGeneration,
     withOrgKeyGenerationRetry,
 } from "@/lib/vault/org-vault-client"
-import { VaultApiError } from "@/lib/vault/client"
-import { hashCiphertext } from "@/lib/vault/ciphertext-hash"
 
 const vaultKey = {} as CryptoKey
 const sealed = JSON.stringify({

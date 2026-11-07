@@ -1,21 +1,5 @@
 "use client"
 
-import { useCallback, useEffect, useId, useRef, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { EmptyState } from "@/components/ui/empty-state"
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { cn } from "@/lib/utils"
 import {
     AlignLeft,
     ArrowDown,
@@ -44,26 +28,41 @@ import {
     Star,
     Trash2,
     Type,
+    type LucideIcon,
 } from "lucide-react"
-import type { LucideIcon } from "lucide-react"
-import type {
-    FormField,
-    FormFieldType,
-    FormFieldVisibility,
-    FormFieldVisibilityOp,
-    FormSchemaDoc,
-    AddressPart,
-    AddressPartsConfig,
-    AddressPartConfig,
-} from "@/lib/form-schema"
+import { useCallback, useEffect, useId, useRef, useState } from "react"
+
+import { Button } from "@/components/ui/button"
 import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
+import { createField, convertField, bytesToMegabytes, megabytesToBytes } from "@/lib/form-field-utils"
+import {
+    type FormField,
+    type FormFieldType,
+    type FormFieldVisibility,
+    type FormFieldVisibilityOp,
+    type FormSchemaDoc,
+    type AddressPart,
+    type AddressPartsConfig,
+    type AddressPartConfig,
     ADDRESS_PARTS,
     ADDRESS_PART_META,
     getAddressParts,
     enabledAddressParts,
     minifyAddressParts,
 } from "@/lib/form-schema"
-import { createField, convertField, bytesToMegabytes, megabytesToBytes } from "@/lib/form-field-utils"
+import { cn } from "@/lib/utils"
 
 const MIME_REORDER = "application/x-form-reorder-index"
 

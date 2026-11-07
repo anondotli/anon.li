@@ -1,18 +1,19 @@
+import { AlertTriangle } from "lucide-react"
+import { headers } from "next/headers"
+import { redirect } from "next/navigation"
+
 import { auth } from "@/auth"
 import { DashboardNav, UserNav, DashboardBranding, DashboardMobileNav } from "@/components/dashboard"
 import { OrgSwitcher } from "@/components/dashboard/org-switcher"
 import { FileDropProvider } from "@/components/drop/provider"
-import { VaultProvider } from "@/components/vault/vault-provider"
-import { VaultGate } from "@/components/vault/vault-gate"
-import { redirect } from "next/navigation"
-import { headers } from "next/headers"
-import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
-import { prisma } from "@/lib/prisma"
-import { AlertTriangle } from "lucide-react"
+import { PromoBar } from "@/components/promotions/promo-bar"
 import { ReferralClaim } from "@/components/referral/referral-claim"
 import { PostHogIdentify } from "@/components/shared/posthog-identify"
-import { PromoBar } from "@/components/promotions/promo-bar"
+import { VaultGate } from "@/components/vault/vault-gate"
+import { VaultProvider } from "@/components/vault/vault-provider"
+import { prisma } from "@/lib/prisma"
 import { getPromotionForUser } from "@/lib/promotions"
+import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
     const session = await auth()

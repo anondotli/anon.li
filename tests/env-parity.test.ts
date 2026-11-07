@@ -1,6 +1,7 @@
-import { describe, it, expect } from "vitest"
 import { readdirSync, readFileSync } from "fs"
 import { relative, resolve } from "path"
+
+import { describe, it, expect } from "vitest"
 
 /**
  * Ensures every `process.env.X` reference in the codebase is either

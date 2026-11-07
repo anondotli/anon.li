@@ -1,8 +1,9 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { FormSchemaDoc } from "@/lib/form-schema"
+
 import { OneQuestionFlow } from "@/components/form/public/one-question-flow"
+import { FormSchemaDoc } from "@/lib/form-schema"
 
 afterEach(cleanup)
 

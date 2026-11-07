@@ -1,6 +1,7 @@
 import Link from "next/link"
-import { cn } from "@/lib/utils"
+
 import { Progress } from "@/components/ui/progress"
+import { cn } from "@/lib/utils"
 
 interface UsageMeterProps {
   label: string

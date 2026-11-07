@@ -1,8 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { Badge } from "@/components/ui/badge"
+
 import { DataTable, type Column } from "@/components/admin/data-table"
+import { Badge } from "@/components/ui/badge"
 import { formatRelativeTime } from "@/lib/format"
 
 interface AuditLogRow {

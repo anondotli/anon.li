@@ -1,6 +1,7 @@
-import { Metadata } from "next"
-import Link from "next/link"
 import { Shield, Calendar, FileCheck, AlertTriangle, ShieldAlert } from "lucide-react"
+import type { Metadata } from "next"
+import Link from "next/link"
+
 import { Button } from "@/components/ui/button"
 import { buildOpenGraph } from "@/config/open-graph"
 import { loadCanaryData } from "@/lib/canary"

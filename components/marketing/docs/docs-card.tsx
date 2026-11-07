@@ -1,5 +1,6 @@
+import { ArrowRight, type LucideIcon } from "lucide-react"
 import Link from "next/link"
-import { ArrowRight, LucideIcon } from "lucide-react"
+
 import { cn } from "@/lib/utils"
 
 interface DocsCardProps {

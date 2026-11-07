@@ -1,6 +1,8 @@
-import { describe, it, expect } from "vitest"
 import { existsSync } from "fs"
 import { resolve } from "path"
+
+import { describe, it, expect } from "vitest"
+
 import {
     CLAIMS,
     HERO_TRUST_INDICATORS,

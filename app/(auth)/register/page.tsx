@@ -1,7 +1,9 @@
-import { auth } from "@/auth"
-import { redirect } from "next/navigation"
 import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
+
+import { auth } from "@/auth"
 import { getReferralRewardPreview } from "@/lib/services/referral"
+
 import { RegisterPageContent } from "./register-content"
 
 export const metadata = {

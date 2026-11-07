@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest"
-import { stripe } from "@/lib/stripe"
-import { prisma } from "@/lib/prisma"
+
 import { trackServerEvent } from "@/lib/posthog.server"
+import { prisma } from "@/lib/prisma"
+import { stripe } from "@/lib/stripe"
+
 import { POST } from "./route"
 
 // Mock modules BEFORE imports that use them

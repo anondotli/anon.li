@@ -1,10 +1,10 @@
 "use client"
 
+import { DataTable, type Column } from "@/components/admin/data-table"
+import { UserLink } from "@/components/admin/entity-link"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { DataTable, type Column } from "@/components/admin/data-table"
-import { UserLink } from "@/components/admin/entity-link"
 import { formatDateTime, formatRelativeTime } from "@/lib/format"
 
 interface ReferralRow {

@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest"
+
+import { buildFormInput } from "@/components/form/dashboard/form-input"
+import { parseDecryptedSubmissionPayload } from "@/components/form/dashboard/responses/shared"
+import { validateFormFieldAnswer } from "@/lib/form-answer-validation"
+import { convertField } from "@/lib/form-field-utils"
 import {
     DEFAULT_TEXT_MAX_LENGTH,
     validateAnswersAgainstSchema,
     type FormField,
     type FormSchemaDoc,
 } from "@/lib/form-schema"
-import { validateFormFieldAnswer } from "@/lib/form-answer-validation"
-import { convertField } from "@/lib/form-field-utils"
-import { parseDecryptedSubmissionPayload } from "@/components/form/dashboard/responses/shared"
-import { buildFormInput } from "@/components/form/dashboard/form-input"
 
 function schemaWith(fields: FormField[]): FormSchemaDoc {
     return {

@@ -1,5 +1,4 @@
 import { EmailLayout } from "./layout"
-import { emailUrl } from "./styles"
 import {
     EmailSimpleHeader,
     EmailDivider,
@@ -11,6 +10,7 @@ import {
     emailColors,
     emailTextStyles,
 } from "./primitives"
+import { emailUrl } from "./styles"
 
 interface PowerUserUpsellEmailProps {
     aliasCount: number

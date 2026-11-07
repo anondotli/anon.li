@@ -5,8 +5,8 @@
  * page must label them Expired and offer a Resend that issues a fresh invite
  * (inviteMember resend:true) and retires the expired row.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
     inviteMember: vi.fn(),

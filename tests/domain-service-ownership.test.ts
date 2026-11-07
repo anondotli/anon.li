@@ -11,8 +11,8 @@
  * - losing verification stamps `unverifiedAt` (cleanup grace period);
  * - DKIM rotation on a shared org domain is admin+.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Prisma } from "@prisma/client"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => {
     const tx = {
@@ -59,9 +59,9 @@ vi.mock("@/lib/field-encryption", () => ({ encryptField: vi.fn(() => "enc:priv")
 vi.mock("@/lib/services/audit", () => ({ audit: vi.fn() }))
 vi.mock("@/lib/posthog.server", () => ({ trackServerEvent: vi.fn() }))
 
-import { DomainService } from "@/lib/services/domain"
 import { ConflictError, ForbiddenError } from "@/lib/api-error-utils"
 import { orgScope, personalScope } from "@/lib/ownership"
+import { DomainService } from "@/lib/services/domain"
 
 const scope = personalScope("user-1")
 

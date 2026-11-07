@@ -1,11 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { Badge } from "@/components/ui/badge"
+
 import { DataTable, type Column } from "@/components/admin/data-table"
 import { UserLink } from "@/components/admin/entity-link"
-import { formatRelativeTime } from "@/lib/format"
+import { Badge } from "@/components/ui/badge"
 import type { AdminTakedownRow } from "@/lib/data/admin"
+import { formatRelativeTime } from "@/lib/format"
+
 import { TakedownActions } from "./takedown-actions"
 
 interface TakedownsTableProps {

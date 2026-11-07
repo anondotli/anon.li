@@ -2,7 +2,9 @@
  * @vitest-environment node
  */
 import crypto from "node:crypto"
+
 import { afterEach, describe, expect, it } from "vitest"
+
 import { validateCronAuth } from "@/lib/cron-auth"
 
 const originalSecret = process.env.CRON_SECRET

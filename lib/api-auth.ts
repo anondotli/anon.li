@@ -1,9 +1,9 @@
 import { auth } from "@/auth"
-import { getAuthApiKeyRecord, getAuthUserState, touchApiKeyLastUsed } from "@/lib/data/auth"
 import { checkApiQuota, type ApiQuotaType, type RateLimitResult } from "@/lib/api-rate-limit"
-import { ApiKeyService } from "@/lib/services/api-key"
-import { prisma } from "@/lib/prisma"
+import { getAuthApiKeyRecord, getAuthUserState, touchApiKeyLastUsed } from "@/lib/data/auth"
 import type { SubscriptionLike, UserSub } from "@/lib/limits"
+import { prisma } from "@/lib/prisma"
+import { ApiKeyService } from "@/lib/services/api-key"
 
 /**
  * SafeUser contains only the fields needed by API consumers.

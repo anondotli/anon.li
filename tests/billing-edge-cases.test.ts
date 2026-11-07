@@ -124,9 +124,9 @@ vi.mock("@/lib/services/subscription-sync", () => ({
     upsertStripeSubscription: mockUpsertStripeSubscription,
 }))
 
-import { stripe } from "@/lib/stripe"
-import { prisma } from "@/lib/prisma"
 import { POST as stripeWebhook } from "@/app/api/webhooks/stripe/route"
+import { prisma } from "@/lib/prisma"
+import { stripe } from "@/lib/stripe"
 
 const mockConstructEvent = stripe.webhooks.constructEvent as Mock
 const mockSubscriptionsRetrieve = stripe.subscriptions.retrieve as Mock

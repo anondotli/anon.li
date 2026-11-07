@@ -1,10 +1,11 @@
-import { getFile, getFiles } from "@/lib/mdx"
-import { MDXContent } from "@/components/shared/mdx-content"
 import { notFound, permanentRedirect } from "next/navigation"
+
+import { DocsSidebar, DocsTableOfContents, DocsPagination, DocsBreadcrumb } from "@/components/marketing/docs"
+import { MDXContent } from "@/components/shared/mdx-content"
 import { docsConfig, getDocsHrefFromContentSlug, getDocsRouteSlugs } from "@/config/docs"
 import { buildOpenGraph } from "@/config/open-graph"
 import { extractHeadings } from "@/lib/heading-slug"
-import { DocsSidebar, DocsTableOfContents, DocsPagination, DocsBreadcrumb } from "@/components/marketing/docs"
+import { getFile, getFiles } from "@/lib/mdx"
 
 export async function generateStaticParams() {
     const files = await getFiles("docs")

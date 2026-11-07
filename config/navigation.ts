@@ -1,5 +1,6 @@
 import { ClipboardList, Package, Mail, FileUp } from "lucide-react"
-import { type ProductContext } from "@/config/site"
+
+import type { ProductContext } from "@/config/site"
 
 /**
  * Product options for navigation menus (desktop and mobile)

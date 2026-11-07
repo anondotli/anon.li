@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { DeleteObjectsCommandOutput } from "@aws-sdk/client-s3"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const originalEnv = process.env
 

@@ -5,8 +5,8 @@
  * lib/auth.ts): invitation seat reservation, billing-first team deletion, and
  * awaited member-access revocation.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest"
 import { APIError } from "@better-auth/core/error"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const h = vi.hoisted(() => ({
     getOrgSeatUsage: vi.fn(),

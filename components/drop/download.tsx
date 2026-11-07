@@ -1,12 +1,13 @@
 "use client"
 
 import { useDropDownload } from "@/hooks/use-drop-download"
-import { type DropMetadata } from "@/lib/drop.actions.client"
-import { LoadingView } from "./download/loading-view"
+import type { DropMetadata } from "@/lib/drop.actions.client"
+
+import { DropDownloadView } from "./download/drop-view"
 import { ErrorView } from "./download/error-view"
 import { KeyInputView } from "./download/key-input"
+import { LoadingView } from "./download/loading-view"
 import { PasswordInputView } from "./download/password-input"
-import { DropDownloadView } from "./download/drop-view"
 
 interface DropDownloadPageProps {
     fileId: string

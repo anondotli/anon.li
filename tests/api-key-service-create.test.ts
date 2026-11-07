@@ -21,9 +21,9 @@ vi.mock("@/lib/data/api-key", () => ({
 vi.mock("@/lib/data/user", () => ({ getUserById }))
 vi.mock("@/lib/data/auth", () => ({ isOrgSubscribed }))
 
-import { ApiKeyService } from "@/lib/services/api-key"
-import { orgScope, personalScope } from "@/lib/ownership"
 import { ApiError } from "@/lib/api-error-utils"
+import { orgScope, personalScope } from "@/lib/ownership"
+import { ApiKeyService } from "@/lib/services/api-key"
 
 beforeEach(() => {
     vi.clearAllMocks()

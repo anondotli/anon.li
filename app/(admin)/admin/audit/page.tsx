@@ -1,6 +1,8 @@
 import { Suspense } from "react"
+
 import { PageHeader } from "@/components/admin/page-header"
 import { getAdminAuditLogs } from "@/lib/data/admin"
+
 import { AuditTable } from "./audit-table"
 
 export default async function AuditPage({

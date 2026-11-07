@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
-import { AdminService } from "@/lib/services/admin"
+
 import { prisma } from "@/lib/prisma"
+import { AdminService } from "@/lib/services/admin"
 
 const requestDeletion = vi.fn()
 const processDeletion = vi.fn()

@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+
 import { ReportAbuseFormClient } from "@/components/shared/report-abuse-form-client"
 import { buildOpenGraph } from "@/config/open-graph"
 

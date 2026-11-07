@@ -1,6 +1,6 @@
 import { EmailLayout } from "./layout"
-import { emailUrl } from "./styles"
 import { EmailHeader, ContentRow, EmailCTA, emailColors } from "./primitives"
+import { emailUrl } from "./styles"
 
 interface CryptoInvoiceExpiredEmailProps {
     product: string

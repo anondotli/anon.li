@@ -1,11 +1,13 @@
 "use client"
 
 import { Globe, Mail, ShieldCheck, Fingerprint, Loader2, KeyRound } from "lucide-react"
+import { toast } from "sonner"
+
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-import { toast } from "sonner"
 import { useClipboard } from "@/hooks/use-clipboard"
+import { cn } from "@/lib/utils"
+
 import { RecordRow } from "./record-row"
 
 interface DomainDnsStepProps {

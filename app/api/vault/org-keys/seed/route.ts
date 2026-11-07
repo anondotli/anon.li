@@ -1,12 +1,13 @@
-import { z } from "zod"
 import { Prisma } from "@prisma/client"
-import { prisma } from "@/lib/prisma"
+import { z } from "zod"
+
 import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api-response"
+import { prisma } from "@/lib/prisma"
+import { audit } from "@/lib/services/audit"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
-import { getVaultSession } from "@/lib/vault/server"
 import { enforceVaultRequestGuards } from "@/lib/vault/http"
 import { assertOrgVaultAccess, isOrgManager } from "@/lib/vault/org-access"
-import { audit } from "@/lib/services/audit"
+import { getVaultSession } from "@/lib/vault/server"
 
 /**
  * Seed an org's shared-team E2EE key (ORG-E2EE-DESIGN.md §5) — single-winner.

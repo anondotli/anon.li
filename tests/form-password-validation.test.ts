@@ -2,13 +2,14 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it } from "vitest"
+
+import { cryptoService } from "@/lib/crypto.client"
 import {
     createFormSchema,
     updateFormSchema,
     listFormsQuerySchema,
     listSubmissionsQuerySchema,
 } from "@/lib/validations/form"
-import { cryptoService } from "@/lib/crypto.client"
 
 const baseInput = {
     title: "Protected form",

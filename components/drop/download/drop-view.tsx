@@ -1,12 +1,14 @@
 "use client"
 
-import { useState, useMemo } from "react"
-import Link from "next/link"
 import { Download, Clock, ChevronDown, ChevronUp, FileArchive, AlertTriangle } from "lucide-react"
+import Link from "next/link"
+import { useState, useMemo } from "react"
+
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
+import type { DecryptedDrop } from "@/hooks/use-drop-download"
 import { getFileIcon } from "@/lib/file-icons"
-import { type DecryptedDrop } from "@/hooks/use-drop-download"
+
 import { FilePreview } from "../file-preview"
 import { PageWrapper } from "./page-wrapper"
 

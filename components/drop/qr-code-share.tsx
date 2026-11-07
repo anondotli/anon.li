@@ -1,8 +1,11 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { useClipboard } from "@/hooks/use-clipboard"
+import { QrCode, Copy, Check, Download } from "lucide-react"
 import Image from "next/image"
+import { useState, useEffect } from "react"
+import { toast } from "sonner"
+
+import { Button } from "@/components/ui/button"
 import {
     Dialog,
     DialogContent,
@@ -11,10 +14,8 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { QrCode, Copy, Check, Download } from "lucide-react"
-import { toast } from "sonner"
+import { useClipboard } from "@/hooks/use-clipboard"
 
 interface QRCodeShareProps {
     url: string

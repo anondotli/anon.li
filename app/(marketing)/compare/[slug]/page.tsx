@@ -1,7 +1,8 @@
-import { Metadata } from "next"
+import { Check, X, ArrowRight, ArrowLeft, ExternalLink } from "lucide-react"
+import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Check, X, ArrowRight, ArrowLeft, ExternalLink } from "lucide-react"
+
 import { Button } from "@/components/ui/button"
 import { comparisons, getComparison, type ComparisonEntry } from "@/config/comparisons"
 import { buildOpenGraph } from "@/config/open-graph"

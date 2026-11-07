@@ -1,9 +1,10 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
 import { Upload } from "lucide-react"
-import { formatBytes } from "@/lib/format"
+import { useState, useRef, useEffect } from "react"
+
 import { extractFilesFromDataTransfer, prepareSelectedFiles } from "@/lib/drop-file-selection"
+import { formatBytes } from "@/lib/format"
 
 interface DropZoneProps {
     onFilesAdded: (files: File[]) => void

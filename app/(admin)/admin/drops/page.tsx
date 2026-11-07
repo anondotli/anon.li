@@ -1,4 +1,5 @@
 import { Suspense } from "react"
+
 import { DropTable } from "@/components/admin/drop-table"
 import { PageHeader } from "@/components/admin/page-header"
 import { getAdminDrops } from "@/lib/data/admin"

@@ -29,9 +29,9 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-import { DropService } from "@/lib/services/drop"
 import { UpgradeRequiredError, NotFoundError } from "@/lib/api-error-utils"
 import { personalScope } from "@/lib/ownership"
+import { DropService } from "@/lib/services/drop"
 
 const OWNER = "user-1"
 const scope = personalScope(OWNER)

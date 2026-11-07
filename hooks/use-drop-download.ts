@@ -1,17 +1,18 @@
 import { useState, useEffect, useCallback, useRef } from "react"
-import { cryptoService } from "@/lib/crypto.client"
-import { getDrop, recordDownload, type DropMetadata } from "@/lib/drop.actions.client"
+
 import { MAX_ZIP_SIZE, MIN_CHUNK_SIZE, AUTH_TAG_SIZE } from "@/lib/constants"
-import { normalizeDropKeyInput, parseDropShareFragment } from "@/lib/drop-link"
-import { formatBytes } from "@/lib/format"
-import { plaintextSizeFromEncrypted } from "@/lib/drop-size"
+import { cryptoService } from "@/lib/crypto.client"
 import { sanitizeArchivePath, sanitizeDownloadFilename, uniqueArchivePath } from "@/lib/download-filename"
-import { fetchAuthorizedDropFile } from "@/lib/drop-download.client"
 import {
     MAX_IN_MEMORY_DOWNLOAD_SIZE,
     prepareDownloadDestination,
     type PreparedDownloadDestination,
 } from "@/lib/drop-download-destination.client"
+import { fetchAuthorizedDropFile } from "@/lib/drop-download.client"
+import { normalizeDropKeyInput, parseDropShareFragment } from "@/lib/drop-link"
+import { plaintextSizeFromEncrypted } from "@/lib/drop-size"
+import { getDrop, recordDownload, type DropMetadata } from "@/lib/drop.actions.client"
+import { formatBytes } from "@/lib/format"
 
 const MAX_SAFE_ZIP_SIZE = Math.min(MAX_ZIP_SIZE, MAX_IN_MEMORY_DOWNLOAD_SIZE)
 

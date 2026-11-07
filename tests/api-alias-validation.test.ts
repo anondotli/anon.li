@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach, Mock } from "vitest"
-import { POST } from "@/app/api/v1/alias/route"
+import { describe, it, expect, vi, beforeEach, type Mock } from "vitest"
+
 import { PATCH } from "@/app/api/v1/alias/[id]/route"
-import { AliasService } from "@/lib/services/alias"
+import { POST } from "@/app/api/v1/alias/route"
 import { validateApiKey, hasExplicitApiKey } from "@/lib/api-auth"
 import { getAliasById } from "@/lib/data/alias"
 import { personalScope } from "@/lib/ownership"
+import { AliasService } from "@/lib/services/alias"
 
 // Mock dependencies
 vi.mock("@/lib/services/alias", () => ({

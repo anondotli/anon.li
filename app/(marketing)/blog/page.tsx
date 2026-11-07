@@ -1,7 +1,8 @@
-import { getAllFilesFrontMatter, FrontMatter } from "@/lib/mdx"
-import { BlogCard } from "@/components/marketing/blog"
 import { Newspaper } from "lucide-react"
+
+import { BlogCard } from "@/components/marketing/blog"
 import { buildOpenGraph } from "@/config/open-graph"
+import { getAllFilesFrontMatter, type FrontMatter } from "@/lib/mdx"
 
 export const metadata = {
     title: "Blog",

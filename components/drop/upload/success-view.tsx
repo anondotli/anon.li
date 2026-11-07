@@ -1,14 +1,15 @@
 "use client"
 
-import { useClipboard } from "@/hooks/use-clipboard"
-import Link from "next/link"
 import { Check, Copy, Mail, Key, Plus, Clock, Download, Lock, Infinity, UserPlus } from "lucide-react"
+import Link from "next/link"
+import { toast } from "sonner"
+
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useClipboard } from "@/hooks/use-clipboard"
+import { analytics } from "@/lib/analytics"
 import { formatBytes } from "@/lib/format"
 import { generateMailtoLink, type DropShareOptions } from "@/lib/types/drop-types"
-import { toast } from "sonner"
-import { analytics } from "@/lib/analytics"
 
 interface SuccessViewProps {
     shareUrl: string

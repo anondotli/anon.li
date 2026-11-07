@@ -5,8 +5,8 @@
  * form must fetch a fresh challenge so the retry can succeed, and must not
  * auto-resubmit (an always-failing request would otherwise loop).
  */
-import * as React from "react"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import * as React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("next/navigation", () => ({

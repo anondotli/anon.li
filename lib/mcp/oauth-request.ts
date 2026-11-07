@@ -1,6 +1,7 @@
 import "server-only"
 
 import { prisma } from "@/lib/prisma"
+
 import { canonicalizeMcpResource, normalizeMcpRequestedScope } from "./oauth-metadata"
 
 /**

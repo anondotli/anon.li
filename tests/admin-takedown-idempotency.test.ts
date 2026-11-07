@@ -32,8 +32,8 @@ vi.mock("@/lib/services/drop-storage", () => ({ deleteDropFilesAndReleaseQuota: 
 vi.mock("@/lib/storage", () => ({ abortMultipartUpload: vi.fn() }))
 vi.mock("@/lib/services/alias", () => ({ clearReservedAliasCache }))
 
-import { AdminService } from "@/lib/services/admin"
 import { prisma } from "@/lib/prisma"
+import { AdminService } from "@/lib/services/admin"
 
 const db = prisma as unknown as {
     drop: { findUnique: Mock; update: Mock; updateMany: Mock }

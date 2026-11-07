@@ -1,13 +1,14 @@
 "use client"
 
-import Link from "next/link"
-import { type ProductContext } from "@/config/site"
-import { productOptions } from "@/config/navigation"
 import { Users, Shield, HelpCircle, Menu, Terminal, Puzzle, Code2 } from "lucide-react"
+import Link from "next/link"
+import { useState } from "react"
+
 import { Icons } from "@/components/shared/icons"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import { useState } from "react"
+import { productOptions } from "@/config/navigation"
+import type { ProductContext } from "@/config/site"
 
 interface SiteMobileNavProps {
     product: ProductContext

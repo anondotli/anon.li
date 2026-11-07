@@ -62,9 +62,9 @@ vi.mock("@/lib/limits", () => ({
     assertOrgPlanActive: vi.fn(),
 }))
 
-import { AliasService, clearReservedAliasCache } from "@/lib/services/alias"
 import { ForbiddenError, UpgradeRequiredError, ValidationError } from "@/lib/api-error-utils"
 import { orgScope, personalScope } from "@/lib/ownership"
+import { AliasService, clearReservedAliasCache } from "@/lib/services/alias"
 
 const freeUser = {
     id: "user-1",

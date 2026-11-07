@@ -1,7 +1,7 @@
-import { HeroSection } from "@/components/marketing/hero-section"
-import { ProductsSection } from "@/components/marketing/products-section"
 import { FeaturesSection } from "@/components/marketing/features-section"
+import { HeroSection } from "@/components/marketing/hero-section"
 import { HowItWorksSection, CtaSection } from "@/components/marketing/layout-sections"
+import { ProductsSection } from "@/components/marketing/products-section"
 
 export default function LandingPage() {
     return (

@@ -1,12 +1,13 @@
-import { z } from "zod"
 import type { McpServer } from "@modelcontextprotocol/server"
-import { AliasService } from "@/lib/services/alias"
+import { z } from "zod"
+
 import { resolveAlias } from "@/app/api/v1/alias/_utils"
-import { toolError, toolResult } from "@/lib/mcp/invoke"
 import { registerMcpTool } from "@/lib/mcp/define-tool"
-import { personalScope } from "@/lib/ownership"
-import { LOCAL_PART_PATTERN } from "@/lib/validations/alias"
+import { toolError, toolResult } from "@/lib/mcp/invoke"
 import type { McpSession } from "@/lib/mcp/types"
+import { personalScope } from "@/lib/ownership"
+import { AliasService } from "@/lib/services/alias"
+import { LOCAL_PART_PATTERN } from "@/lib/validations/alias"
 
 /**
  * The alias projection this server advertises. It is deliberately NOT

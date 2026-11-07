@@ -49,9 +49,9 @@ vi.mock("@/lib/vault/crypto", () => ({
 vi.mock("sonner", () => ({ toast: { error: mocks.toastError, success: vi.fn(), warning: vi.fn() } }))
 
 import { PasswordSettings } from "@/components/vault/password-settings"
+import { ErrorCodes } from "@/lib/api-response"
 import { VaultApiError } from "@/lib/vault/client"
 import { SESSION_NOT_FRESH_ERROR_CODE } from "@/lib/vault/session-freshness"
-import { ErrorCodes } from "@/lib/api-response"
 
 function sessionCreatedAgo(ms: number) {
     return { data: { user: { email: "u@example.com" }, session: { createdAt: new Date(Date.now() - ms) } } }

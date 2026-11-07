@@ -1,3 +1,5 @@
+import { toNextJsHandler } from "better-auth/next-js"
+
 import { auth } from "@/lib/auth"
 import { normalizeMcpClientRegistration } from "@/lib/mcp/client-registration"
 import {
@@ -10,7 +12,6 @@ import {
     normalizeMcpTokenParams,
     rewriteLegacyMcpOAuthPath,
 } from "@/lib/mcp/oauth-request"
-import { toNextJsHandler } from "better-auth/next-js"
 
 const authHandlers = toNextJsHandler(auth)
 

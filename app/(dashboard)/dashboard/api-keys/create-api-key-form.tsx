@@ -1,12 +1,13 @@
 "use client"
 
+import { Loader2, Plus, Copy, Check } from "lucide-react"
 import { useState } from "react"
+import { toast } from "sonner"
+
+import { createApiKeyAction } from "@/actions/api-key"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { createApiKeyAction } from "@/actions/api-key"
-import { Loader2, Plus, Copy, Check } from "lucide-react"
-import { toast } from "sonner"
 import { useTransientState } from "@/hooks/use-transient-state"
 
 export function CreateApiKeyForm() {

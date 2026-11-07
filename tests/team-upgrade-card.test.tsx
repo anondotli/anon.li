@@ -6,8 +6,11 @@
  * a billing-frequency toggle + savings badge, a Subscribe CTA, and the Business
  * feature checklist.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+import { createTeamCheckoutSession } from "@/actions/create-team-checkout"
+import { TeamManagement } from "@/components/dashboard/team/team-management"
 import { BUSINESS_PLAN, BUSINESS_SEAT_PRICE } from "@/config/plans"
 
 const org = {
@@ -43,9 +46,6 @@ vi.mock("@/lib/auth-client", () => ({
         },
     },
 }))
-
-import { TeamManagement } from "@/components/dashboard/team/team-management"
-import { createTeamCheckoutSession } from "@/actions/create-team-checkout"
 
 const checkoutMock = vi.mocked(createTeamCheckoutSession)
 

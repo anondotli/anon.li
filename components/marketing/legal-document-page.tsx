@@ -1,9 +1,9 @@
 import { ArrowUpRight, FileText } from "lucide-react"
 
 import { ClaimCards } from "@/components/marketing/claim-cards"
-import { Badge } from "@/components/ui/badge"
-import { type Claim } from "@/config/claims"
 import { MDXContent } from "@/components/shared/mdx-content"
+import { Badge } from "@/components/ui/badge"
+import type { Claim } from "@/config/claims"
 
 interface LegalDocumentPageProps {
     title: string

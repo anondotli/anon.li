@@ -1,16 +1,5 @@
 "use client"
 
-import { useState, useEffect, useTransition, useCallback, useRef } from "react"
-import { useClipboard } from "@/hooks/use-clipboard"
-import { useDelayedCallback } from "@/hooks/use-delayed-callback"
-import Image from "next/image"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Badge } from "@/components/ui/badge"
 import {
     Shield,
     ShieldCheck,
@@ -24,8 +13,10 @@ import {
     QrCode,
     ArrowRight,
 } from "lucide-react"
+import Image from "next/image"
+import { useState, useEffect, useTransition, useCallback, useRef } from "react"
 import { toast } from "sonner"
-import { cn } from "@/lib/utils"
+
 import {
     initiateTwoFactorSetup,
     verifyAndEnableTwoFactor,
@@ -33,6 +24,16 @@ import {
     disableTwoFactor,
     regenerateBackupCodes,
 } from "@/actions/two-factor"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp"
+import { Label } from "@/components/ui/label"
+import { useClipboard } from "@/hooks/use-clipboard"
+import { useDelayedCallback } from "@/hooks/use-delayed-callback"
+import { cn } from "@/lib/utils"
 import { broadcastVaultMessage } from "@/lib/vault/sync"
 
 type SetupStep = "qr" | "backup" | "verify"

@@ -1,8 +1,10 @@
 "use client"
 
 import posthog from "posthog-js"
+
 import { authClient } from "@/lib/auth-client"
 import { arrayBufferToBase64Url, generateDeviceWrappingKey, wrapVaultKey } from "@/lib/vault/crypto"
+import { broadcastVaultMessage } from "@/lib/vault/sync"
 import {
     clearTrustedBrowserState,
     getDeviceKey,
@@ -10,7 +12,6 @@ import {
     storeCapsule,
     storeDeviceKey,
 } from "@/lib/vault/trusted-browser"
-import { broadcastVaultMessage } from "@/lib/vault/sync"
 
 const LOCAL_TRUST_TTL_MS = 30 * 24 * 60 * 60 * 1000
 

@@ -1,9 +1,10 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { ApiKeyService } from "@/lib/services/api-key"
-import { runScopedAction, type ActionState } from "@/lib/safe-action"
 import { z } from "zod"
+
+import { runScopedAction, type ActionState } from "@/lib/safe-action"
+import { ApiKeyService } from "@/lib/services/api-key"
 
 const createApiKeySchema = z.object({
     label: z.string().trim().min(1, "Label is required").max(100, "Label must be 100 characters or less"),

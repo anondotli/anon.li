@@ -1,6 +1,7 @@
-import { prisma } from "@/lib/prisma"
 import type { Recipient } from "@prisma/client"
+
 import { ownerWhere, type OwnerScope } from "@/lib/ownership"
+import { prisma } from "@/lib/prisma"
 
 // Type for recipient with alias count from include
 type RecipientWithAliasCount = Recipient & { _count: { aliases: number } }

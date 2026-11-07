@@ -1,10 +1,11 @@
 "use client"
 
-import Link from "next/link"
 import { CheckCircle2, Clock, XCircle } from "lucide-react"
+import Link from "next/link"
+
+import type { RecipientVerificationResult } from "@/actions/recipient-verification"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import type { RecipientVerificationResult } from "@/actions/recipient-verification"
 
 type VerifyRecipientDisplayResult = { status: "missing-token" } | RecipientVerificationResult
 

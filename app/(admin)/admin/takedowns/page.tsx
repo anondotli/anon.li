@@ -1,7 +1,9 @@
 import { Suspense } from "react"
+
 import { PageHeader } from "@/components/admin/page-header"
-import { TakedownsTable } from "./takedowns-table"
 import { getAdminTakedowns } from "@/lib/data/admin"
+
+import { TakedownsTable } from "./takedowns-table"
 
 export default async function TakedownsPage({
     searchParams,

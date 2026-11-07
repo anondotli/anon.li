@@ -1,15 +1,17 @@
-import { notFound } from "next/navigation"
+import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
+import { notFound } from "next/navigation"
+
+import { UserLink } from "@/components/admin/entity-link"
 import { PageHeader } from "@/components/admin/page-header"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { DomainVerificationStatus, VerificationBadge } from "@/components/admin/verification-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { DomainVerificationStatus, VerificationBadge } from "@/components/admin/verification-badge"
-import { UserLink } from "@/components/admin/entity-link"
-import { formatRelativeTime } from "@/lib/format"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { getAdminDomainDetail } from "@/lib/data/admin"
+import { formatRelativeTime } from "@/lib/format"
+
 import { DomainActions } from "./domain-actions"
-import { ArrowLeft } from "lucide-react"
 
 export default async function DomainDetailPage({ params }: { params: Promise<{ domainId: string }> }) {
     const { domainId } = await params

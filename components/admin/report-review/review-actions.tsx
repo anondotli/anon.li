@@ -1,12 +1,14 @@
 "use client"
 
-import { Label } from "@/components/ui/label"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { AlertTriangle } from "lucide-react"
-import { ACTION_DESCRIPTIONS } from "./utils"
+
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
+
 import type { Report, DropDetails, AliasDetails, FormDetails } from "./types"
+import { ACTION_DESCRIPTIONS } from "./utils"
 
 interface ReviewActionsProps {
     report: Report

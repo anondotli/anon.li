@@ -1,8 +1,10 @@
 "use client"
 
-import Link from "next/link"
 import { AlertTriangle, Clock, Shield, Ban, ArrowRight } from "lucide-react"
+import Link from "next/link"
+
 import { Button } from "@/components/ui/button"
+
 import { PageWrapper } from "./page-wrapper"
 
 interface ErrorState {

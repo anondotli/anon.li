@@ -1,8 +1,9 @@
 "use client"
 
-import * as React from "react"
-import { useRouter, usePathname } from "next/navigation"
 import { Upload } from "lucide-react"
+import { useRouter, usePathname } from "next/navigation"
+import * as React from "react"
+
 import { FileDropContext } from "@/hooks/use-file-drop"
 import { extractFilesFromDataTransfer } from "@/lib/drop-file-selection"
 

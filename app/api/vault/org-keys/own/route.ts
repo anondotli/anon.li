@@ -1,11 +1,12 @@
 import { z } from "zod"
-import { prisma } from "@/lib/prisma"
+
 import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api-response"
+import { prisma } from "@/lib/prisma"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
-import { getVaultSession } from "@/lib/vault/server"
+import { CIPHERTEXT_HASH_PATTERN, hashCiphertext } from "@/lib/vault/ciphertext-hash"
 import { enforceVaultRequestGuards } from "@/lib/vault/http"
 import { assertOrgVaultAccess } from "@/lib/vault/org-access"
-import { CIPHERTEXT_HASH_PATTERN, hashCiphertext } from "@/lib/vault/ciphertext-hash"
+import { getVaultSession } from "@/lib/vault/server"
 
 /**
  * DELETE ?organizationId=…&orgKeyGeneration=…&wrappedKeyHash=… releases the

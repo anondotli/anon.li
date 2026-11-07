@@ -1,12 +1,14 @@
 /**
  * @vitest-environment node
  */
-import { describe, expect, it } from "vitest"
 import crypto from "crypto"
-import { NextRequest } from "next/server"
+
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server"
-import proxy, { config } from "@/proxy"
+import { NextRequest } from "next/server"
+import { describe, expect, it } from "vitest"
+
 import { THEME_INIT_SCRIPT, THEME_INIT_SCRIPT_SHA256 } from "@/lib/theme-init"
+import proxy, { config } from "@/proxy"
 
 describe("proxy auth guard", () => {
     it("redirects protected routes without a session", async () => {

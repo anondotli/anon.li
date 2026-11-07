@@ -1,9 +1,17 @@
 "use client"
 
+import { Copy, Check, Trash2, Mail, ShieldCheck, Clock, Users } from "lucide-react"
 import { useState, useEffect, useCallback } from "react"
 import { toast } from "sonner"
-import { Copy, Check, Trash2, Mail, ShieldCheck, Clock, Users } from "lucide-react"
 
+import {
+    listDropRecipientsAction,
+    addDropRecipientsAction,
+    revokeDropRecipientAction,
+    listDropAccessEventsAction,
+} from "@/actions/drop"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
     Dialog,
     DialogContent,
@@ -12,22 +20,14 @@ import {
     DialogTitle,
     DialogDescription,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
-import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
+import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
-import { buildRecipientShareUrl } from "@/lib/drop-share-url"
-import {
-    listDropRecipientsAction,
-    addDropRecipientsAction,
-    revokeDropRecipientAction,
-    listDropAccessEventsAction,
-} from "@/actions/drop"
-import type { RecipientListItem, AccessEventItem } from "@/lib/services/drop"
+import { Textarea } from "@/components/ui/textarea"
 import { useTransientState } from "@/hooks/use-transient-state"
+import { buildRecipientShareUrl } from "@/lib/drop-share-url"
+import type { RecipientListItem, AccessEventItem } from "@/lib/services/drop"
 
 export interface ManagedDrop {
     id: string

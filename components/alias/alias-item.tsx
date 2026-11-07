@@ -1,12 +1,5 @@
 "use client"
 
-import { useState, useTransition } from "react"
-import { useRouter } from "next/navigation"
-import { Button } from "@/components/ui/button"
-import { Switch } from "@/components/ui/switch"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Badge } from "@/components/ui/badge"
 import {
     Trash2,
     Copy,
@@ -22,10 +15,16 @@ import {
     ChevronDown,
     ChevronUp,
 } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useState, useTransition } from "react"
+import { toast } from "sonner"
+
 import { toggleAliasAction, deleteAliasAction, updateAliasAction } from "@/actions/alias"
-import { useVault } from "@/components/vault/vault-provider"
 import { AliasMetadataKeyError } from "@/components/alias/alias-metadata-key"
 import { saveAliasMetadata } from "@/components/alias/alias-metadata-write"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import {
     Dialog,
     DialogContent,
@@ -42,10 +41,12 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
-import { toast } from "sonner"
-import { formatRelativeTime } from "@/lib/format"
+import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
+import { useVault } from "@/components/vault/vault-provider"
 import { useClipboard } from "@/hooks/use-clipboard"
+import { formatRelativeTime } from "@/lib/format"
 
 interface Recipient {
     id: string

@@ -44,8 +44,8 @@ vi.mock("@/config/plans", () => ({
     BUSINESS_PLAN: { priceIds: { monthly: "price_month", yearly: "price_year" } },
 }))
 
-import { updateOrgSeats, createOrgPortalSession } from "@/actions/manage-org-billing"
 import { createTeamCheckoutSession } from "@/actions/create-team-checkout"
+import { updateOrgSeats, createOrgPortalSession } from "@/actions/manage-org-billing"
 
 function setSession(role: string | null = "owner", email = "owner@example.com") {
     auth.mockResolvedValue({

@@ -1,19 +1,10 @@
 "use client"
 
+import { ShieldCheck, Trash2, Upload, Shield } from "lucide-react"
 import { useState, useTransition } from "react"
-import { Button } from "@/components/ui/button"
+import { toast } from "sonner"
+
 import { setPgpKeyAction, removePgpKeyAction } from "@/actions/recipient"
-import { Textarea } from "@/components/ui/textarea"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog"
 import {
     AlertDialog,
     AlertDialogAction,
@@ -25,8 +16,18 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { toast } from "sonner"
-import { ShieldCheck, Trash2, Upload, Shield } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 
 interface Recipient {
     id: string

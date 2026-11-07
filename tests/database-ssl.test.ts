@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+
 import { databaseSslOption } from "@/lib/database-ssl"
 
 describe("databaseSslOption", () => {

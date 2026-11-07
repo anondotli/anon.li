@@ -1,11 +1,12 @@
 "use client"
 
-import { useState, useTransition } from "react"
-import Link from "next/link"
 import { Blocks } from "lucide-react"
+import Link from "next/link"
+import { useState, useTransition } from "react"
+import { toast } from "sonner"
+
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { toast } from "sonner"
 import { parseHttpsOrLoopbackHttpUrl } from "@/lib/url-safety"
 
 interface ConsentScope {

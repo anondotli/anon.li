@@ -1,8 +1,8 @@
 "use client"
 
 import { readVaultApiData } from "@/lib/vault/client"
-import { observeOrgKeyGeneration } from "@/lib/vault/org-vault-client"
 import { parseVaultData, WrappedFormKeyRecordSchema } from "@/lib/vault/client-schemas"
+import { observeOrgKeyGeneration } from "@/lib/vault/org-vault-client"
 
 interface WrappedFormKeyRecord {
     formId: string

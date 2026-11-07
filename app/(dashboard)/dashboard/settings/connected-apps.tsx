@@ -1,10 +1,10 @@
 "use client"
 
-import { useState } from "react"
 import { Blocks, Loader2, Unplug } from "lucide-react"
+import { useState } from "react"
 import { toast } from "sonner"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+
+import { revokeConnectedAppAction } from "@/actions/connected-apps"
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -14,9 +14,10 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { revokeConnectedAppAction } from "@/actions/connected-apps"
-import { formatRelativeTime } from "@/lib/format"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { ConnectedApp } from "@/lib/data/connected-apps"
+import { formatRelativeTime } from "@/lib/format"
 
 interface ConnectedAppsProps {
     apps: ConnectedApp[]

@@ -1,12 +1,14 @@
 import "server-only"
 
+import { isIP } from "node:net"
+
 import { Ratelimit, type Duration } from "@upstash/ratelimit"
 import { Redis } from "@upstash/redis"
-import { NextResponse } from "next/server"
 import { headers } from "next/headers"
-import { createLogger } from "@/lib/logger"
-import { isIP } from "node:net"
+import { NextResponse } from "next/server"
+
 import { isLoopbackRedisUrl, withStockRedisScripts } from "@/lib/local-redis"
+import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("RateLimit")
 

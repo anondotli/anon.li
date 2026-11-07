@@ -1,10 +1,12 @@
+import Link from "next/link"
 import { notFound } from "next/navigation"
+
+import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
-import Link from "next/link"
 import { getAdminFormDetail, getAdminFormSubmissions } from "@/lib/data/admin"
 import { formatDateTime } from "@/lib/format"
+
 import { FormDetailClient } from "./form-detail-client"
 
 interface FormDetailPageProps {

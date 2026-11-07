@@ -1,8 +1,8 @@
 "use client"
 
 import { readVaultApiData } from "@/lib/vault/client"
-import { observeOrgKeyGeneration } from "@/lib/vault/org-vault-client"
 import { parseVaultData, WrappedDropKeyRecordSchema } from "@/lib/vault/client-schemas"
+import { observeOrgKeyGeneration } from "@/lib/vault/org-vault-client"
 
 interface WrappedDropKeyRecord {
     dropId: string

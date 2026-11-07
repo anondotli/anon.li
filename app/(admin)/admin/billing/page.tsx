@@ -1,6 +1,8 @@
 import { Suspense } from "react"
+
 import { PageHeader } from "@/components/admin/page-header"
 import { getAdminBilling } from "@/lib/data/admin"
+
 import { BillingTables } from "./billing-tables"
 
 export default async function BillingPage({

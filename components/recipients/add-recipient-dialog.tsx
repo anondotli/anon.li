@@ -1,10 +1,13 @@
 "use client"
 
+import { Plus, Mail, AlertCircle } from "lucide-react"
+import Link from "next/link"
 import { useState, useTransition } from "react"
-import { Button } from "@/components/ui/button"
+import { toast } from "sonner"
+
 import { addRecipientAction } from "@/actions/recipient"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import {
     Dialog,
     DialogContent,
@@ -14,10 +17,8 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog"
-import { toast } from "sonner"
-import { Plus, Mail, AlertCircle } from "lucide-react"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import Link from "next/link"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 
 interface AddRecipientDialogProps {
     currentCount: number

@@ -1,25 +1,27 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { FileBox, Mail, ClipboardList, Clock, CheckCircle, AlertTriangle, Loader2, ArrowLeft } from "lucide-react"
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { toast } from "sonner"
+
+import { updateReport } from "@/actions/admin"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
-import { FileBox, Mail, ClipboardList, Clock, CheckCircle, AlertTriangle, Loader2, ArrowLeft } from "lucide-react"
 import { formatDateTime, formatRelativeTime, getReportStatusInfo, getReasonLabel } from "@/lib/format"
-import { updateReport } from "@/actions/admin"
-import { toast } from "sonner"
-import { getReasonBadgeClass, TAKEDOWN_SUGGESTIONS } from "./report-review/utils"
+
+import { AliasDetailsCard } from "./report-review/alias-details-card"
 import { ContentAccessCard } from "./report-review/content-access-card"
 import { DropDetailsCard } from "./report-review/drop-details-card"
-import { AliasDetailsCard } from "./report-review/alias-details-card"
 import { FormDetailsCard } from "./report-review/form-details-card"
 import { OwnerCard } from "./report-review/owner-card"
 import { ReportHistoryCard } from "./report-review/report-history-card"
 import { ReviewActions } from "./report-review/review-actions"
 import type { Report, ReportDetailsResponse } from "./report-review/types"
+import { getReasonBadgeClass, TAKEDOWN_SUGGESTIONS } from "./report-review/utils"
 
 interface ReportReviewPageProps {
     data: ReportDetailsResponse

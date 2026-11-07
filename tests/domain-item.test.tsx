@@ -5,8 +5,8 @@
  * state, the collapsed panel is inert (copy buttons not focusable), and no
  * third-party favicon request leaks the user's domain.
  */
-import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("@/actions/domain", () => ({
     verifyDomainAction: vi.fn(),

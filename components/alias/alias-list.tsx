@@ -1,15 +1,16 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { Search, X, Filter } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useEffect, useMemo, useRef, useState } from "react"
+
 import { AliasItem } from "@/components/alias"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-import { useVault } from "@/components/vault/vault-provider"
 import { decryptAliasMetadata, getAliasMetadataReadKeys } from "@/components/alias/alias-metadata-key"
 import { saveAliasMetadata } from "@/components/alias/alias-metadata-write"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Search, X, Filter } from "lucide-react"
+import { useVault } from "@/components/vault/vault-provider"
 
 interface Alias {
     id: string

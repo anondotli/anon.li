@@ -19,9 +19,9 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-import { DomainService } from "@/lib/services/domain"
 import { ValidationError } from "@/lib/api-error-utils"
 import { personalScope } from "@/lib/ownership"
+import { DomainService } from "@/lib/services/domain"
 
 const scope = personalScope("user-1")
 

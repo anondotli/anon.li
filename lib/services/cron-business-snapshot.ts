@@ -1,8 +1,8 @@
 import "server-only"
-import { prisma } from "@/lib/prisma"
+import { ALIAS_PLANS, BUNDLE_PLANS, BUSINESS_PLAN, BUSINESS_SEAT_PRICE, DROP_PLANS, FORM_PLANS } from "@/config/plans"
 import { createLogger } from "@/lib/logger"
 import { captureServerEvent, flushPostHog } from "@/lib/posthog.server"
-import { ALIAS_PLANS, BUNDLE_PLANS, BUSINESS_PLAN, BUSINESS_SEAT_PRICE, DROP_PLANS, FORM_PLANS } from "@/config/plans"
+import { prisma } from "@/lib/prisma"
 
 const logger = createLogger("CronBusinessSnapshot")
 

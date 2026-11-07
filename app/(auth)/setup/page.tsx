@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation"
+
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
 import { getVaultSession } from "@/lib/vault/server"
 import { isVaultSessionFresh } from "@/lib/vault/session-freshness"
+
 import { SetupPasswordPageContent } from "./setup-password-content"
 
 export const metadata = {

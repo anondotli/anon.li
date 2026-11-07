@@ -25,8 +25,8 @@ vi.mock("@/lib/resend", () => ({
     sendDripDay14Email: vi.fn(),
 }))
 
-import { getGrowthEmailExcludeList } from "@/lib/growth-email-exclude"
 import { getDripCohort, getHeavyFreeUsers } from "@/lib/data/user"
+import { getGrowthEmailExcludeList } from "@/lib/growth-email-exclude"
 import { handleDripCron } from "@/lib/services/cron-drip"
 import { handleHeavyUserUpsellCron } from "@/lib/services/cron-heavy-user-upsell"
 

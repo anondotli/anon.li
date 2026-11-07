@@ -7,16 +7,17 @@
  * Abort a multipart upload (merged from file/[fileId]/abort)
  */
 
-import { NextRequest, NextResponse } from "next/server"
+import { type NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 
 import { apiError, ErrorCodes } from "@/lib/api-response"
-import { prisma } from "@/lib/prisma"
 import { isWithinScope, type OwnerScope } from "@/lib/ownership"
+import { prisma } from "@/lib/prisma"
+import { getClientIp } from "@/lib/rate-limit"
 import { scopeFromContext, withPolicy } from "@/lib/route-policy"
 import { DropService } from "@/lib/services/drop"
-import { deletePendingDropFileAndReleaseQuota } from "@/lib/services/drop-storage"
 import { resolveDownloadAccess, recordAccessEvent } from "@/lib/services/drop-recipient"
+import { deletePendingDropFileAndReleaseQuota } from "@/lib/services/drop-storage"
 import { resolveTokenUploadAccess, scopeForTokenUploadAccess } from "@/lib/services/form-upload"
 import {
     getPresignedDownloadUrl,
@@ -24,7 +25,6 @@ import {
     deleteObject,
     LIMITED_DROP_PRESIGNED_URL_EXPIRES,
 } from "@/lib/storage"
-import { getClientIp } from "@/lib/rate-limit"
 
 /** Per-recipient access token: header (set by the web client) or `?r=` fallback. */
 function getRecipientToken(request: NextRequest): string | null {

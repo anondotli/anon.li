@@ -1,11 +1,12 @@
 "use client"
 
+import { Mail, Globe, Settings, CreditCard, FileUp, BarChart3, ClipboardList, Users } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { cn } from "@/lib/utils"
+
 import { Button } from "@/components/ui/button"
-import { Mail, Globe, Settings, CreditCard, FileUp, BarChart3, ClipboardList, Users } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
+import { cn } from "@/lib/utils"
 
 interface DashboardNavProps extends React.HTMLAttributes<HTMLElement> {
     /** Called when a nav link triggers a client-side navigation (e.g. to close the mobile sheet). */

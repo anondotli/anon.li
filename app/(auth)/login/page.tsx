@@ -1,8 +1,10 @@
-import { Suspense } from "react"
 import { redirect } from "next/navigation"
+import { Suspense } from "react"
+
 import { auth } from "@/auth"
-import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
 import { requiresTwoFactorChallenge } from "@/lib/access-policy"
+import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
+
 import { LoginPageContent } from "./login-content"
 
 export const metadata = {

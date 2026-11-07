@@ -10,9 +10,25 @@
  * Cleanup operations are in drop-cleanup.ts (used by cron).
  */
 
-import { prisma } from "@/lib/prisma"
+// `Prisma` is a value import (not `import type`) because the drop-id collision
+// retry in createDrop needs `Prisma.PrismaClientKnownRequestError` at runtime.
+import { Prisma } from "@prisma/client"
+import type { Drop } from "@prisma/client"
 import { customAlphabet } from "nanoid"
-import { createLogger } from "@/lib/logger"
+
+import { DROP_FEATURES, GUEST_MAX_DROP_BYTES, GUEST_MAX_FILES_PER_DROP, PLAN_ENTITLEMENTS } from "@/config/plans"
+import {
+    ValidationError,
+    NotFoundError,
+    ForbiddenError,
+    RateLimitError,
+    ServiceUnavailableError,
+    UpgradeRequiredError,
+} from "@/lib/api-error-utils"
+import { pMapLimit } from "@/lib/async-utils"
+import { getOrgLimitContext } from "@/lib/data/auth"
+import { getUserById } from "@/lib/data/user"
+import { encryptedStorageLimit, plaintextSizeFromEncrypted } from "@/lib/drop-size"
 import {
     calculateExpiry,
     getUserAndLimits,
@@ -21,8 +37,11 @@ import {
     enforceFeatureFlags,
 } from "@/lib/drop-utils"
 import { getDropLimits, getEffectiveTier, assertOrgPlanActive } from "@/lib/limits"
-import { getOrgLimitContext } from "@/lib/data/auth"
-import { getUserById } from "@/lib/data/user"
+import { createLogger } from "@/lib/logger"
+import { ownerWhere, assertCanManage, isWithinScope, type OwnerScope } from "@/lib/ownership"
+import { prisma } from "@/lib/prisma"
+import { generateRecipientToken } from "@/lib/services/drop-recipient"
+import { deleteDropFileAndReleaseQuota, deleteDropFilesAndReleaseQuota } from "@/lib/services/drop-storage"
 import {
     generateStorageKey,
     initiateMultipartUpload,
@@ -32,24 +51,6 @@ import {
     deleteObjects,
     getObjectMetadata,
 } from "@/lib/storage"
-// `Prisma` is a value import (not `import type`) because the drop-id collision
-// retry in createDrop needs `Prisma.PrismaClientKnownRequestError` at runtime.
-import { Prisma } from "@prisma/client"
-import type { Drop } from "@prisma/client"
-import {
-    ValidationError,
-    NotFoundError,
-    ForbiddenError,
-    RateLimitError,
-    ServiceUnavailableError,
-    UpgradeRequiredError,
-} from "@/lib/api-error-utils"
-import { ownerWhere, assertCanManage, isWithinScope, type OwnerScope } from "@/lib/ownership"
-import { deleteDropFileAndReleaseQuota, deleteDropFilesAndReleaseQuota } from "@/lib/services/drop-storage"
-import { generateRecipientToken } from "@/lib/services/drop-recipient"
-import { DROP_FEATURES, GUEST_MAX_DROP_BYTES, GUEST_MAX_FILES_PER_DROP, PLAN_ENTITLEMENTS } from "@/config/plans"
-import { pMapLimit } from "@/lib/async-utils"
-import { encryptedStorageLimit, plaintextSizeFromEncrypted } from "@/lib/drop-size"
 
 // ID generator: lowercase alphanumeric, 8 chars = ~41 bits of entropy.
 // Legacy drops use 16-char ids; both lengths coexist because the column is TEXT

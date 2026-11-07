@@ -1,4 +1,5 @@
 import crypto from "crypto"
+
 import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("ReportCrypto")

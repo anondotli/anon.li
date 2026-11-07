@@ -1,11 +1,12 @@
 "use client"
 
-import { useRef } from "react"
 import { X, Plus } from "lucide-react"
+import { useRef } from "react"
+
 import { Button } from "@/components/ui/button"
+import { getUploadFilePath, prepareSelectedFiles } from "@/lib/drop-file-selection"
 import { getFileIcon } from "@/lib/file-icons"
 import { formatBytes } from "@/lib/format"
-import { getUploadFilePath, prepareSelectedFiles } from "@/lib/drop-file-selection"
 
 interface FileListProps {
     files: File[]

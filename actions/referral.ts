@@ -1,7 +1,8 @@
 "use server"
 
-import { auth } from "@/auth"
 import { cookies } from "next/headers"
+
+import { auth } from "@/auth"
 import { claimReferral, TERMINAL_CLAIM_STATUSES } from "@/lib/services/referral"
 
 /**

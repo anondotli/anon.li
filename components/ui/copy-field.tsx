@@ -1,13 +1,14 @@
 "use client"
 
+import { Check, Copy } from "lucide-react"
 import { useId } from "react"
 import { toast } from "sonner"
-import { Check, Copy } from "lucide-react"
+
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { cn } from "@/lib/utils"
 import { useClipboard } from "@/hooks/use-clipboard"
+import { cn } from "@/lib/utils"
 
 interface CopyFieldProps {
   label: string

@@ -1,12 +1,13 @@
 import "server-only"
 
-import { ImageResponse } from "next/og"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 
-import { FormService } from "@/lib/services/form"
+import { ImageResponse } from "next/og"
+
 import { createLogger } from "@/lib/logger"
-import { loadOgFonts } from "./fonts"
+import { FormService } from "@/lib/services/form"
+
 import {
     DROP_OG_CONTENT,
     FORM_FALLBACK_OG_CONTENT,
@@ -15,6 +16,7 @@ import {
     formOgContent,
     type OgCardContent,
 } from "./content"
+import { loadOgFonts } from "./fonts"
 
 const logger = createLogger("og")
 

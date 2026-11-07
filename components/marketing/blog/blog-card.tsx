@@ -1,7 +1,8 @@
 "use client"
 
-import Link from "next/link"
 import { ArrowRight, Calendar, User, Clock } from "lucide-react"
+import Link from "next/link"
+
 import { cn } from "@/lib/utils"
 
 interface BlogCardProps {

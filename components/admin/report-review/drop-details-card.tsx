@@ -1,14 +1,16 @@
 "use client"
 
-import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ExternalLink, FileBox, Lock, Download, CheckCircle, XCircle, Loader2 } from "lucide-react"
+import Link from "next/link"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
 import { formatDateTime, formatBytes } from "@/lib/format"
-import { getDropStatus } from "./utils"
+
 import type { DropDetails } from "./types"
+import { getDropStatus } from "./utils"
 
 interface DropDetailsCardProps {
     resourceId: string

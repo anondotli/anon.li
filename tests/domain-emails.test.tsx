@@ -3,10 +3,11 @@
  *
  * Domain lifecycle emails state the real cleanup grace period.
  */
-import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, render } from "@testing-library/react"
-import { DomainUnverifiedEmail } from "@/components/email/domain-unverified"
+import { afterEach, describe, expect, it } from "vitest"
+
 import { DomainDeletedEmail } from "@/components/email/domain-deleted"
+import { DomainUnverifiedEmail } from "@/components/email/domain-unverified"
 import { REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/constants"
 
 afterEach(() => {

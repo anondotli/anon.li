@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest"
-import { cn, sanitizeEmailSubject, sanitizeFilename, sanitizeDomain } from "@/lib/utils"
+
 import { formatBytes } from "@/lib/format"
+import { cn, sanitizeEmailSubject, sanitizeFilename, sanitizeDomain } from "@/lib/utils"
 
 describe("cn", () => {
     it("should merge classes correctly", () => {

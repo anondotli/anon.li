@@ -1,10 +1,12 @@
 "use client"
 
+import { CheckCircle2, Ban } from "lucide-react"
+
 import { DataTable, type Column } from "@/components/admin/data-table"
 import { UserLink } from "@/components/admin/entity-link"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { formatRelativeTime } from "@/lib/format"
-import { CheckCircle2, Ban } from "lucide-react"
+
 import { OauthAppActions } from "./[appId]/oauth-app-actions"
 
 interface OauthAppRow {

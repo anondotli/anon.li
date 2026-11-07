@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/admin/page-header"
+
 import { ReservedAliasesEditor } from "./reserved-aliases-editor"
 
 export default async function SettingsPage() {

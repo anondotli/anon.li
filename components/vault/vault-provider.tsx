@@ -1,6 +1,9 @@
 "use client"
 
 import * as React from "react"
+
+import { authClient } from "@/lib/auth-client"
+import { persistTrustedBrowser, readVaultApiData } from "@/lib/vault/client"
 import {
     base64UrlToArrayBuffer,
     derivePasswordKEK,
@@ -8,7 +11,6 @@ import {
     unwrapVaultManagedKey,
     wrapVaultManagedKey,
 } from "@/lib/vault/crypto"
-import { persistTrustedBrowser, readVaultApiData } from "@/lib/vault/client"
 import { ensureIdentityKeypair } from "@/lib/vault/identity-keys-client"
 import {
     clearOrgVaultKeyCache,
@@ -19,9 +21,8 @@ import {
 } from "@/lib/vault/org-vault-client"
 import { getVaultRuntime, setVaultRuntime, clearVaultRuntime } from "@/lib/vault/runtime"
 import { getVaultStorageSupport } from "@/lib/vault/storage-support"
-import { clearTrustedBrowserState, getDeviceKey, readCapsule } from "@/lib/vault/trusted-browser"
 import { broadcastVaultMessage, createVaultTabId, subscribeToVaultSync, type VaultSyncMessage } from "@/lib/vault/sync"
-import { authClient } from "@/lib/auth-client"
+import { clearTrustedBrowserState, getDeviceKey, readCapsule } from "@/lib/vault/trusted-browser"
 
 type VaultStatus = "locked" | "unlocking" | "unlocked" | "error"
 

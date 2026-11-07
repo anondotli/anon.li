@@ -2,10 +2,11 @@ import "server-only"
 
 import React from "react"
 import { Resend } from "resend"
-import { sanitizeEmailSubject, sanitizeEmailUserContent, sanitizeDomain } from "@/lib/utils"
-import { createLogger } from "@/lib/logger"
+
 import { emailFrom } from "@/lib/email-from"
 import { unsubscribeUrl as buildUnsubscribeUrl } from "@/lib/email-unsubscribe"
+import { createLogger } from "@/lib/logger"
+import { sanitizeEmailSubject, sanitizeEmailUserContent, sanitizeDomain } from "@/lib/utils"
 
 // RFC 8058 one-click unsubscribe headers for growth emails.
 // Gmail/Yahoo render a native "Unsubscribe" button when these are present.

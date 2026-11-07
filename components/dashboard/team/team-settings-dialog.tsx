@@ -1,13 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { Check, DoorOpen, KeyRound, Loader2, Trash2 } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { authClient } from "@/lib/auth-client"
+import { useState } from "react"
+import { toast } from "sonner"
+
 import { setOrgEnforce2FA } from "@/actions/org-settings"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
     AlertDialog,
     AlertDialogAction,
@@ -19,10 +17,12 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
-import { toast } from "sonner"
-import { Check, DoorOpen, KeyRound, Loader2, Trash2 } from "lucide-react"
 
 interface TeamSettingsDialogProps {
     open: boolean

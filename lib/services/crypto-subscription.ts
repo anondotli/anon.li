@@ -1,9 +1,9 @@
 import "server-only"
 
-import { prisma } from "@/lib/prisma"
-import { createLogger } from "@/lib/logger"
 import { DAY_MS } from "@/lib/constants"
 import type { CryptoInterval } from "@/lib/crypto-prices"
+import { createLogger } from "@/lib/logger"
+import { prisma } from "@/lib/prisma"
 
 const logger = createLogger("CryptoSubscription")
 

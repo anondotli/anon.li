@@ -1,12 +1,12 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { ArrowLeft, Ban, Trash2, Download, Eye, File, Calendar, User } from "lucide-react"
 import Link from "next/link"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { toast } from "sonner"
+
+import { takedownDrop, deleteDrop } from "@/actions/admin"
 import {
     AlertDialog,
     AlertDialogAction,
@@ -17,13 +17,14 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { Separator } from "@/components/ui/separator"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ArrowLeft, Ban, Trash2, Download, Eye, File, Calendar, User } from "lucide-react"
+import { Textarea } from "@/components/ui/textarea"
 import { formatBytes, formatDateTime, formatDate } from "@/lib/format"
-import { takedownDrop, deleteDrop } from "@/actions/admin"
-import { toast } from "sonner"
 
 interface DropDetailClientProps {
     drop: {

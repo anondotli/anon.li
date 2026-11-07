@@ -114,9 +114,9 @@ vi.mock("@/lib/api-rate-limit", () => ({
     enforceMonthlyQuota: vi.fn().mockResolvedValue(undefined),
 }))
 
-import { prisma } from "@/lib/prisma"
 import { auth } from "@/auth"
 import * as limits from "@/lib/limits"
+import { prisma } from "@/lib/prisma"
 
 describe("GET /api/v1/drop limits", () => {
     beforeEach(() => {

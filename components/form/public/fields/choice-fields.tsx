@@ -1,14 +1,17 @@
 "use client"
 
-import { forwardRef, useImperativeHandle, useRef, useEffect } from "react"
 import { Check } from "lucide-react"
-import { cn } from "@/lib/utils"
-import type { FieldAccessibilityProps, FieldPresentation } from "./types"
-import { indexToLetter } from "./letters"
-import type { FormField } from "@/lib/form-schema"
+import { forwardRef, useImperativeHandle, useRef, useEffect } from "react"
+
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { asString } from "./types"
 import { useDelayedCallback } from "@/hooks/use-delayed-callback"
+import type { FormField } from "@/lib/form-schema"
+import { cn } from "@/lib/utils"
+
+import { indexToLetter } from "./letters"
+import { type FieldAccessibilityProps, type FieldPresentation , asString } from "./types"
+
+
 
 interface ChoiceHandle {
     focus: () => void

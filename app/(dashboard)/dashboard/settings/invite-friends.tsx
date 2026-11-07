@@ -1,11 +1,12 @@
 "use client"
 
-import { useClipboard } from "@/hooks/use-clipboard"
-import { Card, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Check, Copy, Gift, Users } from "lucide-react"
 import { toast } from "sonner"
+
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { useClipboard } from "@/hooks/use-clipboard"
 
 interface InviteFriendsProps {
     link: string

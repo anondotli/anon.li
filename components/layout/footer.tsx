@@ -1,6 +1,8 @@
-import Link from "next/link"
 import { ExternalLink } from "lucide-react"
+import Link from "next/link"
+
 import { ModeToggle } from "@/components/shared/mode-toggle"
+
 import { FooterProductSwitcher } from "./footer-product-switcher"
 
 export function SiteFooter() {

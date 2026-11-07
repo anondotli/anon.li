@@ -1,10 +1,12 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
-import { useRouter } from "next/navigation"
 import { Command } from "cmdk"
 import { Search } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useEffect, useState, useCallback } from "react"
+
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+
 import { navGroups } from "./nav-config"
 
 /** Window event the header button dispatches to open the palette. */

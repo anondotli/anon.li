@@ -1,14 +1,14 @@
 "use client"
 
-import { useState } from "react"
+import { ShieldAlert } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useState } from "react"
+import { toast } from "sonner"
+
+import { setUserAdmin, setUserStorageLimit, resetUser2FA, setUserStrikes, warnUser } from "@/actions/admin"
+import { ConfirmDialog } from "@/components/admin/confirm-dialog"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
-import { Separator } from "@/components/ui/separator"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
     Dialog,
     DialogContent,
@@ -17,10 +17,11 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog"
-import { ConfirmDialog } from "@/components/admin/confirm-dialog"
-import { ShieldAlert } from "lucide-react"
-import { toast } from "sonner"
-import { setUserAdmin, setUserStorageLimit, resetUser2FA, setUserStrikes, warnUser } from "@/actions/admin"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Separator } from "@/components/ui/separator"
+import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
 
 const GB = 1024 * 1024 * 1024
 

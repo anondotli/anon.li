@@ -7,9 +7,9 @@
  */
 import { describe, expect, it } from "vitest"
 
-import { assertCanManage, personalScope, orgScope } from "@/lib/ownership"
-import { ForbiddenError, NotFoundError } from "@/lib/api-error-utils"
 import { orgRequiresTwoFactorSetup, requiresTwoFactorChallenge } from "@/lib/access-policy"
+import { ForbiddenError, NotFoundError } from "@/lib/api-error-utils"
+import { assertCanManage, personalScope, orgScope } from "@/lib/ownership"
 
 const orgRow = { userId: "creator", organizationId: "org-1" }
 const personalRow = { userId: "owner", organizationId: null }

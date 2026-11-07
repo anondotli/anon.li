@@ -1,9 +1,10 @@
 "use server"
 
-import { runSecureAction } from "@/lib/safe-action"
-import { UserService } from "@/lib/services/user"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
+
+import { runSecureAction } from "@/lib/safe-action"
+import { UserService } from "@/lib/services/user"
 
 const DISPLAY_NAME_MIN_LENGTH = 2
 const DISPLAY_NAME_MAX_LENGTH = 50

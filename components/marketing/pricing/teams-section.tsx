@@ -1,12 +1,13 @@
 "use client"
 
-import Link from "next/link"
 import { Building2, Users } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { CardRibbon } from "@/components/marketing/pricing/card-ribbon"
+import Link from "next/link"
+
 import { FeatureItem } from "@/components/marketing/feature-item"
+import { CardRibbon } from "@/components/marketing/pricing/card-ribbon"
+import { Button } from "@/components/ui/button"
 import { BUSINESS_PLAN, ENTERPRISE_PLAN, BUSINESS_SEAT_PRICE } from "@/config/plans"
-import { User } from "@/types/auth"
+import type { User } from "@/types/auth"
 
 interface PricingTeamsSectionProps {
     user: User | null

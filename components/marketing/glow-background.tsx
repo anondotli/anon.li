@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils"
+
 import { LazyDotGrid } from "./lazy-dot-grid"
 
 // Ambient blur "blobs" behind a hero. Each variant places them differently so

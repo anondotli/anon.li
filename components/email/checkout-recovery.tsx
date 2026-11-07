@@ -1,6 +1,6 @@
 import { EmailLayout } from "./layout"
-import { emailUrl } from "./styles"
 import { EmailHeader, ContentRow, EmailCTA, FooterNote, emailColors } from "./primitives"
+import { emailUrl } from "./styles"
 
 interface CheckoutRecoveryEmailProps {
     /** e.g. "bundle" / "form" / "business"; null when the plan can't be resolved */

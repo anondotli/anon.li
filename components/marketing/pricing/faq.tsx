@@ -1,7 +1,8 @@
 "use client"
 
-import { useId, useState } from "react"
 import { Package, Mail, Shield, FileUp, Code, ChevronDown, Search, HelpCircle, Scale } from "lucide-react"
+import { useId, useState } from "react"
+
 import { cn } from "@/lib/utils"
 
 interface FAQItem {

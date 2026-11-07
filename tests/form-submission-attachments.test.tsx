@@ -1,9 +1,10 @@
 /**
  * @vitest-environment jsdom
  */
-import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ComponentProps } from "react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
 import type { FormSubmissionPage } from "@/components/form/public/submission-page"
 import type { FormField } from "@/lib/form-schema"
 

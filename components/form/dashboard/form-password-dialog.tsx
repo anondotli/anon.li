@@ -1,7 +1,9 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
 import { AlertCircle, Check, Eye, EyeOff, Loader2, Lock } from "lucide-react"
+import { useMemo, useRef, useState } from "react"
+
+import { Button } from "@/components/ui/button"
 import {
     Dialog,
     DialogContent,
@@ -10,11 +12,10 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { cn } from "@/lib/utils"
 import { cryptoService } from "@/lib/crypto.client"
+import { cn } from "@/lib/utils"
 
 export interface PasswordPayload {
     salt: string

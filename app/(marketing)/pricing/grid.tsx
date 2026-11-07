@@ -1,19 +1,19 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import { useSearchParams } from "next/navigation"
 import { Mail, FileUp, ClipboardList, ChevronDown } from "lucide-react"
-import { PricingToggle } from "@/components/marketing/pricing/toggle"
-import { BUNDLE_PLANS, ALIAS_PLANS, DROP_PLANS, FORM_PLANS, type PlanDefinition } from "@/config/plans"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useSearchParams } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
+
 import { PricingFAQ } from "@/components/marketing/pricing/faq"
 import { PricingPlanCard } from "@/components/marketing/pricing/plan-card"
-import { PricingTeamsSection } from "@/components/marketing/pricing/teams-section"
-import { PricingTrustRow } from "@/components/marketing/pricing/trust-row"
 import { PricingPromoBanner } from "@/components/marketing/pricing/promo-banner"
+import { PricingTeamsSection } from "@/components/marketing/pricing/teams-section"
+import { PricingToggle } from "@/components/marketing/pricing/toggle"
+import { PricingTrustRow } from "@/components/marketing/pricing/trust-row"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { BUNDLE_PLANS, ALIAS_PLANS, DROP_PLANS, FORM_PLANS, type PlanDefinition } from "@/config/plans"
 import type { Promotion } from "@/config/promotions"
-
-import { User } from "@/types/auth"
+import type { User } from "@/types/auth"
 
 interface PricingGridProps {
     user: User | null

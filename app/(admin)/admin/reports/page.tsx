@@ -1,6 +1,7 @@
 import { Suspense } from "react"
-import { ReportTable } from "@/components/admin/report-table"
+
 import { PageHeader } from "@/components/admin/page-header"
+import { ReportTable } from "@/components/admin/report-table"
 import { getAdminReports } from "@/lib/data/admin"
 
 interface ReportsPageProps {
