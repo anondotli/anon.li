@@ -51,6 +51,16 @@ export async function getUnlockMaterials(userId: string) {
     return { vaultId: id, ...materials }
 }
 
+/**
+ * Unlock materials for a client without a browser session (a personal API
+ * key): it must prove the vault password with its derived auth secret first.
+ */
+export async function unlockWithAuthSecret(userId: string, authSecret: string) {
+    const materials = await getUnlockMaterials(userId)
+    if (!(await verifyCredentialSecret(userId, authSecret))) throw new UnauthorizedError("Incorrect vault password")
+    return materials
+}
+
 /** Whether the account still needs a vault password (and whether it has a password login). */
 export async function getMigrationStatus(userId: string) {
     const [credentialAccount, security] = await Promise.all([
