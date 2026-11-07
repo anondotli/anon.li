@@ -156,3 +156,45 @@ describe("withPolicy — optional_api_key_or_session with a session failing 2FA 
         expect(seenUserId).toBe("u1")
     })
 })
+
+describe("withPolicy — every response is finalized", () => {
+    it("stamps X-Request-Id and no-store on an early 401", async () => {
+        const response = await withPolicy({ auth: "session" }, vi.fn())(new Request("https://x/api/v1/me"))
+
+        expect(response.status).toBe(401)
+        const requestId = response.headers.get("X-Request-Id")
+        expect(requestId).toBeTruthy()
+        expect((await response.json()).meta).toEqual({ request_id: requestId })
+        expect(response.headers.get("Cache-Control")).toContain("no-store")
+    })
+
+    it("keeps a custom code on a thrown ForbiddenError", async () => {
+        auth.mockResolvedValue(sessionOf({ twoFactorEnabled: false, twoFactorVerified: false }))
+        const { ForbiddenError } = await import("@/lib/api-error-utils")
+
+        const response = await withPolicy({ auth: "session" }, async () => {
+            throw new ForbiddenError("Team key not granted", "TEAM_KEY_NOT_GRANTED")
+        })(new Request("https://x/api/v1/me"))
+
+        expect(response.status).toBe(403)
+        expect((await response.json()).error).toEqual({ message: "Team key not granted", code: "TEAM_KEY_NOT_GRANTED" })
+        expect(response.headers.get("X-Request-Id")).toBeTruthy()
+    })
+
+    it("returns 403, not 500, when CSRF validation fails", async () => {
+        auth.mockResolvedValue(sessionOf({ twoFactorEnabled: false, twoFactorVerified: false }))
+        const { validateCsrf } = await import("@/lib/csrf")
+        const { ForbiddenError } = await import("@/lib/api-error-utils")
+        vi.mocked(validateCsrf).mockImplementationOnce(() => {
+            throw new ForbiddenError("Invalid Origin")
+        })
+        const handler = vi.fn()
+
+        const response = await withPolicy({ auth: "session", requireCsrf: true }, handler)(
+            new Request("https://x/api/billing/sync", { method: "POST", headers: { origin: "https://evil.test" } }),
+        )
+
+        expect(response.status).toBe(403)
+        expect(handler).not.toHaveBeenCalled()
+    })
+})

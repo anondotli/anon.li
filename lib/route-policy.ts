@@ -40,7 +40,7 @@ import {
     withNoStore,
     ErrorCodes,
 } from "@/lib/api-response"
-import { ForbiddenError } from "@/lib/api-error-utils"
+import { ApiError, ForbiddenError } from "@/lib/api-error-utils"
 import { meetsMinRole, orgScope, personalScope, type OrgRole, type OwnerScope } from "@/lib/ownership"
 import { requiresTwoFactorChallenge, orgRequiresTwoFactorSetup } from "@/lib/access-policy"
 import { createLogger } from "@/lib/logger"
@@ -67,8 +67,11 @@ interface RoutePolicy {
     rateLimit?: keyof typeof rateLimiters
     /** Override the identifier used for route-level rate limiting */
     rateLimitIdentifier?: string | ((ctx: PolicyContext, routeContext?: unknown) => string | null | Promise<string | null>)
-    /** Check ban flags (true = general, "upload" = banFileUpload, "alias" = banAliasCreation) */
-    checkBan?: boolean | "upload" | "alias"
+    /**
+     * Check a feature ban: "upload" = banFileUpload, "alias" = banAliasCreation.
+     * A full account ban is already enforced by every authenticated mode.
+     */
+    checkBan?: "upload" | "alias"
     /** Monthly API quota bucket consumed by API-key requests only */
     apiQuota?: ApiQuotaType
     /** Require/allow active organization context (session auth). "required" rejects personal-context calls. */
@@ -164,20 +167,6 @@ function toPolicyRateLimitResponse(limited: Response, requestId: string): Respon
     return withNoStore(withApiHeaders(response, requestId))
 }
 
-function finalizePolicyResponse(
-    policy: RoutePolicy,
-    response: Response,
-    requestId: string,
-    rateLimitHeaders: Headers | null,
-): Response {
-    const enriched = withApiHeaders(response, requestId, rateLimitHeaders)
-    // Authenticated API payloads routinely contain tenant-private metadata and
-    // occasionally one-time credentials. Session-cookie requests in particular
-    // must never be retained by a browser or intermediary cache. Public routes
-    // opt into cache policy explicitly at the handler level.
-    return policy.auth === "none" ? enriched : withNoStore(enriched)
-}
-
 // ─── Main middleware ────────────────────────────────────────────────────────
 
 /**
@@ -189,6 +178,24 @@ export function withPolicy<TRouteContext>(policy: RoutePolicy, handler: PolicyHa
 export function withPolicy<TRouteContext = void>(policy: RoutePolicy, handler: PolicyHandler<TRouteContext>) {
     return async (request: Request, routeContext: TRouteContext): Promise<Response> => {
         const requestId = generateRequestId()
+        const response = await runPolicy(policy, handler, request, routeContext, requestId)
+        // Every response — handler result, early rejection, or error — carries
+        // the request id. Authenticated payloads routinely contain
+        // tenant-private metadata and occasionally one-time credentials, so they
+        // must never be retained by a browser or intermediary cache; public
+        // routes opt into a cache policy at the handler level.
+        const withId = withApiHeaders(response, requestId)
+        return policy.auth === "none" ? withId : withNoStore(withId)
+    }
+}
+
+async function runPolicy<TRouteContext>(
+    policy: RoutePolicy,
+    handler: PolicyHandler<TRouteContext>,
+    request: Request,
+    routeContext: TRouteContext,
+    requestId: string,
+): Promise<Response> {
         const require2FA = policy.require2FA ?? true
 
         try {
@@ -307,7 +314,7 @@ export function withPolicy<TRouteContext = void>(policy: RoutePolicy, handler: P
                             if (rateLimited) return rateLimited
 
                             const response = await handler(ctx, routeContext)
-                            return finalizePolicyResponse(policy, response, requestId, rateLimitHeaders)
+                            return withApiHeaders(response, requestId, rateLimitHeaders)
                         }
                         return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401)
                     }
@@ -366,7 +373,7 @@ export function withPolicy<TRouteContext = void>(policy: RoutePolicy, handler: P
 
             // ── Ban checks ──────────────────────────────────────────────
 
-            if (policy.checkBan && userId && policy.checkBan !== true) {
+            if (policy.checkBan && userId) {
                 const banState = await prisma.user.findUnique({
                     where: { id: userId },
                     select: { banFileUpload: true, banAliasCreation: true },
@@ -409,15 +416,16 @@ export function withPolicy<TRouteContext = void>(policy: RoutePolicy, handler: P
             }
 
             const response = await handler(ctx, routeContext)
-            return finalizePolicyResponse(policy, response, requestId, rateLimitHeaders)
+            return withApiHeaders(response, requestId, rateLimitHeaders)
         } catch (error) {
-            if (error instanceof ForbiddenError) {
-                return apiError(error.message, ErrorCodes.FORBIDDEN, requestId, 403)
+            // Typed client errors (4xx) are expected outcomes, not incidents.
+            // Server-side typed errors are logged here; unknown errors are
+            // logged by apiErrorFromUnknown. Either way: exactly once.
+            if (error instanceof ApiError && error.statusCode >= 500) {
+                logger.error("Route handler error", error, { path: new URL(request.url).pathname })
             }
-            logger.error("Route handler error", error)
             return apiErrorFromUnknown(error, requestId)
         }
-    }
 }
 
 /**
