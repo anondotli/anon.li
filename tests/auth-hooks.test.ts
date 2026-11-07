@@ -1,6 +1,3 @@
-/**
- * @vitest-environment node
- */
 import { APIError } from "@better-auth/core/error"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 

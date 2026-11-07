@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Server contract for the identity-keypair publish/fetch endpoint
  * (app/api/vault/identity). Covers auth, vault-schema gating, payload

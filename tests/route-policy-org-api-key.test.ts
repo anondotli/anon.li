@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Track G: an org-owned API key resolves to ORG OwnerScope inside route handlers
  * (so it reads/writes the org's resources), at "member" least-privilege; a

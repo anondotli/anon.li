@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Track G: org-owned API keys pool their monthly quota by ORG and resolve tier
  * from the ORG's subscriptions; personal keys are unchanged (per-user). Also

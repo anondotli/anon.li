@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Orchestration contract for ensureIdentityKeypair: it provisions + publishes a
  * keypair only when none exists or the stored one is stale, and is otherwise a

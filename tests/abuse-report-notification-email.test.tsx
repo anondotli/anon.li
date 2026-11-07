@@ -1,5 +1,4 @@
 /**
- * @vitest-environment jsdom
  *
  * The staff abuse-report alert links to the matching admin report and shows
  * only the fields it is given.

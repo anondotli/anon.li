@@ -1,6 +1,3 @@
-/**
- * @vitest-environment node
- */
 import { Prisma } from "@prisma/client"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 

@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Covers the scope-aware uniqueness fix: a user can forward to the same email
  * both personally and within an org, and a constraint race surfaces as a clean

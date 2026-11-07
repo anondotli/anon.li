@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Admin "Activate held crypto payment": only needs_review payments, skips the
  * Stripe conflict check (support resolved it), and is audit-logged.

@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Admin report review (updateReport): side effects run only when the action is
  * new, the report-driven ban goes through the same guards + audit as the direct

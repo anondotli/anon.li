@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Billing loss / recovery paths outside the Stripe webhook: crypto period
  * math and expiry, and the org-scoped drop grace + its undo on recovery.

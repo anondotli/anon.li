@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * A signed-in session that still owes its 2FA challenge (e.g. magic link with
  * TOTP enrolled) must be routed through /2fa — carrying the destination — and

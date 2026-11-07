@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Input-validation guarantees for custom-domain creation: malformed domains and
  * the reserved apex (anon.li) must be rejected before any DB / DKIM work runs.

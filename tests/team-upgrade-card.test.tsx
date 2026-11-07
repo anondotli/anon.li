@@ -1,5 +1,4 @@
 /**
- * @vitest-environment jsdom
  *
  * The redesigned Business upgrade card shown to an org owner with no Business
  * subscription. It mirrors the marketing /pricing#teams card: per-seat price with

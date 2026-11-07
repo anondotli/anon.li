@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * WS1 instrumentation on the Stripe webhook: purchase_failed (dunning signal
  * via billing_reason), subscription_canceled (churn signal via cancel_reason),

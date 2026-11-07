@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Server contract for the pending-grant endpoint (app/api/vault/org-keys/pending):
  * owner/admin gating, and that "pending" = members who published an identity

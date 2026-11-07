@@ -2,7 +2,6 @@
  * Admin revenue MRR: yearly subscriptions are normalized to a monthly amount,
  * lapsed prepaid (crypto) periods are not counted as revenue, and USD list
  * prices are reported in EUR when a reference rate is available.
- * @vitest-environment node
  */
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 

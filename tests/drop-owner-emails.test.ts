@@ -1,7 +1,6 @@
 /**
  * DropService owner/recipient email side effects: download notifications,
  * the limit-reached email race guard, and the recipient "shared" sender name.
- * @vitest-environment node
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest"

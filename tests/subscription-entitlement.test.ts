@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * One shared definition of an "active team subscription" (entitling status AND
  * period not lapsed past the access grace) used by the team page, team checkout

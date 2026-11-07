@@ -1,6 +1,3 @@
-/**
- * @vitest-environment node
- */
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
 // vi.hoisted so the mock factory (also hoisted) can reference these.

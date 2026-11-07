@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * "Sign out all other devices" must keep THIS session. It used to read the
  * `better-auth.session_token` cookie by name, which is `__Secure-`-prefixed in

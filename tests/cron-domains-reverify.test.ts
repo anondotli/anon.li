@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Re-verification revoke must stamp `unverifiedAt` (starting the cleanup grace
  * period) and count `{ success: false }` notification sends as errors.

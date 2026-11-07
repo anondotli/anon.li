@@ -1,5 +1,4 @@
 /**
- * @vitest-environment jsdom
  *
  * DomainItem a11y/privacy: the expand chevron is labelled and reports its
  * state, the collapsed panel is inert (copy buttons not focusable), and no

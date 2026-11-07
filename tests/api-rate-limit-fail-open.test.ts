@@ -1,4 +1,3 @@
-/** @vitest-environment node */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { limit, getRemaining } = vi.hoisted(() => ({ limit: vi.fn(), getRemaining: vi.fn() }))

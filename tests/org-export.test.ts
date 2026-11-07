@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Org data export must scope EVERY query to the organizationId (the tenant
  * boundary) and shape the result for a portable JSON download.

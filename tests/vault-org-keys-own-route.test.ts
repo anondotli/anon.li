@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * DELETE /api/vault/org-keys/own — a member releases their OWN unopenable org
  * member key so they become "pending" for re-grant. Compare-and-delete on the

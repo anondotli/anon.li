@@ -1,6 +1,3 @@
-/**
- * @vitest-environment node
- */
 import { describe, expect, it } from "vitest"
 
 import sitemap from "@/app/sitemap"

@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * better-auth's MCP authorize endpoint only shows the consent screen when
  * `prompt` is exactly "consent"; otherwise a logged-in victim visiting an

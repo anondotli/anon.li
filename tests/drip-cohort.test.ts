@@ -2,7 +2,6 @@
  * Growth-email cohorts (drip + power-user upsell): complimentary-Plus and
  * pending-deletion accounts are excluded, and the drip cron pages past
  * already-emailed users so busy signup days don't starve later signups.
- * @vitest-environment node
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 

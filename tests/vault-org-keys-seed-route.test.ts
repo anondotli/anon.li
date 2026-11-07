@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Server contract for the org-key SEED endpoint (app/api/vault/org-keys/seed):
  * owner/admin gating, and SINGLE-WINNER seeding — the conditional generation

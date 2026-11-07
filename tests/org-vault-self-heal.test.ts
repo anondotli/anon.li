@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Self-heal for members whose org grant was sealed to an identity key they no
  * longer hold: only an AES-GCM authentication failure (OperationError) opening

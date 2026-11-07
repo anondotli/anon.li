@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * WS1 instrumentation: `checkout_started` (personal + team) and
  * `crypto_invoice_created` are emitted server-side when the checkout

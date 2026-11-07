@@ -1,5 +1,4 @@
 /**
- * @vitest-environment jsdom
  *
  * A successful 2FA login redirects from the server action, which Next.js
  * surfaces to the caller as a rejected promise. The form must treat that as

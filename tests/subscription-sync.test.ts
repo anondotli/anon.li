@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * mapStripeStatus is the single point that translates Stripe's subscription
  * lifecycle into our access-granting status. A wrong mapping silently grants or

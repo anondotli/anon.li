@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Org-level policy for org vault key material: an org that enforces 2FA must
  * not hand key material to a member without 2FA, and a suspended (frozen) org

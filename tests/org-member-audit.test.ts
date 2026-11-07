@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Org member-lifecycle audit emitters (wired into better-auth organizationHooks)
  * write the expected audit rows. Guards against the previously-orphaned

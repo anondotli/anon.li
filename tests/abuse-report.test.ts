@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * The abuse endpoints are public + unauthenticated, so their input validation
  * and rate-limit gates are the security boundary. This covers the report-status

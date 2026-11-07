@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Org RBAC gate (assertCanManage) + org-wide 2FA policy predicates. These are
  * the enforcement primitives behind "members can't delete org resources" and

@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Custom-domain ownership invariants:
  * - an unverified claim by someone else must not block the real owner

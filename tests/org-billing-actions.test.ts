@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Owner-only org billing actions (updateOrgSeats / createOrgPortalSession /
  * createTeamCheckoutSession). These run through the real runScopedAction wrapper

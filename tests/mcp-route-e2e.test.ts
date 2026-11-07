@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * End-to-end coverage of `/api/mcp`: the real route handler (legacy 2025-era
  * leg and the MCP 2026-07-28 leg), the real `invokeTool` gate and the real

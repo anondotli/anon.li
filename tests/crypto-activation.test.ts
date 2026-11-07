@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Held crypto payments (needs_review): first hold notifies once, the daily
  * re-check activates them once the Stripe conflict is gone, and the admin

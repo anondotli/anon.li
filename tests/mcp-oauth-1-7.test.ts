@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * better-auth 1.7 OAuth provider glue: resource canonicalization, metadata
  * trimming, consent-query verification, verified-claims mapping and the admin

@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * WS1 instrumentation: the daily business_snapshot event — book MRR in USD
  * (plan list prices, yearly normalized to monthly, business per-seat) plus

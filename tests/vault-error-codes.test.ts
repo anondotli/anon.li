@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * The client-side copies of API error codes (kept out of the server-only
  * lib/api-response.ts bundle) must match the server's ErrorCodes exactly.

@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Admin list queries: combined filters, SQL-side report ordering, report key
  * handling, held crypto visibility, distinct counts and the takedowns union.

@@ -7,8 +7,6 @@
  * - Crypto payment amount validation
  * - Duplicate subscription blocking at checkout
  * - Quota reclaim on file abort
- *
- * @vitest-environment node
  */
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest"
 

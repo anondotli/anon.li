@@ -1,5 +1,4 @@
 /**
- * @vitest-environment jsdom
  *
  * Note: These tests require jsdom environment and are designed to run with Vitest.
  * When running with `bun test`, these tests will be skipped.

@@ -1,6 +1,3 @@
-/**
- * @vitest-environment jsdom
- */
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 

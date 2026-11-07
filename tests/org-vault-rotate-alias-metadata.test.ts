@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Org alias labels/notes are encrypted with the org vault key, so a team key
  * rotation must re-encrypt them — and must leave legacy personal-key envelopes

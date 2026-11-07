@@ -1,5 +1,4 @@
 /**
- * @vitest-environment jsdom
  *
  * Server actions can reject (network drop, deploy skew). Calls made inside a
  * transition must surface that as a toast instead of an unhandled rejection,

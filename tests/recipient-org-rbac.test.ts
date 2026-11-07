@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * - Setting/removing a PGP key or changing the default on a shared org
  *   recipient affects mail for the whole team → admin+ (members get

@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Server contract for the org member-key endpoints (app/api/vault/org-keys):
  * membership gating on read, owner/admin grant gating + grantee-membership check

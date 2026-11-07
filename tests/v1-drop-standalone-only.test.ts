@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * The public drop API manages standalone drops only, matching
  * GET /api/v1/drop: DELETE and PATCH ?action=toggle ask DropService for the

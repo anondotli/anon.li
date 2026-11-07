@@ -1,7 +1,6 @@
 /**
  * Form submission notifications: the user-controlled form title must not be
  * able to inject headers or plant clickable links/bidi tricks in the email.
- * @vitest-environment node
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 

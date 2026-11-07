@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Team API keys require a paid team. The REST create route enforces this with
  * `organizationAccess: "subscribed"`; the dashboard server action reaches the

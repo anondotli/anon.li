@@ -1,6 +1,5 @@
 /**
  * Tests for Cron Route GET/POST and auth behavior
- * @vitest-environment node
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 

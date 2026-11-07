@@ -1,6 +1,5 @@
 /**
  * Tests for Drop Service
- * @vitest-environment node
  */
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest"
 

@@ -1,7 +1,6 @@
 /**
  * Shared terminal-loss handling: first signal notifies, repeats only reapply
  * idempotent effects, and users keeping another subscription are untouched.
- * @vitest-environment node
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 

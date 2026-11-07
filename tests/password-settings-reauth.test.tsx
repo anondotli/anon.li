@@ -1,5 +1,4 @@
 /**
- * @vitest-environment jsdom
  *
  * Changing the password needs a fresh session. The UI must offer a re-sign-in
  * both up front (local hint) and when the server answers SESSION_NOT_FRESH,

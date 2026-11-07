@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * The monthly API quota tier is resolved for the product the route/tool
  * belongs to — not the highest tier the user holds on any product.

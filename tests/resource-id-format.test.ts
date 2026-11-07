@@ -1,6 +1,5 @@
 /**
  * Drop / Form public id format contract.
- * @vitest-environment node
  *
  * New ids are 8 lowercase-base36 chars. Ids minted before the shortening are
  * longer (16 for drops, 12 for forms) and MUST keep resolving — the columns are

@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Org-scoped audit trail: audit() tags org events with organizationId (and never
  * throws), and getOrgAuditLogs reads a single org's events newest-first with a

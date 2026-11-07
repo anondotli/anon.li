@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Pagination + aggregate-count helpers behind the alias listing (H3): the v1 API
  * and dashboard must not load every alias row for users with unlimited aliases.

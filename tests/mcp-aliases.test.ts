@@ -1,6 +1,3 @@
-/**
- * @vitest-environment node
- */
 import { Client } from "@modelcontextprotocol/client"
 import { InMemoryTransport, McpServer } from "@modelcontextprotocol/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"

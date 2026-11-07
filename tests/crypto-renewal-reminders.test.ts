@@ -2,7 +2,6 @@
  * Crypto renewal reminders are deduped per paid period, so each period (e.g.
  * every month of a monthly plan) gets its own 14-day and 3-day reminders.
  * Also pins the recoverable-invoice ordering used by the recovery cron.
- * @vitest-environment node
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 

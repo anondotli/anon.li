@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * WS1 instrumentation at the service layer: domain_added and form_created are
  * emitted after the creating transaction commits (and never inside it), so

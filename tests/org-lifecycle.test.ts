@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Organization lifecycle hooks (wired into better-auth organizationHooks in
  * lib/auth.ts): invitation seat reservation, billing-first team deletion, and

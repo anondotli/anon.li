@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Org-owned forms must derive entitlements from the ORGANIZATION's plan, not the
  * creating user — otherwise they silently degrade to free caps / 0-day retention

@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * WS1 instrumentation on the NOWPayments webhook: crypto_invoice_expired,
  * purchase_failed (failed / price_mismatch / underpaid), subscription_canceled

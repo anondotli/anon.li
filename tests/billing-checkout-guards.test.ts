@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Checkout guards: a subscription in dunning (past_due/unpaid) is still live
  * at Stripe, so starting another checkout would double-bill; a running CRYPTO

@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Server contract for the org-key ROTATION endpoint (app/api/vault/org-keys/rekey).
  * The POST performs the atomic re-key (ORG-E2EE §6): a single-winner generation

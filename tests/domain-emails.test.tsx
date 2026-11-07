@@ -1,5 +1,4 @@
 /**
- * @vitest-environment jsdom
  *
  * Domain lifecycle emails state the real cleanup grace period.
  */

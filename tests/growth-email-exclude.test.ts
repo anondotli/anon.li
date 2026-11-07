@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Growth-email exclusions come from GROWTH_EMAIL_EXCLUDE, not hardcoded
  * personal addresses in source.

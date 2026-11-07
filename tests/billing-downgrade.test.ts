@@ -1,6 +1,5 @@
 /**
  * Tests for BillingDowngradeService
- * @vitest-environment node
  */
 import { Prisma } from "@prisma/client"
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest"

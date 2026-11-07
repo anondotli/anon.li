@@ -1,6 +1,3 @@
-/**
- * @vitest-environment node
- */
 import { SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/server"
 import { describe, expect, it } from "vitest"
 

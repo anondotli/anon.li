@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Purchase-first Teams: an org with no active Business subscription is a
  * zero-capacity workspace. assertOrgPlanActive is the shared choke point every

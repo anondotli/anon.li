@@ -1,5 +1,4 @@
 /**
- * @vitest-environment jsdom
  *
  * The "Team encryption key" section inside the Team settings dialog. Rotation is
  * an irreversible crypto operation, so the control must: be gated to owners/admins,

@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Stale custom-domain cleanup: only never-verified claims are removed after
  * 24h; revoked (previously verified) domains get a real grace period; a deleted

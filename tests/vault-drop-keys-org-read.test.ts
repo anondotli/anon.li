@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Server contract for org shared-E2EE owner-key READS on /api/vault/drop-keys.
  * The core of "team drops are decryptable by all members": a member of the drop's

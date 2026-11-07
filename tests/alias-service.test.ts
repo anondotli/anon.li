@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * AliasService invariants:
  * - limit pre-checks use the OWNING plan (the org's in org scope), not the

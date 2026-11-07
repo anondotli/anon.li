@@ -1,7 +1,6 @@
 /**
  * USD→EUR reference rate: parsed from the ECB daily feed, cached per instance,
  * and a failed refresh keeps serving the last good rate.
- * @vitest-environment node
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 

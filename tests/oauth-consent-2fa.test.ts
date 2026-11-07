@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * A session that hasn't passed its 2FA challenge (e.g. signed in by magic link
  * with TOTP enrolled) must not be able to grant an OAuth client access. The

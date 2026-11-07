@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * Track H audit: upsertStripeSubscription records org.billing.seats_change ONLY
  * when an org subscription's seat count actually changes — not on create, not on

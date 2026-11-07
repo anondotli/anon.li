@@ -1,5 +1,4 @@
 /**
- * @vitest-environment jsdom
  *
  * Expired invitations stay "pending" in better-auth until canceled. The team
  * page must label them Expired and offer a Resend that issues a fresh invite

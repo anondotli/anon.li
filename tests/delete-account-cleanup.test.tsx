@@ -1,5 +1,4 @@
 /**
- * @vitest-environment jsdom
  *
  * After a successful account deletion the browser must forget its vault trust
  * (capsule + device key), drop in-memory keys, and tell other tabs to sign out

@@ -1,6 +1,3 @@
-/**
- * @vitest-environment node
- */
 import crypto from "crypto"
 
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server"

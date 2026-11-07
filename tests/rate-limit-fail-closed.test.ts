@@ -1,6 +1,3 @@
-/**
- * @vitest-environment node
- */
 import type { Ratelimit } from "@upstash/ratelimit"
 import { describe, it, expect, vi } from "vitest"
 

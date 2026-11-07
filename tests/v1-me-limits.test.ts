@@ -1,5 +1,4 @@
 /**
- * @vitest-environment node
  *
  * /api/v1/me reports the SAME limits enforcement applies: per-product tiers
  * (a Drop-only Pro user is not shown Pro alias/API limits), the admin storage

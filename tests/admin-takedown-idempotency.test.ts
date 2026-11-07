@@ -1,4 +1,3 @@
-/** @vitest-environment node */
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 
 const { sendEmail, clearReservedAliasCache } = vi.hoisted(() => ({

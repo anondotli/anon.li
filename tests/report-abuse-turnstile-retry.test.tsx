@@ -1,5 +1,4 @@
 /**
- * @vitest-environment jsdom
  *
  * Turnstile tokens are single-use: after the server rejects a submission the
  * form must fetch a fresh challenge so the retry can succeed, and must not
