@@ -25,7 +25,7 @@ vi.mock("@/lib/analytics/posthog.server", () => ({
     captureServerEvent: vi.fn(),
     flushPostHog: vi.fn(),
 }))
-vi.mock("@/auth", () => ({ auth: authMock }))
+vi.mock("@/lib/auth/session", () => ({ getSession: authMock }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 vi.mock("@/lib/api/safe-action", () => ({
     runSecureAction: vi.fn(

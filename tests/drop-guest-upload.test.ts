@@ -16,7 +16,7 @@ const validateFormDropFileMock = vi.fn()
 const getTurnstileErrorMock = vi.fn()
 const checkRateLimitMock = vi.fn()
 
-vi.mock("@/auth", () => ({ auth: vi.fn() }))
+vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }))
 vi.mock("@/lib/email/send", () => ({
     getResendClient: vi.fn(),
     sendWelcomeEmail: vi.fn(),
@@ -124,7 +124,7 @@ vi.mock("@/lib/billing/limits", () => ({
     }),
 }))
 
-import { auth } from "@/auth"
+import { getSession } from "@/lib/auth/session"
 import { DropService } from "@/lib/services/drop/service"
 
 const validDropBody = {
@@ -156,7 +156,7 @@ describe("POST /api/v1/drop guest branch", () => {
     })
 
     it("returns an upload_token when no session is present", async () => {
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
         issueUploadTokenMock.mockResolvedValue("raw-guest-token")
 
         const { POST } = await import("@/app/api/v1/drop/route")
@@ -177,7 +177,7 @@ describe("POST /api/v1/drop guest branch", () => {
     })
 
     it("rejects guest create when turnstile validation fails", async () => {
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
         getTurnstileErrorMock.mockResolvedValueOnce("Verification required. Please complete the challenge.")
 
         const { POST } = await import("@/app/api/v1/drop/route")
@@ -190,7 +190,7 @@ describe("POST /api/v1/drop guest branch", () => {
     })
 
     it("passes the guest turnstile token to validation before creating a drop", async () => {
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
         issueUploadTokenMock.mockResolvedValue("raw-guest-token")
 
         const { POST } = await import("@/app/api/v1/drop/route")
@@ -212,7 +212,7 @@ describe("POST /api/v1/drop guest branch", () => {
     })
 
     it("does not return an upload_token for authenticated callers", async () => {
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             user: { id: "user-123" },
             twoFactorVerified: true,
             requires2FA: false,
@@ -237,7 +237,7 @@ describe("POST /api/v1/drop guest branch", () => {
     })
 
     it("rejects an ownerKey payload from guest callers", async () => {
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
 
         const { POST } = await import("@/app/api/v1/drop/route")
         const response = await POST(
@@ -261,7 +261,7 @@ describe("POST /api/v1/drop guest branch", () => {
     })
 
     it("rejects guest create when the per-IP daily cap is exceeded", async () => {
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
         const { NextResponse } = await import("next/server")
         checkRateLimitMock.mockResolvedValueOnce(NextResponse.json({ error: "Too many requests" }, { status: 429 }))
 
@@ -306,7 +306,7 @@ describe("POST /api/v1/drop/[id]/file guest branch", () => {
     }
 
     it("rejects guest add-file without an X-Upload-Token header", async () => {
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
         resolveTokenUploadAccessMock.mockResolvedValue(null)
 
         const { POST } = await import("@/app/api/v1/drop/[id]/file/route")
@@ -317,7 +317,7 @@ describe("POST /api/v1/drop/[id]/file guest branch", () => {
     })
 
     it("rejects guest add-file when token upload access is invalid", async () => {
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
         resolveTokenUploadAccessMock.mockResolvedValue(null)
 
         const { POST } = await import("@/app/api/v1/drop/[id]/file/route")
@@ -331,7 +331,7 @@ describe("POST /api/v1/drop/[id]/file guest branch", () => {
     })
 
     it("accepts guest add-file with a valid X-Upload-Token and passes null userId", async () => {
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
         resolveTokenUploadAccessMock.mockResolvedValue({ mode: "guest", effectiveUserId: null, formId: null })
 
         const { POST } = await import("@/app/api/v1/drop/[id]/file/route")

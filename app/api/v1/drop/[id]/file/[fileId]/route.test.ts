@@ -13,8 +13,8 @@ const resolveDownloadAccess = vi.fn()
 const consumeDownload = vi.fn()
 const deletePendingDropFileAndReleaseQuota = vi.fn().mockResolvedValue(null)
 
-vi.mock("@/auth", () => ({
-    auth,
+vi.mock("@/lib/auth/session", () => ({
+    getSession: auth,
 }))
 
 vi.mock("@/lib/prisma", () => ({

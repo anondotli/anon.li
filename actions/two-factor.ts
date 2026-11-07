@@ -5,9 +5,9 @@ import { revalidatePath } from "next/cache"
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
 import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
 import { auth as betterAuth } from "@/lib/auth/server"
+import { getSession } from "@/lib/auth/session"
 import { getAuthUserState } from "@/lib/data/auth"
 import { ApiError } from "@/lib/errors"
 import { rateLimit } from "@/lib/infra/rate-limit"
@@ -102,7 +102,7 @@ type TwoFactorActor = { userId: string; twoFactorEnabled: boolean }
  * challenge is deliberately NOT required (see the module comment).
  */
 async function getTwoFactorActor(): Promise<TwoFactorActor | { error: string }> {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) return { error: "Not authenticated" }
 
     const user = await getAuthUserState(session.user.id)

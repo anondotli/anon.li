@@ -19,8 +19,8 @@ const redirect = vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT ${url}`)
 })
 
-vi.mock("@/auth", () => ({
-    auth: vi.fn(),
+vi.mock("@/lib/auth/session", () => ({
+    getSession: vi.fn(),
 }))
 
 vi.mock("@/lib/auth/server", () => ({
@@ -242,8 +242,8 @@ describe("2FA management actions", () => {
         vi.clearAllMocks()
         headers.mockResolvedValue(new Headers())
         rateLimit.mockResolvedValue(null)
-        const { auth } = await import("@/auth")
-        vi.mocked(auth).mockResolvedValue({
+        const { getSession } = await import("@/lib/auth/session")
+        vi.mocked(getSession).mockResolvedValue({
             user: { id: "user_1", twoFactorEnabled: true },
             twoFactorVerified: false,
         } as never)

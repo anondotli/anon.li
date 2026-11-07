@@ -36,7 +36,7 @@ const memberCount = vi.hoisted(() => vi.fn())
 const createInvoice = vi.hoisted(() => vi.fn())
 const createCryptoPayment = vi.hoisted(() => vi.fn())
 
-vi.mock("@/auth", () => ({ auth: authMock }))
+vi.mock("@/lib/auth/session", () => ({ getSession: authMock }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 vi.mock("@/lib/api/safe-action", () => ({
     runSecureAction: vi.fn(

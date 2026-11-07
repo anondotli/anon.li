@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers"
 
-import { auth } from "@/auth"
+import { getSession } from "@/lib/auth/session"
 import { claimReferral, TERMINAL_CLAIM_STATUSES } from "@/lib/services/referral"
 
 /**
@@ -17,7 +17,7 @@ import { claimReferral, TERMINAL_CLAIM_STATUSES } from "@/lib/services/referral"
  * 2FA verification.
  */
 export async function claimReferralFromCookie(): Promise<{ claimed: boolean; rewardDays: number; retry: boolean }> {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) return { claimed: false, rewardDays: 0, retry: false }
 
     const cookieStore = await cookies()

@@ -1,10 +1,9 @@
 import { Prisma } from "@prisma/client"
 import type { z } from "zod"
 
-import { auth } from "@/auth"
 import { requiresTwoFactorChallenge, orgRequiresTwoFactorSetup } from "@/lib/auth/access-policy"
 import { personalScope, orgScope, meetsMinRole, type OwnerScope, type OrgRole } from "@/lib/auth/ownership"
-import type { AppSession } from "@/lib/auth/session"
+import { getSession, type AppSession } from "@/lib/auth/session"
 import { getAuthUserState, getOrganizationSuspension } from "@/lib/data/auth"
 import { ApiError, UpgradeRequiredError, type UpgradeRequiredDetails } from "@/lib/errors"
 import { isRateLimitOutage, rateLimit, type rateLimiters } from "@/lib/infra/rate-limit"
@@ -88,7 +87,7 @@ export async function runAdminAction<T = void, R = unknown>(
     options: AdminActionOptions<T>,
     handler: (validatedData: T, adminId: string) => Promise<R>,
 ): Promise<ActionState<R>> {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) {
         return { error: "Not authenticated" }
     }
@@ -121,7 +120,7 @@ export async function runSecureAction<T = void, R = unknown>(
     options: SecureActionOptions<T>,
     handler: (validatedData: T, userId: string, context: ActionContext) => Promise<R>,
 ): Promise<ActionState<R>> {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) {
         return { error: "Not authenticated" }
     }
@@ -180,7 +179,7 @@ export async function runScopedAction<T = void, R = unknown>(
     options: ScopedActionOptions<T>,
     handler: (validatedData: T, scope: OwnerScope, context: ActionContext) => Promise<R>,
 ): Promise<ActionState<R>> {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) {
         return { error: "Not authenticated" }
     }

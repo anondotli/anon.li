@@ -2,12 +2,12 @@ import { Mail, Globe, HardDrive, FileText, Inbox } from "lucide-react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
 import { ApiUsageCard } from "@/components/dashboard"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { personalScope } from "@/lib/auth/ownership"
+import { getSession } from "@/lib/auth/session"
 import { getDisplayPlanLimits, getDropLimits, getEffectiveTier, getFormLimitsAsync } from "@/lib/billing/limits"
 import { countAliasesByFormat } from "@/lib/data/alias"
 import { getUserById } from "@/lib/data/user"
@@ -16,7 +16,7 @@ import { prisma } from "@/lib/prisma"
 import { FormService } from "@/lib/services/form/service"
 
 export default async function UsagePage() {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) redirect("/login")
 
     const user = await getUserById(session.user.id)

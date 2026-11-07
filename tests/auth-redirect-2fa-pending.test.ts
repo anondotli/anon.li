@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }))
-vi.mock("@/auth", () => ({ auth: mocks.auth }))
+vi.mock("@/lib/auth/session", () => ({ getSession: mocks.auth }))
 vi.mock("@/components/organization/accept-invitation-client", () => ({ AcceptInvitationClient: () => null }))
 vi.mock("@/app/(auth)/login/login-content", () => ({ LoginPageContent: () => null }))
 

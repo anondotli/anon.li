@@ -2,12 +2,11 @@ import { Mail, ArrowLeft, AlertTriangle } from "lucide-react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
 import { TeamWorkspaceLocked } from "@/components/dashboard/team/team-workspace-locked"
 import { RecipientList, AddRecipientDialog } from "@/components/recipients"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { scopeFromSession } from "@/lib/auth/session"
+import { getSession, scopeFromSession } from "@/lib/auth/session"
 import { getRecipientLimit } from "@/lib/billing/limits"
 import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
 import { getOrgLimitContext, isOrgSubscribed } from "@/lib/data/auth"
@@ -15,7 +14,7 @@ import { getUserById } from "@/lib/data/user"
 import { RecipientService } from "@/lib/services/recipient"
 
 export default async function RecipientsPage() {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) redirect("/login")
 
     const user = await getUserById(session.user.id)

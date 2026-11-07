@@ -17,7 +17,7 @@ const { getAuthApiKeyRecord, touchApiKeyLastUsed, getAuthUserState, checkApiQuot
         auth: vi.fn(),
     }))
 
-vi.mock("@/auth", () => ({ auth }))
+vi.mock("@/lib/auth/session", () => ({ getSession: auth }))
 vi.mock("@/lib/data/auth", () => ({ getAuthApiKeyRecord, touchApiKeyLastUsed, getAuthUserState }))
 vi.mock("@/lib/api/quota", () => ({ checkApiQuota }))
 vi.mock("@/lib/services/api-key", () => ({ ApiKeyService: { hashKey } }))

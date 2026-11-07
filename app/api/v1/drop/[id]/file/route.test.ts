@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
 // Minimal mocks to prevent side-effects during import
-vi.mock("@/auth", () => ({ auth: vi.fn() }))
+vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }))
 vi.mock("@/lib/email/send", () => ({
     getResendClient: vi.fn(),
     sendWelcomeEmail: vi.fn(),
@@ -100,8 +100,8 @@ vi.mock("@/lib/billing/limits", () => ({
     }),
 }))
 
-import { auth } from "@/auth"
 import { validateCsrf } from "@/lib/auth/csrf"
+import { getSession } from "@/lib/auth/session"
 import { prisma } from "@/lib/prisma"
 
 describe("POST /api/v1/drop/[id]/file validation", () => {
@@ -118,7 +118,7 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
 
     it("should fail if chunkCount exceeds 10000", async () => {
         const { POST } = await import("./route")
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
 
         const request = new Request("http://localhost/api/v1/drop/drop-123/file", {
             method: "POST",
@@ -143,7 +143,7 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
 
     it("validates CSRF for session-authenticated file mutations", async () => {
         const { POST } = await import("./route")
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
 
         const request = new Request("http://localhost/api/v1/drop/drop-123/file", {
             method: "POST",
@@ -167,7 +167,7 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
         const { POST } = await import("./route")
         const { DropService } = await import("@/lib/services/drop/service")
         const { buildMultipartUploadParts, getChunkPresignedUrls } = await import("@/lib/infra/storage")
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
         ;(DropService.addFile as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             storageKey: "test-key",
             s3UploadId: "test-upload-id",
@@ -201,7 +201,7 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
         const { POST } = await import("./route")
         const { DropService } = await import("@/lib/services/drop/service")
         const { getChunkPresignedUrls } = await import("@/lib/infra/storage")
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
         ;(DropService.addFile as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             storageKey: "test-key",
             s3UploadId: "test-upload-id",

@@ -3,11 +3,11 @@ import { headers } from "next/headers"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent } from "@/components/ui/card"
 import { PasswordSettings } from "@/components/vault/password-settings"
 import { auth as betterAuth } from "@/lib/auth/server"
+import { getSession } from "@/lib/auth/session"
 import { getConnectedApps } from "@/lib/data/connected-apps"
 import { prisma } from "@/lib/prisma"
 import { getReferralStats, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
@@ -21,7 +21,7 @@ import { SettingsForm } from "./settings-form"
 import { TwoFactorSettings } from "./two-factor-settings"
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ required?: string }> }) {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) redirect("/login")
 
     const user = await prisma.user.findUnique({

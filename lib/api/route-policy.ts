@@ -22,10 +22,10 @@
  *   })
  */
 
-import { auth } from "@/auth"
 import { requiresTwoFactorChallenge, orgRequiresTwoFactorSetup } from "@/lib/auth/access-policy"
 import { validateCsrf } from "@/lib/auth/csrf"
 import { meetsMinRole, orgScope, personalScope, type OrgRole, type OwnerScope } from "@/lib/auth/ownership"
+import { getSession } from "@/lib/auth/session"
 import type { SubscriptionLike } from "@/lib/billing/limits"
 import { getAuthUserState, getOrganizationAccessState } from "@/lib/data/auth"
 import { evaluateBan } from "@/lib/data/user-bans"
@@ -253,7 +253,7 @@ async function runPolicy<TRouteContext>(
                 orgRole = ORG_API_KEY_ROLE
             }
         } else if (policy.auth === "session") {
-            const session = await auth()
+            const session = await getSession()
             if (!session?.user?.id) {
                 return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401)
             }
@@ -302,7 +302,7 @@ async function runPolicy<TRouteContext>(
                 return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401)
             } else {
                 // Fall back to session
-                const session = await auth()
+                const session = await getSession()
                 // In optional mode, a session that can't pass the 2FA gates
                 // (mid-challenge, or org requires 2FA it hasn't enrolled) is
                 // treated as anonymous rather than rejected, so it can still

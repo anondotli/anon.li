@@ -22,7 +22,7 @@ vi.mock("@/lib/infra/rate-limit", () => ({
 
 // No session: keep the real better-auth instance (and its OAuth resource
 // seeding against the database) out of this test.
-vi.mock("@/auth", () => ({ auth: vi.fn().mockResolvedValue(null) }))
+vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn().mockResolvedValue(null) }))
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {

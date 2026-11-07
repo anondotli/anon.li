@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation"
 import { Suspense } from "react"
 
-import { auth } from "@/auth"
 import { requiresTwoFactorChallenge } from "@/lib/auth/access-policy"
 import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
+import { getSession } from "@/lib/auth/session"
 
 import { LoginPageContent } from "./login-content"
 
@@ -17,7 +17,7 @@ interface LoginPageProps {
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-    const session = await auth()
+    const session = await getSession()
     if (session) {
         // Already signed in: honor a pending callback (e.g. an invitation or
         // OAuth consent that bounced here) instead of always landing on aliases.

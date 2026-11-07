@@ -9,7 +9,7 @@ const checkDropApiRateLimit = vi.fn()
 
 const prismaUserFindUnique = vi.fn()
 
-vi.mock("@/auth", () => ({ auth }))
+vi.mock("@/lib/auth/session", () => ({ getSession: auth }))
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {

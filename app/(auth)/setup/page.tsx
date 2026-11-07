@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
 import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
+import { getSession } from "@/lib/auth/session"
 import { prisma } from "@/lib/prisma"
 import { getVaultSession } from "@/lib/vault/server"
 import { isVaultSessionFresh } from "@/lib/vault/session-freshness"
@@ -21,7 +21,7 @@ export default async function SetupPasswordPage({ searchParams }: SetupPageProps
     const { callbackUrl: rawCallbackUrl } = await searchParams
     const callbackUrl = sanitizeAuthCallbackUrl(rawCallbackUrl)
 
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user) {
         redirect(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`)
     }

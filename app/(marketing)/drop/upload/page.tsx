@@ -15,7 +15,6 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
 import { GuestUploader } from "@/components/drop/guest-uploader"
 import { CtaBanner } from "@/components/marketing/cta-banner"
 import { FeatureCard } from "@/components/marketing/feature-card"
@@ -28,6 +27,7 @@ import { Button } from "@/components/ui/button"
 import { buildOpenGraph } from "@/config/open-graph"
 import { GUEST_MAX_DROP_BYTES, GUEST_MAX_FILES_PER_DROP, PLAN_ENTITLEMENTS } from "@/config/plans"
 import { siteConfig } from "@/config/site"
+import { getSession } from "@/lib/auth/session"
 import { formatBytes } from "@/lib/format"
 
 const PAGE_URL = `${siteConfig.default.url}/drop/upload`
@@ -162,7 +162,7 @@ const FAQ = [
 ]
 
 export default async function UploadCompatibilityPage() {
-    const session = await auth()
+    const session = await getSession()
 
     if (session?.user?.id) {
         redirect("/dashboard/drop")

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
+import { getSession } from "@/lib/auth/session"
 import { getReferralRewardPreview } from "@/lib/services/referral"
 
 import { RegisterPageContent } from "./register-content"
@@ -16,7 +16,7 @@ interface RegisterPageProps {
 }
 
 export default async function RegisterPage({ searchParams }: RegisterPageProps) {
-    const session = await auth()
+    const session = await getSession()
     if (session) redirect("/dashboard/alias")
 
     // Surface the referral reward before the account exists. The first-touch

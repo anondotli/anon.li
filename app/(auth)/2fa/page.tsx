@@ -2,8 +2,8 @@ import type { Metadata } from "next"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
 import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
+import { getSession } from "@/lib/auth/session"
 
 import { LogoutButton } from "./logout-button"
 import { TwoFactorVerifyForm } from "./verify-form"
@@ -31,7 +31,7 @@ export default async function Verify2FAPage({ searchParams }: Verify2FAPageProps
     const callbackUrl =
         typeof rawCallbackUrl === "string" && rawCallbackUrl ? sanitizeAuthCallbackUrl(rawCallbackUrl) : undefined
 
-    const session = await auth()
+    const session = await getSession()
     const pendingTwoFactor = await hasPendingTwoFactorCookie()
     if (!session && !pendingTwoFactor) {
         redirect(callbackUrl ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/login")

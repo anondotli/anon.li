@@ -15,7 +15,6 @@ import {
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { auth } from "@/auth"
 import { CtaBanner } from "@/components/marketing/cta-banner"
 import { FeatureCard } from "@/components/marketing/feature-card"
 import { HomeCTA } from "@/components/marketing/home-cta"
@@ -26,6 +25,7 @@ import { TrustIndicatorBar } from "@/components/marketing/trust-indicator-bar"
 import { Button } from "@/components/ui/button"
 import { buildOpenGraph } from "@/config/open-graph"
 import { siteConfig } from "@/config/site"
+import { getSession } from "@/lib/auth/session"
 
 export const metadata: Metadata = {
     title: siteConfig.alias.metadata?.title,
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
 }
 
 export default async function AliasLandingPage() {
-    const session = await auth()
+    const session = await getSession()
 
     return (
         <>

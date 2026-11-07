@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
 import { AcceptInvitationClient } from "@/components/organization/accept-invitation-client"
 import { requiresTwoFactorChallenge } from "@/lib/auth/access-policy"
+import { getSession } from "@/lib/auth/session"
 
 interface PageProps {
     params: Promise<{ id: string }>
@@ -14,7 +14,7 @@ export const metadata = {
 
 export default async function AcceptInvitationPage({ params }: PageProps) {
     const { id } = await params
-    const session = await auth()
+    const session = await getSession()
 
     const invitationPath = `/accept-invitation/${encodeURIComponent(id)}`
 

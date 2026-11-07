@@ -16,7 +16,7 @@ const hashKey = vi.fn()
 const rateLimit = vi.fn()
 const memberFindUnique = vi.fn()
 
-vi.mock("@/auth", () => ({ auth }))
+vi.mock("@/lib/auth/session", () => ({ getSession: auth }))
 vi.mock("@/lib/data/auth", () => ({
     getAuthUserState,
     getAuthApiKeyRecord,

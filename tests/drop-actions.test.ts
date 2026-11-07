@@ -12,8 +12,8 @@ const finishDrop = vi.fn()
 const revalidatePath = vi.fn()
 const getAuthUserState = vi.fn()
 
-vi.mock("@/auth", () => ({
-    auth,
+vi.mock("@/lib/auth/session", () => ({
+    getSession: auth,
 }))
 
 vi.mock("next/cache", () => ({

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
+import { getSession } from "@/lib/auth/session"
 import { getCryptoIntervalForStripePriceId } from "@/lib/billing/crypto-prices"
 import { getUserSubscriptionPlan } from "@/lib/billing/subscription"
 import { prisma } from "@/lib/prisma"
@@ -10,7 +10,7 @@ import { BillingContent } from "./billing-content"
 import { BillingToast } from "./billing-toast"
 
 export default async function BillingPage() {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) redirect("/login")
 
     const user = await prisma.user.findUnique({

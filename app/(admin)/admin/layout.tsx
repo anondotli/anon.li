@@ -1,13 +1,13 @@
 import { notFound, redirect } from "next/navigation"
 
-import { auth } from "@/auth"
 import { AdminHeader } from "@/components/admin/admin-header"
 import { AdminNav } from "@/components/admin/admin-nav"
 import { AdminCommandPalette } from "@/components/admin/command-palette"
+import { getSession } from "@/lib/auth/session"
 import { getAdminAccessUser } from "@/lib/data/admin"
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-    const session = await auth()
+    const session = await getSession()
 
     // Return 404 if not logged in - hide admin existence
     if (!session?.user?.id) {

@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 
-import { auth } from "@/auth"
 import { buildOpenGraph } from "@/config/open-graph"
 import { siteConfig } from "@/config/site"
+import { getSession } from "@/lib/auth/session"
 import { getPromotionForUser } from "@/lib/billing/promotions"
 import { getPricingJsonLd } from "@/lib/billing/public-pricing"
 import { getUserSubscriptionPlan } from "@/lib/billing/subscription"
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 }
 
 export default async function PricingPage() {
-    const session = await auth()
+    const session = await getSession()
 
     let currentPlanId: string | null = null
     if (session?.user?.id) {

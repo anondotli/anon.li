@@ -1,4 +1,4 @@
-import { auth } from "@/auth"
+import { getSession } from "@/lib/auth/session"
 import type { SubscriptionLike, UserSub } from "@/lib/billing/limits"
 import { getAuthApiKeyRecord, getAuthUserState, touchApiKeyLastUsed } from "@/lib/data/auth"
 import { prisma } from "@/lib/prisma"
@@ -117,7 +117,7 @@ export function hasExplicitApiKey(req: Request): boolean {
  * Does not apply rate limiting — routes handle their own.
  */
 export async function requireSession(): Promise<{ userId: string } | null> {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) return null
     if (session.user.twoFactorEnabled && !session.twoFactorVerified) return null
 

@@ -2,12 +2,11 @@ import { Plus } from "lucide-react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
 import { TeamWorkspaceLocked } from "@/components/dashboard/team/team-workspace-locked"
 import { FormListClient } from "@/components/form/dashboard/list-client"
 import { Button } from "@/components/ui/button"
 import { UsageMeter } from "@/components/ui/usage-meter"
-import { scopeFromSession } from "@/lib/auth/session"
+import { getSession, scopeFromSession } from "@/lib/auth/session"
 import { getFormOwnerEntitlements } from "@/lib/services/form/entitlements"
 import { FormService } from "@/lib/services/form/service"
 
@@ -17,7 +16,7 @@ export const metadata = {
 }
 
 export default async function FormDashboardPage() {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) redirect("/login")
 
     // Purchase-first Teams: an unsubscribed team is a zero-capacity workspace.

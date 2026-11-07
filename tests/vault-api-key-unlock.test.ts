@@ -14,8 +14,8 @@ const prisma = {
     },
 }
 
-vi.mock("@/auth", () => ({
-    auth,
+vi.mock("@/lib/auth/session", () => ({
+    getSession: auth,
 }))
 
 vi.mock("@/lib/api/auth", () => ({

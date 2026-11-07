@@ -3,13 +3,12 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 
 import type { DropData, StorageData } from "@/actions/drop"
-import { auth } from "@/auth"
 import { FeaturePromptGrid } from "@/components/dashboard"
 import { TeamWorkspaceLocked } from "@/components/dashboard/team/team-workspace-locked"
 import { DropDashboardClient, DismissibleUpgradeCard } from "@/components/drop"
 import { Button } from "@/components/ui/button"
 import { DASHBOARD_FEATURE_PROMPTS } from "@/config/features"
-import { scopeFromSession } from "@/lib/auth/session"
+import { getSession, scopeFromSession } from "@/lib/auth/session"
 import { getEffectiveTier, getDropLimits } from "@/lib/billing/limits"
 import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
 import { getOrgLimitContext, isOrgSubscribed } from "@/lib/data/auth"
@@ -18,7 +17,7 @@ import { prisma } from "@/lib/prisma"
 import { standaloneDropWhere } from "@/lib/services/drop/service"
 
 export default async function DropDashboardPage() {
-    const session = await auth()
+    const session = await getSession()
 
     if (!session?.user) {
         redirect("/login")

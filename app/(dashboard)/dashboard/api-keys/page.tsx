@@ -1,12 +1,11 @@
 import { Key } from "lucide-react"
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
 import { ApiUsageCard } from "@/components/dashboard"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { EmptyState } from "@/components/ui/empty-state"
 import { isOrgScope } from "@/lib/auth/ownership"
-import { scopeFromSession } from "@/lib/auth/session"
+import { getSession, scopeFromSession } from "@/lib/auth/session"
 import { getApiKeys } from "@/lib/data/api-key"
 import { isOrgSubscribed } from "@/lib/data/auth"
 import { prisma } from "@/lib/prisma"
@@ -15,7 +14,7 @@ import { ApiKeyList } from "./api-key-list"
 import { CreateApiKeyForm } from "./create-api-key-form"
 
 export default async function ApiKeysPage() {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) redirect("/login")
 
     // List the keys of the ACTIVE scope — the same scope the create/delete

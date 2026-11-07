@@ -1,8 +1,7 @@
 import { redirect, notFound } from "next/navigation"
 
-import { auth } from "@/auth"
 import { FormBuilderPage } from "@/components/form/dashboard/builder-page"
-import { scopeFromSession } from "@/lib/auth/session"
+import { getSession, scopeFromSession } from "@/lib/auth/session"
 import { NotFoundError, ForbiddenError } from "@/lib/errors"
 import { FormSchemaDoc } from "@/lib/form/schema"
 import { getFormOwnerEntitlements } from "@/lib/services/form/entitlements"
@@ -17,7 +16,7 @@ export const metadata = {
 }
 
 export default async function EditFormPage({ params }: PageProps) {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) redirect("/login")
 
     const { id } = await params

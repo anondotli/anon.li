@@ -9,7 +9,7 @@ const { auth, getAuthUserState, getOrganizationSuspension, rateLimit, logError }
     logError: vi.fn(),
 }))
 
-vi.mock("@/auth", () => ({ auth }))
+vi.mock("@/lib/auth/session", () => ({ getSession: auth }))
 vi.mock("@/lib/data/auth", () => ({ getAuthUserState, getOrganizationSuspension }))
 vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit,

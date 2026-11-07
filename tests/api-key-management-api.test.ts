@@ -5,7 +5,7 @@ const getAuthUserState = vi.fn()
 const createWithMetadata = vi.fn()
 const validateCsrf = vi.fn()
 
-vi.mock("@/auth", () => ({ auth }))
+vi.mock("@/lib/auth/session", () => ({ getSession: auth }))
 
 vi.mock("@/lib/data/auth", () => ({
     getAuthUserState,

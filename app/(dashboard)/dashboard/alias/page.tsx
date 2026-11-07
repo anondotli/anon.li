@@ -2,7 +2,6 @@ import { Plus, Users, AlertTriangle } from "lucide-react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
 import { CreateAliasDialog, AliasList } from "@/components/alias"
 import { FeaturePromptGrid } from "@/components/dashboard"
 import { TeamWorkspaceLocked } from "@/components/dashboard/team/team-workspace-locked"
@@ -11,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { DASHBOARD_FEATURE_PROMPTS } from "@/config/features"
 import { meetsMinRole, ownerWhere } from "@/lib/auth/ownership"
-import { scopeFromSession } from "@/lib/auth/session"
+import { getSession, scopeFromSession } from "@/lib/auth/session"
 import { getDisplayPlanLimits } from "@/lib/billing/limits"
 import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
 import { countAliasesByFormat } from "@/lib/data/alias"
@@ -23,7 +22,7 @@ import { RecipientService } from "@/lib/services/recipient"
 import { getReferralStats, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
 
 export default async function DashboardPage() {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) redirect("/login")
 
     const user = await getUserById(session.user.id)

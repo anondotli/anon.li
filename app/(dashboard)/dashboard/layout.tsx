@@ -2,7 +2,6 @@ import { AlertTriangle } from "lucide-react"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
 import { DashboardNav, UserNav, DashboardBranding, DashboardMobileNav } from "@/components/dashboard"
 import { OrgSwitcher } from "@/components/dashboard/org-switcher"
 import { FileDropProvider } from "@/components/drop/provider"
@@ -12,11 +11,12 @@ import { PostHogIdentify } from "@/components/shared/posthog-identify"
 import { VaultGate } from "@/components/vault/vault-gate"
 import { VaultProvider } from "@/components/vault/vault-provider"
 import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
+import { getSession } from "@/lib/auth/session"
 import { getPromotionForUser } from "@/lib/billing/promotions"
 import { prisma } from "@/lib/prisma"
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-    const session = await auth()
+    const session = await getSession()
 
     if (!session?.user || (session.user.twoFactorEnabled && !session.twoFactorVerified)) {
         const callbackUrl = encodeURIComponent(sanitizeAuthCallbackUrl((await headers()).get("x-pathname")))

@@ -71,12 +71,12 @@ function authRateLimitIdentifier(kind: "actor" | "target", value: string): strin
  * The user who PERFORMED the current request, for org member-lifecycle audit
  * attribution (better-auth's member hooks expose only the affected member, not
  * the actor). Resolved from the acting session. Dynamic import breaks the
- * auth ⇄ auth-session module cycle. Returns null if it can't be resolved.
+ * auth/server ⇄ auth/session module cycle. Returns null if it can't be resolved.
  */
 async function resolveActorId(): Promise<string | null> {
     try {
-        const { auth: getAppSession } = await import("@/auth")
-        const session = await getAppSession()
+        const { getSession } = await import("@/lib/auth/session")
+        const session = await getSession()
         return session?.user?.id ?? null
     } catch {
         return null

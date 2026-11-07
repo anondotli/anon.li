@@ -22,8 +22,8 @@ vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: mocks.push }),
 }))
 
-vi.mock("@/auth", () => ({
-    auth: () => mocks.auth(),
+vi.mock("@/lib/auth/session", () => ({
+    getSession: () => mocks.auth(),
 }))
 
 vi.mock("@/lib/prisma", () => ({

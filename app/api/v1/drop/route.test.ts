@@ -26,8 +26,8 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/auth", () => ({
-    auth: vi.fn(),
+vi.mock("@/lib/auth/session", () => ({
+    getSession: vi.fn(),
 }))
 
 vi.mock("@/lib/data/auth", () => ({
@@ -113,7 +113,7 @@ vi.mock("@/lib/api/quota", () => ({
     enforceMonthlyQuota: vi.fn().mockResolvedValue(undefined),
 }))
 
-import { auth } from "@/auth"
+import { getSession } from "@/lib/auth/session"
 import * as limits from "@/lib/billing/limits"
 import { prisma } from "@/lib/prisma"
 
@@ -127,7 +127,7 @@ describe("GET /api/v1/drop limits", () => {
         const { GET } = await import("./route")
 
         // Mock authenticated user
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             user: { id: "user-123" },
         })
 
@@ -180,7 +180,7 @@ describe("GET /api/v1/drop storage limit", () => {
 
     it("reports an admin storage grant above the plan limit, matching /api/v1/me", async () => {
         const { GET } = await import("./route")
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
         ;(prisma.user.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             storageUsed: BigInt(100),
             // 50 GB staff grant on a free plan (5 GB)
@@ -206,7 +206,7 @@ describe("POST /api/v1/drop validation", () => {
         const { POST } = await import("./route")
 
         // Mock authenticated user
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             user: { id: "user-123" },
         })
 
@@ -235,7 +235,7 @@ describe("POST /api/v1/drop validation", () => {
         const { POST } = await import("./route")
 
         // Mock authenticated user
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             user: { id: "user-123" },
         })
 
@@ -272,7 +272,7 @@ describe("POST /api/v1/drop validation", () => {
         const { POST } = await import("./route")
 
         // Mock authenticated user
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             user: { id: "user-123" },
         })
 
@@ -302,7 +302,7 @@ describe("POST /api/v1/drop validation", () => {
         const { POST } = await import("./route")
 
         // Mock authenticated user
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             user: { id: "user-123" },
         })
 
@@ -331,7 +331,7 @@ describe("POST /api/v1/drop validation", () => {
         const { checkRateLimit } = await import("@/lib/infra/rate-limit")
         const { DropService } = await import("@/lib/services/drop/service")
 
-        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
         ;(checkRateLimit as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
             Response.json({ error: "Service temporarily unavailable" }, { status: 503 }),
         )

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 
-import { auth } from "@/auth"
+import { getSession } from "@/lib/auth/session"
 
 import { CryptoSuccessContent } from "./crypto-success-content"
 
@@ -9,7 +9,7 @@ interface PageProps {
 }
 
 export default async function CryptoSuccessPage({ searchParams }: PageProps) {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) redirect("/login")
 
     const { orderId } = await searchParams

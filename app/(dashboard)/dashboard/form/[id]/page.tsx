@@ -1,8 +1,7 @@
 import { redirect, notFound } from "next/navigation"
 
-import { auth } from "@/auth"
 import { FormResponsesClient } from "@/components/form/dashboard/responses"
-import { scopeFromSession } from "@/lib/auth/session"
+import { getSession, scopeFromSession } from "@/lib/auth/session"
 import { NotFoundError, ForbiddenError } from "@/lib/errors"
 import { FormSchemaDoc } from "@/lib/form/schema"
 import { FormService } from "@/lib/services/form/service"
@@ -12,7 +11,7 @@ interface PageProps {
 }
 
 export default async function FormDetailPage({ params }: PageProps) {
-    const session = await auth()
+    const session = await getSession()
     if (!session?.user?.id) redirect("/login")
 
     const { id } = await params

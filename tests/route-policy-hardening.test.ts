@@ -7,7 +7,7 @@ const { auth, getAuthUserState, rateLimit } = vi.hoisted(() => ({
     rateLimit: vi.fn(),
 }))
 
-vi.mock("@/auth", () => ({ auth }))
+vi.mock("@/lib/auth/session", () => ({ getSession: auth }))
 vi.mock("@/lib/data/auth", () => ({
     getAuthUserState,
     getAuthApiKeyRecord: vi.fn().mockResolvedValue(null),
