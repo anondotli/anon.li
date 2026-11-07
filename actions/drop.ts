@@ -9,15 +9,11 @@ import type { DropMetadata } from "@/lib/drop/api.client"
 import { getPublicDropMetadata } from "@/lib/drop/metadata"
 import { ApiError, type UpgradeRequiredDetails } from "@/lib/errors"
 import { rateLimit, getClientIp } from "@/lib/infra/rate-limit"
-import {
-    buildMultipartUploadParts,
-    getChunkPresignedUrls,
-    getPresignedDownloadUrl,
-    LIMITED_DROP_PRESIGNED_URL_EXPIRES,
-} from "@/lib/infra/storage"
+import { buildMultipartUploadParts, getChunkPresignedUrls } from "@/lib/infra/storage"
 import { createLogger } from "@/lib/logger"
-import { prisma } from "@/lib/prisma"
-import { resolveDownloadAccess, recordAccessEvent } from "@/lib/services/drop/recipient"
+import { preparePublicDropDownload } from "@/lib/services/drop/download"
+import { storeNewDropOwnerKey } from "@/lib/services/drop/owner-key"
+import { recordAccessEvent } from "@/lib/services/drop/recipient"
 import {
     DropService,
     type CreatedRecipient,
@@ -30,9 +26,6 @@ import {
     createDropActionSchema,
     finishDropActionSchema,
 } from "@/lib/validations/drop"
-import { DropOwnerKeyConflictError, persistOwnedDropKey } from "@/lib/vault/drop-owner-keys"
-import { assertVaultIdentity } from "@/lib/vault/identity"
-import { getOrgKeyGeneration } from "@/lib/vault/org-access"
 
 const logger = createLogger("DropActions")
 
@@ -103,37 +96,6 @@ export type FinishDropActionResult = {
     success?: boolean
 }
 
-async function persistDropOwnerKey(
-    userId: string,
-    dropId: string,
-    wrappedKey: string,
-    vaultId: string,
-    vaultGeneration: number,
-) {
-    await assertVaultIdentity(userId, vaultId, vaultGeneration)
-    await persistOwnedDropKey(prisma, userId, dropId, wrappedKey, vaultGeneration)
-}
-
-// Org-context drops: the wrappedKey is wrapped to the ORG vault key (not the
-// creator's personal vault), so there is no personal vault identity to assert.
-// Ownership is anchored to the org via organizationId; any granted member can
-// later open it. We still record the creator (userId). The org key generation is
-// resolved SERVER-side (not trusted from the client): a readable wrap must be to
-// the current org key, so the recorded generation must be the org's current one.
-async function persistOrgDropOwnerKey(
-    userId: string,
-    dropId: string,
-    wrappedKey: string,
-    vaultGeneration: number,
-    organizationId: string,
-) {
-    const orgKeyGeneration = await getOrgKeyGeneration(organizationId)
-    if (orgKeyGeneration < 1) {
-        throw new Error("Team encryption key is not set up yet")
-    }
-    await persistOwnedDropKey(prisma, userId, dropId, wrappedKey, vaultGeneration, { organizationId, orgKeyGeneration })
-}
-
 // ============================================================================
 // Server Actions for Upload Flow
 // ============================================================================
@@ -146,51 +108,16 @@ export async function createDropAction(input: z.infer<typeof createDropActionSch
     const result = await runScopedAction(
         { schema: createDropActionSchema, data: input, rateLimitKey: "dropCreate" },
         async (validated, scope): Promise<CreateDropActionResult> => {
-            // Owner key + rollback bind to the creating user. In org context the
-            // wrappedKey is wrapped to the org vault key (shared with the team);
-            // in personal context it is bound to the user's own vault.
-            const userId = scope.userId
             // orgKeyGeneration is stripped from the client payload but ignored —
             // the trusted server scope decides org-ownership and resolves the org
-            // key generation authoritatively (see persistOrgDropOwnerKey).
+            // key generation authoritatively (see storeNewDropOwnerKey).
             const { wrappedKey, vaultId, vaultGeneration, orgKeyGeneration: _ignoredOrgGen, ...dropInput } = validated
 
             const result = await DropService.createDrop(scope, dropInput)
 
-            try {
-                if (scope.organizationId) {
-                    await persistOrgDropOwnerKey(
-                        userId,
-                        result.dropId,
-                        wrappedKey,
-                        vaultGeneration,
-                        scope.organizationId,
-                    )
-                } else {
-                    await persistDropOwnerKey(userId, result.dropId, wrappedKey, vaultId, vaultGeneration)
-                }
-            } catch (keyError) {
-                if (keyError instanceof DropOwnerKeyConflictError) {
-                    logger.warn("Drop owner key persistence rejected due to ownership conflict", {
-                        dropId: result.dropId,
-                        userId,
-                    })
-                }
-                logger.error("Failed to persist drop owner key", keyError, { dropId: result.dropId, userId })
-                await prisma.drop
-                    .deleteMany({
-                        where: {
-                            id: result.dropId,
-                            userId,
-                            uploadComplete: false,
-                        },
-                    })
-                    .catch((cleanupError) => {
-                        logger.error("Failed to roll back drop after key persistence error", cleanupError, {
-                            dropId: result.dropId,
-                            userId,
-                        })
-                    })
+            // Rolls the drop back when the owner key can't be stored.
+            const keyStored = await storeNewDropOwnerKey(scope, result.dropId, { wrappedKey, vaultId, vaultGeneration })
+            if (!keyStored) {
                 return { error: "Failed to store drop encryption key" }
             }
 
@@ -417,67 +344,22 @@ export async function recordDownloadAction(
             return { error: "Invalid drop ID" }
         }
 
-        // Fetch drop and verify access before incrementing download count
-        const drop = await prisma.drop.findUnique({
-            where: { id: dropId },
-            include: { files: { select: { id: true, storageKey: true } } },
-        })
-
-        if (!drop || drop.deletedAt) {
-            return { error: "Drop not found" }
-        }
-
-        if (drop.takenDown) {
-            return { error: "This drop has been removed due to a policy violation." }
-        }
-
-        if (drop.disabled) {
-            return { error: "This link has been disabled by the owner." }
-        }
-
-        if (!drop.uploadComplete) {
-            return { error: "This drop is not yet available." }
-        }
-
-        if (drop.maxDownloads && drop.downloads >= drop.maxDownloads) {
-            return { error: "Download limit reached." }
-        }
-
-        if (drop.expiresAt && new Date() > drop.expiresAt) {
-            return { error: "This drop has expired." }
-        }
-
-        // Per-recipient access gate (zero-knowledge: token gates ciphertext only).
-        const access = await resolveDownloadAccess(dropId, drop.restrictToRecipients, recipientToken ?? null)
-        if (!access.allowed) {
-            return { error: "This drop is not available." }
-        }
-        // Presign the complete batch before consuming either allowance. These
-        // URLs remain private to this process unless the atomic transaction below
-        // succeeds, so storage/signing failures do not burn a download.
-        const expiresIn =
-            drop.maxDownloads != null || access.recipientId != null ? LIMITED_DROP_PRESIGNED_URL_EXPIRES : undefined
-        const downloadUrls: Record<string, string> = {}
-        for (const file of drop.files) {
-            downloadUrls[file.id] = await getPresignedDownloadUrl(file.storageKey, expiresIn)
-        }
-
-        const incremented = await DropService.consumeDownload(dropId, access.recipientId)
-        if (!incremented) {
-            return { error: "Download limit reached." }
+        const download = await preparePublicDropDownload(dropId, recipientToken ?? null)
+        if ("error" in download) {
+            return { error: download.error }
         }
 
         // Owner-facing access log: one event for the whole-drop (ZIP) download.
         const userAgent = (await headers()).get("user-agent")
         void recordAccessEvent({
             dropId,
-            recipientId: access.recipientId,
+            recipientId: download.recipientId,
             eventType: "zip_all",
             ip: clientIp,
             userAgent,
         })
 
-        return { downloadUrls }
+        return { downloadUrls: download.downloadUrls }
     } catch (error) {
         logger.error("recordDownloadAction error", error)
         return { error: "Failed to record download" }
