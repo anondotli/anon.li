@@ -1,3 +1,5 @@
+import "server-only"
+
 /**
  * Drop Service for anon.li Drop
  *

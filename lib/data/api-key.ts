@@ -1,3 +1,5 @@
+import "server-only"
+
 import { ownerWhere, type OwnerScope } from "@/lib/auth/ownership"
 import { prisma } from "@/lib/prisma"
 

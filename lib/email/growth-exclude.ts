@@ -1,3 +1,5 @@
+import "server-only"
+
 /**
  * Addresses that never receive growth emails (drip + power-user upsell), from
  * the optional `GROWTH_EMAIL_EXCLUDE` env var (comma-separated). Read per call

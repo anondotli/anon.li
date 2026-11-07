@@ -1,3 +1,5 @@
+import "server-only"
+
 import { ProtocolError } from "@modelcontextprotocol/server"
 import type { z } from "zod"
 

@@ -1,3 +1,5 @@
+import "server-only"
+
 import dns from "dns"
 import util from "util"
 

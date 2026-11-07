@@ -1,3 +1,5 @@
+import "server-only"
+
 /**
  * Upload tokens bind an in-flight guest drop to the browser that created it.
  * No cookie — the raw token is returned once from POST /api/v1/drop and the

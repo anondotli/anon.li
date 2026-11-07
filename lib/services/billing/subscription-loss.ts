@@ -1,3 +1,5 @@
+import "server-only"
+
 import type Stripe from "stripe"
 
 import { DAY_MS, SUBSCRIPTION_GRACE_PERIOD_DAYS } from "@/lib/constants"

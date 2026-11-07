@@ -1,3 +1,5 @@
+import "server-only"
+
 import { Redis } from "@upstash/redis"
 
 import { ALIAS_PLANS, BUNDLE_PLANS, PLAN_ENTITLEMENTS } from "@/config/plans"

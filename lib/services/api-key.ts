@@ -1,3 +1,5 @@
+import "server-only"
+
 import crypto from "crypto"
 
 import { assertCanAccess, assertCanManage, isOrgScope, type OwnerScope } from "@/lib/auth/ownership"

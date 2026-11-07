@@ -1,3 +1,5 @@
+import "server-only"
+
 /**
  * Resource Erasure Pipeline
  *

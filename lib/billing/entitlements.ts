@@ -1,3 +1,5 @@
+import "server-only"
+
 /**
  * Entitlement Resolution Layer
  *

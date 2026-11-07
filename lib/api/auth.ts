@@ -1,3 +1,5 @@
+import "server-only"
+
 import { getSession } from "@/lib/auth/session"
 import type { SubscriptionLike, UserSub } from "@/lib/billing/limits"
 import { getAuthApiKeyRecord, getAuthUserState, touchApiKeyLastUsed } from "@/lib/data/auth"

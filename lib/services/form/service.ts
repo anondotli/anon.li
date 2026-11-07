@@ -1,3 +1,5 @@
+import "server-only"
+
 /**
  * Form Service for anon.li Form
  *

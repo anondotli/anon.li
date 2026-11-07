@@ -1,3 +1,5 @@
+import "server-only"
+
 import { Prisma } from "@prisma/client"
 
 import type { OwnerKeyOrgBinding } from "@/lib/vault/drop-owner-keys"

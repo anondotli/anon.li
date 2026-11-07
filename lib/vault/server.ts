@@ -1,3 +1,5 @@
+import "server-only"
+
 import { createHmac } from "node:crypto"
 
 import { hashPassword, verifyPassword } from "better-auth/crypto"

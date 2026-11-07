@@ -1,3 +1,5 @@
+import "server-only"
+
 import { generateKeyPair } from "crypto"
 import { promisify } from "util"
 

@@ -1,3 +1,5 @@
+import "server-only"
+
 /**
  * Declarative Route Policy Layer
  *

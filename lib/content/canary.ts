@@ -1,3 +1,5 @@
+import "server-only"
+
 /**
  * Warrant Canary Data Layer
  *

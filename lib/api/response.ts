@@ -1,3 +1,5 @@
+import "server-only"
+
 /**
  * Standardized API response helpers for consistent DX across all v1 endpoints.
  *

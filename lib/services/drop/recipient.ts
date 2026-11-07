@@ -1,3 +1,5 @@
+import "server-only"
+
 /**
  * Per-recipient access tokens + access logging for Drop.
  *

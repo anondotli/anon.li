@@ -1,3 +1,5 @@
+import "server-only"
+
 /**
  * Form cleanup operations for cron jobs.
  *

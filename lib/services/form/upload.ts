@@ -1,3 +1,5 @@
+import "server-only"
+
 import { PLAN_ENTITLEMENTS } from "@/config/plans"
 import { orgScope, personalScope, type OwnerScope } from "@/lib/auth/ownership"
 import { plaintextSizeFromEncrypted } from "@/lib/drop/size"

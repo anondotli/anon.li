@@ -1,3 +1,5 @@
+import "server-only"
+
 import { randomBytes } from "crypto"
 
 import { Prisma, type Recipient } from "@prisma/client"

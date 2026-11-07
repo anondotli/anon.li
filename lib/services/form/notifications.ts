@@ -1,3 +1,5 @@
+import "server-only"
+
 import { getOrgAdminEmails } from "@/lib/data/organization"
 import { sendEmail } from "@/lib/email/send"
 import { createLogger } from "@/lib/logger"

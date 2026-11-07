@@ -1,3 +1,5 @@
+import "server-only"
+
 /**
  * Drop cleanup operations for cron jobs.
  *

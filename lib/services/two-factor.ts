@@ -1,3 +1,5 @@
+import "server-only"
+
 import { createOTP } from "@better-auth/utils/otp"
 import { symmetricEncrypt, generateRandomString } from "better-auth/crypto"
 import QRCode from "qrcode"

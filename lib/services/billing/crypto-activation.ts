@@ -1,3 +1,5 @@
+import "server-only"
+
 import { Prisma } from "@prisma/client"
 
 import { captureServerEvent, trackServerEvent } from "@/lib/analytics/posthog.server"
