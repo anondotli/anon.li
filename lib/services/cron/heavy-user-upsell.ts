@@ -1,11 +1,10 @@
 import "server-only"
 
-import { Redis } from "@upstash/redis"
-
 import { ALIAS_PLANS, BUNDLE_PLANS, PLAN_ENTITLEMENTS } from "@/config/plans"
 import { getHeavyFreeUsers } from "@/lib/data/user"
 import { getGrowthEmailExcludeList } from "@/lib/email/growth-exclude"
 import { sendPowerUserUpsellEmail } from "@/lib/email/send"
+import { getRedis } from "@/lib/infra/redis"
 import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("CronHeavyUserUpsell")
@@ -15,17 +14,6 @@ const MIN_EMAILS_FORWARDED = 15
 const COOLDOWN_DAYS = 21
 const MAX_PER_RUN = 50
 const MIN_ACCOUNT_AGE_MS = 24 * 60 * 60 * 1000
-
-let redis: Redis | null = null
-
-function getRedis(): Redis {
-    if (redis) return redis
-    redis = new Redis({
-        url: process.env.UPSTASH_REDIS_REST_URL!,
-        token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-    })
-    return redis
-}
 
 const PAGE_SIZE = MAX_PER_RUN * 4
 const MAX_PAGES = 10

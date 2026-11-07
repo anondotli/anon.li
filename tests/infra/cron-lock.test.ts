@@ -6,11 +6,8 @@ const { redisSet, redisEval, loggerError } = vi.hoisted(() => ({
     loggerError: vi.fn(),
 }))
 
-vi.mock("@/lib/infra/rate-limit", () => ({
-    redis: {
-        set: redisSet,
-        eval: redisEval,
-    },
+vi.mock("@/lib/infra/redis", () => ({
+    getRedis: () => ({ set: redisSet, eval: redisEval }),
 }))
 
 vi.mock("@/lib/logger", () => ({
@@ -24,7 +21,6 @@ import { withCronLock } from "@/lib/infra/cron-lock"
 
 describe("withCronLock", () => {
     beforeEach(() => {
-        vi.clearAllMocks()
         redisEval.mockResolvedValue(1)
     })
 

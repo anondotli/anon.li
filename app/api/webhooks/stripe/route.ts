@@ -1,4 +1,3 @@
-import { Redis } from "@upstash/redis"
 import { headers } from "next/headers"
 import { NextResponse, after } from "next/server"
 import Stripe from "stripe"
@@ -8,6 +7,8 @@ import { captureServerEvent, flushPostHog, trackServerEvent } from "@/lib/analyt
 import { stripe } from "@/lib/billing/stripe"
 import { CHECKOUT_RECOVERY_THROTTLE_DAYS } from "@/lib/constants"
 import { getUserIdByEmail, getUserIdByStripeCustomerId } from "@/lib/data/user"
+import { getRedis } from "@/lib/infra/redis"
+import { webhookEventLedger } from "@/lib/infra/webhook-events"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { handleLostSubscription, LOST_STRIPE_STATUSES } from "@/lib/services/billing/subscription-loss"
@@ -19,51 +20,8 @@ import {
 
 const logger = createLogger("StripeWebhook")
 
-// Lazy Redis initialization to support testing with environment variables set after import
-let redis: Redis | null = null
-function getRedis(): Redis {
-    if (redis) return redis
-    redis = new Redis({
-        url: process.env.UPSTASH_REDIS_REST_URL!,
-        token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-    })
-    return redis
-}
-
-/**
- * Atomically try to claim an event for processing using SET NX.
- * Returns true if this worker won the claim, false if already claimed/processed.
- *
- * Uses a short TTL (5 minutes) so that if the handler crashes mid-processing,
- * the claim expires and Stripe's retry can re-claim it.
- */
-async function tryClaimEvent(eventId: string): Promise<boolean> {
-    const redisClient = getRedis()
-    const eventKey = `stripe:event:${eventId}`
-    // SET NX with 5-minute TTL: atomic claim that auto-expires on failure
-    const claimed = await redisClient.set(eventKey, "processing", { nx: true, ex: 300 })
-    return claimed !== null
-}
-
-/**
- * Mark an event as permanently processed (extend TTL to 7 days).
- * Called only after all handlers complete without error.
- */
-async function markEventProcessed(eventId: string): Promise<void> {
-    const redisClient = getRedis()
-    const eventKey = `stripe:event:${eventId}`
-    await redisClient.set(eventKey, "done", { ex: 86400 * 7 })
-}
-
-/**
- * Release claim on an event so it can be retried.
- * Called when a transient error occurs.
- */
-async function releaseEventClaim(eventId: string): Promise<void> {
-    const redisClient = getRedis()
-    const eventKey = `stripe:event:${eventId}`
-    await redisClient.del(eventKey)
-}
+// Stripe retries failed deliveries; claims make each event take effect once.
+const events = webhookEventLedger("stripe:event")
 
 /**
  * Classify whether an error is transient (worth retrying) or permanent.
@@ -175,7 +133,7 @@ export async function POST(req: Request) {
     }
 
     // Atomically claim the event - prevents duplicate processing across workers
-    if (!(await tryClaimEvent(event.id))) {
+    if (!(await events.claim(event.id))) {
         logger.info(`Skipping already claimed/processed event`, { eventId: event.id })
         return new NextResponse(null, { status: 200 })
     }
@@ -218,17 +176,17 @@ export async function POST(req: Request) {
 
         // Permanent errors won't be fixed by retrying - return 200 to stop retries
         if (error instanceof PermanentWebhookError) {
-            await markEventProcessed(event.id)
+            await events.markProcessed(event.id)
             return new NextResponse(null, { status: 200 })
         }
 
         // Transient errors - release claim so Stripe retry can re-process
-        await releaseEventClaim(event.id)
+        await events.release(event.id)
         return new NextResponse(null, { status: 500 })
     }
 
     // Mark as permanently processed after successful completion
-    await markEventProcessed(event.id)
+    await events.markProcessed(event.id)
 
     return new NextResponse(null, { status: 200 })
 }

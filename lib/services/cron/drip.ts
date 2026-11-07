@@ -1,10 +1,9 @@
 import "server-only"
 
-import { Redis } from "@upstash/redis"
-
 import { getDripCohort } from "@/lib/data/user"
 import { getGrowthEmailExcludeList } from "@/lib/email/growth-exclude"
 import { sendDripDay1Email, sendDripDay3Email, sendDripDay7Email, sendDripDay14Email } from "@/lib/email/send"
+import { getRedis } from "@/lib/infra/redis"
 import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("CronDrip")
@@ -28,17 +27,6 @@ const STAGES: DripStage[] = [
     { day: 7, send: sendDripDay7Email, activityGate: "apiKeys" },
     { day: 14, send: sendDripDay14Email },
 ]
-
-let redis: Redis | null = null
-
-function getRedis(): Redis {
-    if (redis) return redis
-    redis = new Redis({
-        url: process.env.UPSTASH_REDIS_REST_URL!,
-        token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-    })
-    return redis
-}
 
 export async function handleDripCron(): Promise<Record<string, { sent: number; skipped: number; errors: number }>> {
     const redisClient = getRedis()

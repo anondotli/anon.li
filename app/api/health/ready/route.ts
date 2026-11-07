@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 
-import { redis } from "@/lib/infra/rate-limit"
+import { getRedis } from "@/lib/infra/redis"
 import { prisma } from "@/lib/prisma"
 
 // Deep readiness probe. Unlike /api/health (a static "ok" liveness check), this
@@ -23,7 +23,7 @@ async function checkDatabase(): Promise<boolean> {
 
 async function checkRedis(): Promise<boolean> {
     try {
-        await redis.get("health:ready")
+        await getRedis().get("health:ready")
         return true
     } catch {
         return false

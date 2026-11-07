@@ -3,22 +3,19 @@ import "server-only"
 import { isIP } from "node:net"
 
 import { Ratelimit, type Duration } from "@upstash/ratelimit"
-import { Redis } from "@upstash/redis"
 import { headers } from "next/headers"
 import { NextResponse } from "next/server"
 
 import { createLogger } from "@/lib/logger"
 
 import { isLoopbackRedisUrl, withStockRedisScripts } from "./local-redis"
+import { getRedis } from "./redis"
 
 const logger = createLogger("RateLimit")
 
 const isProduction = process.env.NODE_ENV === "production"
 
-export const redis = new Redis({
-    url: process.env.UPSTASH_REDIS_REST_URL!,
-    token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-})
+const redis = getRedis()
 
 // The compose.yml stand-in (serverless-redis-http → stock Redis) rejects the
 // Upstash-only Lua flags @upstash/ratelimit uses; strip them for a loopback

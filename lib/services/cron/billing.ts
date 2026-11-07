@@ -1,22 +1,10 @@
 import "server-only"
 
-import { Redis } from "@upstash/redis"
-
 import { getCryptoRenewalReminderUsers } from "@/lib/data/user"
+import { getRedis } from "@/lib/infra/redis"
 import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("CronBilling")
-
-let redis: Redis | null = null
-
-function getRedis(): Redis {
-    if (redis) return redis
-    redis = new Redis({
-        url: process.env.UPSTASH_REDIS_REST_URL!,
-        token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-    })
-    return redis
-}
 
 export async function handleBillingCron() {
     const { BillingDowngradeService } = await import("@/lib/services/billing/downgrade")

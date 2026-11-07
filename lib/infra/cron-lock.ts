@@ -4,7 +4,7 @@ import crypto from "crypto"
 
 import { createLogger } from "@/lib/logger"
 
-import { redis } from "./rate-limit"
+import { getRedis } from "./redis"
 
 const logger = createLogger("CronLock")
 
@@ -29,7 +29,7 @@ export async function withCronLock<T>(name: string, ttlSeconds: number, fn: () =
     // SET NX EX — only succeeds if the key does not exist
     let acquired: string | null = null
     try {
-        acquired = await redis.set(key, token, { nx: true, ex: ttlSeconds })
+        acquired = await getRedis().set(key, token, { nx: true, ex: ttlSeconds })
     } catch (error) {
         // These jobs delete data and reconcile billing. If mutual exclusion cannot
         // be established, surface a failed cron run so the scheduler can retry and
@@ -49,7 +49,7 @@ export async function withCronLock<T>(name: string, ttlSeconds: number, fn: () =
         // Compare-and-delete atomically. A GET followed by DEL has a race where the
         // TTL can expire and a new worker can acquire the key between those calls.
         try {
-            await redis.eval(RELEASE_IF_OWNER_SCRIPT, [key], [token])
+            await getRedis().eval(RELEASE_IF_OWNER_SCRIPT, [key], [token])
         } catch (e) {
             logger.error("Failed to release cron lock", e, { name })
         }

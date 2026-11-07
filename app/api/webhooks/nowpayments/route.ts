@@ -1,5 +1,4 @@
 import { Prisma } from "@prisma/client"
-import { Redis } from "@upstash/redis"
 import { NextResponse, after } from "next/server"
 
 import { flushPostHog, trackServerEvent } from "@/lib/analytics/posthog.server"
@@ -7,23 +6,13 @@ import { isNowPaymentsPaymentStatus } from "@/lib/billing/crypto-payment-status"
 import { isValidCryptoProduct, isValidCryptoTier } from "@/lib/billing/crypto-prices"
 import { NOWPaymentsClient } from "@/lib/billing/nowpayments"
 import { getUserBillingState } from "@/lib/data/user"
+import { webhookEventLedger } from "@/lib/infra/webhook-events"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { activateCryptoPayment, CRYPTO_TERMINAL_STATUSES } from "@/lib/services/billing/crypto-activation"
 import { handleCryptoSubscriptionLoss } from "@/lib/services/billing/crypto-subscription"
 
 const logger = createLogger("NOWPaymentsWebhook")
-
-// Lazy Redis initialization (mirrors Stripe webhook pattern)
-let redis: Redis | null = null
-function getRedis(): Redis {
-    if (redis) return redis
-    redis = new Redis({
-        url: process.env.UPSTASH_REDIS_REST_URL!,
-        token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-    })
-    return redis
-}
 
 // Terminal statuses. A refund is the sole higher-precedence transition and may
 // supersede another terminal status (most importantly `finished`).
@@ -32,34 +21,10 @@ const TERMINAL_STATUSES = new Set<string>(CRYPTO_TERMINAL_STATUSES)
 // Statuses that indicate successful payment
 const SUCCESS_STATUSES = new Set(["finished", "confirmed", "sending"])
 
-/**
- * Atomically try to claim an IPN event+status for processing using SET NX.
- * Uses a short TTL (5 minutes) so crashes allow retries.
- */
-async function tryClaimIPN(paymentId: string, status: string): Promise<boolean> {
-    const redisClient = getRedis()
-    const key = `nowpay:ipn:${paymentId}:${status}`
-    const claimed = await redisClient.set(key, "processing", { nx: true, ex: 300 })
-    return claimed !== null
-}
-
-/**
- * Mark an IPN event+status as permanently processed (7-day TTL).
- */
-async function markIPNProcessed(paymentId: string, status: string): Promise<void> {
-    const redisClient = getRedis()
-    const key = `nowpay:ipn:${paymentId}:${status}`
-    await redisClient.set(key, "done", { ex: 86400 * 7 })
-}
-
-/**
- * Release claim on an IPN so it can be retried.
- */
-async function releaseIPNClaim(paymentId: string, status: string): Promise<void> {
-    const redisClient = getRedis()
-    const key = `nowpay:ipn:${paymentId}:${status}`
-    await redisClient.del(key)
-}
+// NOWPayments re-sends an IPN until acknowledged; each (payment, status)
+// transition must take effect once.
+const ipnEvents = webhookEventLedger("nowpay:ipn")
+const ipnKey = (paymentId: string, status: string) => `${paymentId}:${status}`
 
 /**
  * Validate that product/tier are recognized crypto plan values.
@@ -103,7 +68,7 @@ export async function POST(req: Request) {
     }
 
     // Atomically claim the IPN — prevents duplicate processing across workers
-    if (!(await tryClaimIPN(paymentId, paymentStatus))) {
+    if (!(await ipnEvents.claim(ipnKey(paymentId, paymentStatus)))) {
         logger.info("Skipping already claimed/processed IPN", { paymentId, paymentStatus })
         return new NextResponse(null, { status: 200 })
     }
@@ -116,7 +81,7 @@ export async function POST(req: Request) {
 
         if (!payment) {
             logger.error("CryptoPayment not found for orderId", undefined, { orderId })
-            await markIPNProcessed(paymentId, paymentStatus)
+            await ipnEvents.markProcessed(ipnKey(paymentId, paymentStatus))
             return new NextResponse(null, { status: 200 })
         }
 
@@ -132,7 +97,7 @@ export async function POST(req: Request) {
                 expectedInvoiceId: payment.invoiceId,
                 incomingInvoiceId,
             })
-            await markIPNProcessed(paymentId, paymentStatus)
+            await ipnEvents.markProcessed(ipnKey(paymentId, paymentStatus))
             return new NextResponse(null, { status: 200 })
         }
 
@@ -147,7 +112,7 @@ export async function POST(req: Request) {
                 currentStatus: payment.status,
                 newStatus: paymentStatus,
             })
-            await markIPNProcessed(paymentId, paymentStatus)
+            await ipnEvents.markProcessed(ipnKey(paymentId, paymentStatus))
             return new NextResponse(null, { status: 200 })
         }
 
@@ -278,7 +243,7 @@ export async function POST(req: Request) {
                     failure_reason: "price_mismatch",
                     order_id: orderId,
                 })
-                await markIPNProcessed(paymentId, paymentStatus)
+                await ipnEvents.markProcessed(ipnKey(paymentId, paymentStatus))
                 return new NextResponse(null, { status: 200 })
             }
             const actuallyPaid = Number(body.actually_paid)
@@ -291,7 +256,7 @@ export async function POST(req: Request) {
                 })
                 // A signed but incomplete provider payload should be retried;
                 // entitlement activation always fails closed.
-                await releaseIPNClaim(paymentId, paymentStatus)
+                await ipnEvents.release(ipnKey(paymentId, paymentStatus))
                 return new NextResponse(null, { status: 500 })
             }
             if (actuallyPaid < payAmount * 0.95) {
@@ -322,7 +287,7 @@ export async function POST(req: Request) {
                     failure_reason: "underpaid",
                     order_id: orderId,
                 })
-                await markIPNProcessed(paymentId, paymentStatus)
+                await ipnEvents.markProcessed(ipnKey(paymentId, paymentStatus))
                 return new NextResponse(null, { status: 200 })
             }
         }
@@ -381,12 +346,12 @@ export async function POST(req: Request) {
     } catch (error) {
         logger.error("IPN handler failed", error, { paymentId, paymentStatus, orderId })
         // Release claim so NOWPayments retry can re-process
-        await releaseIPNClaim(paymentId, paymentStatus)
+        await ipnEvents.release(ipnKey(paymentId, paymentStatus))
         return new NextResponse(null, { status: 500 })
     }
 
     // Mark as permanently processed after successful completion
-    await markIPNProcessed(paymentId, paymentStatus)
+    await ipnEvents.markProcessed(ipnKey(paymentId, paymentStatus))
 
     return new NextResponse(null, { status: 200 })
 }

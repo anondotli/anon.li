@@ -1,6 +1,6 @@
 import "server-only"
 
-import { Redis } from "@upstash/redis"
+import type { Redis } from "@upstash/redis"
 
 import { captureServerEvent, flushPostHog } from "@/lib/analytics/posthog.server"
 import {
@@ -9,6 +9,7 @@ import {
     type RecoverableCryptoInvoice,
 } from "@/lib/data/crypto-payment"
 import { sendCryptoInvoiceExpiredEmail, sendCryptoInvoiceReminderEmail } from "@/lib/email/send"
+import { getRedis } from "@/lib/infra/redis"
 import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("CronCryptoRecovery")
@@ -21,17 +22,6 @@ const DAY_MS = 24 * HOUR_MS
 const REMINDER_THRESHOLD_HOURS = 2
 const EXPIRY_THRESHOLD_DAYS = 7
 const MAX_PER_RUN = 100
-
-let redis: Redis | null = null
-
-function getRedis(): Redis {
-    if (redis) return redis
-    redis = new Redis({
-        url: process.env.UPSTASH_REDIS_REST_URL!,
-        token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-    })
-    return redis
-}
 
 /**
  * Recovery emails go only to users who still haven't paid, and only for their
