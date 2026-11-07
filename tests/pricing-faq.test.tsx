@@ -32,7 +32,9 @@ describe("PricingFAQ", () => {
         // used to open whichever question sat at the search-result position.
         expect(questionButton("Do you offer refunds?").getAttribute("aria-expanded")).toBe("true")
         expect(
-            questionButton("What's the difference between Bundle, Alias, Drop, and Form?").getAttribute("aria-expanded"),
+            questionButton("What's the difference between Bundle, Alias, Drop, and Form?").getAttribute(
+                "aria-expanded",
+            ),
         ).toBe("false")
     })
 })

@@ -24,7 +24,7 @@ vi.mock("@/lib/services/alias", () => ({
 
 vi.mock("@/app/api/v1/alias/_utils", () => ({
     resolveAlias,
-    toAddyFormat: (a: { id: string, email: string, active: boolean, createdAt: Date, updatedAt: Date }) => ({
+    toAddyFormat: (a: { id: string; email: string; active: boolean; createdAt: Date; updatedAt: Date }) => ({
         id: a.id,
         email: a.email,
         active: a.active,
@@ -35,11 +35,11 @@ vi.mock("@/app/api/v1/alias/_utils", () => ({
 
 vi.mock("@/lib/mcp/invoke", () => ({
     invokeTool,
-    toolResult: <T,>(data: T) => ({
+    toolResult: <T>(data: T) => ({
         content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }],
         structuredContent: data as Record<string, unknown>,
     }),
-    toolError: (details: { code: string, message: string }) => ({
+    toolError: (details: { code: string; message: string }) => ({
         content: [{ type: "text" as const, text: details.message }],
         isError: true,
         _meta: { "anon.li/error": details },
@@ -47,7 +47,7 @@ vi.mock("@/lib/mcp/invoke", () => ({
 }))
 
 interface FakeMcpServer {
-    tools: Map<string, { schema: unknown, handler: (args: Record<string, unknown>) => Promise<unknown> }>
+    tools: Map<string, { schema: unknown; handler: (args: Record<string, unknown>) => Promise<unknown> }>
     registerTool: (
         name: string,
         meta: { inputSchema?: unknown },
@@ -132,7 +132,12 @@ describe("MCP alias tools", () => {
 
         expect(invokeTool).toHaveBeenCalledWith(
             session,
-            expect.objectContaining({ scope: "anon.li:aliases", quota: "alias", checkBan: "alias", rateLimit: "aliasCreate" }),
+            expect.objectContaining({
+                scope: "anon.li:aliases",
+                quota: "alias",
+                checkBan: "alias",
+                rateLimit: "aliasCreate",
+            }),
             expect.any(Function),
         )
         expect(createAlias).toHaveBeenCalledWith(personalScope("user-1"), {
@@ -156,10 +161,13 @@ describe("MCP alias tools", () => {
         const { registerAliasTools } = await import("@/lib/mcp/tools/aliases")
         registerAliasTools(server as never, session)
         await server.tools.get("create_alias")!.handler({ domain: "anon.li", format: "random" })
-        expect(createAlias).toHaveBeenCalledWith(personalScope("user-1"), expect.objectContaining({
-            format: "RANDOM",
-            localPart: undefined,
-        }))
+        expect(createAlias).toHaveBeenCalledWith(
+            personalScope("user-1"),
+            expect.objectContaining({
+                format: "RANDOM",
+                localPart: undefined,
+            }),
+        )
     })
 
     it("toggle_alias sets the requested state (REST PATCH semantics) after resolving id-or-email", async () => {
@@ -189,7 +197,8 @@ describe("MCP alias tools", () => {
         registerAliasTools(server as never, session)
 
         const out = (await server.tools.get("toggle_alias")!.handler({ id: "a4" })) as {
-            isError: boolean, _meta: Record<string, { code: string }>
+            isError: boolean
+            _meta: Record<string, { code: string }>
         }
         expect(out.isError).toBe(true)
         expect(out._meta["anon.li/error"]!.code).toBe("VALIDATION_ERROR")
@@ -221,10 +230,13 @@ describe("MCP alias tools", () => {
         registerAliasTools(server as never, session)
         const out = (await server.tools.get("create_alias")!.handler({ local_part: "jane" })) as { isError?: boolean }
         expect(out.isError).toBeFalsy()
-        expect(createAlias).toHaveBeenCalledWith(personalScope("user-1"), expect.objectContaining({
-            format: "CUSTOM",
-            localPart: "jane",
-        }))
+        expect(createAlias).toHaveBeenCalledWith(
+            personalScope("user-1"),
+            expect.objectContaining({
+                format: "CUSTOM",
+                localPart: "jane",
+            }),
+        )
     })
 
     it.each([
@@ -236,7 +248,9 @@ describe("MCP alias tools", () => {
         const { registerAliasTools } = await import("@/lib/mcp/tools/aliases")
         registerAliasTools(server as never, session)
         const out = (await server.tools.get("create_alias")!.handler(args)) as {
-            isError: boolean, content: Array<{ text: string }>, _meta: Record<string, { code: string }>
+            isError: boolean
+            content: Array<{ text: string }>
+            _meta: Record<string, { code: string }>
         }
         expect(out.isError).toBe(true)
         expect(out._meta["anon.li/error"]!.code).toBe("VALIDATION_ERROR")
@@ -301,7 +315,7 @@ describe("MCP alias tools over a real in-memory transport", () => {
         try {
             const { tools } = await client.listTools()
             const create = tools.find((t) => t.name === "create_alias")!
-            const props = create.inputSchema.properties as Record<string, { maxLength?: number, pattern?: string }>
+            const props = create.inputSchema.properties as Record<string, { maxLength?: number; pattern?: string }>
             expect(props.local_part).toBeDefined()
             expect(props.local_part!.maxLength).toBe(64)
             // Must match LOCAL_PART_PATTERN from lib/validations/alias.ts
@@ -349,10 +363,13 @@ describe("MCP alias tools over a real in-memory transport", () => {
                 arguments: { format: "custom", local_part: " Jane.Doe " },
             })
             expect(out.isError).toBeFalsy()
-            expect(createAlias).toHaveBeenCalledWith(personalScope("user-1"), expect.objectContaining({
-                format: "CUSTOM",
-                localPart: "jane.doe",
-            }))
+            expect(createAlias).toHaveBeenCalledWith(
+                personalScope("user-1"),
+                expect.objectContaining({
+                    format: "CUSTOM",
+                    localPart: "jane.doe",
+                }),
+            )
         } finally {
             await client.close()
         }
@@ -381,14 +398,16 @@ describe("MCP alias tools over a real in-memory transport", () => {
         }
         createAlias.mockResolvedValueOnce(throwaway)
         getAliases
-            .mockResolvedValueOnce([{
-                ...throwaway,
-                emailsReceived: 0,
-                emailsBlocked: 0,
-                lastEmailAt: null,
-                encryptedLabel: null,
-                encryptedNote: null,
-            }])
+            .mockResolvedValueOnce([
+                {
+                    ...throwaway,
+                    emailsReceived: 0,
+                    emailsBlocked: 0,
+                    lastEmailAt: null,
+                    encryptedLabel: null,
+                    encryptedNote: null,
+                },
+            ])
             .mockResolvedValueOnce([])
         countAliases.mockResolvedValueOnce(1).mockResolvedValueOnce(0)
         resolveAlias.mockResolvedValueOnce({ id: "tmp-1", email: "throwaway123@anon.li" })
@@ -421,7 +440,7 @@ describe("MCP alias tools over a real in-memory transport", () => {
 
             // 4. gone from the list
             const after = await client.callTool({ name: "list_aliases", arguments: {} })
-            const afterContent = after.structuredContent as { total: number, aliases: unknown[] }
+            const afterContent = after.structuredContent as { total: number; aliases: unknown[] }
             expect(afterContent.total).toBe(0)
             expect(afterContent.aliases).toEqual([])
         } finally {

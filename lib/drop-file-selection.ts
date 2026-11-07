@@ -16,7 +16,7 @@ function normalizeRelativePath(path: string, fallbackName: string): string {
         .replace(/\\/g, "/")
         .split("/")
         .filter((part) => part.length > 0 && part !== ".")
-        .map((part) => part === ".." ? "_" : part.replace(/\0/g, ""))
+        .map((part) => (part === ".." ? "_" : part.replace(/\0/g, "")))
         .filter(Boolean)
 
     return parts.join("/") || fallbackName
@@ -37,16 +37,10 @@ export function getUploadFilePath(file: File): string {
 }
 
 export function prepareSelectedFiles(files: Iterable<File>): File[] {
-    return Array.from(files, (file) => withRelativePath(
-        file,
-        file.webkitRelativePath || file.name,
-    ))
+    return Array.from(files, (file) => withRelativePath(file, file.webkitRelativePath || file.name))
 }
 
-async function readDirectoryEntries(
-    entry: FileSystemDirectoryEntry,
-    parentPath: string,
-): Promise<File[]> {
+async function readDirectoryEntries(entry: FileSystemDirectoryEntry, parentPath: string): Promise<File[]> {
     const files: File[] = []
     const reader = entry.createReader()
 
@@ -59,13 +53,11 @@ async function readDirectoryEntries(
             const childPath = `${parentPath}${child.name}`
             if (child.isFile) {
                 const file = await new Promise<File>((resolve, reject) =>
-                    (child as FileSystemFileEntry).file(resolve, reject))
+                    (child as FileSystemFileEntry).file(resolve, reject),
+                )
                 files.push(withRelativePath(file, childPath))
             } else if (child.isDirectory) {
-                files.push(...await readDirectoryEntries(
-                    child as FileSystemDirectoryEntry,
-                    `${childPath}/`,
-                ))
+                files.push(...(await readDirectoryEntries(child as FileSystemDirectoryEntry, `${childPath}/`)))
             }
         }
         entries = await readBatch()
@@ -90,13 +82,11 @@ export async function extractFilesFromDataTransfer(dataTransfer: DataTransfer): 
     const files: File[] = []
     for (const entry of entries) {
         if (entry.isDirectory) {
-            files.push(...await readDirectoryEntries(
-                entry as FileSystemDirectoryEntry,
-                `${entry.name}/`,
-            ))
+            files.push(...(await readDirectoryEntries(entry as FileSystemDirectoryEntry, `${entry.name}/`)))
         } else if (entry.isFile) {
             const file = await new Promise<File>((resolve, reject) =>
-                (entry as FileSystemFileEntry).file(resolve, reject))
+                (entry as FileSystemFileEntry).file(resolve, reject),
+            )
             files.push(withRelativePath(file, entry.name))
         }
     }

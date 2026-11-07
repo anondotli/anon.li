@@ -18,11 +18,11 @@ vi.mock("@/lib/services/drop", () => ({
 
 vi.mock("@/lib/mcp/invoke", () => ({
     invokeTool,
-    toolResult: <T,>(data: T) => ({
+    toolResult: <T>(data: T) => ({
         content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }],
         structuredContent: data as Record<string, unknown>,
     }),
-    toolError: (details: { code: string, message: string }) => ({
+    toolError: (details: { code: string; message: string }) => ({
         content: [{ type: "text" as const, text: details.message }],
         isError: true,
         _meta: { "anon.li/error": details },
@@ -30,7 +30,7 @@ vi.mock("@/lib/mcp/invoke", () => ({
 }))
 
 interface RegisteredTool {
-    meta: { annotations?: Record<string, unknown>, outputSchema?: unknown }
+    meta: { annotations?: Record<string, unknown>; outputSchema?: unknown }
     handler: (args: Record<string, unknown>) => Promise<unknown>
 }
 
@@ -60,18 +60,20 @@ describe("MCP drop tools", () => {
     it("list_drops gates on anon.li:drops and exposes metadata only", async () => {
         listDrops.mockResolvedValueOnce({
             total: 1,
-            drops: [{
-                id: "d1",
-                fileCount: 2,
-                totalSize: "2048",
-                downloads: 3,
-                maxDownloads: null,
-                disabled: false,
-                takenDown: false,
-                uploadComplete: true,
-                expiresAt: new Date("2026-05-01T00:00:00Z"),
-                createdAt: new Date("2026-04-01T00:00:00Z"),
-            }],
+            drops: [
+                {
+                    id: "d1",
+                    fileCount: 2,
+                    totalSize: "2048",
+                    downloads: 3,
+                    maxDownloads: null,
+                    disabled: false,
+                    takenDown: false,
+                    uploadComplete: true,
+                    expiresAt: new Date("2026-05-01T00:00:00Z"),
+                    createdAt: new Date("2026-04-01T00:00:00Z"),
+                },
+            ],
         })
 
         const server = makeServer()
@@ -83,7 +85,7 @@ describe("MCP drop tools", () => {
         expect(tool.meta.outputSchema).toBeDefined()
 
         const out = (await tool.handler({ limit: 50, offset: 0 })) as {
-            structuredContent: { total: number, drops: Array<Record<string, unknown>> }
+            structuredContent: { total: number; drops: Array<Record<string, unknown>> }
         }
         expect(invokeTool).toHaveBeenCalledWith(
             session,
@@ -110,7 +112,7 @@ describe("MCP drop tools", () => {
         const tool = server.tools.get("toggle_drop")!
         expect(tool.meta.annotations).toMatchObject({ idempotentHint: true, destructiveHint: false })
         const out = (await tool.handler({ id: "d2", disabled: false })) as {
-            structuredContent: { id: string, disabled: boolean }
+            structuredContent: { id: string; disabled: boolean }
         }
         expect(invokeTool).toHaveBeenCalledWith(
             session,
@@ -128,7 +130,8 @@ describe("MCP drop tools", () => {
         registerDropTools(server as never, session)
 
         const out = (await server.tools.get("toggle_drop")!.handler({ id: "d2" })) as {
-            isError: boolean, _meta: Record<string, { code: string }>
+            isError: boolean
+            _meta: Record<string, { code: string }>
         }
         expect(out.isError).toBe(true)
         expect(out._meta["anon.li/error"]!.code).toBe("VALIDATION_ERROR")

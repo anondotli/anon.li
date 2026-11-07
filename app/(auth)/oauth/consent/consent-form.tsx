@@ -25,7 +25,14 @@ interface ConsentFormProps {
     userEmail: string
 }
 
-export function ConsentForm({ oauthQuery, clientName, publisher, redirectOrigins, scopes, userEmail }: ConsentFormProps) {
+export function ConsentForm({
+    oauthQuery,
+    clientName,
+    publisher,
+    redirectOrigins,
+    scopes,
+    userEmail,
+}: ConsentFormProps) {
     const [isPending, startTransition] = useTransition()
     const [decision, setDecision] = useState<"accept" | "deny" | null>(null)
 
@@ -41,18 +48,19 @@ export function ConsentForm({ oauthQuery, clientName, publisher, redirectOrigins
                 })
                 const data: unknown = await res.json().catch(() => null)
                 if (!res.ok) {
-                    const error = data && typeof data === "object" ? data as Record<string, unknown> : null
-                    const message = typeof error?.error_description === "string"
-                        ? error.error_description
-                        : typeof error?.message === "string"
-                            ? error.message
-                            : "Authorization failed"
+                    const error = data && typeof data === "object" ? (data as Record<string, unknown>) : null
+                    const message =
+                        typeof error?.error_description === "string"
+                            ? error.error_description
+                            : typeof error?.message === "string"
+                              ? error.message
+                              : "Authorization failed"
                     toast.error(message)
                     setDecision(null)
                     return
                 }
                 // better-auth 1.7 answers fetch requests with { redirect: true, url }.
-                const result = data && typeof data === "object" ? data as Record<string, unknown> : null
+                const result = data && typeof data === "object" ? (data as Record<string, unknown>) : null
                 const redirectValue = result?.url ?? result?.redirect_uri ?? null
                 const redirectUrl = parseHttpsOrLoopbackHttpUrl(redirectValue)
                 if (!redirectUrl) {
@@ -74,7 +82,10 @@ export function ConsentForm({ oauthQuery, clientName, publisher, redirectOrigins
                 <CardHeader className="space-y-3 text-center">
                     {/* Client-supplied logos are never loaded: the strict CSP would block
                         them, and an attacker-chosen logo is a consent-phishing aid. */}
-                    <Blocks className="mx-auto size-14 rounded-lg bg-muted p-3 text-muted-foreground" aria-hidden="true" />
+                    <Blocks
+                        className="mx-auto size-14 rounded-lg bg-muted p-3 text-muted-foreground"
+                        aria-hidden="true"
+                    />
                     <CardTitle>Authorize {clientName}</CardTitle>
                     <CardDescription>
                         {clientName} is requesting access to your anon.li account ({userEmail}).
@@ -88,12 +99,10 @@ export function ConsentForm({ oauthQuery, clientName, publisher, redirectOrigins
                 <CardContent className="space-y-5">
                     {redirectOrigins.length > 0 ? (
                         <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-4">
-                            <p className="mb-2 text-sm font-medium">
-                                Your authorization code will be sent to:
-                            </p>
+                            <p className="mb-2 text-sm font-medium">Your authorization code will be sent to:</p>
                             <ul className="space-y-1">
                                 {redirectOrigins.map((origin) => (
-                                    <li key={origin} className="break-all font-mono text-sm">
+                                    <li key={origin} className="font-mono text-sm break-all">
                                         {origin}
                                     </li>
                                 ))}
@@ -117,8 +126,8 @@ export function ConsentForm({ oauthQuery, clientName, publisher, redirectOrigins
                         </ul>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                        The app will use an API access token to act on your behalf. Requests count
-                        toward your monthly API quota. You can revoke access at any time in{" "}
+                        The app will use an API access token to act on your behalf. Requests count toward your monthly
+                        API quota. You can revoke access at any time in{" "}
                         <Link
                             href="/dashboard/settings#connected-apps"
                             // New tab: navigating away would abandon this authorization.
@@ -131,19 +140,10 @@ export function ConsentForm({ oauthQuery, clientName, publisher, redirectOrigins
                         .
                     </p>
                     <div className="flex gap-3">
-                        <Button
-                            variant="outline"
-                            className="flex-1"
-                            disabled={isPending}
-                            onClick={() => submit(false)}
-                        >
+                        <Button variant="outline" className="flex-1" disabled={isPending} onClick={() => submit(false)}>
                             {decision === "deny" && isPending ? "Denying…" : "Deny"}
                         </Button>
-                        <Button
-                            className="flex-1"
-                            disabled={isPending}
-                            onClick={() => submit(true)}
-                        >
+                        <Button className="flex-1" disabled={isPending} onClick={() => submit(true)}>
                             {decision === "accept" && isPending ? "Authorizing…" : "Authorize"}
                         </Button>
                     </div>

@@ -54,11 +54,14 @@ export const PUT = withPolicy<RouteParams>(
             validation.data.name,
         )
 
-        return apiSuccess({
-            id: recipient.id,
-            pgp_fingerprint: recipient.pgpFingerprint,
-            pgp_key_name: recipient.pgpKeyName,
-        }, ctx.requestId)
+        return apiSuccess(
+            {
+                id: recipient.id,
+                pgp_fingerprint: recipient.pgpFingerprint,
+                pgp_key_name: recipient.pgpKeyName,
+            },
+            ctx.requestId,
+        )
     },
 )
 

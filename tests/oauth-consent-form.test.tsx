@@ -29,7 +29,9 @@ afterEach(() => {
 
 describe("ConsentForm (better-auth 1.7 consent endpoint)", () => {
     it("posts the signed oauth_query with the decision", async () => {
-        const fetchMock = vi.fn(async () => Response.json({ error: "access_denied", error_description: "Denied by test" }, { status: 400 }))
+        const fetchMock = vi.fn(async () =>
+            Response.json({ error: "access_denied", error_description: "Denied by test" }, { status: 400 }),
+        )
         vi.stubGlobal("fetch", fetchMock)
         renderForm()
 
@@ -43,13 +45,18 @@ describe("ConsentForm (better-auth 1.7 consent endpoint)", () => {
     })
 
     it("refuses to follow an unsafe redirect returned by the server", async () => {
-        vi.stubGlobal("fetch", vi.fn(async () => Response.json({ redirect: true, url: "javascript:alert(1)" })))
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => Response.json({ redirect: true, url: "javascript:alert(1)" })),
+        )
         renderForm()
 
         fireEvent.click(screen.getByRole("button", { name: "Authorize" }))
 
-        await waitFor(() => expect(toastError).toHaveBeenCalledWith(
-            "Authorization succeeded, but the client returned an unsafe redirect URL.",
-        ))
+        await waitFor(() =>
+            expect(toastError).toHaveBeenCalledWith(
+                "Authorization succeeded, but the client returned an unsafe redirect URL.",
+            ),
+        )
     })
 })

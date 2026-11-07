@@ -117,9 +117,10 @@ describe("autocapture opt-out", () => {
 
 describe("DataExportSection", () => {
     it("shows the route's { error } string on failure", async () => {
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
-            new Response(JSON.stringify({ error: "User not found" }), { status: 404 }),
-        ))
+        vi.stubGlobal(
+            "fetch",
+            vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "User not found" }), { status: 404 })),
+        )
         render(<DataExportSection />)
 
         await act(async () => {
@@ -130,9 +131,18 @@ describe("DataExportSection", () => {
     })
 
     it("prefers the rate limiter's friendlier message", async () => {
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
-            new Response(JSON.stringify({ error: "Too many requests", message: "Rate limit exceeded. Please try again later." }), { status: 429 }),
-        ))
+        vi.stubGlobal(
+            "fetch",
+            vi.fn().mockResolvedValue(
+                new Response(
+                    JSON.stringify({
+                        error: "Too many requests",
+                        message: "Rate limit exceeded. Please try again later.",
+                    }),
+                    { status: 429 },
+                ),
+            ),
+        )
         render(<DataExportSection />)
 
         await act(async () => {

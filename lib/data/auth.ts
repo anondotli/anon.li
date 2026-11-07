@@ -105,9 +105,7 @@ export interface OrganizationAccessState {
  * relying on dashboard-only subscription checks. A missing organization is
  * represented explicitly so stale session/API-key org context fails closed.
  */
-export async function getOrganizationAccessState(
-    organizationId: string,
-): Promise<OrganizationAccessState> {
+export async function getOrganizationAccessState(organizationId: string): Promise<OrganizationAccessState> {
     const organization = await prisma.organization.findUnique({
         where: { id: organizationId },
         select: {
@@ -208,7 +206,9 @@ async function loadAuthUserState(userId: string): Promise<AuthUserState | null> 
     return authUser
 }
 
-export async function getAuthApiKeyRecord(keyHash: string): Promise<(AuthApiKeyRecord & { expiresAt: Date | null }) | null> {
+export async function getAuthApiKeyRecord(
+    keyHash: string,
+): Promise<(AuthApiKeyRecord & { expiresAt: Date | null }) | null> {
     const apiKey = await prisma.apiKey.findUnique({
         where: { keyHash },
         select: {
@@ -242,12 +242,7 @@ export async function getAuthApiKeyRecord(keyHash: string): Promise<(AuthApiKeyR
         return null
     }
 
-    const {
-        deletionRequest: _deletionRequest,
-        memberships = [],
-        subscriptions,
-        ...user
-    } = apiKey.user
+    const { deletionRequest: _deletionRequest, memberships = [], subscriptions, ...user } = apiKey.user
     return {
         id: apiKey.id,
         expiresAt: apiKey.expiresAt,

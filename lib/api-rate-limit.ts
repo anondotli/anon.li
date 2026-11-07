@@ -26,7 +26,7 @@ export type ApiQuotaType = "alias" | "drop" | "form"
 
 type UserSubscription = UserSub
 
-type LimiterMap = { free: Ratelimit, plus: Ratelimit, pro: Ratelimit }
+type LimiterMap = { free: Ratelimit; plus: Ratelimit; pro: Ratelimit }
 type QuotaLimitConfig = Record<string, { apiRequests: number }>
 type QuotaConfig = { limits: QuotaLimitConfig; limiters: LimiterMap }
 
@@ -127,18 +127,12 @@ async function readTieredQuota(
     }
 }
 
-export async function readApiRateLimit(
-    userId: string,
-    user: UserSubscription,
-): Promise<RateLimitResult> {
+export async function readApiRateLimit(userId: string, user: UserSubscription): Promise<RateLimitResult> {
     const config = API_QUOTA_CONFIG.alias
     return readTieredQuota(userId, user, "alias", config.limits, config.limiters)
 }
 
-export async function readDropApiRateLimit(
-    userId: string,
-    user: UserSubscription,
-): Promise<RateLimitResult> {
+export async function readDropApiRateLimit(userId: string, user: UserSubscription): Promise<RateLimitResult> {
     const config = API_QUOTA_CONFIG.drop
     return readTieredQuota(userId, user, "drop", config.limits, config.limiters)
 }

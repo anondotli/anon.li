@@ -47,9 +47,8 @@ vi.mock("@/lib/storage", () => ({
     buildMultipartUploadParts: vi.fn((encryptedSize: number, chunkSize: number, chunkCount: number) =>
         Array.from({ length: chunkCount }, (_, index) => ({
             partNumber: index + 1,
-            contentLength: index === chunkCount - 1
-                ? encryptedSize - (chunkCount - 1) * (chunkSize + 16)
-                : chunkSize + 16,
+            contentLength:
+                index === chunkCount - 1 ? encryptedSize - (chunkCount - 1) * (chunkSize + 16) : chunkSize + 16,
         })),
     ),
     getChunkPresignedUrls: vi.fn(),
@@ -112,10 +111,13 @@ describe("createDropAction", () => {
             vaultGeneration: 3,
         })
 
-        expect(createDrop).toHaveBeenCalledWith(personalScope("user-123"), expect.objectContaining({
-            iv: "1234567890123456",
-            fileCount: 1,
-        }))
+        expect(createDrop).toHaveBeenCalledWith(
+            personalScope("user-123"),
+            expect.objectContaining({
+                iv: "1234567890123456",
+                fileCount: 1,
+            }),
+        )
         expect(prisma.dropOwnerKey.updateMany).toHaveBeenCalledWith({
             where: {
                 dropId: "drop-123",
@@ -216,8 +218,9 @@ describe("addFileToDropAction", () => {
     it("immediately releases the reservation when upload URL signing fails", async () => {
         const { addFileToDropAction } = await import("@/actions/drop")
         const { getChunkPresignedUrls } = await import("@/lib/storage")
-        ;(getChunkPresignedUrls as unknown as ReturnType<typeof vi.fn>)
-            .mockRejectedValue(new Error("signing unavailable"))
+        ;(getChunkPresignedUrls as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(
+            new Error("signing unavailable"),
+        )
 
         const result = await addFileToDropAction({
             dropId: "drop-123",

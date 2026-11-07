@@ -18,9 +18,10 @@ export function LoginPageContent() {
     // Pages that bounce signed-out users here (setup, OAuth consent, team
     // invitations) pass `callbackUrl`; LoginForm sanitizes it to a same-origin
     // allowlisted path before use.
-    const callbackUrl = searchParams.get("callbackUrl")
-        ?? searchParams.get("callbackURL")
-        ?? ((from && PRODUCT_DASHBOARDS[from]) || undefined)
+    const callbackUrl =
+        searchParams.get("callbackUrl") ??
+        searchParams.get("callbackURL") ??
+        ((from && PRODUCT_DASHBOARDS[from]) || undefined)
 
     return (
         <div className="flex min-h-svh flex-col items-center justify-center px-4 py-24">
@@ -31,20 +32,14 @@ export function LoginPageContent() {
                             <Icons.logo className="h-6 w-6 text-primary" />
                         </Link>
                         <div className="text-center">
-                            <h1 className="text-2xl font-semibold tracking-tight">
-                                Welcome back
-                            </h1>
+                            <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
                             <p className="mt-1 text-sm text-muted-foreground">
                                 Continue with a magic link or social sign-in
                             </p>
                         </div>
                     </div>
                 )}
-                <LoginForm
-                    mode="login"
-                    onEmailSentChange={setEmailSent}
-                    callbackUrl={callbackUrl}
-                />
+                <LoginForm mode="login" onEmailSentChange={setEmailSent} callbackUrl={callbackUrl} />
                 {!emailSent && (
                     <p className="mt-6 text-center text-sm text-muted-foreground">
                         Don&apos;t have an account?{" "}

@@ -7,8 +7,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 const { redisGet, redisSet } = vi.hoisted(() => ({ redisGet: vi.fn(), redisSet: vi.fn() }))
-vi.mock("@upstash/redis", () => ({ Redis: class { get = redisGet; set = redisSet } }))
-vi.mock("@/lib/data/user", () => ({ getHeavyFreeUsers: vi.fn().mockResolvedValue([]), getDripCohort: vi.fn().mockResolvedValue([]) }))
+vi.mock("@upstash/redis", () => ({
+    Redis: class {
+        get = redisGet
+        set = redisSet
+    },
+}))
+vi.mock("@/lib/data/user", () => ({
+    getHeavyFreeUsers: vi.fn().mockResolvedValue([]),
+    getDripCohort: vi.fn().mockResolvedValue([]),
+}))
 vi.mock("@/lib/resend", () => ({
     sendPowerUserUpsellEmail: vi.fn(),
     sendDripDay1Email: vi.fn(),
@@ -34,8 +42,10 @@ describe("getGrowthEmailExcludeList", () => {
     })
 
     it("splits, trims, lowercases and dedupes", () => {
-        expect(getGrowthEmailExcludeList(" Staff@Example.com, review@example.org ,staff@example.com"))
-            .toEqual(["staff@example.com", "review@example.org"])
+        expect(getGrowthEmailExcludeList(" Staff@Example.com, review@example.org ,staff@example.com")).toEqual([
+            "staff@example.com",
+            "review@example.org",
+        ])
     })
 })
 

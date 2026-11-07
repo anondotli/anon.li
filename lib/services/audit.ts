@@ -104,7 +104,12 @@ export async function audit(entry: AuditEntry): Promise<void> {
  * removed/changed, or the member themselves on self-accept), distinct from
  * `targetUserId`, the affected member.
  */
-export function recordMemberAdded(p: { actorId: string; targetUserId: string; organizationId: string; role: string }): void {
+export function recordMemberAdded(p: {
+    actorId: string
+    targetUserId: string
+    organizationId: string
+    role: string
+}): void {
     void audit({
         action: "org.member.add",
         actorId: p.actorId,
@@ -114,7 +119,12 @@ export function recordMemberAdded(p: { actorId: string; targetUserId: string; or
     })
 }
 
-export function recordMemberRemoved(p: { actorId: string; targetUserId: string; organizationId: string; role: string }): void {
+export function recordMemberRemoved(p: {
+    actorId: string
+    targetUserId: string
+    organizationId: string
+    role: string
+}): void {
     void audit({
         action: "org.member.remove",
         actorId: p.actorId,

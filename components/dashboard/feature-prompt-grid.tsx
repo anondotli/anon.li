@@ -82,7 +82,7 @@ export function FeaturePromptGrid({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="absolute right-3 top-3 h-7 w-7 rounded-full text-muted-foreground hover:text-foreground"
+                    className="absolute top-3 right-3 h-7 w-7 rounded-full text-muted-foreground hover:text-foreground"
                     onClick={dismiss}
                     aria-label={`Dismiss ${title}`}
                 >
@@ -104,7 +104,9 @@ export function FeaturePromptGrid({
                         >
                             <div className="mb-2 flex items-center gap-2">
                                 <Icon className="h-4 w-4 text-primary" />
-                                <span className="text-sm font-medium group-hover:text-primary">{feature.shortTitle}</span>
+                                <span className="text-sm font-medium group-hover:text-primary">
+                                    {feature.shortTitle}
+                                </span>
                             </div>
                             <p className="text-xs leading-relaxed text-muted-foreground">{feature.description}</p>
                         </Link>

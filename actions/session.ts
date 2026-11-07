@@ -50,51 +50,45 @@ export async function requestPasswordResetAction(
  * Revoke a specific session (sign out a device)
  */
 export async function revokeSessionAction(sessionId: string): Promise<ActionState> {
-    return runSecureAction(
-        { rateLimitKey: "auth" },
-        async (_data, userId) => {
-            const session = await prisma.session.findUnique({
-                where: { id: sessionId },
-                select: { userId: true },
-            })
+    return runSecureAction({ rateLimitKey: "auth" }, async (_data, userId) => {
+        const session = await prisma.session.findUnique({
+            where: { id: sessionId },
+            select: { userId: true },
+        })
 
-            if (!session || session.userId !== userId) {
-                throw new NotFoundError("Session not found")
-            }
+        if (!session || session.userId !== userId) {
+            throw new NotFoundError("Session not found")
+        }
 
-            await prisma.session.delete({ where: { id: sessionId } })
+        await prisma.session.delete({ where: { id: sessionId } })
 
-            logger.info("Session revoked", { userId, sessionId })
-            revalidatePath("/dashboard/settings")
-        },
-    )
+        logger.info("Session revoked", { userId, sessionId })
+        revalidatePath("/dashboard/settings")
+    })
 }
 
 /**
  * Revoke all other sessions (sign out all other devices)
  */
 export async function revokeAllOtherSessionsAction(): Promise<ActionState> {
-    return runSecureAction(
-        { rateLimitKey: "auth" },
-        async (_data, userId) => {
-            // Resolve the current session through better-auth rather than reading
-            // the cookie by name: in production the cookie is
-            // `__Secure-better-auth.session_token`, and a missed lookup would
-            // exclude nothing and sign out THIS device too.
-            const current = await auth.api.getSession({ headers: await headers() })
-            if (!current?.session?.id || current.user.id !== userId) {
-                throw new Error("Could not resolve the current session")
-            }
+    return runSecureAction({ rateLimitKey: "auth" }, async (_data, userId) => {
+        // Resolve the current session through better-auth rather than reading
+        // the cookie by name: in production the cookie is
+        // `__Secure-better-auth.session_token`, and a missed lookup would
+        // exclude nothing and sign out THIS device too.
+        const current = await auth.api.getSession({ headers: await headers() })
+        if (!current?.session?.id || current.user.id !== userId) {
+            throw new Error("Could not resolve the current session")
+        }
 
-            const result = await prisma.session.deleteMany({
-                where: {
-                    userId,
-                    id: { not: current.session.id },
-                },
-            })
+        const result = await prisma.session.deleteMany({
+            where: {
+                userId,
+                id: { not: current.session.id },
+            },
+        })
 
-            logger.info("All other sessions revoked", { userId, count: result.count })
-            revalidatePath("/dashboard/settings")
-        },
-    )
+        logger.info("All other sessions revoked", { userId, count: result.count })
+        revalidatePath("/dashboard/settings")
+    })
 }

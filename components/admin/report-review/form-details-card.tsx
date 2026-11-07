@@ -15,7 +15,10 @@ interface FormDetailsCardProps {
     loading: boolean
 }
 
-function getFormStatus(form: FormDetails): { label: string; variant: "default" | "secondary" | "destructive" | "outline" } {
+function getFormStatus(form: FormDetails): {
+    label: string
+    variant: "default" | "secondary" | "destructive" | "outline"
+} {
     if (form.takenDown) return { label: "Taken Down", variant: "destructive" }
     if (form.disabledByUser) return { label: "Disabled", variant: "outline" }
     if (!form.active) return { label: "Inactive", variant: "outline" }
@@ -26,7 +29,7 @@ export function FormDetailsCard({ resourceId, form, loading }: FormDetailsCardPr
     return (
         <Card>
             <CardHeader className="py-3">
-                <CardTitle className="text-sm font-medium flex items-center justify-between">
+                <CardTitle className="flex items-center justify-between text-sm font-medium">
                     <span className="flex items-center gap-2">
                         <ClipboardList className="h-4 w-4" />
                         Form Details
@@ -34,7 +37,7 @@ export function FormDetailsCard({ resourceId, form, loading }: FormDetailsCardPr
                     <Link href={`/admin/forms/${resourceId}`}>
                         <Button variant="ghost" size="sm">
                             View in Admin
-                            <ExternalLink className="h-3 w-3 ml-1" />
+                            <ExternalLink className="ml-1 h-3 w-3" />
                         </Button>
                     </Link>
                 </CardTitle>
@@ -45,13 +48,11 @@ export function FormDetailsCard({ resourceId, form, loading }: FormDetailsCardPr
                         <Loader2 className="h-4 w-4 animate-spin" />
                     </div>
                 ) : form ? (
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                    <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
                         <div>
                             <Label className="text-xs text-muted-foreground">Status</Label>
                             <div className="mt-1">
-                                <Badge variant={getFormStatus(form).variant}>
-                                    {getFormStatus(form).label}
-                                </Badge>
+                                <Badge variant={getFormStatus(form).variant}>{getFormStatus(form).label}</Badge>
                             </div>
                         </div>
                         <div className="col-span-2">
@@ -62,7 +63,8 @@ export function FormDetailsCard({ resourceId, form, loading }: FormDetailsCardPr
                             <Label className="text-xs text-muted-foreground">Submissions</Label>
                             <p className="mt-1 flex items-center gap-1">
                                 <Inbox className="h-3 w-3" />
-                                {form.submissionsCount}{form.maxSubmissions ? `/${form.maxSubmissions}` : ""}
+                                {form.submissionsCount}
+                                {form.maxSubmissions ? `/${form.maxSubmissions}` : ""}
                             </p>
                         </div>
                         <div>
@@ -71,9 +73,7 @@ export function FormDetailsCard({ resourceId, form, loading }: FormDetailsCardPr
                         </div>
                         <div>
                             <Label className="text-xs text-muted-foreground">Closes</Label>
-                            <p className="mt-1">
-                                {form.closesAt ? formatDateTime(form.closesAt) : "Never"}
-                            </p>
+                            <p className="mt-1">{form.closesAt ? formatDateTime(form.closesAt) : "Never"}</p>
                         </div>
                         <div>
                             <Label className="text-xs text-muted-foreground">File Uploads</Label>

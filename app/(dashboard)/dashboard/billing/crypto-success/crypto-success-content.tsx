@@ -18,11 +18,7 @@ interface CryptoSuccessContentProps {
     orderId: string
 }
 
-type PaymentStatus =
-    | NowPaymentsPaymentStatus
-    | InternalCryptoFailureStatus
-    | InternalCryptoReviewStatus
-    | "unknown"
+type PaymentStatus = NowPaymentsPaymentStatus | InternalCryptoFailureStatus | InternalCryptoReviewStatus | "unknown"
 
 const STATUS_STEPS: { key: PaymentStatus[]; label: string }[] = [
     { key: ["waiting", "partially_paid"], label: "Waiting for full payment" },
@@ -32,7 +28,7 @@ const STATUS_STEPS: { key: PaymentStatus[]; label: string }[] = [
 ]
 
 function getStepIndex(status: PaymentStatus): number {
-    return STATUS_STEPS.findIndex(step => step.key.includes(status))
+    return STATUS_STEPS.findIndex((step) => step.key.includes(status))
 }
 
 function isTerminalSuccess(status: PaymentStatus): boolean {
@@ -40,12 +36,14 @@ function isTerminalSuccess(status: PaymentStatus): boolean {
 }
 
 function isTerminalFailure(status: PaymentStatus): boolean {
-    return status === "failed"
-        || status === "expired"
-        || status === "refunded"
-        || status === "underpaid"
-        || status === "price_mismatch"
-        || status === "unknown"
+    return (
+        status === "failed" ||
+        status === "expired" ||
+        status === "refunded" ||
+        status === "underpaid" ||
+        status === "price_mismatch" ||
+        status === "unknown"
+    )
 }
 
 export function CryptoSuccessContent({ orderId }: CryptoSuccessContentProps) {
@@ -69,14 +67,12 @@ export function CryptoSuccessContent({ orderId }: CryptoSuccessContentProps) {
                 const res = await fetch(`/api/crypto/status?orderId=${encodeURIComponent(orderId)}`)
                 if (!res.ok || cancelled) return
                 const data: unknown = await res.json()
-                const nextStatus = data && typeof data === "object" && "status" in data
-                    ? data.status
-                    : null
+                const nextStatus = data && typeof data === "object" && "status" in data ? data.status : null
                 if (cancelled) return
                 if (
-                    isNowPaymentsPaymentStatus(nextStatus)
-                    || isInternalCryptoFailureStatus(nextStatus)
-                    || isInternalCryptoReviewStatus(nextStatus)
+                    isNowPaymentsPaymentStatus(nextStatus) ||
+                    isInternalCryptoFailureStatus(nextStatus) ||
+                    isInternalCryptoReviewStatus(nextStatus)
                 ) {
                     setStatus(nextStatus)
                 } else {
@@ -109,15 +105,14 @@ export function CryptoSuccessContent({ orderId }: CryptoSuccessContentProps) {
 
     if (underReview) {
         return (
-            <div className="flex items-center justify-center min-h-[60vh]">
+            <div className="flex min-h-[60vh] items-center justify-center">
                 <Card className="w-full max-w-md rounded-3xl">
-                    <CardContent className="p-8 text-center space-y-4">
-                        <Clock className="h-12 w-12 text-amber-500 mx-auto" />
-                        <h2 className="text-xl font-medium font-serif">Payment Under Review</h2>
+                    <CardContent className="space-y-4 p-8 text-center">
+                        <Clock className="mx-auto h-12 w-12 text-amber-500" />
+                        <h2 className="font-serif text-xl font-medium">Payment Under Review</h2>
                         <p className="text-muted-foreground">
-                            We received your payment but need to review it before activating your plan. No
-                            action is needed: it will activate automatically once resolved, or support will
-                            contact you.
+                            We received your payment but need to review it before activating your plan. No action is
+                            needed: it will activate automatically once resolved, or support will contact you.
                         </p>
                         <Button onClick={() => router.push("/dashboard/billing")} className="w-full">
                             Back to Billing
@@ -130,33 +125,33 @@ export function CryptoSuccessContent({ orderId }: CryptoSuccessContentProps) {
 
     if (error) {
         return (
-            <div className="flex items-center justify-center min-h-[60vh]">
+            <div className="flex min-h-[60vh] items-center justify-center">
                 <Card className="w-full max-w-md rounded-3xl">
-                    <CardContent className="p-8 text-center space-y-4">
-                        <XCircle className="h-12 w-12 text-destructive mx-auto" />
-                        <h2 className="text-xl font-medium font-serif">
+                    <CardContent className="space-y-4 p-8 text-center">
+                        <XCircle className="mx-auto h-12 w-12 text-destructive" />
+                        <h2 className="font-serif text-xl font-medium">
                             {status === "refunded"
                                 ? "Payment Refunded"
                                 : status === "expired"
-                                    ? "Payment Expired"
-                                    : status === "underpaid"
-                                        ? "Payment Underpaid"
-                                        : status === "unknown"
-                                            ? "Payment Status Unavailable"
-                                            : "Payment Failed"}
+                                  ? "Payment Expired"
+                                  : status === "underpaid"
+                                    ? "Payment Underpaid"
+                                    : status === "unknown"
+                                      ? "Payment Status Unavailable"
+                                      : "Payment Failed"}
                         </h2>
                         <p className="text-muted-foreground">
                             {status === "expired"
                                 ? "The payment window has expired. Please try again."
                                 : status === "refunded"
-                                    ? "Your payment has been refunded."
-                                    : status === "underpaid"
-                                        ? "The amount received was below the required total. Please contact support before trying again."
-                                        : status === "price_mismatch"
-                                            ? "The invoice details could not be verified. Please contact support before trying again."
-                                            : status === "unknown"
-                                                ? "We could not verify the latest payment state. Check your billing page or contact support."
-                                                : "Something went wrong with your payment. Please try again."}
+                                  ? "Your payment has been refunded."
+                                  : status === "underpaid"
+                                    ? "The amount received was below the required total. Please contact support before trying again."
+                                    : status === "price_mismatch"
+                                      ? "The invoice details could not be verified. Please contact support before trying again."
+                                      : status === "unknown"
+                                        ? "We could not verify the latest payment state. Check your billing page or contact support."
+                                        : "Something went wrong with your payment. Please try again."}
                         </p>
                         <Button onClick={() => router.push("/dashboard/billing")} className="w-full">
                             Try Again
@@ -168,21 +163,19 @@ export function CryptoSuccessContent({ orderId }: CryptoSuccessContentProps) {
     }
 
     return (
-        <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="flex min-h-[60vh] items-center justify-center">
             <Card className="w-full max-w-md rounded-3xl">
-                <CardContent className="p-8 space-y-6">
-                    <div className="text-center space-y-2">
+                <CardContent className="space-y-6 p-8">
+                    <div className="space-y-2 text-center">
                         {success ? (
-                            <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto" />
+                            <CheckCircle2 className="mx-auto h-12 w-12 text-green-500" />
                         ) : (
-                            <Loader2 className="h-12 w-12 text-primary mx-auto animate-spin" />
+                            <Loader2 className="mx-auto h-12 w-12 animate-spin text-primary" />
                         )}
-                        <h2 className="text-xl font-medium font-serif">
+                        <h2 className="font-serif text-xl font-medium">
                             {success ? "Payment Confirmed!" : "Processing Payment"}
                         </h2>
-                        {success && (
-                            <p className="text-sm text-muted-foreground">Redirecting to billing...</p>
-                        )}
+                        {success && <p className="text-sm text-muted-foreground">Redirecting to billing...</p>}
                     </div>
 
                     <div className="space-y-3">
@@ -192,13 +185,15 @@ export function CryptoSuccessContent({ orderId }: CryptoSuccessContentProps) {
 
                             return (
                                 <div key={step.label} className="flex items-center gap-3">
-                                    <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors ${
-                                        isComplete
-                                            ? "bg-green-500 text-white"
-                                            : isActive
-                                                ? "bg-primary text-primary-foreground"
-                                                : "bg-muted text-muted-foreground"
-                                    }`}>
+                                    <div
+                                        className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-sm font-medium transition-colors ${
+                                            isComplete
+                                                ? "bg-green-500 text-white"
+                                                : isActive
+                                                  ? "bg-primary text-primary-foreground"
+                                                  : "bg-muted text-muted-foreground"
+                                        }`}
+                                    >
                                         {isComplete ? (
                                             <CheckCircle2 className="h-4 w-4" />
                                         ) : isActive ? (
@@ -207,9 +202,11 @@ export function CryptoSuccessContent({ orderId }: CryptoSuccessContentProps) {
                                             index + 1
                                         )}
                                     </div>
-                                    <span className={`text-sm ${
-                                        isComplete || isActive ? "text-foreground" : "text-muted-foreground"
-                                    }`}>
+                                    <span
+                                        className={`text-sm ${
+                                            isComplete || isActive ? "text-foreground" : "text-muted-foreground"
+                                        }`}
+                                    >
                                         {step.label}
                                     </span>
                                 </div>

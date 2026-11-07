@@ -47,11 +47,22 @@ describe("org member-lifecycle audit emitters", () => {
     it("records org.member.remove with distinct actor and target", async () => {
         recordMemberRemoved({ actorId: "admin-1", targetUserId: "u2", organizationId: "org-9", role: "admin" })
         await vi.waitFor(() => expect(prisma.auditLog.create).toHaveBeenCalled())
-        expect(dataOf()).toMatchObject({ action: "org.member.remove", actorId: "admin-1", targetId: "u2", organizationId: "org-9" })
+        expect(dataOf()).toMatchObject({
+            action: "org.member.remove",
+            actorId: "admin-1",
+            targetId: "u2",
+            organizationId: "org-9",
+        })
     })
 
     it("records org.member.role_change with from/to roles", async () => {
-        recordMemberRoleChanged({ actorId: "admin-1", targetUserId: "u3", organizationId: "org-9", from: "member", to: "admin" })
+        recordMemberRoleChanged({
+            actorId: "admin-1",
+            targetUserId: "u3",
+            organizationId: "org-9",
+            from: "member",
+            to: "admin",
+        })
         await vi.waitFor(() => expect(prisma.auditLog.create).toHaveBeenCalled())
         expect(dataOf()).toMatchObject({
             action: "org.member.role_change",

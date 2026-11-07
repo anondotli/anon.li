@@ -1,7 +1,18 @@
 import Link from "next/link"
 import { Metadata } from "next"
 import { Button } from "@/components/ui/button"
-import { Mail, FileUp, QrCode, Keyboard, Key, MousePointerClick, Download, CheckCircle2, Puzzle, ExternalLink } from "lucide-react"
+import {
+    Mail,
+    FileUp,
+    QrCode,
+    Keyboard,
+    Key,
+    MousePointerClick,
+    Download,
+    CheckCircle2,
+    Puzzle,
+    ExternalLink,
+} from "lucide-react"
 import { FeatureCard } from "@/components/marketing/feature-card"
 import { StepCard } from "@/components/marketing/step-card"
 import { PageHero } from "@/components/marketing/page-hero"
@@ -12,10 +23,12 @@ import { buildOpenGraph } from "@/config/open-graph"
 
 export const metadata: Metadata = {
     title: "Browser Extension",
-    description: "Manage private email aliases and encrypted drops directly from your browser. One-click alias generation, drop management, QR sharing, and keyboard shortcuts.",
+    description:
+        "Manage private email aliases and encrypted drops directly from your browser. One-click alias generation, drop management, QR sharing, and keyboard shortcuts.",
     openGraph: buildOpenGraph({
         title: "anon.li Browser Extension - Privacy in Your Browser",
-        description: "Manage private email aliases and encrypted drops directly from your browser. One-click alias generation, drop management, QR sharing, and keyboard shortcuts.",
+        description:
+            "Manage private email aliases and encrypted drops directly from your browser. One-click alias generation, drop management, QR sharing, and keyboard shortcuts.",
         url: "https://anon.li/extension",
     }),
     alternates: {
@@ -35,7 +48,7 @@ export default function ExtensionPage() {
                     subtitle="Manage aliases and drops directly from any website. One-click alias generation, drop management, and more."
                 >
                     <BrowserBadges />
-                    <div className="pt-12 flex flex-wrap justify-center gap-x-12 gap-y-6 text-xs font-medium uppercase tracking-widest text-muted-foreground/80">
+                    <div className="flex flex-wrap justify-center gap-x-12 gap-y-6 pt-12 text-xs font-medium tracking-widest text-muted-foreground/80 uppercase">
                         <div className="flex items-center gap-3">
                             <CheckCircle2 className="h-4 w-4 text-primary" />
                             <span>Firefox + Chrome install</span>
@@ -53,16 +66,18 @@ export default function ExtensionPage() {
             </div>
 
             {/* Features */}
-            <section className="w-full py-20 bg-background border-t border-border/40">
-                <div className="container mx-auto px-6 relative z-10">
-                    <div className="text-center mb-14 space-y-4">
-                        <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">What it does in the browser</h2>
-                        <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto font-light">
+            <section className="w-full border-t border-border/40 bg-background py-20">
+                <div className="relative z-10 container mx-auto px-6">
+                    <div className="mb-14 space-y-4 text-center">
+                        <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
+                            What it does in the browser
+                        </h2>
+                        <p className="mx-auto max-w-2xl text-base font-light text-muted-foreground md:text-lg">
                             Generate aliases, manage drops, and share — without leaving the page.
                         </p>
                     </div>
 
-                    <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
+                    <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2 lg:grid-cols-3">
                         <FeatureCard
                             icon={<Mail className="h-6 w-6" />}
                             title="One-Click Aliases"
@@ -98,41 +113,82 @@ export default function ExtensionPage() {
             </section>
 
             {/* Keyboard Shortcuts Showcase */}
-            <section className="w-full py-20 bg-secondary/20">
+            <section className="w-full bg-secondary/20 py-20">
                 <div className="container mx-auto px-6">
-                    <div className="grid gap-16 lg:grid-cols-2 items-center">
+                    <div className="grid items-center gap-16 lg:grid-cols-2">
                         <div className="space-y-6">
-                            <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">Keyboard-first<br />design</h2>
-                            <p className="text-base md:text-lg text-muted-foreground font-light leading-relaxed max-w-xl">
-                                Navigate your aliases and drops without touching the mouse. Every action has a shortcut, every view is accessible from the keyboard.
+                            <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
+                                Keyboard-first
+                                <br />
+                                design
+                            </h2>
+                            <p className="max-w-xl text-base leading-relaxed font-light text-muted-foreground md:text-lg">
+                                Navigate your aliases and drops without touching the mouse. Every action has a shortcut,
+                                every view is accessible from the keyboard.
                             </p>
                         </div>
 
-                        <div className="rounded-2xl bg-background border border-border/60 p-8 shadow-lg overflow-x-auto">
+                        <div className="overflow-x-auto rounded-2xl border border-border/60 bg-background p-8 shadow-lg">
                             <table className="w-full text-sm">
                                 <tbody className="divide-y divide-border/40">
                                     <tr>
-                                        <td className="py-3 pr-6"><kbd className="px-2.5 py-1 rounded-lg bg-muted border border-border/60 font-mono text-xs">1</kbd> <kbd className="px-2.5 py-1 rounded-lg bg-muted border border-border/60 font-mono text-xs">2</kbd></td>
-                                        <td className="py-3 text-muted-foreground">Switch between Aliases and Drops tabs</td>
+                                        <td className="py-3 pr-6">
+                                            <kbd className="rounded-lg border border-border/60 bg-muted px-2.5 py-1 font-mono text-xs">
+                                                1
+                                            </kbd>{" "}
+                                            <kbd className="rounded-lg border border-border/60 bg-muted px-2.5 py-1 font-mono text-xs">
+                                                2
+                                            </kbd>
+                                        </td>
+                                        <td className="py-3 text-muted-foreground">
+                                            Switch between Aliases and Drops tabs
+                                        </td>
                                     </tr>
                                     <tr>
-                                        <td className="py-3 pr-6"><kbd className="px-2.5 py-1 rounded-lg bg-muted border border-border/60 font-mono text-xs">n</kbd></td>
+                                        <td className="py-3 pr-6">
+                                            <kbd className="rounded-lg border border-border/60 bg-muted px-2.5 py-1 font-mono text-xs">
+                                                n
+                                            </kbd>
+                                        </td>
                                         <td className="py-3 text-muted-foreground">Create a new alias or drop</td>
                                     </tr>
                                     <tr>
-                                        <td className="py-3 pr-6"><kbd className="px-2.5 py-1 rounded-lg bg-muted border border-border/60 font-mono text-xs">/</kbd></td>
+                                        <td className="py-3 pr-6">
+                                            <kbd className="rounded-lg border border-border/60 bg-muted px-2.5 py-1 font-mono text-xs">
+                                                /
+                                            </kbd>
+                                        </td>
                                         <td className="py-3 text-muted-foreground">Focus the search bar</td>
                                     </tr>
                                     <tr>
-                                        <td className="py-3 pr-6"><kbd className="px-2.5 py-1 rounded-lg bg-muted border border-border/60 font-mono text-xs">j</kbd> <kbd className="px-2.5 py-1 rounded-lg bg-muted border border-border/60 font-mono text-xs">k</kbd></td>
-                                        <td className="py-3 text-muted-foreground">Navigate up and down through items</td>
+                                        <td className="py-3 pr-6">
+                                            <kbd className="rounded-lg border border-border/60 bg-muted px-2.5 py-1 font-mono text-xs">
+                                                j
+                                            </kbd>{" "}
+                                            <kbd className="rounded-lg border border-border/60 bg-muted px-2.5 py-1 font-mono text-xs">
+                                                k
+                                            </kbd>
+                                        </td>
+                                        <td className="py-3 text-muted-foreground">
+                                            Navigate up and down through items
+                                        </td>
                                     </tr>
                                     <tr>
-                                        <td className="py-3 pr-6"><kbd className="px-2.5 py-1 rounded-lg bg-muted border border-border/60 font-mono text-xs">Enter</kbd></td>
-                                        <td className="py-3 text-muted-foreground">Copy the selected alias or drop URL</td>
+                                        <td className="py-3 pr-6">
+                                            <kbd className="rounded-lg border border-border/60 bg-muted px-2.5 py-1 font-mono text-xs">
+                                                Enter
+                                            </kbd>
+                                        </td>
+                                        <td className="py-3 text-muted-foreground">
+                                            Copy the selected alias or drop URL
+                                        </td>
                                     </tr>
                                     <tr>
-                                        <td className="py-3 pr-6"><kbd className="px-2.5 py-1 rounded-lg bg-muted border border-border/60 font-mono text-xs">?</kbd></td>
+                                        <td className="py-3 pr-6">
+                                            <kbd className="rounded-lg border border-border/60 bg-muted px-2.5 py-1 font-mono text-xs">
+                                                ?
+                                            </kbd>
+                                        </td>
                                         <td className="py-3 text-muted-foreground">Show keyboard shortcuts help</td>
                                     </tr>
                                 </tbody>
@@ -143,17 +199,19 @@ export default function ExtensionPage() {
             </section>
 
             {/* How It Works */}
-            <section className="py-20 bg-background border-t border-border/40">
+            <section className="border-t border-border/40 bg-background py-20">
                 <div className="container mx-auto px-6">
-                    <div className="text-center mb-14 space-y-4">
-                        <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">Install and connect</h2>
-                        <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto font-light">
+                    <div className="mb-14 space-y-4 text-center">
+                        <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
+                            Install and connect
+                        </h2>
+                        <p className="mx-auto max-w-2xl text-base font-light text-muted-foreground md:text-lg">
                             Add it from the store, paste your API key, and start generating aliases.
                         </p>
                     </div>
 
-                    <div className="grid gap-16 md:grid-cols-3 relative">
-                        <div className="hidden md:block absolute top-8 left-[20%] right-[20%] h-px bg-border z-0" />
+                    <div className="relative grid gap-16 md:grid-cols-3">
+                        <div className="absolute top-8 right-[20%] left-[20%] z-0 hidden h-px bg-border md:block" />
 
                         <StepCard
                             number="1"
@@ -182,13 +240,21 @@ export default function ExtensionPage() {
                 title="Ready to browse privately?"
                 description="Install the extension and take your privacy with you everywhere you browse."
             >
-                <div className="flex flex-col sm:flex-row justify-center pt-4 gap-4">
-                    <Button asChild size="lg" variant="secondary" className="rounded-full px-8 bg-background text-foreground hover:bg-secondary transition-colors border-none font-medium">
-                        <a href="#hero">
-                            Add to Browser
-                        </a>
+                <div className="flex flex-col justify-center gap-4 pt-4 sm:flex-row">
+                    <Button
+                        asChild
+                        size="lg"
+                        variant="secondary"
+                        className="rounded-full border-none bg-background px-8 font-medium text-foreground transition-colors hover:bg-secondary"
+                    >
+                        <a href="#hero">Add to Browser</a>
                     </Button>
-                    <Button asChild size="lg" variant="outline" className="rounded-full px-8 text-foreground bg-background/80 hover:bg-background/60 font-medium inline-flex items-center gap-2">
+                    <Button
+                        asChild
+                        size="lg"
+                        variant="outline"
+                        className="inline-flex items-center gap-2 rounded-full bg-background/80 px-8 font-medium text-foreground hover:bg-background/60"
+                    >
                         <Link href="https://github.com/anondotli/extension" target="_blank" rel="noopener noreferrer">
                             View on GitHub
                             <ExternalLink className="h-4 w-4" />
@@ -205,21 +271,22 @@ export default function ExtensionPage() {
                     __html: JSON.stringify({
                         "@context": "https://schema.org",
                         "@type": "SoftwareApplication",
-                        "name": "anon.li Browser Extension",
-                        "applicationCategory": "BrowserApplication",
-                        "operatingSystem": "Firefox",
-                        "offers": {
+                        name: "anon.li Browser Extension",
+                        applicationCategory: "BrowserApplication",
+                        operatingSystem: "Firefox",
+                        offers: {
                             "@type": "Offer",
-                            "price": "0",
-                            "priceCurrency": "USD",
+                            price: "0",
+                            priceCurrency: "USD",
                         },
-                        "description": "Browser extension for managing private email aliases and encrypted file drops. One-click alias generation, drop management, QR sharing, and keyboard shortcuts.",
-                        "url": "https://anon.li/extension",
-                        "softwareVersion": "latest",
-                        "author": {
+                        description:
+                            "Browser extension for managing private email aliases and encrypted file drops. One-click alias generation, drop management, QR sharing, and keyboard shortcuts.",
+                        url: "https://anon.li/extension",
+                        softwareVersion: "latest",
+                        author: {
                             "@type": "Organization",
-                            "name": "anon.li",
-                            "url": "https://anon.li",
+                            name: "anon.li",
+                            url: "https://anon.li",
                         },
                     }),
                 }}

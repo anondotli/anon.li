@@ -33,7 +33,8 @@ describe("agent skills discovery", () => {
                 {
                     name: "anon-li",
                     type: "skill-md",
-                    description: "Manage anon.li email aliases, recipients, encrypted drop metadata, and end-to-end encrypted forms through the MCP server or REST API.",
+                    description:
+                        "Manage anon.li email aliases, recipients, encrypted drop metadata, and end-to-end encrypted forms through the MCP server or REST API.",
                     url: "/.well-known/agent-skills/anon-li/SKILL.md",
                     digest: getExpectedDigest(expectedContent),
                 },

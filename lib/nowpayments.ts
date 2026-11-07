@@ -17,10 +17,12 @@ interface CreateInvoiceParams {
     cancelUrl: string
 }
 
-const invoiceResponseSchema = z.object({
-    id: z.union([z.string(), z.number()]).transform(String),
-    invoice_url: z.url(),
-}).passthrough()
+const invoiceResponseSchema = z
+    .object({
+        id: z.union([z.string(), z.number()]).transform(String),
+        invoice_url: z.url(),
+    })
+    .passthrough()
 
 type InvoiceResponse = z.infer<typeof invoiceResponseSchema>
 

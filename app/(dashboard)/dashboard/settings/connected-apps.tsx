@@ -48,7 +48,7 @@ export function ConnectedApps({ apps }: ConnectedAppsProps) {
     return (
         <Card id="connected-apps" className="scroll-mt-24 rounded-3xl border-border/40 shadow-sm">
             <CardHeader className="p-6 pb-4 sm:p-8 sm:pb-4">
-                <CardTitle className="text-xl font-medium font-serif">Connected apps</CardTitle>
+                <CardTitle className="font-serif text-xl font-medium">Connected apps</CardTitle>
                 <CardDescription>
                     AI assistants and other apps you&apos;ve authorized to access your account over MCP/OAuth.
                 </CardDescription>
@@ -69,14 +69,14 @@ export function ConnectedApps({ apps }: ConnectedAppsProps) {
                             return (
                                 <li
                                     key={app.clientId}
-                                    className="flex min-w-0 flex-wrap items-center justify-between gap-4 p-4 rounded-xl border border-border/50 bg-secondary/10"
+                                    className="flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-xl border border-border/50 bg-secondary/10 p-4"
                                 >
                                     <div className="flex min-w-0 items-center gap-3">
-                                        <div className="w-10 h-10 shrink-0 rounded-lg bg-background flex items-center justify-center">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-background">
                                             <Blocks className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                                         </div>
                                         <div className="min-w-0 space-y-1">
-                                            <p className="truncate font-medium text-sm">
+                                            <p className="truncate text-sm font-medium">
                                                 {app.name}
                                                 {app.publisher ? (
                                                     <span className="ml-2 font-mono text-xs font-normal text-muted-foreground">
@@ -85,11 +85,14 @@ export function ConnectedApps({ apps }: ConnectedAppsProps) {
                                                 ) : null}
                                             </p>
                                             {app.scopes.length > 0 ? (
-                                                <ul className="flex flex-wrap gap-1" aria-label={`Access granted to ${app.name}`}>
+                                                <ul
+                                                    className="flex flex-wrap gap-1"
+                                                    aria-label={`Access granted to ${app.name}`}
+                                                >
                                                     {app.scopes.map((scope) => (
                                                         <li
                                                             key={scope.key}
-                                                            className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium"
+                                                            className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary"
                                                         >
                                                             {scope.label}
                                                         </li>
@@ -134,15 +137,16 @@ export function ConnectedApps({ apps }: ConnectedAppsProps) {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Revoke access for {pendingRevoke?.name}?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            The app is signed out of your anon.li account immediately and can no longer
-                            use your aliases, drops, or forms. To use it again, you&apos;ll need to
-                            reconnect and approve it.
+                            The app is signed out of your anon.li account immediately and can no longer use your
+                            aliases, drops, or forms. To use it again, you&apos;ll need to reconnect and approve it.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={revokingId !== null}>Cancel</AlertDialogCancel>
                         <Button variant="destructive" onClick={handleRevoke} disabled={revokingId !== null}>
-                            {revokingId !== null && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                            {revokingId !== null && (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                            )}
                             {revokingId !== null ? "Revoking..." : "Revoke access"}
                         </Button>
                     </AlertDialogFooter>

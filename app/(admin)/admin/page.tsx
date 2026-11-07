@@ -1,5 +1,16 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, FileBox, ClipboardList, Mail, AlertTriangle, HardDrive, CreditCard, Building2, Wrench, LineChart } from "lucide-react"
+import {
+    Users,
+    FileBox,
+    ClipboardList,
+    Mail,
+    AlertTriangle,
+    HardDrive,
+    CreditCard,
+    Building2,
+    Wrench,
+    LineChart,
+} from "lucide-react"
 import Link from "next/link"
 import { StatCard } from "@/components/admin/stat-card"
 import { PageHeader } from "@/components/admin/page-header"
@@ -12,13 +23,9 @@ import { getAdminDashboardStats, getAdminGrowthSeries } from "@/lib/data/admin"
 export const dynamic = "force-dynamic"
 
 export default async function AdminDashboard() {
-    const [stats, growth] = await Promise.all([
-        getAdminDashboardStats(),
-        getAdminGrowthSeries(30),
-    ])
+    const [stats, growth] = await Promise.all([getAdminDashboardStats(), getAdminGrowthSeries(30)])
 
-    const spark = (key: "users" | "drops" | "aliases" | "forms") =>
-        growth.points.map((p) => p[key] as number)
+    const spark = (key: "users" | "drops" | "aliases" | "forms") => growth.points.map((p) => p[key] as number)
 
     return (
         <div className="space-y-8">
@@ -153,34 +160,25 @@ export default async function AdminDashboard() {
                     <CardContent className="space-y-2">
                         <Link
                             href="/admin/users?filter=banned"
-                            className="block p-3 rounded-lg hover:bg-muted transition-colors"
+                            className="block rounded-lg p-3 transition-colors hover:bg-muted"
                         >
                             <div className="font-medium">Review Banned Users</div>
-                            <div className="text-sm text-muted-foreground">
-                                View and manage banned accounts
-                            </div>
+                            <div className="text-sm text-muted-foreground">View and manage banned accounts</div>
                         </Link>
                         <Link
                             href="/admin/drops?filter=takendown"
-                            className="block p-3 rounded-lg hover:bg-muted transition-colors"
+                            className="block rounded-lg p-3 transition-colors hover:bg-muted"
                         >
                             <div className="font-medium">View Takedowns</div>
-                            <div className="text-sm text-muted-foreground">
-                                Review taken down content
-                            </div>
+                            <div className="text-sm text-muted-foreground">Review taken down content</div>
                         </Link>
-                        <Link
-                            href="/admin/reports"
-                            className="block p-3 rounded-lg hover:bg-muted transition-colors"
-                        >
+                        <Link href="/admin/reports" className="block rounded-lg p-3 transition-colors hover:bg-muted">
                             <div className="font-medium">Process Reports</div>
-                            <div className="text-sm text-muted-foreground">
-                                Handle abuse reports
-                            </div>
+                            <div className="text-sm text-muted-foreground">Handle abuse reports</div>
                         </Link>
                         <Link
                             href="/admin/maintenance/deletion"
-                            className="block p-3 rounded-lg hover:bg-muted transition-colors"
+                            className="block rounded-lg p-3 transition-colors hover:bg-muted"
                         >
                             <div className="font-medium">Deletion Queue</div>
                             <div className="text-sm text-muted-foreground">
@@ -202,19 +200,25 @@ export default async function AdminDashboard() {
                         </div>
                         <div className="flex items-center justify-between">
                             <span className="text-sm">Urgent Reports</span>
-                            <span className={`text-sm font-medium ${stats.urgentReports > 0 ? "text-destructive" : ""}`}>
+                            <span
+                                className={`text-sm font-medium ${stats.urgentReports > 0 ? "text-destructive" : ""}`}
+                            >
                                 {stats.urgentReports}
                             </span>
                         </div>
                         <div className="flex items-center justify-between">
                             <span className="text-sm">Pending Reports</span>
-                            <span className={`text-sm font-medium ${stats.pendingReports > 0 ? "text-destructive" : ""}`}>
+                            <span
+                                className={`text-sm font-medium ${stats.pendingReports > 0 ? "text-destructive" : ""}`}
+                            >
                                 {stats.pendingReports}
                             </span>
                         </div>
                         <div className="flex items-center justify-between">
                             <span className="text-sm">Orphaned Files</span>
-                            <span className={`text-sm font-medium ${stats.orphanedFiles > 0 ? "text-destructive" : ""}`}>
+                            <span
+                                className={`text-sm font-medium ${stats.orphanedFiles > 0 ? "text-destructive" : ""}`}
+                            >
                                 {stats.orphanedFiles}
                             </span>
                         </div>

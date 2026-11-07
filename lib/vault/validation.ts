@@ -2,15 +2,8 @@ import { z } from "zod"
 
 export const BASE64URL_REGEX = /^[A-Za-z0-9_-]+$/
 
-function base64UrlSchema(options?: {
-    min?: number
-    max?: number
-    exactLength?: number
-    message?: string
-}) {
-    let schema = z
-        .string()
-        .regex(BASE64URL_REGEX, options?.message ?? "Must be a base64url-encoded value")
+function base64UrlSchema(options?: { min?: number; max?: number; exactLength?: number; message?: string }) {
+    let schema = z.string().regex(BASE64URL_REGEX, options?.message ?? "Must be a base64url-encoded value")
 
     if (options?.exactLength !== undefined) {
         schema = schema.length(options.exactLength)

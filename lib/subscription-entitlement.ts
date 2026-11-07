@@ -42,10 +42,7 @@ export function isEntitlingSubscription(sub: EntitlementCheckable, now: number =
 export function entitlingSubscriptionWhere(now: number = Date.now()) {
     return {
         status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
-        OR: [
-            { currentPeriodEnd: null },
-            { currentPeriodEnd: { gt: new Date(now - SUBSCRIPTION_ACCESS_GRACE_MS) } },
-        ],
+        OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: new Date(now - SUBSCRIPTION_ACCESS_GRACE_MS) } }],
     } satisfies Prisma.SubscriptionWhereInput
 }
 

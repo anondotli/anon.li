@@ -42,12 +42,12 @@ export const POST = withPolicy<RouteParams>(
         }
 
         if (
-            drop.disabled
-            || drop.takenDown
-            || drop.deletedAt
-            || !drop.uploadComplete
-            || drop.formStagingId
-            || drop.uploadTokens.length > 0
+            drop.disabled ||
+            drop.takenDown ||
+            drop.deletedAt ||
+            !drop.uploadComplete ||
+            drop.formStagingId ||
+            drop.uploadTokens.length > 0
         ) {
             return apiError("This drop is not available.", ErrorCodes.NOT_FOUND, ctx.requestId, 404)
         }
@@ -65,9 +65,8 @@ export const POST = withPolicy<RouteParams>(
         }
         // Generate every URL before spending either allowance. Nothing is
         // returned until the subsequent atomic counter transaction commits.
-        const expiresIn = drop.maxDownloads != null || access.recipientId != null
-            ? LIMITED_DROP_PRESIGNED_URL_EXPIRES
-            : undefined
+        const expiresIn =
+            drop.maxDownloads != null || access.recipientId != null ? LIMITED_DROP_PRESIGNED_URL_EXPIRES : undefined
         const downloadUrls: Record<string, string> = {}
         for (const file of drop.files) {
             downloadUrls[file.id] = await getPresignedDownloadUrl(file.storageKey, expiresIn)

@@ -1,6 +1,14 @@
 import { ProtocolError } from "@modelcontextprotocol/server"
 import type { z } from "zod"
-import { ApiError, ForbiddenError, NotFoundError, RateLimitError, ServiceUnavailableError, UpgradeRequiredError, ValidationError } from "@/lib/api-error-utils"
+import {
+    ApiError,
+    ForbiddenError,
+    NotFoundError,
+    RateLimitError,
+    ServiceUnavailableError,
+    UpgradeRequiredError,
+    ValidationError,
+} from "@/lib/api-error-utils"
 import { checkApiQuota, type ApiQuotaType } from "@/lib/api-rate-limit"
 import { getAuthUserState } from "@/lib/data/auth"
 import { evaluateBan } from "@/lib/data/user-bans"
@@ -47,7 +55,9 @@ function formatIssuePath(path: ReadonlyArray<PropertyKey>): string {
 }
 
 /** Validate tool arguments into the structured VALIDATION_ERROR tool result. */
-function validateToolInput<A>(input: InvokeInput<A>): { ok: true; data: A } | { ok: false; error: ReturnType<typeof toolError> } {
+function validateToolInput<A>(
+    input: InvokeInput<A>,
+): { ok: true; data: A } | { ok: false; error: ReturnType<typeof toolError> } {
     const parsed = input.schema.safeParse(input.args ?? {})
     if (parsed.success) return { ok: true, data: parsed.data }
     const issues = parsed.error.issues.map((issue) => ({
@@ -232,7 +242,8 @@ export async function invokeTool<T, A = undefined>(
         logger.error("MCP tool handler threw unexpected error", error)
         return toolError({
             code: "INTERNAL_ERROR",
-            message: "Internal server error. The request was not retried — check the tool's effect before repeating it.",
+            message:
+                "Internal server error. The request was not retried — check the tool's effect before repeating it.",
         })
     }
 }

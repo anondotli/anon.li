@@ -45,9 +45,7 @@ export function TrustBrowserToggle({
                     Stay unlocked on this browser across tabs and refreshes for up to 30 days.
                 </p>
                 {!available && (
-                    <p className="text-xs text-warning">
-                        Unavailable — this browser is blocking secure local storage.
-                    </p>
+                    <p className="text-xs text-warning">Unavailable — this browser is blocking secure local storage.</p>
                 )}
             </div>
             <Switch

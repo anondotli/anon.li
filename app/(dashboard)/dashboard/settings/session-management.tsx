@@ -84,25 +84,18 @@ export function SessionManagement({ sessions }: SessionManagementProps) {
         }
     }
 
-    const otherSessions = sessions.filter(s => !s.isCurrent)
+    const otherSessions = sessions.filter((s) => !s.isCurrent)
 
     return (
         <Card className="rounded-3xl border-border/40 shadow-sm">
             <CardHeader className="p-6 pb-4 sm:p-8 sm:pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <CardTitle className="text-xl font-medium font-serif">Active Sessions</CardTitle>
-                        <CardDescription>
-                            Devices currently signed in to your account.
-                        </CardDescription>
+                        <CardTitle className="font-serif text-xl font-medium">Active Sessions</CardTitle>
+                        <CardDescription>Devices currently signed in to your account.</CardDescription>
                     </div>
                     {otherSessions.length > 0 && (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={handleRevokeAll}
-                            disabled={revokingAll}
-                        >
+                        <Button variant="outline" size="sm" onClick={handleRevokeAll} disabled={revokingAll}>
                             {revokingAll ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
@@ -114,25 +107,23 @@ export function SessionManagement({ sessions }: SessionManagementProps) {
                 </div>
             </CardHeader>
             <CardContent className="p-6 pt-4 sm:p-8 sm:pt-4">
-                <div className="grid gap-3 max-h-[340px] overflow-y-auto">
+                <div className="grid max-h-[340px] gap-3 overflow-y-auto">
                     {sessions.map((session) => {
                         const DeviceIcon = getDeviceIcon(session.userAgent)
                         return (
                             <div
                                 key={session.id}
-                                className="flex min-w-0 items-center justify-between gap-3 p-4 rounded-xl border border-border/50 bg-secondary/10"
+                                className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-border/50 bg-secondary/10 p-4"
                             >
                                 <div className="flex min-w-0 items-center gap-3">
-                                    <div className="w-10 h-10 shrink-0 rounded-lg bg-background flex items-center justify-center">
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-background">
                                         <DeviceIcon className="h-5 w-5 text-muted-foreground" />
                                     </div>
                                     <div className="min-w-0 space-y-0.5">
                                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                            <p className="font-medium text-sm">
-                                                {getDeviceName(session.userAgent)}
-                                            </p>
+                                            <p className="text-sm font-medium">{getDeviceName(session.userAgent)}</p>
                                             {session.isCurrent && (
-                                                <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
+                                                <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
                                                     Current
                                                 </span>
                                             )}

@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     }),
     alternates: {
         canonical: siteConfig.pricing.url,
-    }
+    },
 }
 
 export default async function PricingPage() {

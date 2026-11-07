@@ -26,9 +26,7 @@ export function parseDropShareFragment(fragment: string): ParsedDropShareFragmen
 
     return {
         key: key && DROP_KEY_PATTERN.test(key) ? key : null,
-        recipientToken: recipientToken && RECIPIENT_TOKEN_PATTERN.test(recipientToken)
-            ? recipientToken
-            : null,
+        recipientToken: recipientToken && RECIPIENT_TOKEN_PATTERN.test(recipientToken) ? recipientToken : null,
     }
 }
 

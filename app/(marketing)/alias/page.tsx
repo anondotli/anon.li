@@ -1,7 +1,20 @@
 import Link from "next/link"
 import { Metadata } from "next"
 import { Button } from "@/components/ui/button"
-import { ArrowRight, Mail, Key, Globe, Zap, Lock, EyeOff, HelpCircle, MessageSquareReply, Ban, Users, Fingerprint } from "lucide-react"
+import {
+    ArrowRight,
+    Mail,
+    Key,
+    Globe,
+    Zap,
+    Lock,
+    EyeOff,
+    HelpCircle,
+    MessageSquareReply,
+    Ban,
+    Users,
+    Fingerprint,
+} from "lucide-react"
 import { HomeCTA } from "@/components/marketing/home-cta"
 import { auth } from "@/auth"
 import { FeatureCard } from "@/components/marketing/feature-card"
@@ -24,7 +37,7 @@ export const metadata: Metadata = {
     }),
     alternates: {
         canonical: siteConfig.alias.url,
-    }
+    },
 }
 
 export default async function AliasLandingPage() {
@@ -37,18 +50,31 @@ export default async function AliasLandingPage() {
                 badge={<MarketingBadge href="/about">Open Source &amp; Private</MarketingBadge>}
                 title={
                     <>
-                        A new email for every signup.<br className="hidden md:block" />
-                        <span className="italic text-muted-foreground">Your real one stays private.</span>
+                        A new email for every signup.
+                        <br className="hidden md:block" />
+                        <span className="text-muted-foreground italic">Your real one stays private.</span>
                     </>
                 }
                 subtitle="Create private email aliases, forward to your real inbox, and reply safely without exposing your real address."
                 actions={
-                    <div className="flex flex-row gap-3 sm:gap-4 w-full sm:w-auto justify-center">
-                        <HomeCTA user={session?.user} size="lg" className="flex-1 sm:flex-none w-auto rounded-full px-4 sm:px-6 text-sm sm:text-base font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200 shadow-lg shadow-primary/10 whitespace-nowrap">
-                            {session?.user ? "Go to Dashboard" : "Start for Free"} {!session?.user && <ArrowRight className="ml-2 h-4 w-4" />}
+                    <div className="flex w-full flex-row justify-center gap-3 sm:w-auto sm:gap-4">
+                        <HomeCTA
+                            user={session?.user}
+                            size="lg"
+                            className="w-auto flex-1 rounded-full bg-primary px-4 text-sm font-medium whitespace-nowrap text-primary-foreground shadow-lg shadow-primary/10 transition-all duration-200 hover:bg-primary/90 sm:flex-none sm:px-6 sm:text-base"
+                        >
+                            {session?.user ? "Go to Dashboard" : "Start for Free"}{" "}
+                            {!session?.user && <ArrowRight className="ml-2 h-4 w-4" />}
                         </HomeCTA>
-                        <Button variant="outline" size="lg" asChild className="flex-1 sm:flex-none w-auto rounded-full px-4 sm:px-6 text-sm sm:text-base border-primary/20 bg-background font-medium transition-colors whitespace-nowrap">
-                            <Link href="#how-it-works">How it works <HelpCircle className="ml-2 h-4 w-4 text-muted-foreground"/></Link>
+                        <Button
+                            variant="outline"
+                            size="lg"
+                            asChild
+                            className="w-auto flex-1 rounded-full border-primary/20 bg-background px-4 text-sm font-medium whitespace-nowrap transition-colors sm:flex-none sm:px-6 sm:text-base"
+                        >
+                            <Link href="#how-it-works">
+                                How it works <HelpCircle className="ml-2 h-4 w-4 text-muted-foreground" />
+                            </Link>
                         </Button>
                     </div>
                 }
@@ -56,15 +82,17 @@ export default async function AliasLandingPage() {
                 <TrustIndicatorBar product="alias" />
             </PageHero>
 
-            <section id="features" className="w-full py-20 bg-secondary/30 relative">
-                <div className="container mx-auto px-6 relative z-10">
-                    <div className="text-center mb-14 space-y-4">
-                        <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">Your inbox, your rules</h2>
-                        <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto font-light">
+            <section id="features" className="relative w-full bg-secondary/30 py-20">
+                <div className="relative z-10 container mx-auto px-6">
+                    <div className="mb-14 space-y-4 text-center">
+                        <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
+                            Your inbox, your rules
+                        </h2>
+                        <p className="mx-auto max-w-2xl text-base font-light text-muted-foreground md:text-lg">
                             Everything you need to keep your real email hidden from the world.
                         </p>
                     </div>
-                    <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4 max-w-6xl mx-auto">
+                    <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2 lg:grid-cols-4">
                         <FeatureCard
                             icon={<Mail className="h-6 w-6" />}
                             title="Private Aliases"
@@ -109,18 +137,18 @@ export default async function AliasLandingPage() {
                 </div>
             </section>
 
-            <section id="how-it-works" className="py-20 bg-background border-t border-border/40">
+            <section id="how-it-works" className="border-t border-border/40 bg-background py-20">
                 <div className="container mx-auto px-6">
-                    <div className="text-center mb-14 space-y-4">
-                        <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">How it works</h2>
-                        <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto font-light">
+                    <div className="mb-14 space-y-4 text-center">
+                        <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">How it works</h2>
+                        <p className="mx-auto max-w-2xl text-base font-light text-muted-foreground md:text-lg">
                             Three steps to keep your real address out of every signup.
                         </p>
                     </div>
 
-                    <div className="grid gap-16 md:grid-cols-3 relative">
+                    <div className="relative grid gap-16 md:grid-cols-3">
                         {/* Line decoration */}
-                        <div className="hidden md:block absolute top-8 left-[20%] right-[20%] h-px bg-border z-0" />
+                        <div className="absolute top-8 right-[20%] left-[20%] z-0 hidden h-px bg-border md:block" />
 
                         <StepCard
                             number="1"
@@ -145,15 +173,16 @@ export default async function AliasLandingPage() {
             </section>
 
             {/* API Section */}
-            <section className="py-20 bg-secondary/20">
+            <section className="bg-secondary/20 py-20">
                 <div className="container mx-auto px-6">
-                    <div className="grid md:grid-cols-2 gap-12 items-center max-w-6xl mx-auto">
+                    <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
                         <div className="space-y-6">
-                            <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">
+                            <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
                                 Automate aliases when you need to
                             </h2>
-                            <p className="text-base md:text-lg text-muted-foreground font-light leading-relaxed">
-                                The core product stays simple, but API keys, CLI commands, browser extension workflows, and MCP tools are available for teams and power users.
+                            <p className="text-base leading-relaxed font-light text-muted-foreground md:text-lg">
+                                The core product stays simple, but API keys, CLI commands, browser extension workflows,
+                                and MCP tools are available for teams and power users.
                             </p>
                             <div className="flex gap-4">
                                 <Button asChild className="rounded-full">
@@ -164,7 +193,7 @@ export default async function AliasLandingPage() {
                                 </Button>
                             </div>
                         </div>
-                        <div className="bg-background rounded-2xl p-6 border border-border/50 font-mono text-sm overflow-x-auto">
+                        <div className="overflow-x-auto rounded-2xl border border-border/50 bg-background p-6 font-mono text-sm">
                             <pre className="text-muted-foreground">
                                 {`curl -X POST https://anon.li/api/v1/alias \\
   -H "Authorization: Bearer API_KEY" \\
@@ -183,14 +212,22 @@ export default async function AliasLandingPage() {
                 title="Ready to stop tracking pixels?"
                 description="Free to start. Keep your real inbox to yourself."
             >
-                <div className="flex justify-center pt-4 gap-3">
-                    <HomeCTA user={session?.user} size="lg" variant="secondary" className="rounded-full px-8 bg-background text-foreground hover:bg-secondary transition-colors border-none font-medium">
+                <div className="flex justify-center gap-3 pt-4">
+                    <HomeCTA
+                        user={session?.user}
+                        size="lg"
+                        variant="secondary"
+                        className="rounded-full border-none bg-background px-8 font-medium text-foreground transition-colors hover:bg-secondary"
+                    >
                         {session?.user ? "Go to Dashboard" : "Get Started for Free"}
                     </HomeCTA>
-                    <Button asChild size="lg" variant="ghost" className="rounded-full px-8 text-foreground bg-background/80 hover:bg-secondary/70 font-medium">
-                        <Link href="/pricing?alias">
-                            View Pricing
-                        </Link>
+                    <Button
+                        asChild
+                        size="lg"
+                        variant="ghost"
+                        className="rounded-full bg-background/80 px-8 font-medium text-foreground hover:bg-secondary/70"
+                    >
+                        <Link href="/pricing?alias">View Pricing</Link>
                     </Button>
                 </div>
             </CtaBanner>
@@ -202,16 +239,16 @@ export default async function AliasLandingPage() {
                     __html: JSON.stringify({
                         "@context": "https://schema.org",
                         "@type": "SoftwareApplication",
-                        "name": "anon.li Email Aliases",
-                        "applicationCategory": "PrivacySecurityApplication",
-                        "operatingSystem": "Web",
-                        "offers": {
+                        name: "anon.li Email Aliases",
+                        applicationCategory: "PrivacySecurityApplication",
+                        operatingSystem: "Web",
+                        offers: {
                             "@type": "Offer",
-                            "price": "0",
-                            "priceCurrency": "USD"
+                            price: "0",
+                            priceCurrency: "USD",
                         },
-                        "description": "Protect your identity with private email aliases."
-                    })
+                        description: "Protect your identity with private email aliases.",
+                    }),
                 }}
             />
         </>

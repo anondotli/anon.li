@@ -1,17 +1,8 @@
 "use client"
 
 import { argon2id } from "hash-wasm"
-import {
-    ARGON2_HASH_LENGTH,
-    ARGON2_MEMORY,
-    ARGON2_PARALLELISM,
-    ARGON2_TIME,
-} from "@/lib/constants"
-import {
-    arrayBufferToBase64Url,
-    base64UrlToArrayBuffer,
-    toUint8Array,
-} from "@/lib/crypto/base64url"
+import { ARGON2_HASH_LENGTH, ARGON2_MEMORY, ARGON2_PARALLELISM, ARGON2_TIME } from "@/lib/constants"
+import { arrayBufferToBase64Url, base64UrlToArrayBuffer, toUint8Array } from "@/lib/crypto/base64url"
 
 // Re-exported so existing `@/lib/vault/crypto` importers keep working; the
 // implementations now live once in `@/lib/crypto/base64url`.
@@ -49,9 +40,7 @@ function toCryptoBufferSource(value: BinaryLike): BufferSource {
 }
 
 async function deriveBytes(password: string, salt: string | Uint8Array): Promise<Uint8Array> {
-    const saltBytes = typeof salt === "string"
-        ? new Uint8Array(base64UrlToArrayBuffer(salt))
-        : salt
+    const saltBytes = typeof salt === "string" ? new Uint8Array(base64UrlToArrayBuffer(salt)) : salt
 
     const output = await argon2id({
         password,
@@ -67,23 +56,17 @@ async function deriveBytes(password: string, salt: string | Uint8Array): Promise
 }
 
 async function importAesKwKey(raw: BinaryLike, extractable = false) {
-    return crypto.subtle.importKey(
-        "raw",
-        toCryptoBufferSource(raw),
-        AES_KW_ALGORITHM,
-        extractable,
-        ["wrapKey", "unwrapKey"],
-    )
+    return crypto.subtle.importKey("raw", toCryptoBufferSource(raw), AES_KW_ALGORITHM, extractable, [
+        "wrapKey",
+        "unwrapKey",
+    ])
 }
 
 async function importAesGcmKey(raw: BinaryLike, extractable = true): Promise<CryptoKey> {
-    return crypto.subtle.importKey(
-        "raw",
-        toCryptoBufferSource(raw),
-        AES_GCM_ALGORITHM,
-        extractable,
-        ["encrypt", "decrypt"],
-    )
+    return crypto.subtle.importKey("raw", toCryptoBufferSource(raw), AES_GCM_ALGORITHM, extractable, [
+        "encrypt",
+        "decrypt",
+    ])
 }
 
 export async function deriveAuthSecret(password: string, authSalt: string): Promise<Uint8Array> {
@@ -165,7 +148,11 @@ export async function exportKeyBase64Url(key: CryptoKey): Promise<string> {
 const FORM_KEY_IV_BYTES = 12
 const FORM_KEY_AAD = new TextEncoder().encode("anon.li:form-owner-key:v1")
 
-export async function wrapVaultPayload(data: BinaryLike, vaultKey: CryptoKey, aad: BinaryLike = FORM_KEY_AAD): Promise<string> {
+export async function wrapVaultPayload(
+    data: BinaryLike,
+    vaultKey: CryptoKey,
+    aad: BinaryLike = FORM_KEY_AAD,
+): Promise<string> {
     const iv = crypto.getRandomValues(new Uint8Array(FORM_KEY_IV_BYTES))
     const cipher = await crypto.subtle.encrypt(
         { name: "AES-GCM", iv: toCryptoBufferSource(iv), additionalData: toCryptoBufferSource(aad) },
@@ -180,7 +167,11 @@ export async function wrapVaultPayload(data: BinaryLike, vaultKey: CryptoKey, aa
     return arrayBufferToBase64Url(packed)
 }
 
-export async function unwrapVaultPayload(wrapped: string, vaultKey: CryptoKey, aad: BinaryLike = FORM_KEY_AAD): Promise<ArrayBuffer> {
+export async function unwrapVaultPayload(
+    wrapped: string,
+    vaultKey: CryptoKey,
+    aad: BinaryLike = FORM_KEY_AAD,
+): Promise<ArrayBuffer> {
     const packed = new Uint8Array(base64UrlToArrayBuffer(wrapped))
     if (packed.byteLength <= FORM_KEY_IV_BYTES) {
         throw new Error("Wrapped payload is too short")
@@ -195,9 +186,7 @@ export async function unwrapVaultPayload(wrapped: string, vaultKey: CryptoKey, a
 }
 
 export function extractStoredKeyMaterial(keyString: string): ArrayBuffer {
-    const encoded = keyString.startsWith("derived:")
-        ? keyString.split(":")[2] ?? ""
-        : keyString
+    const encoded = keyString.startsWith("derived:") ? (keyString.split(":")[2] ?? "") : keyString
 
     return base64UrlToArrayBuffer(encoded)
 }

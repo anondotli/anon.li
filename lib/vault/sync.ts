@@ -1,10 +1,6 @@
 "use client"
 
-import {
-    VAULT_CAPSULE_STORAGE_KEY,
-    VAULT_SIGNAL_STORAGE_KEY,
-    readCapsule,
-} from "@/lib/vault/trusted-browser"
+import { VAULT_CAPSULE_STORAGE_KEY, VAULT_SIGNAL_STORAGE_KEY, readCapsule } from "@/lib/vault/trusted-browser"
 import { getVaultStorageSupport } from "@/lib/vault/storage-support"
 
 const CHANNEL_NAME = "anon-vault"
@@ -22,7 +18,7 @@ function getDocumentId() {
 }
 
 const VAULT_SYNC_TYPES = ["VAULT_UNLOCKED", "VAULT_LOCKED", "VAULT_ROTATED", "VAULT_ORG_ROTATED", "SIGN_OUT"] as const
-type VaultSyncType = typeof VAULT_SYNC_TYPES[number]
+type VaultSyncType = (typeof VAULT_SYNC_TYPES)[number]
 
 export type VaultSyncMessage =
     | { type: "VAULT_UNLOCKED"; vaultGeneration: number; vaultId: string; timestamp: number; source: string }
@@ -77,11 +73,11 @@ function parseVaultSyncMessage(value: string | null): VaultSyncMessage | null {
     try {
         const parsed = JSON.parse(value) as Partial<VaultSyncMessage> & Record<string, unknown>
         if (
-            !parsed
-            || typeof parsed !== "object"
-            || !isVaultSyncType(parsed.type)
-            || typeof parsed.timestamp !== "number"
-            || typeof parsed.source !== "string"
+            !parsed ||
+            typeof parsed !== "object" ||
+            !isVaultSyncType(parsed.type) ||
+            typeof parsed.timestamp !== "number" ||
+            typeof parsed.source !== "string"
         ) {
             return null
         }

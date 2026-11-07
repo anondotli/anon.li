@@ -18,10 +18,13 @@ const serveAuthServerMetadata = oauthProviderAuthServerMetadata(auth)
 export async function GET(request: Request) {
     const response = await serveAuthServerMetadata(request)
     if (!response.ok) return withDiscoveryCors(request, response)
-    const metadata = await response.json() as object
-    return withDiscoveryCors(request, Response.json(normalizeMcpAuthorizationMetadata(metadata), {
-        headers: { "Cache-Control": response.headers.get("cache-control") ?? "public, max-age=15" },
-    }))
+    const metadata = (await response.json()) as object
+    return withDiscoveryCors(
+        request,
+        Response.json(normalizeMcpAuthorizationMetadata(metadata), {
+            headers: { "Cache-Control": response.headers.get("cache-control") ?? "public, max-age=15" },
+        }),
+    )
 }
 
 export function OPTIONS() {

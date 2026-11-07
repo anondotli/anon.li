@@ -19,11 +19,7 @@ import { InviteFriends } from "./invite-friends"
 import { getReferralStats, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
 import { getConnectedApps } from "@/lib/data/connected-apps"
 
-export default async function SettingsPage({
-    searchParams,
-}: {
-    searchParams: Promise<{ required?: string }>
-}) {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ required?: string }> }) {
     const session = await auth()
     if (!session?.user?.id) redirect("/login")
 
@@ -48,18 +44,20 @@ export default async function SettingsPage({
     const currentSession = await betterAuth.api.getSession({ headers: await headers() })
     const currentSessionId = currentSession?.session?.id ?? null
 
-    const sessionData = (await prisma.session.findMany({
-        where: {
-            userId: session.user.id,
-            expiresAt: { gt: new Date() },
-        },
-        select: {
-            id: true,
-            userAgent: true,
-            createdAt: true,
-        },
-        orderBy: { createdAt: "desc" },
-    })).map((activeSession) => ({
+    const sessionData = (
+        await prisma.session.findMany({
+            where: {
+                userId: session.user.id,
+                expiresAt: { gt: new Date() },
+            },
+            select: {
+                id: true,
+                userAgent: true,
+                createdAt: true,
+            },
+            orderBy: { createdAt: "desc" },
+        })
+    ).map((activeSession) => ({
         id: activeSession.id,
         userAgent: activeSession.userAgent,
         createdAt: activeSession.createdAt,
@@ -69,8 +67,8 @@ export default async function SettingsPage({
     return (
         <div className="space-y-8">
             <div className="border-b border-border/40 pb-6">
-                <h1 className="text-3xl font-medium tracking-tight font-serif">Settings</h1>
-                <p className="text-sm text-muted-foreground font-light">
+                <h1 className="font-serif text-3xl font-medium tracking-tight">Settings</h1>
+                <p className="text-sm font-light text-muted-foreground">
                     Manage your account settings and preferences.
                 </p>
             </div>
@@ -90,7 +88,7 @@ export default async function SettingsPage({
 
                 {/* Invite & earn */}
                 <div className="space-y-2">
-                    <h4 className="text-lg font-medium font-serif text-muted-foreground px-1">Invite &amp; earn</h4>
+                    <h4 className="px-1 font-serif text-lg font-medium text-muted-foreground">Invite &amp; earn</h4>
                     <InviteFriends
                         link={referralLink}
                         successfulReferrals={referral.successfulReferrals}
@@ -101,7 +99,7 @@ export default async function SettingsPage({
 
                 {/* Security */}
                 <div className="space-y-2">
-                    <h4 className="text-lg font-medium font-serif text-muted-foreground px-1">Security</h4>
+                    <h4 className="px-1 font-serif text-lg font-medium text-muted-foreground">Security</h4>
                     <div className="grid gap-6">
                         <PasswordSettings />
                         <TwoFactorSettings />
@@ -109,18 +107,20 @@ export default async function SettingsPage({
                             <CardContent className="p-6">
                                 <Link
                                     href="/dashboard/api-keys"
-                                    className="flex items-center justify-between p-4 rounded-xl bg-secondary/30 hover:bg-secondary/50 transition-colors group"
+                                    className="group flex items-center justify-between rounded-xl bg-secondary/30 p-4 transition-colors hover:bg-secondary/50"
                                 >
                                     <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-lg bg-background flex items-center justify-center">
+                                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-background">
                                             <Key className="h-5 w-5 text-muted-foreground" />
                                         </div>
                                         <div>
                                             <p className="font-medium">Developer Access</p>
-                                            <p className="text-sm text-muted-foreground">Manage API keys for programmatic access</p>
+                                            <p className="text-sm text-muted-foreground">
+                                                Manage API keys for programmatic access
+                                            </p>
                                         </div>
                                     </div>
-                                    <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
+                                    <ChevronRight className="h-5 w-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                                 </Link>
                             </CardContent>
                         </Card>
@@ -131,7 +131,7 @@ export default async function SettingsPage({
 
                 {/* Data Control */}
                 <div className="space-y-2">
-                    <h4 className="text-lg font-medium font-serif text-muted-foreground px-1">Data Control</h4>
+                    <h4 className="px-1 font-serif text-lg font-medium text-muted-foreground">Data Control</h4>
                     <div className="grid gap-6">
                         <DataExportSection />
                         <DeleteAccountSection />

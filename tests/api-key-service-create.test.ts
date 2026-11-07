@@ -55,7 +55,9 @@ describe("ApiKeyService.create — paid-team gate", () => {
         const key = await ApiKeyService.create(orgScope("u1", "org_1", "member"), "CI")
 
         expect(key).toMatch(/^ak_/)
-        expect(createApiKeyRecord).toHaveBeenCalledWith(expect.objectContaining({ userId: "u1", organizationId: "org_1" }))
+        expect(createApiKeyRecord).toHaveBeenCalledWith(
+            expect.objectContaining({ userId: "u1", organizationId: "org_1" }),
+        )
     })
 
     it("never consults team billing for a personal key", async () => {

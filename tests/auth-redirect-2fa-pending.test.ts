@@ -32,8 +32,9 @@ beforeEach(() => {
 describe("accept-invitation page", () => {
     it("sends a 2FA-pending session to /2fa with the invitation as callback", async () => {
         mocks.auth.mockResolvedValue(pending)
-        await expect(AcceptInvitationPage({ params: Promise.resolve({ id: "inv_1" }) }))
-            .rejects.toThrow(`REDIRECT:/2fa?callbackUrl=${encodeURIComponent("/accept-invitation/inv_1")}`)
+        await expect(AcceptInvitationPage({ params: Promise.resolve({ id: "inv_1" }) })).rejects.toThrow(
+            `REDIRECT:/2fa?callbackUrl=${encodeURIComponent("/accept-invitation/inv_1")}`,
+        )
     })
 
     it("renders for a verified session", async () => {
@@ -45,19 +46,22 @@ describe("accept-invitation page", () => {
 describe("login page with an existing session", () => {
     it("routes a 2FA-pending session through /2fa, keeping the sanitized callback", async () => {
         mocks.auth.mockResolvedValue(pending)
-        await expect(LoginPage({ searchParams: Promise.resolve({ callbackUrl: "/accept-invitation/inv_1" }) }))
-            .rejects.toThrow(`REDIRECT:/2fa?callbackUrl=${encodeURIComponent("/accept-invitation/inv_1")}`)
+        await expect(
+            LoginPage({ searchParams: Promise.resolve({ callbackUrl: "/accept-invitation/inv_1" }) }),
+        ).rejects.toThrow(`REDIRECT:/2fa?callbackUrl=${encodeURIComponent("/accept-invitation/inv_1")}`)
     })
 
     it("sends a verified session straight to the sanitized callback", async () => {
         mocks.auth.mockResolvedValue(verified)
-        await expect(LoginPage({ searchParams: Promise.resolve({ callbackUrl: "/accept-invitation/inv_1" }) }))
-            .rejects.toThrow("REDIRECT:/accept-invitation/inv_1")
+        await expect(
+            LoginPage({ searchParams: Promise.resolve({ callbackUrl: "/accept-invitation/inv_1" }) }),
+        ).rejects.toThrow("REDIRECT:/accept-invitation/inv_1")
     })
 
     it("drops an unsafe callback", async () => {
         mocks.auth.mockResolvedValue(verified)
-        await expect(LoginPage({ searchParams: Promise.resolve({ callbackUrl: "https://evil.example" }) }))
-            .rejects.toThrow("REDIRECT:/dashboard/alias")
+        await expect(
+            LoginPage({ searchParams: Promise.resolve({ callbackUrl: "https://evil.example" }) }),
+        ).rejects.toThrow("REDIRECT:/dashboard/alias")
     })
 })

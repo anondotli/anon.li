@@ -123,15 +123,20 @@ export async function uploadFormAttachments({
                 totalChunks,
             })
 
-            const added = await addFileToFormDrop(dropId, uploadToken, {
-                formFieldId: entry.fieldId,
-                size: encryptedSize,
-                encryptedName,
-                iv: fileIvString,
-                mimeType,
-                chunkCount,
-                chunkSize,
-            }, signal)
+            const added = await addFileToFormDrop(
+                dropId,
+                uploadToken,
+                {
+                    formFieldId: entry.fieldId,
+                    size: encryptedSize,
+                    encryptedName,
+                    iv: fileIvString,
+                    mimeType,
+                    chunkCount,
+                    chunkSize,
+                },
+                signal,
+            )
 
             activeUploads.push({ fileId: added.fileId, s3UploadId: added.s3UploadId })
 

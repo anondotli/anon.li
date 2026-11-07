@@ -42,8 +42,9 @@ describe("enforceFeatureFlags", () => {
     })
 
     it("rejects customKey for guests", () => {
-        expect(() => enforceFeatureFlags({ customKey: true }, DROP_FEATURES.guest, "guest"))
-            .toThrow(UpgradeRequiredError)
+        expect(() => enforceFeatureFlags({ customKey: true }, DROP_FEATURES.guest, "guest")).toThrow(
+            UpgradeRequiredError,
+        )
     })
 
     it("keeps customKey on plans that allow it", () => {
@@ -51,10 +52,8 @@ describe("enforceFeatureFlags", () => {
     })
 
     it("still silently downgrades cosmetic and notification flags", () => {
-        expect(enforceFeatureFlags(
-            { hideBranding: true, notifyOnDownload: true },
-            DROP_FEATURES.free,
-            "free",
-        )).toEqual({ hideBranding: false, notifyOnDownload: false, customKey: false })
+        expect(enforceFeatureFlags({ hideBranding: true, notifyOnDownload: true }, DROP_FEATURES.free, "free")).toEqual(
+            { hideBranding: false, notifyOnDownload: false, customKey: false },
+        )
     })
 })

@@ -1,15 +1,8 @@
-import { EmailLayout } from "./layout";
-import {
-    EmailCTA,
-    EmailDivider,
-    EmailHeader,
-    FooterNote,
-    InfoBox,
-    emailColors,
-} from "./primitives";
+import { EmailLayout } from "./layout"
+import { EmailCTA, EmailDivider, EmailHeader, FooterNote, InfoBox, emailColors } from "./primitives"
 
 interface PaymentActionRequiredEmailProps {
-    paymentUrl: string;
+    paymentUrl: string
 }
 
 export function PaymentActionRequiredEmail({ paymentUrl }: PaymentActionRequiredEmailProps) {
@@ -26,8 +19,8 @@ export function PaymentActionRequiredEmail({ paymentUrl }: PaymentActionRequired
             />
             <InfoBox variant="warning" withBorder>
                 <p style={{ margin: 0, fontSize: "14px", lineHeight: 1.7, color: emailColors.textMuted }}>
-                    This is a normal security check (3-D Secure). Your subscription won&apos;t
-                    activate until you confirm the payment.
+                    This is a normal security check (3-D Secure). Your subscription won&apos;t activate until you
+                    confirm the payment.
                 </p>
             </InfoBox>
             <EmailCTA href={paymentUrl} text="Complete payment" />
@@ -36,5 +29,5 @@ export function PaymentActionRequiredEmail({ paymentUrl }: PaymentActionRequired
                 If you didn&apos;t make this purchase, you can safely ignore this email and no charge will be made.
             </FooterNote>
         </EmailLayout>
-    );
+    )
 }

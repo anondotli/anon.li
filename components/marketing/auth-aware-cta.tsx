@@ -4,13 +4,22 @@ import { ArrowRight, Sparkles } from "lucide-react"
 
 export function HeroAuthCta() {
     return (
-        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto justify-center">
-            <Button asChild size="lg" className="rounded-full px-6 font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200 shadow-lg shadow-primary/10">
+        <div className="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row sm:gap-4">
+            <Button
+                asChild
+                size="lg"
+                className="rounded-full bg-primary px-6 font-medium text-primary-foreground shadow-lg shadow-primary/10 transition-all duration-200 hover:bg-primary/90"
+            >
                 <Link href="/register">
                     Get Started Free <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
             </Button>
-            <Button variant="outline" size="lg" asChild className="rounded-full px-6 border-primary/20 bg-background font-medium transition-colors">
+            <Button
+                variant="outline"
+                size="lg"
+                asChild
+                className="rounded-full border-primary/20 bg-background px-6 font-medium transition-colors"
+            >
                 <Link href="/pricing">
                     View Pricing <Sparkles className="ml-2 h-4 w-4 text-muted-foreground" />
                 </Link>
@@ -21,13 +30,23 @@ export function HeroAuthCta() {
 
 export function CtaAuthButtons() {
     return (
-        <div className="flex flex-col sm:flex-row justify-center gap-3 pt-4">
-            <Button asChild size="lg" variant="secondary" className="rounded-full px-6 sm:px-8 bg-background text-foreground hover:bg-secondary transition-colors border-none font-medium">
+        <div className="flex flex-col justify-center gap-3 pt-4 sm:flex-row">
+            <Button
+                asChild
+                size="lg"
+                variant="secondary"
+                className="rounded-full border-none bg-background px-6 font-medium text-foreground transition-colors hover:bg-secondary sm:px-8"
+            >
                 <Link href="/register">
                     Create Free Account <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="rounded-full px-6 sm:px-8 text-foreground bg-background/70 hover:bg-primary-foreground/40 font-medium">
+            <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="rounded-full bg-background/70 px-6 font-medium text-foreground hover:bg-primary-foreground/40 sm:px-8"
+            >
                 <Link href="/pricing">
                     View Pricing <Sparkles className="ml-2 h-4 w-4" />
                 </Link>

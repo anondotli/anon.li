@@ -39,22 +39,24 @@ export async function createTeamCheckoutSession(params: TeamCheckoutParams) {
             const frequency = params.frequency === "yearly" ? "yearly" : "monthly"
             const priceId = BUSINESS_PLAN.priceIds?.[frequency]
             if (!priceId) {
-                throw new ServiceUnavailableError("Team plans are not available right now.", "BUSINESS_PRICE_NOT_CONFIGURED")
+                throw new ServiceUnavailableError(
+                    "Team plans are not available right now.",
+                    "BUSINESS_PRICE_NOT_CONFIGURED",
+                )
             }
 
             // One live subscription per org. One in dunning (past_due/unpaid)
             // is still live at Stripe; a second checkout would double-bill.
             const existing = await prisma.subscription.findFirst({
                 where: {
-                    OR: [
-                        activeTeamSubscriptionWhere(organizationId),
-                        { organizationId, ...recentDunningWhere() },
-                    ],
+                    OR: [activeTeamSubscriptionWhere(organizationId), { organizationId, ...recentDunningWhere() }],
                 },
                 select: { status: true },
             })
             if (existing?.status === "past_due") {
-                throw new ConflictError("Your team's subscription has a failed payment. Update the payment method from the billing portal instead of starting a new subscription.")
+                throw new ConflictError(
+                    "Your team's subscription has a failed payment. Update the payment method from the billing portal instead of starting a new subscription.",
+                )
             }
             if (existing) {
                 throw new ConflictError("Your team already has an active subscription. Manage it from billing.")
@@ -106,7 +108,7 @@ export async function createTeamCheckoutSession(params: TeamCheckoutParams) {
             })
 
             return checkoutSession.url
-        }
+        },
     )
 
     if (result.error) {

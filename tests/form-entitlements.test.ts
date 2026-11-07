@@ -25,7 +25,10 @@ beforeEach(() => vi.clearAllMocks())
 
 describe("getFormOwnerEntitlements", () => {
     it("resolves an org form from the org plan (even with a null creator)", async () => {
-        getOrgLimitContext.mockResolvedValue({ subscriptions: [{ product: "business", tier: "pro", status: "active" }], referralPlusUntil: null })
+        getOrgLimitContext.mockResolvedValue({
+            subscriptions: [{ product: "business", tier: "pro", status: "active" }],
+            referralPlusUntil: null,
+        })
         getEffectiveTier.mockReturnValue("pro")
 
         const result = await getFormOwnerEntitlements({ userId: null, organizationId: "org-1" })
@@ -51,12 +54,14 @@ describe("getFormOwnerEntitlements", () => {
 
     it("does not treat a stale active-status row past its billing grace as subscribed", async () => {
         getOrgLimitContext.mockResolvedValue({
-            subscriptions: [{
-                product: "business",
-                tier: "pro",
-                status: "active",
-                currentPeriodEnd: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-            }],
+            subscriptions: [
+                {
+                    product: "business",
+                    tier: "pro",
+                    status: "active",
+                    currentPeriodEnd: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+                },
+            ],
             referralPlusUntil: null,
         })
         getEffectiveTier.mockReturnValue("free")

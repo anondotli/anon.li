@@ -4,7 +4,7 @@
  */
 export function CardRibbon({ label }: { label: string }) {
     return (
-        <div className="absolute right-0 top-0 rounded-bl-xl bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+        <div className="absolute top-0 right-0 rounded-bl-xl bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
             {label}
         </div>
     )

@@ -1,21 +1,15 @@
 /** @vitest-environment node */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const {
-    submissionFindMany,
-    submissionDelete,
-    formFindMany,
-    usageCount,
-    usageDeleteMany,
-    getFormOwnerEntitlements,
-} = vi.hoisted(() => ({
-    submissionFindMany: vi.fn(),
-    submissionDelete: vi.fn(),
-    formFindMany: vi.fn(),
-    usageCount: vi.fn(),
-    usageDeleteMany: vi.fn(),
-    getFormOwnerEntitlements: vi.fn(),
-}))
+const { submissionFindMany, submissionDelete, formFindMany, usageCount, usageDeleteMany, getFormOwnerEntitlements } =
+    vi.hoisted(() => ({
+        submissionFindMany: vi.fn(),
+        submissionDelete: vi.fn(),
+        formFindMany: vi.fn(),
+        usageCount: vi.fn(),
+        usageDeleteMany: vi.fn(),
+        getFormOwnerEntitlements: vi.fn(),
+    }))
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {
@@ -84,13 +78,15 @@ describe("FormCleanupService retention safety", () => {
     })
 
     it("does not apply Free retention to a lapsed org until a grace deadline exists", async () => {
-        formFindMany.mockResolvedValue([{
-            id: "form-1",
-            userId: null,
-            organizationId: "org-1",
-            user: null,
-            organization: { formRetentionGraceUntil: null },
-        }])
+        formFindMany.mockResolvedValue([
+            {
+                id: "form-1",
+                userId: null,
+                organizationId: "org-1",
+                user: null,
+                organization: { formRetentionGraceUntil: null },
+            },
+        ])
         getFormOwnerEntitlements.mockResolvedValue({
             limits: { retentionDays: 30 },
             tiers: { form: "free", drop: "free" },
@@ -102,48 +98,56 @@ describe("FormCleanupService retention safety", () => {
     })
 
     it("honors the full fourteen-day personal downgrade grace", async () => {
-        formFindMany.mockResolvedValue([
-            personalForm(new Date(Date.now() - 10 * DAY_MS)),
-        ])
+        formFindMany.mockResolvedValue([personalForm(new Date(Date.now() - 10 * DAY_MS))])
 
         await FormCleanupService.cleanupExpiredSubmissions()
         expect(submissionDelete).not.toHaveBeenCalled()
     })
 
     it("fails closed when a personal paid row lapsed before reconciliation", async () => {
-        formFindMany.mockResolvedValue([{
-            ...personalForm(),
-            user: {
-                downgradedAt: null,
-                subscriptions: [{
-                    currentPeriodEnd: new Date(Date.now() - 2 * DAY_MS),
-                    status: "active",
-                    provider: "stripe",
-                    tier: "plus",
-                    lossNotifiedAt: null,
-                }],
+        formFindMany.mockResolvedValue([
+            {
+                ...personalForm(),
+                user: {
+                    downgradedAt: null,
+                    subscriptions: [
+                        {
+                            currentPeriodEnd: new Date(Date.now() - 2 * DAY_MS),
+                            status: "active",
+                            provider: "stripe",
+                            tier: "plus",
+                            lossNotifiedAt: null,
+                        },
+                    ],
+                },
             },
-        }])
+        ])
 
         await FormCleanupService.cleanupExpiredSubmissions()
         expect(submissionDelete).not.toHaveBeenCalled()
     })
 
     describe("users in dunning keep their paid retention", () => {
-        function dunningForm(opts: { downgradedDaysAgo: number; lossNotifiedAt?: Date | null; organizationId?: string | null }) {
+        function dunningForm(opts: {
+            downgradedDaysAgo: number
+            lossNotifiedAt?: Date | null
+            organizationId?: string | null
+        }) {
             return {
                 ...personalForm(new Date(Date.now() - opts.downgradedDaysAgo * DAY_MS)),
                 organizationId: opts.organizationId ?? null,
                 organization: opts.organizationId ? { formRetentionGraceUntil: new Date(Date.now() - DAY_MS) } : null,
                 user: {
                     downgradedAt: new Date(Date.now() - opts.downgradedDaysAgo * DAY_MS),
-                    subscriptions: [{
-                        currentPeriodEnd: new Date(Date.now() + 20 * DAY_MS),
-                        status: "past_due",
-                        provider: "stripe",
-                        tier: "plus",
-                        lossNotifiedAt: opts.lossNotifiedAt ?? null,
-                    }],
+                    subscriptions: [
+                        {
+                            currentPeriodEnd: new Date(Date.now() + 20 * DAY_MS),
+                            status: "past_due",
+                            provider: "stripe",
+                            tier: "plus",
+                            lossNotifiedAt: opts.lossNotifiedAt ?? null,
+                        },
+                    ],
                 },
             }
         }

@@ -13,10 +13,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
 
     return (
         <div className="space-y-6">
-            <PageHeader
-                title="Abuse Reports"
-                description="Review and process abuse reports."
-            />
+            <PageHeader title="Abuse Reports" description="Review and process abuse reports." />
 
             <Suspense>
                 <ReportTable

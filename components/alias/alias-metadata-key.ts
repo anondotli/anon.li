@@ -13,10 +13,7 @@ import { decryptVaultText, encryptVaultText } from "@/lib/vault/crypto"
  * org scope try the org key first and fall back to the personal key.
  */
 
-type AliasMetadataVault = Pick<
-    ReturnType<typeof useVault>,
-    "status" | "getVaultKey" | "getOrgVaultKeyHandle"
->
+type AliasMetadataVault = Pick<ReturnType<typeof useVault>, "status" | "getVaultKey" | "getOrgVaultKeyHandle">
 
 type AliasMetadataContext = { aliasId: string; field: "label" | "note" }
 

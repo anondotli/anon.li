@@ -1,5 +1,5 @@
-import { EmailLayout } from "./layout";
-import { emailUrl } from "./styles";
+import { EmailLayout } from "./layout"
+import { emailUrl } from "./styles"
 import {
     EmailSimpleHeader,
     EmailDivider,
@@ -9,10 +9,10 @@ import {
     ContentRow,
     emailTextStyles,
     FooterNote,
-} from "./primitives";
+} from "./primitives"
 
 interface DripDay7EmailProps {
-    unsubscribeUrl?: string;
+    unsubscribeUrl?: string
 }
 
 export function DripDay7Email({ unsubscribeUrl }: DripDay7EmailProps) {
@@ -30,8 +30,8 @@ export function DripDay7Email({ unsubscribeUrl }: DripDay7EmailProps) {
 
             <ContentRow>
                 <p style={emailTextStyles.body}>
-                    You&apos;ve been clicking through the dashboard. These shortcuts
-                    collapse alias creation into one action, wherever you&apos;re working.
+                    You&apos;ve been clicking through the dashboard. These shortcuts collapse alias creation into one
+                    action, wherever you&apos;re working.
                 </p>
             </ContentRow>
 
@@ -44,7 +44,7 @@ export function DripDay7Email({ unsubscribeUrl }: DripDay7EmailProps) {
                 <FeatureRow
                     icon="&#128187;"
                     title="CLI"
-                    description="anonli alias new &mdash; that&apos;s it. Pipe into scripts, CI, and bookmarklets."
+                    description="anonli alias new &mdash; that's it. Pipe into scripts, CI, and bookmarklets."
                 />
                 <FeatureRow
                     icon="&#129302;"
@@ -57,9 +57,9 @@ export function DripDay7Email({ unsubscribeUrl }: DripDay7EmailProps) {
             <EmailCTAInline href={emailUrl("/docs/cli")} text="Install the CLI" />
 
             <FooterNote>
-                The extension and CLI use an API key &mdash; create one at anon.li/dashboard/api-keys.
-                MCP clients sign in with OAuth instead, so no key to copy.
+                The extension and CLI use an API key &mdash; create one at anon.li/dashboard/api-keys. MCP clients sign
+                in with OAuth instead, so no key to copy.
             </FooterNote>
         </EmailLayout>
-    );
+    )
 }

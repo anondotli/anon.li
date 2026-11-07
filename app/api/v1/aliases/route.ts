@@ -59,15 +59,19 @@ const createAlias = withPolicy(
             format: "RANDOM",
         })
 
-        return apiSuccessWithStatus(toAddyFormat({
-            id: alias.id,
-            email: alias.email,
-            active: alias.active,
-            encryptedLabel: alias.encryptedLabel,
-            encryptedNote: alias.encryptedNote,
-            createdAt: alias.createdAt,
-            updatedAt: alias.updatedAt,
-        }), ctx.requestId, 201)
+        return apiSuccessWithStatus(
+            toAddyFormat({
+                id: alias.id,
+                email: alias.email,
+                active: alias.active,
+                encryptedLabel: alias.encryptedLabel,
+                encryptedNote: alias.encryptedNote,
+                createdAt: alias.createdAt,
+                updatedAt: alias.updatedAt,
+            }),
+            ctx.requestId,
+            201,
+        )
     },
 )
 
@@ -79,7 +83,10 @@ const createAlias = withPolicy(
 async function withBitwardenError(response: Response): Promise<Response> {
     if (response.ok) return response
 
-    const body = await response.clone().json().catch(() => null) as { error?: { message?: unknown } } | null
+    const body = (await response
+        .clone()
+        .json()
+        .catch(() => null)) as { error?: { message?: unknown } } | null
     const message = body?.error?.message
     if (typeof message !== "string") return response
 

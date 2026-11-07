@@ -4,8 +4,8 @@
 // of misleading failures. `bun run test` invokes Vitest and never loads this.
 console.error(
     "\n[anon.li] Tests run on Vitest, not Bun's built-in test runner.\n" +
-    "  Use:  bun run test              # full suite\n" +
-    "        bun run test <pattern>    # matching files\n" +
-    "        bun run test -t \"<name>\"  # single test by name\n",
+        "  Use:  bun run test              # full suite\n" +
+        "        bun run test <pattern>    # matching files\n" +
+        '        bun run test -t "<name>"  # single test by name\n',
 )
 process.exit(1)

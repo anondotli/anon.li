@@ -14,8 +14,6 @@ export async function getOrgAdminEmails(organizationId: string): Promise<string[
         where: { organizationId, role: { in: ["owner", "admin"] } },
         select: { user: { select: { email: true } } },
     })
-    const emails = members
-        .map((m) => m.user?.email)
-        .filter((email): email is string => Boolean(email))
+    const emails = members.map((m) => m.user?.email).filter((email): email is string => Boolean(email))
     return Array.from(new Set(emails))
 }

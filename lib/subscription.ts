@@ -4,10 +4,14 @@ import { DAY_MS } from "@/lib/constants"
 import { recentDunningWhere } from "@/lib/services/billing-dunning"
 
 function planFor(product: string, tier: string) {
-    const plans = product === "bundle" ? BUNDLE_PLANS
-        : product === "alias" ? ALIAS_PLANS
-        : product === "form" ? FORM_PLANS
-        : DROP_PLANS
+    const plans =
+        product === "bundle"
+            ? BUNDLE_PLANS
+            : product === "alias"
+              ? ALIAS_PLANS
+              : product === "form"
+                ? FORM_PLANS
+                : DROP_PLANS
     return plans[tier as "plus" | "pro"] ?? null
 }
 
@@ -21,8 +25,11 @@ export async function getUserSubscriptionPlan(user: { id: string }) {
         orderBy: { createdAt: "desc" },
     })
 
-    if (subscription && subscription.currentPeriodEnd &&
-        new Date(subscription.currentPeriodEnd).getTime() + DAY_MS >= Date.now()) {
+    if (
+        subscription &&
+        subscription.currentPeriodEnd &&
+        new Date(subscription.currentPeriodEnd).getTime() + DAY_MS >= Date.now()
+    ) {
         const { product, tier } = subscription
         const plan = planFor(product, tier)
 
@@ -74,8 +81,8 @@ export async function getUserSubscriptionPlan(user: { id: string }) {
 
     return {
         ...BUNDLE_PLANS.free,
-        product: 'bundle' as const,
-        tier: 'free' as const,
+        product: "bundle" as const,
+        tier: "free" as const,
         isPaid: false,
         isCanceled: false,
         isExpired: false,

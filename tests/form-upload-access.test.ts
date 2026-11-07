@@ -57,12 +57,14 @@ describe("form upload token access", () => {
         })
         getEffectiveTiers.mockResolvedValue({ form: "plus" })
         getOrgLimitContext.mockResolvedValue({
-            subscriptions: [{
-                status: "active",
-                product: "business",
-                tier: "pro",
-                currentPeriodEnd: new Date(Date.now() + 60_000),
-            }],
+            subscriptions: [
+                {
+                    status: "active",
+                    product: "business",
+                    tier: "pro",
+                    currentPeriodEnd: new Date(Date.now() + 60_000),
+                },
+            ],
             referralPlusUntil: null,
         })
     })
@@ -204,9 +206,9 @@ describe("form upload token access", () => {
         })
 
         const { validateFormUploadManifest } = await import("@/lib/services/form-upload")
-        await expect(validateFormUploadManifest("form-1", [
-            { fieldId: "evidence", size: 1_001, mimeType: "text/plain" },
-        ])).rejects.toThrow('File exceeds the max size for "Evidence"')
+        await expect(
+            validateFormUploadManifest("form-1", [{ fieldId: "evidence", size: 1_001, mimeType: "text/plain" }]),
+        ).rejects.toThrow('File exceeds the max size for "Evidence"')
     })
 
     it("rejects form drop file adds above a file question max size", async () => {
@@ -232,13 +234,15 @@ describe("form upload token access", () => {
         dropFileFindMany.mockResolvedValue([])
 
         const { validateFormDropFile } = await import("@/lib/services/form-upload")
-        await expect(validateFormDropFile("form-1", {
-            dropId: "drop-1",
-            fieldId: "evidence",
-            size: 1_017,
-            mimeType: "text/plain",
-            chunkCount: 1,
-        })).rejects.toThrow('File exceeds the max size for "Evidence"')
+        await expect(
+            validateFormDropFile("form-1", {
+                dropId: "drop-1",
+                fieldId: "evidence",
+                size: 1_017,
+                mimeType: "text/plain",
+                chunkCount: 1,
+            }),
+        ).rejects.toThrow('File exceeds the max size for "Evidence"')
     })
 
     it("uses form storage headroom for standalone form plans", async () => {

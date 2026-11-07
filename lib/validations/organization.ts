@@ -17,9 +17,8 @@ const ORG_NAME_MAX_LENGTH = 50
 
 // C0/C1 control chars plus invisible & bidi formatting chars (zero-width
 // spaces/joiners, LRO/RLO overrides, BOM) — spoofing and copy-confusion tools.
- 
-const CONTROL_OR_INVISIBLE =
-    /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028\u2029\u202A-\u202E\u2060-\u2064\uFEFF]/
+
+const CONTROL_OR_INVISIBLE = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028\u2029\u202A-\u202E\u2060-\u2064\uFEFF]/
 
 // What mail clients auto-link: a domain-like token ("anon.li", "evil.com",
 // including unicode labels), an explicit scheme ("http://…"), or "www.".

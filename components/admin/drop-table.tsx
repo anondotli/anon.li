@@ -38,30 +38,29 @@ const filterOptions = [
     { value: "disabled", label: "Disabled" },
     { value: "takendown", label: "Taken Down" },
     { value: "anonymous", label: "Anonymous" },
-    { value: "incomplete", label: "Incomplete" }
+    { value: "incomplete", label: "Incomplete" },
 ]
 
 export function DropTable({ drops, total, page, totalPages, search, filter }: DropTableProps) {
     const columns: Column<Drop>[] = [
         {
             header: "Drop ID",
-            accessor: (drop) => (
-                <code className="text-sm">{drop.id.slice(0, 16)}...</code>
-            )
+            accessor: (drop) => <code className="text-sm">{drop.id.slice(0, 16)}...</code>,
         },
         {
             header: "Owner",
-            accessor: (drop) => drop.user ? (
-                <Link
-                    href={`/admin/users/${drop.user.id}`}
-                    className="text-sm hover:underline"
-                    onClick={(e) => e.stopPropagation()}
-                >
-                    {drop.user.email}
-                </Link>
-            ) : (
-                <span className="text-sm text-muted-foreground">Anonymous</span>
-            )
+            accessor: (drop) =>
+                drop.user ? (
+                    <Link
+                        href={`/admin/users/${drop.user.id}`}
+                        className="text-sm hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {drop.user.email}
+                    </Link>
+                ) : (
+                    <span className="text-sm text-muted-foreground">Anonymous</span>
+                ),
         },
         {
             header: "Status",
@@ -74,48 +73,34 @@ export function DropTable({ drops, total, page, totalPages, search, filter }: Dr
                     ) : (
                         <Badge variant="secondary">Active</Badge>
                     )}
-                    {!drop.uploadComplete && (
-                        <Badge variant="outline">Incomplete</Badge>
-                    )}
-                    {drop.customKey && (
-                        <Badge variant="outline">Password</Badge>
-                    )}
-                    {drop.ownerKey && (
-                        <Badge variant="outline">Vault key</Badge>
-                    )}
+                    {!drop.uploadComplete && <Badge variant="outline">Incomplete</Badge>}
+                    {drop.customKey && <Badge variant="outline">Password</Badge>}
+                    {drop.ownerKey && <Badge variant="outline">Vault key</Badge>}
                 </div>
-            )
+            ),
         },
         {
             header: "Files",
             accessor: (drop) => (
                 <div className="text-sm">
                     {drop.fileCount} file{drop.fileCount !== 1 ? "s" : ""}
-                    <span className="text-muted-foreground ml-1">
-                        ({formatBytes(drop.totalSize)})
-                    </span>
+                    <span className="ml-1 text-muted-foreground">({formatBytes(drop.totalSize)})</span>
                 </div>
-            )
+            ),
         },
         {
             header: "Downloads",
             accessor: (drop) => (
                 <div className="text-sm">
                     {drop.downloads}
-                    {drop.maxDownloads && (
-                        <span className="text-muted-foreground"> / {drop.maxDownloads}</span>
-                    )}
+                    {drop.maxDownloads && <span className="text-muted-foreground"> / {drop.maxDownloads}</span>}
                 </div>
-            )
+            ),
         },
         {
             header: "Created",
-            accessor: (drop) => (
-                <div className="text-sm text-muted-foreground">
-                    {formatDate(drop.createdAt)}
-                </div>
-            )
-        }
+            accessor: (drop) => <div className="text-sm text-muted-foreground">{formatDate(drop.createdAt)}</div>,
+        },
     ]
 
     return (

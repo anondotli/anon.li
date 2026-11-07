@@ -1,15 +1,6 @@
 "use client"
 
-import {
-    ResponsiveContainer,
-    BarChart,
-    Bar,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    Legend,
-} from "recharts"
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts"
 
 interface BarSeriesDef {
     key: string
@@ -57,7 +48,11 @@ export function BarSeries({ data, xKey, series, height = 280, stacked }: BarSeri
                     stroke="hsl(var(--border))"
                     width={36}
                 />
-                <Tooltip contentStyle={tooltipStyle} labelFormatter={(label) => formatDay(String(label))} cursor={{ fill: "hsl(var(--muted))", opacity: 0.4 }} />
+                <Tooltip
+                    contentStyle={tooltipStyle}
+                    labelFormatter={(label) => formatDay(String(label))}
+                    cursor={{ fill: "hsl(var(--muted))", opacity: 0.4 }}
+                />
                 {series.length > 1 && <Legend wrapperStyle={{ fontSize: "0.75rem" }} />}
                 {series.map((s) => (
                     <Bar

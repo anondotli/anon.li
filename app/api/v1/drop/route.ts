@@ -5,7 +5,6 @@
  * CLI-friendly API with client-side E2EE
  */
 
-
 import { apiError, apiList, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api-response"
 import { checkVaultIdentity, vaultIdentityErrorResponse } from "@/lib/vault/identity"
 import { effectiveStorageLimit, getDropLimits } from "@/lib/limits"
@@ -19,10 +18,7 @@ import { DropService, type DropListItem } from "@/lib/services/drop"
 import { issueUploadToken } from "@/lib/services/drop-upload-token"
 import { getTurnstileError } from "@/lib/turnstile"
 import { createDropApiSchema } from "@/lib/validations/drop"
-import {
-    DropOwnerKeyConflictError,
-    persistOwnedDropKey,
-} from "@/lib/vault/drop-owner-keys"
+import { DropOwnerKeyConflictError, persistOwnedDropKey } from "@/lib/vault/drop-owner-keys"
 
 export const GET = withPolicy(
     {
@@ -60,13 +56,18 @@ export const GET = withPolicy(
             created_at: drop.createdAt.toISOString(),
         }))
 
-        return apiList(data, ctx.requestId, { total: result.total, limit, offset }, {
-            storage: {
-                used: storageUsed.toString(),
-                limit: storageLimit.toString(),
+        return apiList(
+            data,
+            ctx.requestId,
+            { total: result.total, limit, offset },
+            {
+                storage: {
+                    used: storageUsed.toString(),
+                    limit: storageLimit.toString(),
+                },
             },
-        })
-    }
+        )
+    },
 )
 
 export const POST = withPolicy(
@@ -77,7 +78,7 @@ export const POST = withPolicy(
         requireCsrf: true,
         checkBan: "upload",
         rateLimit: "dropCreate",
-        rateLimitIdentifier: async (ctx) => ctx.userId ?? await getClientIp(),
+        rateLimitIdentifier: async (ctx) => ctx.userId ?? (await getClientIp()),
     },
     async (ctx) => {
         const body = await ctx.request.json().catch(() => null)
@@ -89,7 +90,7 @@ export const POST = withPolicy(
                 ErrorCodes.VALIDATION_ERROR,
                 ctx.requestId,
                 400,
-                zodErrorToDetails(validation.error)
+                zodErrorToDetails(validation.error),
             )
         }
 
@@ -106,11 +107,7 @@ export const POST = withPolicy(
             // Anonymous storage allocation fails closed when Redis is
             // unavailable; otherwise an outage would remove the only daily
             // bandwidth ceiling and allow unbounded guest R2 writes.
-            const guestLimited = await checkRateLimit(
-                rateLimiters.dropCreateGuest,
-                await getClientIp(),
-                true,
-            )
+            const guestLimited = await checkRateLimit(rateLimiters.dropCreateGuest, await getClientIp(), true)
             if (guestLimited) return guestLimited
         }
 
@@ -148,7 +145,7 @@ export const POST = withPolicy(
                         vaultId: ownerKey.vaultId,
                         vaultGeneration: ownerKey.vaultGeneration,
                     }),
-                    ctx.requestId
+                    ctx.requestId,
                 )
                 if (identityError) return identityError
             }
@@ -187,11 +184,16 @@ export const POST = withPolicy(
         // is shown once; only its SHA-256 is stored server-side.
         const uploadToken = ctx.userId ? null : await issueUploadToken(result.dropId)
 
-        return withNoStore(apiSuccess({
-            drop_id: result.dropId,
-            expires_at: result.expiresAt?.toISOString() || null,
-            owner_key_stored: Boolean(ownerKey && ctx.userId),
-            upload_token: uploadToken,
-        }, ctx.requestId))
-    }
+        return withNoStore(
+            apiSuccess(
+                {
+                    drop_id: result.dropId,
+                    expires_at: result.expiresAt?.toISOString() || null,
+                    owner_key_stored: Boolean(ownerKey && ctx.userId),
+                    upload_token: uploadToken,
+                },
+                ctx.requestId,
+            ),
+        )
+    },
 )

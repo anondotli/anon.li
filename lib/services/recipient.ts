@@ -34,14 +34,14 @@ const logger = createLogger("RecipientService")
 const emailSchema = z.string().email("Invalid email address").max(254, "Email too long")
 
 const pgpKeySchema = z.object({
-    publicKey: z.string()
+    publicKey: z
+        .string()
         .min(1, "Public key is required")
         .includes("BEGIN PGP PUBLIC KEY BLOCK", { message: "Invalid PGP Key format" }),
     name: z.string().max(100, "Key name too long").optional(),
 })
 
 export class RecipientService {
-
     /**
      * Get all recipients within a scope with alias counts.
      */
@@ -100,9 +100,7 @@ export class RecipientService {
         if (!user) {
             throw new NotFoundError("User not found")
         }
-        const limitContext = scope.organizationId
-            ? await getOrgLimitContext(scope.organizationId)
-            : user
+        const limitContext = scope.organizationId ? await getOrgLimitContext(scope.organizationId) : user
 
         // Purchase-first Teams: an unsubscribed org is a zero-capacity workspace.
         if (scope.organizationId) assertOrgPlanActive(limitContext, "recipients", "alias_recipients")
@@ -112,47 +110,52 @@ export class RecipientService {
         const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
 
         // Use a serializable transaction to prevent TOCTOU race on the recipient limit
-        const recipient = await prisma.$transaction(async (tx) => {
-            const existing = await tx.recipient.findFirst({ where: { ...ownerWhere(scope), email: normalizedEmail } })
-            if (existing) {
-                throw new ConflictError("This email is already in your recipients list")
-            }
-
-            const currentCount = await tx.recipient.count({ where: ownerWhere(scope) })
-            const limit = getRecipientLimit(limitContext)
-            if (currentCount >= limit) {
-                // A plan limit, not bad input: 402 UPGRADE_REQUIRED (REST) /
-                // UPGRADE_REQUIRED (MCP), like the alias and domain limits.
-                const currentTier = getEffectiveTier(limitContext)
-                throw new UpgradeRequiredError(`Recipient limit reached (${limit}). Upgrade to add more.`, {
-                    scope: "alias_recipients",
-                    currentTier,
-                    suggestedTier: currentTier === "free" ? "plus" : "pro",
-                    currentValue: currentCount,
-                    limitValue: limit,
+        const recipient = await prisma.$transaction(
+            async (tx) => {
+                const existing = await tx.recipient.findFirst({
+                    where: { ...ownerWhere(scope), email: normalizedEmail },
                 })
-            }
-
-            try {
-                return await tx.recipient.create({
-                    data: {
-                        userId: scope.userId,
-                        organizationId: scope.organizationId,
-                        email: normalizedEmail,
-                        verified: false,
-                        isDefault: false,
-                        verificationToken,
-                        verificationExpiry,
-                    },
-                })
-            } catch (error) {
-                // Backstop for a concurrent insert that slipped past the check above.
-                if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+                if (existing) {
                     throw new ConflictError("This email is already in your recipients list")
                 }
-                throw error
-            }
-        }, { isolationLevel: "Serializable" })
+
+                const currentCount = await tx.recipient.count({ where: ownerWhere(scope) })
+                const limit = getRecipientLimit(limitContext)
+                if (currentCount >= limit) {
+                    // A plan limit, not bad input: 402 UPGRADE_REQUIRED (REST) /
+                    // UPGRADE_REQUIRED (MCP), like the alias and domain limits.
+                    const currentTier = getEffectiveTier(limitContext)
+                    throw new UpgradeRequiredError(`Recipient limit reached (${limit}). Upgrade to add more.`, {
+                        scope: "alias_recipients",
+                        currentTier,
+                        suggestedTier: currentTier === "free" ? "plus" : "pro",
+                        currentValue: currentCount,
+                        limitValue: limit,
+                    })
+                }
+
+                try {
+                    return await tx.recipient.create({
+                        data: {
+                            userId: scope.userId,
+                            organizationId: scope.organizationId,
+                            email: normalizedEmail,
+                            verified: false,
+                            isDefault: false,
+                            verificationToken,
+                            verificationExpiry,
+                        },
+                    })
+                } catch (error) {
+                    // Backstop for a concurrent insert that slipped past the check above.
+                    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+                        throw new ConflictError("This email is already in your recipients list")
+                    }
+                    throw error
+                }
+            },
+            { isolationLevel: "Serializable" },
+        )
 
         // Send verification email. The helper reports failure via
         // `{ success: false }` rather than throwing, so check both paths.
@@ -219,7 +222,10 @@ export class RecipientService {
         }
 
         if (recipient.verificationExpiry && recipient.verificationExpiry < new Date()) {
-            throw new ValidationError("Verification link has expired. Please request a new one.", RECIPIENT_TOKEN_EXPIRED)
+            throw new ValidationError(
+                "Verification link has expired. Please request a new one.",
+                RECIPIENT_TOKEN_EXPIRED,
+            )
         }
 
         const verified = await verifyRecipient(recipient.id)
@@ -244,7 +250,9 @@ export class RecipientService {
 
         // Cannot delete if has active aliases
         if (recipient._count.aliases > 0) {
-            throw new ValidationError(`Cannot delete recipient with ${recipient._count.aliases} active alias(es). Remove or reassign them first.`)
+            throw new ValidationError(
+                `Cannot delete recipient with ${recipient._count.aliases} active alias(es). Remove or reassign them first.`,
+            )
         }
 
         return await deleteRecipientById(recipientId, scope)

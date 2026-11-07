@@ -82,69 +82,79 @@ export async function activateCryptoPayment(
         ...(update.actuallyPaid !== undefined && { actuallyPaid: update.actuallyPaid }),
     }
 
-    const outcome = await prisma.$transaction(async (tx): Promise<CryptoActivationOutcome> => {
-        const conflict = opts.ignoreConflict ? null : await findConflictingStripeSubscription(tx, payment.userId)
-        if (conflict) {
-            // Only the first transition into review notifies and is tracked.
-            const held = await tx.cryptoPayment.updateMany({
+    const outcome = await prisma.$transaction(
+        async (tx): Promise<CryptoActivationOutcome> => {
+            const conflict = opts.ignoreConflict ? null : await findConflictingStripeSubscription(tx, payment.userId)
+            if (conflict) {
+                // Only the first transition into review notifies and is tracked.
+                const held = await tx.cryptoPayment.updateMany({
+                    where: {
+                        id: payment.id,
+                        status: { notIn: [...CRYPTO_TERMINAL_STATUSES, CRYPTO_NEEDS_REVIEW_STATUS] },
+                    },
+                    data: { ...providerData, status: CRYPTO_NEEDS_REVIEW_STATUS },
+                })
+                if (held.count > 0) return { kind: "held", firstHold: true, conflict }
+                const current = await tx.cryptoPayment.findUnique({
+                    where: { id: payment.id },
+                    select: { status: true },
+                })
+                return current?.status === CRYPTO_NEEDS_REVIEW_STATUS
+                    ? { kind: "held", firstHold: false, conflict }
+                    : { kind: "skipped" }
+            }
+
+            // Crypto has no auto-renewal: paying again while a crypto period is
+            // still running is a renewal, so the new period starts when the
+            // current one ends instead of forfeiting the remainder.
+            const runningCryptoSub = await tx.subscription.findFirst({
+                where: {
+                    userId: payment.userId,
+                    organizationId: null,
+                    provider: "crypto",
+                    status: "active",
+                    providerSubscriptionId: { not: `crypto_${payment.orderId}` },
+                    currentPeriodEnd: { gt: now },
+                },
+                orderBy: { currentPeriodEnd: "desc" },
+                select: { currentPeriodEnd: true },
+            })
+            const periodEnd = getCryptoPeriodEnd(runningCryptoSub?.currentPeriodEnd ?? now, interval)
+
+            // Conditional transition, so a refund committed in the meantime wins and
+            // a stale success event cannot reactivate it.
+            const result = await tx.cryptoPayment.updateMany({
                 where: {
                     id: payment.id,
-                    status: { notIn: [...CRYPTO_TERMINAL_STATUSES, CRYPTO_NEEDS_REVIEW_STATUS] },
+                    status: { notIn: [...CRYPTO_TERMINAL_STATUSES] },
                 },
-                data: { ...providerData, status: CRYPTO_NEEDS_REVIEW_STATUS },
+                data: {
+                    ...providerData,
+                    status: update.status,
+                    periodStart: now,
+                    periodEnd,
+                },
             })
-            if (held.count > 0) return { kind: "held", firstHold: true, conflict }
-            const current = await tx.cryptoPayment.findUnique({
-                where: { id: payment.id },
-                select: { status: true },
+            if (result.count === 0) return { kind: "skipped" }
+
+            await tx.user.update({
+                where: { id: payment.userId },
+                data: { paymentMethod: "crypto" },
             })
-            return current?.status === CRYPTO_NEEDS_REVIEW_STATUS
-                ? { kind: "held", firstHold: false, conflict }
-                : { kind: "skipped" }
-        }
-
-        // Crypto has no auto-renewal: paying again while a crypto period is
-        // still running is a renewal, so the new period starts when the
-        // current one ends instead of forfeiting the remainder.
-        const runningCryptoSub = await tx.subscription.findFirst({
-            where: {
-                userId: payment.userId,
-                organizationId: null,
-                provider: "crypto",
-                status: "active",
-                providerSubscriptionId: { not: `crypto_${payment.orderId}` },
-                currentPeriodEnd: { gt: now },
-            },
-            orderBy: { currentPeriodEnd: "desc" },
-            select: { currentPeriodEnd: true },
-        })
-        const periodEnd = getCryptoPeriodEnd(runningCryptoSub?.currentPeriodEnd ?? now, interval)
-
-        // Conditional transition, so a refund committed in the meantime wins and
-        // a stale success event cannot reactivate it.
-        const result = await tx.cryptoPayment.updateMany({
-            where: {
-                id: payment.id,
-                status: { notIn: [...CRYPTO_TERMINAL_STATUSES] },
-            },
-            data: {
-                ...providerData,
-                status: update.status,
-                periodStart: now,
+            await createCryptoSubscription(
+                tx,
+                payment.userId,
+                payment.product,
+                payment.tier,
+                now,
                 periodEnd,
-            },
-        })
-        if (result.count === 0) return { kind: "skipped" }
-
-        await tx.user.update({
-            where: { id: payment.userId },
-            data: { paymentMethod: "crypto" },
-        })
-        await createCryptoSubscription(
-            tx, payment.userId, payment.product, payment.tier, now, periodEnd, payment.orderId, payment.planPriceId,
-        )
-        return { kind: "activated", periodEnd, interval }
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
+                payment.orderId,
+                payment.planPriceId,
+            )
+            return { kind: "activated", periodEnd, interval }
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    )
 
     if (outcome.kind === "activated") {
         await postActivationSideEffects(payment, outcome.periodEnd, outcome.interval)

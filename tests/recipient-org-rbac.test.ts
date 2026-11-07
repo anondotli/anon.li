@@ -54,7 +54,11 @@ describe("RecipientService PGP key management RBAC", () => {
 
     it("forbids a member from setting a shared org recipient's PGP key", async () => {
         await expect(
-            RecipientService.setPgpKey(orgScope("member-1", "org-1", "member"), "rec-1", "-----BEGIN PGP PUBLIC KEY BLOCK-----"),
+            RecipientService.setPgpKey(
+                orgScope("member-1", "org-1", "member"),
+                "rec-1",
+                "-----BEGIN PGP PUBLIC KEY BLOCK-----",
+            ),
         ).rejects.toBeInstanceOf(ForbiddenError)
         expect(mocks.updateRecipientPgpKey).not.toHaveBeenCalled()
     })
@@ -67,15 +71,17 @@ describe("RecipientService PGP key management RBAC", () => {
     })
 
     it("allows an org admin to remove it", async () => {
-        await expect(
-            RecipientService.removePgpKey(orgScope("admin-2", "org-1", "admin"), "rec-1"),
-        ).resolves.toEqual({ success: true })
+        await expect(RecipientService.removePgpKey(orgScope("admin-2", "org-1", "admin"), "rec-1")).resolves.toEqual({
+            success: true,
+        })
     })
 
     it("allows a personal owner to remove their own key", async () => {
         mocks.getRecipientById.mockResolvedValue({ ...orgRecipient, userId: "user-1", organizationId: null })
 
-        await expect(RecipientService.removePgpKey(personalScope("user-1"), "rec-1")).resolves.toEqual({ success: true })
+        await expect(RecipientService.removePgpKey(personalScope("user-1"), "rec-1")).resolves.toEqual({
+            success: true,
+        })
     })
 })
 
@@ -98,7 +104,12 @@ describe("RecipientService.setAsDefault RBAC", () => {
     })
 
     it("allows a personal owner", async () => {
-        mocks.getRecipientById.mockResolvedValue({ ...orgRecipient, verified: true, userId: "user-1", organizationId: null })
+        mocks.getRecipientById.mockResolvedValue({
+            ...orgRecipient,
+            verified: true,
+            userId: "user-1",
+            organizationId: null,
+        })
         await RecipientService.setAsDefault(personalScope("user-1"), "rec-1")
         expect(mocks.setDefaultRecipient).toHaveBeenCalled()
     })
@@ -111,15 +122,17 @@ describe("RecipientService.addRecipient forwarding-loop guard", () => {
         mocks.domainFindFirst.mockResolvedValue(null)
 
         // getUserById → null makes the call stop right after the domain guard.
-        await expect(RecipientService.addRecipient(personalScope("user-1"), "someone@gmail.com"))
-            .rejects.toBeInstanceOf(NotFoundError)
+        await expect(
+            RecipientService.addRecipient(personalScope("user-1"), "someone@gmail.com"),
+        ).rejects.toBeInstanceOf(NotFoundError)
         expect(mocks.domainFindFirst).toHaveBeenCalledWith({ where: { domain: "gmail.com", verified: true } })
     })
 
     it("rejects an address on a verified alias domain", async () => {
         mocks.domainFindFirst.mockResolvedValue({ id: "d1" })
 
-        await expect(RecipientService.addRecipient(personalScope("user-1"), "x@acme.com"))
-            .rejects.toBeInstanceOf(ValidationError)
+        await expect(RecipientService.addRecipient(personalScope("user-1"), "x@acme.com")).rejects.toBeInstanceOf(
+            ValidationError,
+        )
     })
 })

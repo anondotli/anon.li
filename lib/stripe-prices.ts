@@ -15,9 +15,9 @@ const VALID_PRODUCTS = ["bundle", "alias", "drop", "form"] as const
 const VALID_TIERS = ["plus", "pro"] as const
 const VALID_FREQUENCIES = ["monthly", "yearly"] as const
 
-export type Product = typeof VALID_PRODUCTS[number]
-export type Tier = typeof VALID_TIERS[number]
-export type BillingFrequency = typeof VALID_FREQUENCIES[number]
+export type Product = (typeof VALID_PRODUCTS)[number]
+export type Tier = (typeof VALID_TIERS)[number]
+export type BillingFrequency = (typeof VALID_FREQUENCIES)[number]
 
 interface PriceIdConfig {
     monthly: string | undefined
@@ -55,27 +55,23 @@ export function isValidFrequency(value: unknown): value is BillingFrequency {
  * @param frequency - Billing frequency (monthly, yearly)
  * @returns The Stripe price ID or null if not configured/invalid
  */
-export function getStripePriceId(
-    product: Product,
-    tier: Tier,
-    frequency: BillingFrequency
-): string | null {
+export function getStripePriceId(product: Product, tier: Tier, frequency: BillingFrequency): string | null {
     // Runtime validation to prevent injection attacks
     if (!isValidProduct(product) || !isValidTier(tier) || !isValidFrequency(frequency)) {
         logger.error("Invalid parameters", undefined, { product, tier, frequency })
         return null
     }
-    
+
     const priceIds = getPriceIdsForPlan(product, tier)
     if (!priceIds) return null
-    
+
     const priceId = frequency === "yearly" ? priceIds.yearly : priceIds.monthly
-    
+
     if (priceId && !priceId.startsWith("price_")) {
         logger.error("Invalid price ID format", undefined, { priceId })
         return null
     }
-    
+
     return priceId || null
 }
 
@@ -86,7 +82,7 @@ export function getStripePriceId(
 function getPriceIdsForPlan(product: Product, tier: Tier): PriceIdConfig | null {
     // Construct env var name safely - values already validated above
     const envPrefix = `STRIPE_${product.toUpperCase()}_${tier.toUpperCase()}`
-    
+
     return {
         monthly: process.env[`${envPrefix}_MONTHLY_PRICE_ID`],
         yearly: process.env[`${envPrefix}_YEARLY_PRICE_ID`],

@@ -9,26 +9,24 @@ import {
     type FinishDropActionResult,
     type GetDropActionResult,
     type RecordDownloadActionResult,
-} from "@/actions/drop";
-import type { UpgradeRequiredDetails } from "@/lib/api-error-utils";
+} from "@/actions/drop"
+import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
 
 // Re-export uploadChunk from drop.client.ts - this still needs direct S3 upload
-export { uploadChunk } from "@/lib/drop.client";
+export { uploadChunk } from "@/lib/drop.client"
 
 // Import types needed locally
-import type { DropMetadata } from "@/lib/drop.client";
+import type { DropMetadata } from "@/lib/drop.client"
 
 // Re-export types from drop.client.ts for compatibility
-export type {
-    DropMetadata,
-} from "@/lib/drop.client";
+export type { DropMetadata } from "@/lib/drop.client"
 
 export class UpgradeRequiredClientError extends Error {
-    readonly details: UpgradeRequiredDetails;
+    readonly details: UpgradeRequiredDetails
     constructor(message: string, details: UpgradeRequiredDetails) {
-        super(message);
-        this.name = "UpgradeRequiredClientError";
-        this.details = details;
+        super(message)
+        this.name = "UpgradeRequiredClientError"
+        this.details = details
     }
 }
 
@@ -37,43 +35,43 @@ export class UpgradeRequiredClientError extends Error {
  */
 export async function createDrop(
     data: {
-        iv: string;
-        encryptedTitle?: string;
-        encryptedMessage?: string;
-        expiry?: number;
-        maxDownloads?: number;
-        customKey?: boolean;
-        salt?: string;
-        customKeyData?: string;
-        customKeyIv?: string;
-        hideBranding?: boolean;
-        notifyOnDownload?: boolean;
-        fileCount?: number;
-        wrappedKey: string;
-        vaultId: string;
-        vaultGeneration: number;
-        orgKeyGeneration?: number;
+        iv: string
+        encryptedTitle?: string
+        encryptedMessage?: string
+        expiry?: number
+        maxDownloads?: number
+        customKey?: boolean
+        salt?: string
+        customKeyData?: string
+        customKeyIv?: string
+        hideBranding?: boolean
+        notifyOnDownload?: boolean
+        fileCount?: number
+        wrappedKey: string
+        vaultId: string
+        vaultGeneration: number
+        orgKeyGeneration?: number
     },
-    signal?: AbortSignal
+    signal?: AbortSignal,
 ): Promise<{ dropId: string; expiresAt: string | null }> {
     // Check if aborted before calling action
     if (signal?.aborted) {
-        throw new Error("Upload cancelled");
+        throw new Error("Upload cancelled")
     }
 
-    const result: CreateDropActionResult = await createDropAction(data);
+    const result: CreateDropActionResult = await createDropAction(data)
 
     if (result.error) {
         if (result.code === "UPGRADE_REQUIRED" && result.upgrade) {
-            throw new UpgradeRequiredClientError(result.error, result.upgrade);
+            throw new UpgradeRequiredClientError(result.error, result.upgrade)
         }
-        throw new Error(result.error);
+        throw new Error(result.error)
     }
 
     return {
         dropId: result.dropId!,
         expiresAt: result.expiresAt ?? null,
-    };
+    }
 }
 
 /**
@@ -82,37 +80,37 @@ export async function createDrop(
 export async function addFileToDrop(
     dropId: string,
     data: {
-        size: number;
-        encryptedName: string;
-        iv: string;
-        mimeType: string;
-        chunkCount: number;
-        chunkSize: number;
+        size: number
+        encryptedName: string
+        iv: string
+        mimeType: string
+        chunkCount: number
+        chunkSize: number
     },
-    signal?: AbortSignal
+    signal?: AbortSignal,
 ): Promise<{ fileId: string; s3UploadId: string; uploadUrls: Record<number, string> }> {
     // Check if aborted before calling action
     if (signal?.aborted) {
-        throw new Error("Upload cancelled");
+        throw new Error("Upload cancelled")
     }
 
     const result: AddFileActionResult = await addFileToDropAction({
         dropId,
         ...data,
-    });
+    })
 
     if (result.error) {
         if (result.code === "UPGRADE_REQUIRED" && result.upgrade) {
-            throw new UpgradeRequiredClientError(result.error, result.upgrade);
+            throw new UpgradeRequiredClientError(result.error, result.upgrade)
         }
-        throw new Error(result.error);
+        throw new Error(result.error)
     }
 
     return {
         fileId: result.fileId!,
         s3UploadId: result.s3UploadId!,
         uploadUrls: result.uploadUrls!,
-    };
+    }
 }
 
 /**
@@ -121,19 +119,19 @@ export async function addFileToDrop(
 export async function finishDrop(
     dropId: string,
     files: { fileId: string; chunks: { chunkIndex: number; etag: string }[] }[],
-    signal?: AbortSignal
+    signal?: AbortSignal,
 ): Promise<void> {
     if (signal?.aborted) {
-        throw new Error("Upload cancelled");
+        throw new Error("Upload cancelled")
     }
 
     const result: FinishDropActionResult = await finishDropAction({
         dropId,
         files,
-    });
+    })
 
     if (result.error) {
-        throw new Error(result.error);
+        throw new Error(result.error)
     }
 }
 
@@ -144,21 +142,18 @@ export async function finishDrop(
 /**
  * Get drop metadata for the download page using server action
  */
-export async function getDrop(
-    dropId: string,
-    signal?: AbortSignal
-): Promise<DropMetadata> {
+export async function getDrop(dropId: string, signal?: AbortSignal): Promise<DropMetadata> {
     if (signal?.aborted) {
-        throw new Error("Request cancelled");
+        throw new Error("Request cancelled")
     }
 
-    const result: GetDropActionResult = await getDropAction(dropId);
+    const result: GetDropActionResult = await getDropAction(dropId)
 
     if (result.error) {
-        throw new Error(result.error);
+        throw new Error(result.error)
     }
 
-    return result.drop! as DropMetadata;
+    return result.drop! as DropMetadata
 }
 
 /**
@@ -167,17 +162,17 @@ export async function getDrop(
 export async function recordDownload(
     dropId: string,
     recipientToken?: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
 ): Promise<Record<string, string>> {
     if (signal?.aborted) {
-        throw new Error("Request cancelled");
+        throw new Error("Request cancelled")
     }
 
-    const result: RecordDownloadActionResult = await recordDownloadAction(dropId, recipientToken);
+    const result: RecordDownloadActionResult = await recordDownloadAction(dropId, recipientToken)
 
     if (result.error) {
-        throw new Error(result.error);
+        throw new Error(result.error)
     }
 
-    return result.downloadUrls!;
+    return result.downloadUrls!
 }

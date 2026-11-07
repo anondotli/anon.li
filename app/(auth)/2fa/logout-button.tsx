@@ -13,7 +13,7 @@ export function LogoutButton() {
             }}
             className={cn(
                 buttonVariants({ variant: "ghost" }),
-                "absolute left-4 top-4 md:left-8 md:top-8 font-serif hover:bg-transparent hover:text-primary transition-colors"
+                "absolute top-4 left-4 font-serif transition-colors hover:bg-transparent hover:text-primary md:top-8 md:left-8",
             )}
         >
             <ChevronLeft className="mr-2 h-4 w-4" />

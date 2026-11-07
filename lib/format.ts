@@ -14,12 +14,7 @@ const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB", "PB"] as const
  * decimals; larger units show up to `decimals` places with trailing zeros trimmed.
  */
 export function formatBytes(bytes: number | bigint | string, decimals: number = 2): string {
-    const value =
-        typeof bytes === "string"
-            ? parseInt(bytes, 10)
-            : typeof bytes === "bigint"
-              ? Number(bytes)
-              : bytes
+    const value = typeof bytes === "string" ? parseInt(bytes, 10) : typeof bytes === "bigint" ? Number(bytes) : bytes
 
     if (!Number.isFinite(value) || value === 0) return "0 B"
 
@@ -51,7 +46,7 @@ export function formatDateTime(date: Date | string | number): string {
         month: "2-digit",
         year: "numeric",
         hour: "2-digit",
-        minute: "2-digit"
+        minute: "2-digit",
     })
 }
 
@@ -61,7 +56,7 @@ const RELATIVE_INTERVALS: [Intl.RelativeTimeFormatUnit, number][] = [
     ["week", 604800],
     ["day", 86400],
     ["hour", 3600],
-    ["minute", 60]
+    ["minute", 60],
 ]
 
 /**
@@ -112,7 +107,7 @@ export function getReasonLabel(reason: string): string {
         harassment: "Harassment",
         copyright: "Copyright",
         malware: "Malware",
-        other: "Other"
+        other: "Other",
     }
     return labels[reason] || reason
 }

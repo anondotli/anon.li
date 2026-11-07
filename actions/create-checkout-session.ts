@@ -10,7 +10,7 @@ import {
     isValidFrequency,
     type Product,
     type Tier,
-    type BillingFrequency
+    type BillingFrequency,
 } from "@/lib/stripe-prices"
 import { runSecureAction } from "@/lib/safe-action"
 import { ConflictError, ServiceUnavailableError, ValidationError } from "@/lib/api-error-utils"
@@ -64,7 +64,7 @@ function parseCheckoutParams(params: unknown): {
         product: obj.product,
         tier: obj.tier,
         frequency: obj.frequency,
-        promoCode
+        promoCode,
     }
 }
 
@@ -106,7 +106,9 @@ export async function createCheckoutSession(params: CheckoutParams) {
             })
 
             if (existingSub?.status === "past_due") {
-                throw new ConflictError("Your subscription has a failed payment. Update your payment method from the billing portal instead of starting a new subscription.")
+                throw new ConflictError(
+                    "Your subscription has a failed payment. Update your payment method from the billing portal instead of starting a new subscription.",
+                )
             }
             if (existingSub) {
                 throw new ConflictError("You already have an active subscription. Manage it from your billing page.")
@@ -152,7 +154,7 @@ export async function createCheckoutSession(params: CheckoutParams) {
                         limit: 1,
                     })
 
-                    const matchedPromo = promotionCodes.data[0];
+                    const matchedPromo = promotionCodes.data[0]
                     if (matchedPromo) {
                         // Pre-apply the promotion code (uses discounts instead of allow_promotion_codes)
                         checkoutConfig = {
@@ -204,7 +206,7 @@ export async function createCheckoutSession(params: CheckoutParams) {
             }
 
             return checkoutSession.url
-        }
+        },
     )
 
     if (result.error) {

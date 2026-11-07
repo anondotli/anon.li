@@ -145,9 +145,11 @@ describe("Better Auth endpoint rate limiting", () => {
     })
 
     it("keys direct password-reset requests by IP and normalized opaque target", async () => {
-        await beforeHook()(hookContext("/request-password-reset", {
-            email: " User@Example.COM ",
-        }))
+        await beforeHook()(
+            hookContext("/request-password-reset", {
+                email: " User@Example.COM ",
+            }),
+        )
 
         expect(harness.rateLimit).toHaveBeenCalledWith("passwordReset")
         const firstTarget = identifierWithPrefix("passwordResetEmail", "target:")
@@ -155,9 +157,11 @@ describe("Better Auth endpoint rate limiting", () => {
         expect(firstTarget).not.toContain("user@example.com")
 
         harness.rateLimit.mockClear()
-        await beforeHook()(hookContext("/request-password-reset", {
-            email: "user@example.com",
-        }))
+        await beforeHook()(
+            hookContext("/request-password-reset", {
+                email: "user@example.com",
+            }),
+        )
 
         expect(identifierWithPrefix("passwordResetEmail", "target:")).toBe(firstTarget)
     })
@@ -167,19 +171,27 @@ describe("Better Auth endpoint rate limiting", () => {
             type === "passwordReset" ? new Response(null, { status: 429 }) : null,
         )
 
-        await expect(beforeHook()(hookContext("/request-password-reset", {
-            email: "user@example.com",
-        }))).rejects.toMatchObject({
+        await expect(
+            beforeHook()(
+                hookContext("/request-password-reset", {
+                    email: "user@example.com",
+                }),
+            ),
+        ).rejects.toMatchObject({
             statusCode: 429,
             body: { code: "PASSWORD_RESET_RATE_LIMITED" },
         })
         expect(harness.rateLimit).toHaveBeenCalledWith("passwordResetEmail", expect.stringMatching(/^target:/))
 
         harness.rateLimit.mockClear()
-        await expect(beforeHook()(hookContext("/reset-password", {
-            token: "never-use-reset-tokens-as-limiter-identifiers",
-            newPassword: "correct horse battery staple",
-        }))).rejects.toMatchObject({
+        await expect(
+            beforeHook()(
+                hookContext("/reset-password", {
+                    token: "never-use-reset-tokens-as-limiter-identifiers",
+                    newPassword: "correct horse battery staple",
+                }),
+            ),
+        ).rejects.toMatchObject({
             statusCode: 429,
             body: { code: "PASSWORD_RESET_RATE_LIMITED" },
         })
@@ -188,14 +200,16 @@ describe("Better Auth endpoint rate limiting", () => {
 
     it("limits verification resends by IP and normalized target without exposing the email", async () => {
         harness.rateLimit.mockImplementation(async (type, identifier) =>
-            type === "emailResend" && identifier?.startsWith("target:")
-                ? new Response(null, { status: 429 })
-                : null,
+            type === "emailResend" && identifier?.startsWith("target:") ? new Response(null, { status: 429 }) : null,
         )
 
-        await expect(beforeHook()(hookContext("/send-verification-email", {
-            email: " Verify.Me@Example.com ",
-        }))).rejects.toMatchObject({
+        await expect(
+            beforeHook()(
+                hookContext("/send-verification-email", {
+                    email: " Verify.Me@Example.com ",
+                }),
+            ),
+        ).rejects.toMatchObject({
             statusCode: 429,
             body: { code: "EMAIL_VERIFICATION_RATE_LIMITED" },
         })
@@ -208,16 +222,18 @@ describe("Better Auth endpoint rate limiting", () => {
     it("limits organization invitation resends by IP, authenticated actor, and target", async () => {
         harness.getSessionFromCtx.mockResolvedValue({ user: { id: "inviter-user-id" } })
         harness.rateLimit.mockImplementation(async (type, identifier) =>
-            type === "orgInvite" && identifier?.startsWith("actor:")
-                ? new Response(null, { status: 429 })
-                : null,
+            type === "orgInvite" && identifier?.startsWith("actor:") ? new Response(null, { status: 429 }) : null,
         )
 
-        await expect(beforeHook()(hookContext("/organization/invite-member", {
-            email: " Invitee@Example.com ",
-            role: "member",
-            resend: true,
-        }))).rejects.toMatchObject({
+        await expect(
+            beforeHook()(
+                hookContext("/organization/invite-member", {
+                    email: " Invitee@Example.com ",
+                    role: "member",
+                    resend: true,
+                }),
+            ),
+        ).rejects.toMatchObject({
             statusCode: 429,
             body: { code: "ORG_INVITE_RATE_LIMITED" },
         })
@@ -238,15 +254,17 @@ describe("Better Auth endpoint rate limiting", () => {
     })
 
     it("configures the MCP OAuth provider for the canonical resource with DCR kept open", () => {
-        expect(harness.mcpOptions).toEqual(expect.objectContaining({
-            resource: "https://anon.li/api/mcp",
-            consentPage: "/oauth/consent",
-            loginPage: "/oauth/consent",
-            allowDynamicClientRegistration: true,
-            allowUnauthenticatedClientRegistration: true,
-            enforcePerClientResources: false,
-            grantTypes: ["authorization_code", "refresh_token"],
-        }))
+        expect(harness.mcpOptions).toEqual(
+            expect.objectContaining({
+                resource: "https://anon.li/api/mcp",
+                consentPage: "/oauth/consent",
+                loginPage: "/oauth/consent",
+                allowDynamicClientRegistration: true,
+                allowUnauthenticatedClientRegistration: true,
+                enforcePerClientResources: false,
+                grantTypes: ["authorization_code", "refresh_token"],
+            }),
+        )
     })
 
     it("runs the OAuth and organization guards on every request", async () => {
@@ -269,11 +287,10 @@ describe("Better Auth endpoint rate limiting", () => {
 
         harness.rateLimit.mockReset()
         harness.rateLimit.mockResolvedValue(new Response(null, { status: 429 }))
-        await expect(beforeHook()(hookContext("/two-factor/verify-totp", { code: "123456" })))
-            .rejects.toMatchObject({
-                statusCode: 429,
-                body: { code: "TWO_FACTOR_RATE_LIMITED" },
-            })
+        await expect(beforeHook()(hookContext("/two-factor/verify-totp", { code: "123456" }))).rejects.toMatchObject({
+            statusCode: 429,
+            body: { code: "TWO_FACTOR_RATE_LIMITED" },
+        })
         expect(limiterCalls()).toEqual([["twoFactorVerifyIp"]])
     })
 
@@ -283,25 +300,29 @@ describe("Better Auth endpoint rate limiting", () => {
         harness.rateLimit
             .mockResolvedValueOnce(new Response(null, { status: 429 }))
             .mockResolvedValueOnce(new Response(null, { status: 503 }))
-        await expect(beforeHook()(hookContext("/sign-in/magic-link", { email: "user@example.com" })))
-            .rejects.toMatchObject({
-                statusCode: 503,
-                body: { code: "AUTH_TEMPORARILY_UNAVAILABLE" },
-            })
+        await expect(
+            beforeHook()(hookContext("/sign-in/magic-link", { email: "user@example.com" })),
+        ).rejects.toMatchObject({
+            statusCode: 503,
+            body: { code: "AUTH_TEMPORARILY_UNAVAILABLE" },
+        })
 
         harness.rateLimit.mockReset()
         harness.rateLimit.mockResolvedValue(new Response(null, { status: 503 }))
-        await expect(beforeHook()(hookContext("/two-factor/verify-totp", { code: "123456" })))
-            .rejects.toMatchObject({ statusCode: 503, body: { code: "AUTH_TEMPORARILY_UNAVAILABLE" } })
+        await expect(beforeHook()(hookContext("/two-factor/verify-totp", { code: "123456" }))).rejects.toMatchObject({
+            statusCode: 503,
+            body: { code: "AUTH_TEMPORARILY_UNAVAILABLE" },
+        })
     })
 })
 
 describe("welcome email timing", () => {
     type WelcomeUser = { id: string; email: string; emailVerified: boolean }
-    const options = () => harness.authOptions as {
-        databaseHooks: { user: { create: { after: (user: WelcomeUser) => Promise<void> } } }
-        emailVerification: { afterEmailVerification: (user: WelcomeUser) => Promise<void> }
-    }
+    const options = () =>
+        harness.authOptions as {
+            databaseHooks: { user: { create: { after: (user: WelcomeUser) => Promise<void> } } }
+            emailVerification: { afterEmailVerification: (user: WelcomeUser) => Promise<void> }
+        }
 
     beforeEach(async () => {
         const resend = await import("@/lib/resend")
@@ -322,7 +343,11 @@ describe("welcome email timing", () => {
 
     it("welcomes an email/password user once they verify their address", async () => {
         const resend = await import("@/lib/resend")
-        await options().emailVerification.afterEmailVerification({ id: "u1", email: "new@example.com", emailVerified: true })
+        await options().emailVerification.afterEmailVerification({
+            id: "u1",
+            email: "new@example.com",
+            emailVerified: true,
+        })
         expect(resend.sendWelcomeEmail).toHaveBeenCalledWith("new@example.com", "u1")
     })
 })

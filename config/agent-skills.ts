@@ -83,17 +83,19 @@ export async function getPublishedAgentSkill(name: string) {
 }
 
 export async function getAgentSkillsIndexDocument(): Promise<AgentSkillsIndexDocument> {
-    const skills = await Promise.all(PUBLISHED_AGENT_SKILL_NAMES.map(async (name) => {
-        const publishedSkill = await readPublishedAgentSkill(name)
+    const skills = await Promise.all(
+        PUBLISHED_AGENT_SKILL_NAMES.map(async (name) => {
+            const publishedSkill = await readPublishedAgentSkill(name)
 
-        return {
-            name: publishedSkill.name,
-            type: "skill-md",
-            description: publishedSkill.description,
-            url: getPublishedAgentSkillPath(publishedSkill.name),
-            digest: getSkillDigest(publishedSkill.content),
-        } satisfies AgentSkillEntry
-    }))
+            return {
+                name: publishedSkill.name,
+                type: "skill-md",
+                description: publishedSkill.description,
+                url: getPublishedAgentSkillPath(publishedSkill.name),
+                digest: getSkillDigest(publishedSkill.content),
+            } satisfies AgentSkillEntry
+        }),
+    )
 
     return {
         $schema: AGENT_SKILLS_SCHEMA_URL,

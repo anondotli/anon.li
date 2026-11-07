@@ -8,21 +8,15 @@ import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("DropError")
 
-export default function Error({
-    error,
-    retry,
-}: {
-    error: Error & { digest?: string }
-    retry: () => void
-}) {
+export default function Error({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
     useEffect(() => {
         logger.error("Unhandled error", error)
     }, [error])
 
     return (
         <div className="flex min-h-[40vh] flex-col items-center justify-center px-4">
-            <div className="text-center space-y-6 max-w-md">
-                <div className="mx-auto w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center">
+            <div className="max-w-md space-y-6 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
                     <AlertTriangle className="h-6 w-6 text-destructive" />
                 </div>
 
@@ -33,7 +27,7 @@ export default function Error({
                     </p>
                 </div>
 
-                <div className="flex gap-3 justify-center">
+                <div className="flex justify-center gap-3">
                     <Button onClick={retry} size="sm" className="gap-2">
                         <RefreshCw className="h-4 w-4" />
                         Try again

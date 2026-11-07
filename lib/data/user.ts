@@ -146,23 +146,26 @@ export async function getUserIdByStripeCustomerId(stripeCustomerId: string) {
  * re-reading the same first page on busy days.
  */
 export async function getDripCohort(opts: {
-    minAgeMs: number;
-    maxAgeMs: number;
-    excludeEmails: string[];
-    limit: number;
-    activityGate?: "aliases" | "drops" | "apiKeys";
-    cursor?: string;
+    minAgeMs: number
+    maxAgeMs: number
+    excludeEmails: string[]
+    limit: number
+    activityGate?: "aliases" | "drops" | "apiKeys"
+    cursor?: string
 }) {
-    const { minAgeMs, maxAgeMs, excludeEmails, limit, activityGate, cursor } = opts;
-    const now = Date.now();
-    const upperBound = new Date(now - minAgeMs); // newer boundary
-    const lowerBound = new Date(now - maxAgeMs); // older boundary
+    const { minAgeMs, maxAgeMs, excludeEmails, limit, activityGate, cursor } = opts
+    const now = Date.now()
+    const upperBound = new Date(now - minAgeMs) // newer boundary
+    const lowerBound = new Date(now - maxAgeMs) // older boundary
 
     const activityFilter =
-        activityGate === "aliases" ? { aliases: { none: {} } } :
-        activityGate === "drops" ? { drops: { none: {} } } :
-        activityGate === "apiKeys" ? { apiKeys: { none: {} } } :
-        {};
+        activityGate === "aliases"
+            ? { aliases: { none: {} } }
+            : activityGate === "drops"
+              ? { drops: { none: {} } }
+              : activityGate === "apiKeys"
+                ? { apiKeys: { none: {} } }
+                : {}
 
     return await prisma.user.findMany({
         where: {
@@ -184,10 +187,7 @@ export async function getDripCohort(opts: {
             },
             dripUnsubscribed: false,
             deletionRequest: { is: null },
-            OR: [
-                { referralPlusUntil: null },
-                { referralPlusUntil: { lte: new Date(now) } },
-            ],
+            OR: [{ referralPlusUntil: null }, { referralPlusUntil: { lte: new Date(now) } }],
             email: {
                 notIn: excludeEmails,
                 not: { endsWith: "@anon.li" },
@@ -198,7 +198,7 @@ export async function getDripCohort(opts: {
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         take: limit,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    });
+    })
 }
 
 /**
@@ -217,21 +217,23 @@ export async function getDripCohort(opts: {
  * `offset` past users still inside their cooldown.
  */
 export async function getHeavyFreeUsers(opts: {
-    minAliases: number;
-    minEmailsForwarded: number;
-    excludeEmails: string[];
-    createdBefore: Date;
-    limit: number;
-    offset?: number;
+    minAliases: number
+    minEmailsForwarded: number
+    excludeEmails: string[]
+    createdBefore: Date
+    limit: number
+    offset?: number
 }) {
-    const { minAliases, minEmailsForwarded, excludeEmails, createdBefore, limit, offset = 0 } = opts;
+    const { minAliases, minEmailsForwarded, excludeEmails, createdBefore, limit, offset = 0 } = opts
 
-    return await prisma.$queryRaw<Array<{
-        id: string;
-        email: string;
-        aliasCount: number;
-        emailsForwarded: number;
-    }>>`
+    return await prisma.$queryRaw<
+        Array<{
+            id: string
+            email: string
+            aliasCount: number
+            emailsForwarded: number
+        }>
+    >`
         SELECT u.id, u.email, COUNT(a.id)::int AS "aliasCount", COALESCE(SUM(a."emailsReceived"), 0)::int AS "emailsForwarded"
         FROM users u
         INNER JOIN aliases a ON a."userId" = u.id AND a."organizationId" IS NULL
@@ -263,7 +265,7 @@ export async function getHeavyFreeUsers(opts: {
         ORDER BY COALESCE(SUM(a."emailsReceived"), 0) DESC, COUNT(a.id) DESC, u.id ASC
         LIMIT ${limit}
         OFFSET ${offset}
-    `;
+    `
 }
 
 /**
@@ -284,18 +286,20 @@ export async function getCryptoRenewalReminderUsers(now: Date, windowEnd: Date) 
             currentPeriodEnd: true,
             user: { select: { id: true, email: true } },
         },
-    });
+    })
 
     // Within the grace window (DAY_MS) treat the period end as still valid.
-    const cutoff = now.getTime();
-    return subs
-        // Skip subs whose buyer was deleted (userId SET NULL): no one to remind.
-        .filter((s) => s.user && s.currentPeriodEnd && s.currentPeriodEnd.getTime() + DAY_MS > cutoff)
-        .map((s) => ({
-            id: s.user!.id,
-            email: s.user!.email,
-            product: s.product,
-            tier: s.tier,
-            currentPeriodEnd: s.currentPeriodEnd,
-        }));
+    const cutoff = now.getTime()
+    return (
+        subs
+            // Skip subs whose buyer was deleted (userId SET NULL): no one to remind.
+            .filter((s) => s.user && s.currentPeriodEnd && s.currentPeriodEnd.getTime() + DAY_MS > cutoff)
+            .map((s) => ({
+                id: s.user!.id,
+                email: s.user!.email,
+                product: s.product,
+                tier: s.tier,
+                currentPeriodEnd: s.currentPeriodEnd,
+            }))
+    )
 }

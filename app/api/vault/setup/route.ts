@@ -9,12 +9,7 @@ import {
 } from "@/lib/vault/server"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
 import { enforceVaultRequestGuards } from "@/lib/vault/http"
-import {
-    authSaltSchema,
-    authSecretSchema,
-    vaultSaltSchema,
-    wrappedVaultKeySchema,
-} from "@/lib/vault/validation"
+import { authSaltSchema, authSecretSchema, vaultSaltSchema, wrappedVaultKeySchema } from "@/lib/vault/validation"
 import { z } from "zod"
 
 const ROUTE_NAME = "setup"
@@ -39,9 +34,16 @@ export async function POST(request: Request) {
             // Distinguish a stale-but-valid session so the client can prompt a re-sign-in.
             const staleSession = await getVaultSession({ require2FA: false })
             logVaultWarn(ROUTE_NAME, "Vault setup requires a fresh session", { requestId })
-            return withNoStore(staleSession
-                ? apiError("Please sign in again to finish setting up your vault", ErrorCodes.SESSION_NOT_FRESH, requestId, 401)
-                : apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401))
+            return withNoStore(
+                staleSession
+                    ? apiError(
+                          "Please sign in again to finish setting up your vault",
+                          ErrorCodes.SESSION_NOT_FRESH,
+                          requestId,
+                          401,
+                      )
+                    : apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401),
+            )
         }
 
         // If the user has 2FA enabled, they must have verified it before setting up the vault
@@ -86,7 +88,9 @@ export async function POST(request: Request) {
             })
             // Distinct code so a client retrying after a lost success response
             // can finish instead of dead-ending on a generic conflict.
-            return withNoStore(apiError("Vault security is already configured", ErrorCodes.VAULT_ALREADY_CONFIGURED, requestId, 409))
+            return withNoStore(
+                apiError("Vault security is already configured", ErrorCodes.VAULT_ALREADY_CONFIGURED, requestId, 409),
+            )
         }
 
         const credentialAccount = await getCredentialAccount(session.user.id)
@@ -100,10 +104,7 @@ export async function POST(request: Request) {
                 return withNoStore(apiError("Current password is required", ErrorCodes.UNAUTHORIZED, requestId, 401))
             }
 
-            const passwordValid = await verifyCredentialSecret(
-                session.user.id,
-                validation.data.currentPassword,
-            )
+            const passwordValid = await verifyCredentialSecret(session.user.id, validation.data.currentPassword)
             if (!passwordValid) {
                 logVaultWarn(ROUTE_NAME, "Vault setup rejected due to incorrect current password", {
                     requestId,
@@ -117,7 +118,9 @@ export async function POST(request: Request) {
                 requestId,
                 userId: session.user.id,
             })
-            return withNoStore(apiError("Password login is not configured for this account", ErrorCodes.CONFLICT, requestId, 409))
+            return withNoStore(
+                apiError("Password login is not configured for this account", ErrorCodes.CONFLICT, requestId, 409),
+            )
         }
 
         const passwordHash = await hashCredentialSecret(validation.data.authSecret)
@@ -150,11 +153,16 @@ export async function POST(request: Request) {
             })
         })
 
-        return withNoStore(apiSuccess({
-            ok: true,
-            vaultId: createdSecurity.id,
-            vaultGeneration: createdSecurity.vaultGeneration,
-        }, requestId))
+        return withNoStore(
+            apiSuccess(
+                {
+                    ok: true,
+                    vaultId: createdSecurity.id,
+                    vaultGeneration: createdSecurity.vaultGeneration,
+                },
+                requestId,
+            ),
+        )
     } catch (error) {
         logVaultError(ROUTE_NAME, "Vault setup failed", error, { requestId })
         return withNoStore(apiError("Internal server error", ErrorCodes.INTERNAL_ERROR, requestId, 500))

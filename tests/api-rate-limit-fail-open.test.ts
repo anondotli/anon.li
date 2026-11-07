@@ -7,9 +7,15 @@ vi.mock("@/lib/rate-limit", () => {
     const limiter = { limit, getRemaining }
     return {
         monthlyApiLimiters: {
-            free: limiter, plus: limiter, pro: limiter,
-            dropFree: limiter, dropPlus: limiter, dropPro: limiter,
-            formFree: limiter, formPlus: limiter, formPro: limiter,
+            free: limiter,
+            plus: limiter,
+            pro: limiter,
+            dropFree: limiter,
+            dropPlus: limiter,
+            dropPro: limiter,
+            formFree: limiter,
+            formPlus: limiter,
+            formPro: limiter,
         },
     }
 })

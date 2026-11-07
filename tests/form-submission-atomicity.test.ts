@@ -1,11 +1,7 @@
 /** @vitest-environment node */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const {
-    prisma,
-    tx,
-    getFormOwnerEntitlements,
-} = vi.hoisted(() => {
+const { prisma, tx, getFormOwnerEntitlements } = vi.hoisted(() => {
     const transactionClient = {
         $queryRaw: vi.fn(),
         $executeRaw: vi.fn(),
@@ -19,9 +15,9 @@ const {
         tx: transactionClient,
         prisma: {
             form: { findUnique: vi.fn(), update: vi.fn() },
-            $transaction: vi.fn(async (callback: (client: typeof transactionClient) => unknown) => (
-                callback(transactionClient)
-            )),
+            $transaction: vi.fn(async (callback: (client: typeof transactionClient) => unknown) =>
+                callback(transactionClient),
+            ),
         },
         getFormOwnerEntitlements: vi.fn(),
     }
@@ -126,48 +122,56 @@ describe("FormService.recordSubmission atomic acceptance", () => {
         expect(capSql).toContain('"maxSubmissions" IS NULL')
         expect(capSql).toContain('"submissionsCount" < "maxSubmissions"')
         expect(tx.formUsageEvent.createMany).toHaveBeenCalledWith({
-            data: [{
-                id: "submission-1",
-                userId: "owner-1",
-                organizationId: null,
-                createdAt: new Date("2026-07-15T12:00:00.000Z"),
-            }],
+            data: [
+                {
+                    id: "submission-1",
+                    userId: "owner-1",
+                    organizationId: null,
+                    createdAt: new Date("2026-07-15T12:00:00.000Z"),
+                },
+            ],
             skipDuplicates: true,
         })
     })
 
     it("rejects a password enabled by a concurrent builder edit before incrementing", async () => {
-        tx.form.findUnique.mockResolvedValue(formRow({
-            customKey: true,
-            customKeyVerifier: "new-verifier",
-        }))
+        tx.form.findUnique.mockResolvedValue(
+            formRow({
+                customKey: true,
+                customKeyVerifier: "new-verifier",
+            }),
+        )
 
-        await expect(FormService.recordSubmission("form-1", payload))
-            .rejects.toThrow("Form password verification required")
+        await expect(FormService.recordSubmission("form-1", payload)).rejects.toThrow(
+            "Form password verification required",
+        )
         expect(tx.$executeRaw).not.toHaveBeenCalled()
         expect(tx.formSubmission.create).not.toHaveBeenCalled()
         expect(tx.formUsageEvent.createMany).not.toHaveBeenCalled()
     })
 
     it("rejects a suspended target organization before opening a transaction", async () => {
-        prisma.form.findUnique.mockResolvedValue(formRow({
-            userId: null,
-            organizationId: "org-1",
-            user: null,
-            organization: { suspendedAt: new Date() },
-        }))
+        prisma.form.findUnique.mockResolvedValue(
+            formRow({
+                userId: null,
+                organizationId: "org-1",
+                user: null,
+                organization: { suspendedAt: new Date() },
+            }),
+        )
 
-        await expect(FormService.recordSubmission("form-1", payload))
-            .rejects.toThrow("Form owner is unavailable")
+        await expect(FormService.recordSubmission("form-1", payload)).rejects.toThrow("Form owner is unavailable")
         expect(prisma.$transaction).not.toHaveBeenCalled()
     })
 
     it("allows a team member to save unchanged lifecycle fields", async () => {
-        prisma.form.findUnique.mockResolvedValue(formRow({
-            userId: "creator-1",
-            organizationId: "org-1",
-            disabledByUser: false,
-        }))
+        prisma.form.findUnique.mockResolvedValue(
+            formRow({
+                userId: "creator-1",
+                organizationId: "org-1",
+                disabledByUser: false,
+            }),
+        )
         prisma.form.update.mockResolvedValue({ id: "form-1" })
         getFormOwnerEntitlements.mockResolvedValue({
             limits: {
@@ -179,10 +183,12 @@ describe("FormService.recordSubmission atomic acceptance", () => {
             subscribed: true,
         })
 
-        await expect(FormService.updateForm(
-            "form-1",
-            { userId: "member-1", organizationId: "org-1", role: "member" },
-            { title: "Edited", disabledByUser: false },
-        )).resolves.toMatchObject({ id: "form-1" })
+        await expect(
+            FormService.updateForm(
+                "form-1",
+                { userId: "member-1", organizationId: "org-1", role: "member" },
+                { title: "Edited", disabledByUser: false },
+            ),
+        ).resolves.toMatchObject({ id: "form-1" })
     })
 })

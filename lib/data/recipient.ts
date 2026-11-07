@@ -9,18 +9,15 @@ type RecipientWithAliasCount = Recipient & { _count: { aliases: number } }
  * Get recipients with alias count within an owner scope.
  */
 export async function getRecipientsWithAliasCount(scope: OwnerScope): Promise<RecipientWithAliasCount[]> {
-    return await prisma.recipient.findMany({
+    return (await prisma.recipient.findMany({
         where: ownerWhere(scope),
         include: {
             _count: {
-                select: { aliases: true }
-            }
+                select: { aliases: true },
+            },
         },
-        orderBy: [
-            { isDefault: "desc" },
-            { createdAt: "desc" }
-        ],
-    }) as RecipientWithAliasCount[]
+        orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
+    })) as RecipientWithAliasCount[]
 }
 
 /**
@@ -30,12 +27,9 @@ export async function getVerifiedRecipients(scope: OwnerScope): Promise<Recipien
     return await prisma.recipient.findMany({
         where: {
             ...ownerWhere(scope),
-            verified: true
+            verified: true,
         },
-        orderBy: [
-            { isDefault: "desc" },
-            { createdAt: "desc" }
-        ],
+        orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
     })
 }
 
@@ -44,21 +38,24 @@ export async function getVerifiedRecipients(scope: OwnerScope): Promise<Recipien
  */
 export async function getRecipientById(id: string, scope: OwnerScope): Promise<Recipient | null> {
     return await prisma.recipient.findFirst({
-        where: { id, ...ownerWhere(scope) }
+        where: { id, ...ownerWhere(scope) },
     })
 }
 
 /**
  * Get a recipient by ID with alias count, within a scope.
  */
-export async function getRecipientByIdWithAliasCount(id: string, scope: OwnerScope): Promise<(Recipient & { _count: { aliases: number } }) | null> {
+export async function getRecipientByIdWithAliasCount(
+    id: string,
+    scope: OwnerScope,
+): Promise<(Recipient & { _count: { aliases: number } }) | null> {
     return await prisma.recipient.findFirst({
         where: { id, ...ownerWhere(scope) },
         include: {
             _count: {
-                select: { aliases: true }
-            }
-        }
+                select: { aliases: true },
+            },
+        },
     })
 }
 
@@ -67,7 +64,7 @@ export async function getRecipientByIdWithAliasCount(id: string, scope: OwnerSco
  */
 export async function getRecipientByScopeAndEmail(scope: OwnerScope, email: string): Promise<Recipient | null> {
     return await prisma.recipient.findFirst({
-        where: { ...ownerWhere(scope), email }
+        where: { ...ownerWhere(scope), email },
     })
 }
 
@@ -76,7 +73,7 @@ export async function getRecipientByScopeAndEmail(scope: OwnerScope, email: stri
  */
 export async function getRecipientByVerificationToken(token: string): Promise<Recipient | null> {
     return await prisma.recipient.findUnique({
-        where: { verificationToken: token }
+        where: { verificationToken: token },
     })
 }
 
@@ -85,25 +82,29 @@ export async function getRecipientByVerificationToken(token: string): Promise<Re
  */
 export async function getDefaultRecipient(scope: OwnerScope): Promise<Recipient | null> {
     return await prisma.recipient.findFirst({
-        where: { ...ownerWhere(scope), isDefault: true }
+        where: { ...ownerWhere(scope), isDefault: true },
     })
 }
 
 /**
  * Update a recipient within a scope.
  */
-export async function updateRecipient(id: string, scope: OwnerScope, data: {
-    verified?: boolean
-    isDefault?: boolean
-    verificationToken?: string | null
-    verificationExpiry?: Date | null
-    pgpPublicKey?: string | null
-    pgpFingerprint?: string | null
-    pgpKeyName?: string | null
-}) {
+export async function updateRecipient(
+    id: string,
+    scope: OwnerScope,
+    data: {
+        verified?: boolean
+        isDefault?: boolean
+        verificationToken?: string | null
+        verificationExpiry?: Date | null
+        pgpPublicKey?: string | null
+        pgpFingerprint?: string | null
+        pgpKeyName?: string | null
+    },
+) {
     return await prisma.recipient.updateMany({
         where: { id, ...ownerWhere(scope) },
-        data
+        data,
     })
 }
 
@@ -114,12 +115,12 @@ export async function setDefaultRecipient(scope: OwnerScope, recipientId: string
     // First, unset all defaults within this scope
     await prisma.recipient.updateMany({
         where: { ...ownerWhere(scope), isDefault: true },
-        data: { isDefault: false }
+        data: { isDefault: false },
     })
 
     return await prisma.recipient.update({
         where: { id: recipientId },
-        data: { isDefault: true }
+        data: { isDefault: true },
     })
 }
 
@@ -128,7 +129,7 @@ export async function setDefaultRecipient(scope: OwnerScope, recipientId: string
  */
 export async function deleteRecipientById(id: string, scope: OwnerScope) {
     return await prisma.recipient.deleteMany({
-        where: { id, ...ownerWhere(scope) }
+        where: { id, ...ownerWhere(scope) },
     })
 }
 
@@ -142,26 +143,30 @@ export async function verifyRecipient(id: string) {
         data: {
             verified: true,
             verificationToken: null,
-            verificationExpiry: null
-        }
+            verificationExpiry: null,
+        },
     })
 }
 
 /**
  * Update PGP key for a recipient within a scope.
  */
-export async function updateRecipientPgpKey(id: string, scope: OwnerScope, data: {
-    pgpPublicKey: string | null
-    pgpFingerprint: string | null
-    pgpKeyName: string | null
-}) {
+export async function updateRecipientPgpKey(
+    id: string,
+    scope: OwnerScope,
+    data: {
+        pgpPublicKey: string | null
+        pgpFingerprint: string | null
+        pgpKeyName: string | null
+    },
+) {
     return await prisma.recipient.updateMany({
         where: { id, ...ownerWhere(scope) },
         data: {
             pgpPublicKey: data.pgpPublicKey,
             pgpFingerprint: data.pgpFingerprint,
-            pgpKeyName: data.pgpKeyName
-        }
+            pgpKeyName: data.pgpKeyName,
+        },
     })
 }
 
@@ -174,8 +179,8 @@ export async function createDefaultRecipientForUser(userId: string, email: strin
         data: {
             userId,
             email: email.toLowerCase(),
-            verified: true,  // User's own email is pre-verified
+            verified: true, // User's own email is pre-verified
             isDefault: true,
-        }
+        },
     })
 }

@@ -10,16 +10,15 @@ export function HeroSection() {
             badge={<MarketingBadge href="/blog/introduction">Introducing anon.li</MarketingBadge>}
             title={
                 <>
-                    Privacy by Default.<br className="hidden md:block" />
-                    <span className="italic text-muted-foreground">Not by Request.</span>
+                    Privacy by Default.
+                    <br className="hidden md:block" />
+                    <span className="text-muted-foreground italic">Not by Request.</span>
                 </>
             }
             subtitle="Anonymous email aliases plus end-to-end encrypted file sharing and confidential forms. Drop and Form content stays unreadable to us by design."
             actions={<HeroAuthCta />}
         >
-            <HeroTrustBar
-                items={HERO_TRUST_INDICATORS.map((item) => ({ label: item.label, href: "/security" }))}
-            />
+            <HeroTrustBar items={HERO_TRUST_INDICATORS.map((item) => ({ label: item.label, href: "/security" }))} />
         </PageHero>
     )
 }

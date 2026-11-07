@@ -81,9 +81,11 @@ describe("getAdminDashboardStats admin exclusion", () => {
         const { getAdminDashboardStats } = await import("@/lib/data/admin")
         const result = await getAdminDashboardStats()
 
-        const dropFile = (prisma as unknown as {
-            dropFile: { aggregate: Mock }
-        }).dropFile
+        const dropFile = (
+            prisma as unknown as {
+                dropFile: { aggregate: Mock }
+            }
+        ).dropFile
 
         expect(dropFile.aggregate).toHaveBeenCalledWith({
             where: {
@@ -98,9 +100,11 @@ describe("getAdminDashboardStats admin exclusion", () => {
     })
 
     it("excludes manual grants from MRR without hiding active entitlements", async () => {
-        const subscription = (prisma as unknown as {
-            subscription: { findMany: Mock }
-        }).subscription
+        const subscription = (
+            prisma as unknown as {
+                subscription: { findMany: Mock }
+            }
+        ).subscription
         subscription.findMany.mockResolvedValue([
             { provider: "manual", product: "bundle", tier: "plus", seats: 1 },
             { provider: "stripe", product: "bundle", tier: "plus", seats: 1 },
@@ -110,9 +114,7 @@ describe("getAdminDashboardStats admin exclusion", () => {
         const result = await getAdminRevenueSeries(30)
 
         expect(result.currentMrr).toBe(BUNDLE_PLANS.plus.price.monthly)
-        expect(result.mrrByProduct).toEqual([
-            { product: "bundle", mrr: BUNDLE_PLANS.plus.price.monthly },
-        ])
+        expect(result.mrrByProduct).toEqual([{ product: "bundle", mrr: BUNDLE_PLANS.plus.price.monthly }])
         expect(result.activeSubscriptions).toBe(2)
     })
 })

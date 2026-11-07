@@ -58,16 +58,16 @@ export default function BusinessPage() {
                     <>
                         Privacy your whole
                         <br className="hidden md:block" />
-                        <span className="italic text-muted-foreground"> team can share.</span>
+                        <span className="text-muted-foreground italic"> team can share.</span>
                     </>
                 }
                 subtitle="Shared anonymous aliases, custom domains, and end-to-end encrypted file sharing for your organization - with per-seat billing, roles, and centralized control."
                 actions={
-                    <div className="flex flex-row gap-3 sm:gap-4 w-full sm:w-auto justify-center">
+                    <div className="flex w-full flex-row justify-center gap-3 sm:w-auto sm:gap-4">
                         <Button
                             asChild
                             size="lg"
-                            className="flex-1 sm:flex-none rounded-full px-6 font-medium shadow-lg shadow-primary/10"
+                            className="flex-1 rounded-full px-6 font-medium shadow-lg shadow-primary/10 sm:flex-none"
                         >
                             <Link href="/register">
                                 Start a team <ArrowRight className="ml-2 h-4 w-4" />
@@ -77,7 +77,7 @@ export default function BusinessPage() {
                             variant="outline"
                             size="lg"
                             asChild
-                            className="flex-1 sm:flex-none rounded-full px-6 border-primary/20 bg-background font-medium"
+                            className="flex-1 rounded-full border-primary/20 bg-background px-6 font-medium sm:flex-none"
                         >
                             <Link href="mailto:hi@anon.li?subject=anon.li%20for%20Business">
                                 Talk to sales <Building2 className="ml-2 h-4 w-4 text-muted-foreground" />
@@ -88,17 +88,17 @@ export default function BusinessPage() {
             />
 
             {/* ── Value props ──────────────────────────────────────────────── */}
-            <section id="features" className="w-full py-20 bg-secondary/30">
+            <section id="features" className="w-full bg-secondary/30 py-20">
                 <div className="container mx-auto px-6">
-                    <div className="text-center mb-14 space-y-4">
-                        <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">
+                    <div className="mb-14 space-y-4 text-center">
+                        <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
                             Everything your team needs, nothing it leaks
                         </h2>
-                        <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto font-light">
+                        <p className="mx-auto max-w-2xl text-base font-light text-muted-foreground md:text-lg">
                             The same zero-knowledge tools, now shared across your organization.
                         </p>
                     </div>
-                    <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
+                    <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2 lg:grid-cols-3">
                         <FeatureCard
                             icon={<Mail className="h-6 w-6" />}
                             title="Shared team aliases"
@@ -134,38 +134,47 @@ export default function BusinessPage() {
             </section>
 
             {/* ── The differentiator: zero-knowledge sharing ───────────────── */}
-            <section className="py-20 bg-background border-t border-border/40">
+            <section className="border-t border-border/40 bg-background py-20">
                 <div className="container mx-auto px-6">
-                    <div className="grid gap-12 lg:grid-cols-2 items-center max-w-6xl mx-auto">
+                    <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2">
                         <div className="space-y-6">
                             <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
                                 <Lock className="h-3.5 w-3.5" /> Zero-knowledge by design
                             </div>
-                            <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">
+                            <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
                                 Encrypted for your whole team
                             </h2>
-                            <p className="text-muted-foreground font-light leading-relaxed">
-                                Most &ldquo;team&rdquo; privacy tools just move your plaintext to a company account
-                                they can still read. anon.li doesn&apos;t. Every shared Drop and Form is encrypted to a team
-                                key that&apos;s wrapped to each member&apos;s own keypair, so adding a teammate seals that key
-                                to their device — our servers never hold a readable copy.
+                            <p className="leading-relaxed font-light text-muted-foreground">
+                                Most &ldquo;team&rdquo; privacy tools just move your plaintext to a company account they
+                                can still read. anon.li doesn&apos;t. Every shared Drop and Form is encrypted to a team
+                                key that&apos;s wrapped to each member&apos;s own keypair, so adding a teammate seals
+                                that key to their device — our servers never hold a readable copy.
                             </p>
                             <ul className="space-y-3 text-sm text-muted-foreground">
                                 <li className="flex items-start gap-3">
-                                    <KeyRound className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                                    <span>Members decrypt the same resources in their browser; the server only ever stores ciphertext and wrapped keys.</span>
+                                    <KeyRound className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                                    <span>
+                                        Members decrypt the same resources in their browser; the server only ever stores
+                                        ciphertext and wrapped keys.
+                                    </span>
                                 </li>
                                 <li className="flex items-start gap-3">
-                                    <Users className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                                    <span>Admins grant access using only a member&apos;s public key — no password sharing, no plaintext handoff.</span>
+                                    <Users className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                                    <span>
+                                        Admins grant access using only a member&apos;s public key — no password sharing,
+                                        no plaintext handoff.
+                                    </span>
                                 </li>
                                 <li className="flex items-start gap-3">
-                                    <ShieldCheck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                                    <span>Remove someone and rotate the team key, and they lose access to anything shared afterward.</span>
+                                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                                    <span>
+                                        Remove someone and rotate the team key, and they lose access to anything shared
+                                        afterward.
+                                    </span>
                                 </li>
                             </ul>
                         </div>
-                        <div className="rounded-[2rem] border border-primary/15 bg-card p-8 md:p-10 shadow-xl shadow-primary/5">
+                        <div className="rounded-[2rem] border border-primary/15 bg-card p-8 shadow-xl shadow-primary/5 md:p-10">
                             <ol className="font-mono text-sm">
                                 {ZERO_KNOWLEDGE_FLOW.map((step, i) => (
                                     <li key={i} className="flex gap-3">
@@ -173,7 +182,10 @@ export default function BusinessPage() {
                                             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs text-primary">
                                                 {i + 1}
                                             </span>
-                                            <span aria-hidden className="my-1 h-4 w-px border-l border-dashed border-border/60" />
+                                            <span
+                                                aria-hidden
+                                                className="my-1 h-4 w-px border-l border-dashed border-border/60"
+                                            />
                                         </div>
                                         <span className="pt-1.5 leading-tight text-muted-foreground">{step}</span>
                                     </li>
@@ -191,14 +203,12 @@ export default function BusinessPage() {
             </section>
 
             {/* ── How it works ─────────────────────────────────────────────── */}
-            <section className="py-20 bg-secondary/30 border-t border-border/40">
+            <section className="border-t border-border/40 bg-secondary/30 py-20">
                 <div className="container mx-auto px-6">
-                    <div className="text-center mb-14 space-y-4">
-                        <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">
-                            Set up your team
-                        </h2>
+                    <div className="mb-14 space-y-4 text-center">
+                        <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">Set up your team</h2>
                     </div>
-                    <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4 max-w-6xl mx-auto">
+                    <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2 lg:grid-cols-4">
                         <StepCard
                             number="1"
                             icon={<Building2 className="h-6 w-6" />}
@@ -228,23 +238,32 @@ export default function BusinessPage() {
             </section>
 
             {/* ── Pricing teaser + final CTA ───────────────────────────────── */}
-            <section className="py-24 bg-background border-t border-border/40">
+            <section className="border-t border-border/40 bg-background py-24">
                 <div className="container mx-auto px-6">
-                    <div className="max-w-3xl mx-auto text-center space-y-6">
-                        <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight text-primary">
+                    <div className="mx-auto max-w-3xl space-y-6 text-center">
+                        <h2 className="font-serif text-3xl font-medium tracking-tight text-primary md:text-4xl">
                             Simple per-seat pricing
                         </h2>
-                        <p className="text-muted-foreground font-light leading-relaxed">
-                            One Business plan covers alias, drop, and form for every member. Need volume pricing,
-                            custom terms, or a security review? Enterprise is sales-led — tell us what you need.
+                        <p className="leading-relaxed font-light text-muted-foreground">
+                            One Business plan covers alias, drop, and form for every member. Need volume pricing, custom
+                            terms, or a security review? Enterprise is sales-led — tell us what you need.
                         </p>
-                        <div className="flex flex-row gap-3 sm:gap-4 justify-center pt-2">
-                            <Button asChild size="lg" className="rounded-full px-6 font-medium shadow-lg shadow-primary/10">
+                        <div className="flex flex-row justify-center gap-3 pt-2 sm:gap-4">
+                            <Button
+                                asChild
+                                size="lg"
+                                className="rounded-full px-6 font-medium shadow-lg shadow-primary/10"
+                            >
                                 <Link href="/pricing#teams">
                                     See team pricing <Sparkles className="ml-2 h-4 w-4" />
                                 </Link>
                             </Button>
-                            <Button asChild variant="outline" size="lg" className="rounded-full px-6 border-primary/20 bg-background font-medium">
+                            <Button
+                                asChild
+                                variant="outline"
+                                size="lg"
+                                className="rounded-full border-primary/20 bg-background px-6 font-medium"
+                            >
                                 <Link href="mailto:hi@anon.li?subject=anon.li%20Enterprise">Contact sales</Link>
                             </Button>
                         </div>

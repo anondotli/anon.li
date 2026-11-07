@@ -25,11 +25,7 @@ export async function ensureIdentityKeypair(
     vaultGeneration: number,
     vaultId: string,
 ): Promise<string> {
-    const existing = await readVaultApiData(
-        "/api/vault/identity",
-        undefined,
-        parseVaultData(IdentityMaterialSchema),
-    )
+    const existing = await readVaultApiData("/api/vault/identity", undefined, parseVaultData(IdentityMaterialSchema))
     if (existing.identityPublicKey && existing.identityKeyGeneration === vaultGeneration) {
         return existing.identityPublicKey
     }

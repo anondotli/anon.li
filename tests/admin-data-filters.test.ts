@@ -42,7 +42,19 @@ import {
 } from "@/lib/data/admin"
 
 type Model = { findMany: Mock; count: Mock }
-const db = prisma as unknown as Record<"user" | "apiKey" | "form" | "drop" | "alias" | "recipient" | "abuseReport" | "subscription" | "cryptoPayment" | "auditLog", Model> & { $queryRaw: Mock }
+const db = prisma as unknown as Record<
+    | "user"
+    | "apiKey"
+    | "form"
+    | "drop"
+    | "alias"
+    | "recipient"
+    | "abuseReport"
+    | "subscription"
+    | "cryptoPayment"
+    | "auditLog",
+    Model
+> & { $queryRaw: Mock }
 
 function whereOf(mock: Mock, call = 0) {
     return mock.mock.calls[call]![0].where
@@ -57,7 +69,18 @@ function sqlText(call: unknown[]): string {
 
 beforeEach(() => {
     vi.clearAllMocks()
-    for (const key of ["user", "apiKey", "form", "drop", "alias", "recipient", "abuseReport", "subscription", "cryptoPayment", "auditLog"] as const) {
+    for (const key of [
+        "user",
+        "apiKey",
+        "form",
+        "drop",
+        "alias",
+        "recipient",
+        "abuseReport",
+        "subscription",
+        "cryptoPayment",
+        "auditLog",
+    ] as const) {
         db[key].findMany.mockResolvedValue([])
         db[key].count.mockResolvedValue(0)
     }
@@ -101,8 +124,22 @@ describe("getAdminReports", () => {
         db.$queryRaw.mockResolvedValue([{ id: "r_urgent" }, { id: "r_low" }])
         db.abuseReport.count.mockResolvedValue(2)
         db.abuseReport.findMany.mockResolvedValue([
-            { id: "r_low", serviceType: "drop", decryptionKey: null, decryptionKeyEncrypted: false, priority: "low", createdAt: new Date() },
-            { id: "r_urgent", serviceType: "drop", decryptionKey: null, decryptionKeyEncrypted: false, priority: "urgent", createdAt: new Date() },
+            {
+                id: "r_low",
+                serviceType: "drop",
+                decryptionKey: null,
+                decryptionKeyEncrypted: false,
+                priority: "low",
+                createdAt: new Date(),
+            },
+            {
+                id: "r_urgent",
+                serviceType: "drop",
+                decryptionKey: null,
+                decryptionKeyEncrypted: false,
+                priority: "urgent",
+                createdAt: new Date(),
+            },
         ])
 
         const result = await getAdminReports({ status: "all", page: "2" })
@@ -179,11 +216,24 @@ describe("counts", () => {
 describe("getAdminTakedowns", () => {
     it("merges drop, form and alias takedowns newest first", async () => {
         db.drop.findMany.mockResolvedValue([
-            { id: "drop_1", takedownReason: "Malware", takenDownAt: new Date("2026-10-01"), user: null, _count: { files: 2 } },
+            {
+                id: "drop_1",
+                takedownReason: "Malware",
+                takenDownAt: new Date("2026-10-01"),
+                user: null,
+                _count: { files: 2 },
+            },
         ])
         db.drop.count.mockResolvedValue(1)
         db.form.findMany.mockResolvedValue([
-            { id: "form_1", title: "Phish", takedownReason: "Phishing", takenDownAt: new Date("2026-10-03"), submissionsCount: 1, user: null },
+            {
+                id: "form_1",
+                title: "Phish",
+                takedownReason: "Phishing",
+                takenDownAt: new Date("2026-10-03"),
+                submissionsCount: 1,
+                user: null,
+            },
         ])
         db.form.count.mockResolvedValue(1)
         db.alias.findMany.mockResolvedValue([
@@ -194,7 +244,11 @@ describe("getAdminTakedowns", () => {
         const result = await getAdminTakedowns({})
 
         expect(result.total).toBe(3)
-        expect(result.takedowns.map((row) => `${row.type}:${row.id}`)).toEqual(["form:form_1", "alias:alias_1", "drop:drop_1"])
+        expect(result.takedowns.map((row) => `${row.type}:${row.id}`)).toEqual([
+            "form:form_1",
+            "alias:alias_1",
+            "drop:drop_1",
+        ])
         expect(whereOf(db.alias.findMany)).toMatchObject({ takenDownAt: { not: null } })
     })
 

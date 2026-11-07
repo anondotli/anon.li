@@ -39,7 +39,8 @@ async function flushPromises() {
 
 vi.mock("@/lib/vault/runtime", () => ({
     getVaultRuntime: () => getVaultRuntime(),
-    setVaultRuntime: (key: CryptoKey, vaultGeneration: number, vaultId: string) => setVaultRuntime(key, vaultGeneration, vaultId),
+    setVaultRuntime: (key: CryptoKey, vaultGeneration: number, vaultId: string) =>
+        setVaultRuntime(key, vaultGeneration, vaultId),
     clearVaultRuntime: () => clearVaultRuntime(),
 }))
 
@@ -54,7 +55,8 @@ vi.mock("@/lib/vault/trusted-browser", () => ({
 }))
 
 vi.mock("@/lib/vault/client", () => ({
-    persistTrustedBrowser: (vaultKey: CryptoKey, vaultGeneration: number, vaultId: string) => persistTrustedBrowser(vaultKey, vaultGeneration, vaultId),
+    persistTrustedBrowser: (vaultKey: CryptoKey, vaultGeneration: number, vaultId: string) =>
+        persistTrustedBrowser(vaultKey, vaultGeneration, vaultId),
     readVaultApiData: (input: string, init?: RequestInit) => readVaultApiData(input, init),
 }))
 
@@ -270,9 +272,11 @@ describe("VaultProvider", () => {
 
         expect(screen.getByText("unlocked:none")).toBeTruthy()
         expect(setVaultRuntime).toHaveBeenCalledWith(vaultKey, 2, "vault-123")
-        expect(broadcastVaultMessage).toHaveBeenCalledWith(expect.objectContaining({
-            type: "VAULT_UNLOCKED",
-        }))
+        expect(broadcastVaultMessage).toHaveBeenCalledWith(
+            expect.objectContaining({
+                type: "VAULT_UNLOCKED",
+            }),
+        )
     })
 
     it("surfaces incorrect password only when password unwrap fails", async () => {
@@ -408,9 +412,11 @@ describe("VaultProvider", () => {
 
         expect(screen.getByText("locked")).toBeTruthy()
         expect(clearVaultRuntime).toHaveBeenCalled()
-        expect(broadcastVaultMessage).toHaveBeenCalledWith(expect.objectContaining({
-            type: "VAULT_LOCKED",
-        }))
+        expect(broadcastVaultMessage).toHaveBeenCalledWith(
+            expect.objectContaining({
+                type: "VAULT_LOCKED",
+            }),
+        )
     })
 
     it("stays unlocked through inactivity while the session is still valid", async () => {

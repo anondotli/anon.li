@@ -3,22 +3,9 @@
 import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { ChevronLeft, ChevronRight, ClipboardList, ExternalLink, FileBox, Mail, Search } from "lucide-react"
@@ -87,14 +74,14 @@ export function ReportTable({ reports, total, page, totalPages, status, serviceT
     }
 
     const openFileWithKey = (resourceId: string, decryptionKey: string) => {
-        window.open(`/d/${resourceId}#${decryptionKey}`, '_blank')
+        window.open(`/d/${resourceId}#${decryptionKey}`, "_blank")
     }
 
     return (
         <div className="space-y-4">
-            <div className="flex gap-4 flex-wrap">
-                <div className="relative flex-1 min-w-[200px] max-w-sm">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <div className="flex flex-wrap gap-4">
+                <div className="relative max-w-sm min-w-[200px] flex-1">
+                    <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                         placeholder="Search by resource ID or description..."
                         value={searchInput}
@@ -198,9 +185,7 @@ export function ReportTable({ reports, total, page, totalPages, status, serviceT
                                     </TableCell>
                                     <TableCell>
                                         <div className="flex items-center gap-1.5">
-                                            <Badge variant="outline">
-                                                {getReasonLabel(report.reason)}
-                                            </Badge>
+                                            <Badge variant="outline">{getReasonLabel(report.reason)}</Badge>
                                             {(() => {
                                                 const pb = getPriorityBadge(report.priority ?? undefined)
                                                 return pb ? (
@@ -241,7 +226,7 @@ export function ReportTable({ reports, total, page, totalPages, status, serviceT
                         })}
                         {reports.length === 0 && (
                             <TableRow>
-                                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                                <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                                     No reports found
                                 </TableCell>
                             </TableRow>
@@ -277,7 +262,6 @@ export function ReportTable({ reports, total, page, totalPages, status, serviceT
                     </div>
                 </div>
             )}
-
         </div>
     )
 }

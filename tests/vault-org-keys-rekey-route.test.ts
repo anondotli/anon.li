@@ -103,10 +103,12 @@ describe("POST /api/vault/org-keys/rekey", () => {
     })
 
     it("400 on an empty item id", async () => {
-        const res = await POST(postReq({
-            ...body,
-            dropKeys: [{ id: "", wrappedKey: "rewrapped" }],
-        }))
+        const res = await POST(
+            postReq({
+                ...body,
+                dropKeys: [{ id: "", wrappedKey: "rewrapped" }],
+            }),
+        )
         expect(res.status).toBe(400)
         expect(prisma.organization.updateMany).not.toHaveBeenCalled()
     })
@@ -154,7 +156,8 @@ describe("POST /api/vault/org-keys/rekey", () => {
         // Re-grant every current member exactly once.
         expect(prisma.organizationMemberKey.upsert).toHaveBeenCalledTimes(2)
         const grantedUserIds = prisma.organizationMemberKey.upsert.mock.calls.map(
-            (c) => (c[0] as { where: { organizationId_userId: { userId: string } } }).where.organizationId_userId.userId,
+            (c) =>
+                (c[0] as { where: { organizationId_userId: { userId: string } } }).where.organizationId_userId.userId,
         )
         expect(grantedUserIds).toEqual(expect.arrayContaining(["owner-1", "u2"]))
 
@@ -185,22 +188,31 @@ describe("POST /api/vault/org-keys/rekey", () => {
         ["an empty member list", { ...body, memberGrants: [] }],
         ["a missing member id", { ...body, memberGrants: body.memberGrants.slice(0, 1) }],
         ["a duplicate member id", { ...body, memberGrants: [...body.memberGrants, body.memberGrants[0]] }],
-        ["an extra member id", {
-            ...body,
-            memberGrants: [...body.memberGrants, { userId: "ghost", wrappedOrgVaultKey: "sealed-ghost" }],
-        }],
+        [
+            "an extra member id",
+            {
+                ...body,
+                memberGrants: [...body.memberGrants, { userId: "ghost", wrappedOrgVaultKey: "sealed-ghost" }],
+            },
+        ],
         ["a missing Drop id", { ...body, dropKeys: body.dropKeys.slice(0, 1) }],
         ["a duplicate Drop id", { ...body, dropKeys: [...body.dropKeys, body.dropKeys[0]] }],
-        ["an extra Drop id", {
-            ...body,
-            dropKeys: [...body.dropKeys, { id: "other-org-drop", wrappedKey: "forged" }],
-        }],
+        [
+            "an extra Drop id",
+            {
+                ...body,
+                dropKeys: [...body.dropKeys, { id: "other-org-drop", wrappedKey: "forged" }],
+            },
+        ],
         ["a missing Form id", { ...body, formKeys: body.formKeys.slice(0, 1) }],
         ["a duplicate Form id", { ...body, formKeys: [...body.formKeys, body.formKeys[0]] }],
-        ["an extra Form id", {
-            ...body,
-            formKeys: [...body.formKeys, { id: "other-org-form", wrappedKey: "forged" }],
-        }],
+        [
+            "an extra Form id",
+            {
+                ...body,
+                formKeys: [...body.formKeys, { id: "other-org-form", wrappedKey: "forged" }],
+            },
+        ],
     ])("409 without writes or audit for %s", async (_label, mismatchedBody) => {
         const res = await POST(postReq(mismatchedBody))
         const payload = await res.json()
@@ -228,9 +240,7 @@ describe("POST /api/vault/org-keys/rekey", () => {
             organization = { orgKeyGeneration: 2, keyRotationRecommendedAt: null }
             return { count: 1 }
         })
-        prisma.dropOwnerKey.updateMany
-            .mockResolvedValueOnce({ count: 1 })
-            .mockResolvedValueOnce({ count: 0 })
+        prisma.dropOwnerKey.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 })
         prisma.$transaction.mockImplementation(async (impl: (tx: typeof prisma) => Promise<unknown>) => {
             const snapshot = { ...organization }
             try {
@@ -278,7 +288,8 @@ describe("POST /api/vault/org-keys/rekey", () => {
     })
 })
 
-const ENVELOPE = (tag: string) => JSON.stringify({ v: 1, alg: "AES-256-GCM", iv: "i".repeat(16), ct: tag.replace(/[^A-Za-z0-9_-]/g, "_") })
+const ENVELOPE = (tag: string) =>
+    JSON.stringify({ v: 1, alg: "AES-256-GCM", iv: "i".repeat(16), ct: tag.replace(/[^A-Za-z0-9_-]/g, "_") })
 
 describe("org alias metadata in rotation", () => {
     const LABEL = ENVELOPE("old-label")
@@ -309,20 +320,22 @@ describe("org alias metadata in rotation", () => {
             { id: "a2", encryptedLabel: ENVELOPE("legacy"), encryptedNote: null },
         ])
 
-        const res = await POST(postReq({
-            ...body,
-            aliasMetadata: [
-                {
-                    id: "a1",
-                    previousLabelHash: await hashCiphertext(LABEL),
-                    previousNoteHash: await hashCiphertext(NOTE),
-                    encryptedLabel: ENVELOPE("new-l"),
-                    encryptedNote: ENVELOPE("new-n"),
-                },
-                // Legacy personal-key label: echoed for the snapshot, not rewritten.
-                { id: "a2", previousLabelHash: await hashCiphertext(ENVELOPE("legacy")), previousNoteHash: null },
-            ],
-        }))
+        const res = await POST(
+            postReq({
+                ...body,
+                aliasMetadata: [
+                    {
+                        id: "a1",
+                        previousLabelHash: await hashCiphertext(LABEL),
+                        previousNoteHash: await hashCiphertext(NOTE),
+                        encryptedLabel: ENVELOPE("new-l"),
+                        encryptedNote: ENVELOPE("new-n"),
+                    },
+                    // Legacy personal-key label: echoed for the snapshot, not rewritten.
+                    { id: "a2", previousLabelHash: await hashCiphertext(ENVELOPE("legacy")), previousNoteHash: null },
+                ],
+            }),
+        )
 
         expect(res.status).toBe(200)
         expect(prisma.alias.updateMany).toHaveBeenCalledTimes(1)
@@ -335,15 +348,19 @@ describe("org alias metadata in rotation", () => {
     it("409 ROTATION_DATA_CHANGED when a label was edited since the GET (no revert)", async () => {
         prisma.alias.findMany.mockResolvedValue([{ id: "a1", encryptedLabel: ENVELOPE("edited"), encryptedNote: null }])
 
-        const res = await POST(postReq({
-            ...body,
-            aliasMetadata: [{
-                id: "a1",
-                previousLabelHash: await hashCiphertext(LABEL),
-                previousNoteHash: null,
-                encryptedLabel: ENVELOPE("rekeyed-stale"),
-            }],
-        }))
+        const res = await POST(
+            postReq({
+                ...body,
+                aliasMetadata: [
+                    {
+                        id: "a1",
+                        previousLabelHash: await hashCiphertext(LABEL),
+                        previousNoteHash: null,
+                        encryptedLabel: ENVELOPE("rekeyed-stale"),
+                    },
+                ],
+            }),
+        )
 
         expect(res.status).toBe(409)
         expect((await res.json()).error.code).toBe("ROTATION_DATA_CHANGED")
@@ -364,34 +381,81 @@ describe("org alias metadata in rotation", () => {
         prisma.alias.findMany.mockResolvedValue([{ id: "a1", encryptedLabel: LABEL, encryptedNote: null }])
         prisma.alias.updateMany.mockResolvedValue({ count: 0 })
 
-        const res = await POST(postReq({
-            ...body,
-            aliasMetadata: [{ id: "a1", previousLabelHash: await hashCiphertext(LABEL), previousNoteHash: null, encryptedLabel: ENVELOPE("x") }],
-        }))
+        const res = await POST(
+            postReq({
+                ...body,
+                aliasMetadata: [
+                    {
+                        id: "a1",
+                        previousLabelHash: await hashCiphertext(LABEL),
+                        previousNoteHash: null,
+                        encryptedLabel: ENVELOPE("x"),
+                    },
+                ],
+            }),
+        )
         expect(res.status).toBe(409)
         expect(audit).not.toHaveBeenCalled()
     })
 
     it("409 for an alias id that isn't an org alias with metadata (e.g. forged/personal)", async () => {
-        const res = await POST(postReq({
-            ...body,
-            aliasMetadata: [{ id: "someone-elses", previousLabelHash: await hashCiphertext(LABEL), previousNoteHash: null, encryptedLabel: ENVELOPE("x") }],
-        }))
+        const res = await POST(
+            postReq({
+                ...body,
+                aliasMetadata: [
+                    {
+                        id: "someone-elses",
+                        previousLabelHash: await hashCiphertext(LABEL),
+                        previousNoteHash: null,
+                        encryptedLabel: ENVELOPE("x"),
+                    },
+                ],
+            }),
+        )
         expect(res.status).toBe(409)
         expect(prisma.alias.updateMany).not.toHaveBeenCalled()
     })
 
     it.each([
-        ["a duplicate alias id", () => [
-            { id: "a1", previousLabelHash: "h".repeat(43), previousNoteHash: null },
-            { id: "a1", previousLabelHash: "h".repeat(43), previousNoteHash: null },
-        ]],
+        [
+            "a duplicate alias id",
+            () => [
+                { id: "a1", previousLabelHash: "h".repeat(43), previousNoteHash: null },
+                { id: "a1", previousLabelHash: "h".repeat(43), previousNoteHash: null },
+            ],
+        ],
         ["a missing previous hash", () => [{ id: "a1", encryptedLabel: ENVELOPE("x") }]],
         ["a malformed hash", () => [{ id: "a1", previousLabelHash: "short", previousNoteHash: null }]],
-        ["a new value for a field that was empty", () => [{ id: "a1", previousLabelHash: null, previousNoteHash: null, encryptedLabel: ENVELOPE("x") }]],
-        ["a non-envelope value", () => [{ id: "a1", previousLabelHash: "h".repeat(43), previousNoteHash: null, encryptedLabel: "plaintext label" }]],
-        ["an oversized envelope", () => [{ id: "a1", previousLabelHash: "h".repeat(43), previousNoteHash: null, encryptedLabel: ENVELOPE("x".repeat(3000)) }]],
-        ["an unknown field", () => [{ id: "a1", previousLabelHash: "h".repeat(43), previousNoteHash: null, userId: "u" }]],
+        [
+            "a new value for a field that was empty",
+            () => [{ id: "a1", previousLabelHash: null, previousNoteHash: null, encryptedLabel: ENVELOPE("x") }],
+        ],
+        [
+            "a non-envelope value",
+            () => [
+                {
+                    id: "a1",
+                    previousLabelHash: "h".repeat(43),
+                    previousNoteHash: null,
+                    encryptedLabel: "plaintext label",
+                },
+            ],
+        ],
+        [
+            "an oversized envelope",
+            () => [
+                {
+                    id: "a1",
+                    previousLabelHash: "h".repeat(43),
+                    previousNoteHash: null,
+                    encryptedLabel: ENVELOPE("x".repeat(3000)),
+                },
+            ],
+        ],
+        [
+            "an unknown field",
+            () => [{ id: "a1", previousLabelHash: "h".repeat(43), previousNoteHash: null, userId: "u" }],
+        ],
     ])("400 on %s", async (_name, aliasMetadata) => {
         const res = await POST(postReq({ ...body, aliasMetadata: aliasMetadata() }))
         expect(res.status).toBe(400)

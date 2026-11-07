@@ -38,16 +38,20 @@ export async function notifyFormSubmission(formId: string, submissionId: string)
         // The title is user-controlled: strip header-injection/bidi chars and
         // defang links, like org/inviter names in invitation emails.
         const safeTitle = sanitizeEmailUserContent(form.title)
-        const results = await Promise.all(recipients.map((recipient) => sendEmail({
-            to: recipient,
-            subject: sanitizeEmailSubject(`New response to "${safeTitle}"`),
-            react: FormSubmissionNotificationEmail({
-                formTitle: safeTitle,
-                submissionId,
-                dashboardUrl,
-                receivedAt: new Date(),
-            }),
-        })))
+        const results = await Promise.all(
+            recipients.map((recipient) =>
+                sendEmail({
+                    to: recipient,
+                    subject: sanitizeEmailSubject(`New response to "${safeTitle}"`),
+                    react: FormSubmissionNotificationEmail({
+                        formTitle: safeTitle,
+                        submissionId,
+                        dashboardUrl,
+                        receivedAt: new Date(),
+                    }),
+                }),
+            ),
+        )
         if (results.some((result) => !result.success)) {
             logger.warn("Form notification email failed", { formId, submissionId })
         }

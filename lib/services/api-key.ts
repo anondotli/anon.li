@@ -6,7 +6,6 @@ import { assertCanAccess, assertCanManage, isOrgScope, type OwnerScope } from "@
 import { isOrgSubscribed } from "@/lib/data/auth"
 
 export class ApiKeyService {
-
     static hashKey(key: string): string {
         return crypto.createHash("sha256").update(key).digest("hex")
     }

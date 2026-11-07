@@ -77,9 +77,7 @@ describe("crypto renewal reminders", () => {
         mocks.getCryptoRenewalReminderUsers.mockResolvedValue([
             { id: "user_1", email: "u@example.com", product: "bundle", tier: "plus", currentPeriodEnd: periodEnd },
         ])
-        mocks.redisGet.mockImplementation(async (key: string) =>
-            key.endsWith(previousPeriodKey) ? "1" : null,
-        )
+        mocks.redisGet.mockImplementation(async (key: string) => (key.endsWith(previousPeriodKey) ? "1" : null))
 
         const result = await handleBillingCron()
 
@@ -89,7 +87,13 @@ describe("crypto renewal reminders", () => {
 
     it("does not resend within the same period", async () => {
         mocks.getCryptoRenewalReminderUsers.mockResolvedValue([
-            { id: "user_1", email: "u@example.com", product: "bundle", tier: "plus", currentPeriodEnd: new Date(Date.now() + 2 * DAY) },
+            {
+                id: "user_1",
+                email: "u@example.com",
+                product: "bundle",
+                tier: "plus",
+                currentPeriodEnd: new Date(Date.now() + 2 * DAY),
+            },
         ])
         mocks.redisGet.mockResolvedValue("1")
 
@@ -100,7 +104,12 @@ describe("crypto renewal reminders", () => {
 })
 
 describe("getRecoverableCryptoInvoices", () => {
-    const row = (id: string, status = "waiting") => ({ id, status, createdAt: new Date(), user: { email: "u@example.com" } })
+    const row = (id: string, status = "waiting") => ({
+        id,
+        status,
+        createdAt: new Date(),
+        user: { email: "u@example.com" },
+    })
 
     it("fills the batch with the oldest waiting invoices first, then the newest invoices", async () => {
         mocks.cryptoPaymentFindMany.mockReset()
@@ -108,18 +117,28 @@ describe("getRecoverableCryptoInvoices", () => {
             .mockResolvedValueOnce([row("old_1"), row("old_2")]) // oldest waiting
             .mockResolvedValueOnce([row("new_1", "expired"), row("old_2"), row("new_2")]) // newest
 
-        const result = await getRecoverableCryptoInvoices({ createdBefore: new Date(), createdAfter: new Date(0), limit: 4 })
+        const result = await getRecoverableCryptoInvoices({
+            createdBefore: new Date(),
+            createdAfter: new Date(0),
+            limit: 4,
+        })
 
-        expect(mocks.cryptoPaymentFindMany).toHaveBeenNthCalledWith(1, expect.objectContaining({
-            where: expect.objectContaining({ status: "waiting" }),
-            orderBy: { createdAt: "asc" },
-            take: 2,
-        }))
-        expect(mocks.cryptoPaymentFindMany).toHaveBeenNthCalledWith(2, expect.objectContaining({
-            where: expect.objectContaining({ status: { in: ["waiting", "expired"] } }),
-            orderBy: { createdAt: "desc" },
-            take: 4,
-        }))
+        expect(mocks.cryptoPaymentFindMany).toHaveBeenNthCalledWith(
+            1,
+            expect.objectContaining({
+                where: expect.objectContaining({ status: "waiting" }),
+                orderBy: { createdAt: "asc" },
+                take: 2,
+            }),
+        )
+        expect(mocks.cryptoPaymentFindMany).toHaveBeenNthCalledWith(
+            2,
+            expect.objectContaining({
+                where: expect.objectContaining({ status: { in: ["waiting", "expired"] } }),
+                orderBy: { createdAt: "desc" },
+                take: 4,
+            }),
+        )
         // Deduplicated and capped at the limit.
         expect(result.map((r) => r.id)).toEqual(["old_1", "old_2", "new_1", "new_2"])
     })

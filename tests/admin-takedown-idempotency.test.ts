@@ -175,7 +175,13 @@ describe("AdminService — takedowns are idempotent (one strike per takedown)", 
     })
 
     it("alias: an owner pausing the alias beforehand does not dodge the strike", async () => {
-        db.alias.findFirst.mockResolvedValue({ id: "alias_1", userId: "user_1", active: false, takenDownAt: null, user: owner })
+        db.alias.findFirst.mockResolvedValue({
+            id: "alias_1",
+            userId: "user_1",
+            active: false,
+            takenDownAt: null,
+            user: owner,
+        })
         db.alias.updateMany.mockResolvedValue({ count: 1 })
 
         const result = await AdminService.takedownAlias("a@anon.li")
@@ -222,7 +228,12 @@ describe("AdminService — takedowns are idempotent (one strike per takedown)", 
 
 describe("AdminService.deleteDomain", () => {
     it("deletes the personal domain's aliases with the domain, atomically", async () => {
-        db.domain.findUnique.mockResolvedValue({ id: "dom_1", domain: "example.com", userId: "user_1", organizationId: null })
+        db.domain.findUnique.mockResolvedValue({
+            id: "dom_1",
+            domain: "example.com",
+            userId: "user_1",
+            organizationId: null,
+        })
         db.alias.deleteMany.mockResolvedValue({ count: 4 })
 
         const result = await AdminService.deleteDomain("dom_1")
@@ -236,7 +247,12 @@ describe("AdminService.deleteDomain", () => {
     })
 
     it("scopes alias deletion to the owning org for an org domain", async () => {
-        db.domain.findUnique.mockResolvedValue({ id: "dom_2", domain: "org.example", userId: null, organizationId: "org_1" })
+        db.domain.findUnique.mockResolvedValue({
+            id: "dom_2",
+            domain: "org.example",
+            userId: null,
+            organizationId: "org_1",
+        })
         db.alias.deleteMany.mockResolvedValue({ count: 0 })
 
         await AdminService.deleteDomain("dom_2")

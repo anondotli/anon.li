@@ -13,9 +13,15 @@ const limiters = vi.hoisted(() => {
         getRemaining: vi.fn(async () => ({ limit: 1, remaining: 1, reset: Date.now() })),
     })
     return {
-        free: make("free"), plus: make("plus"), pro: make("pro"),
-        dropFree: make("dropFree"), dropPlus: make("dropPlus"), dropPro: make("dropPro"),
-        formFree: make("formFree"), formPlus: make("formPlus"), formPro: make("formPro"),
+        free: make("free"),
+        plus: make("plus"),
+        pro: make("pro"),
+        dropFree: make("dropFree"),
+        dropPlus: make("dropPlus"),
+        dropPro: make("dropPro"),
+        formFree: make("formFree"),
+        formPlus: make("formPlus"),
+        formPro: make("formPro"),
     }
 })
 
@@ -30,7 +36,8 @@ const dropProUser = {
 }
 
 function usedLimiter(): string | undefined {
-    return Object.values(limiters).find((l) => l.limit.mock.calls.length > 0 || l.getRemaining.mock.calls.length > 0)?.name
+    return Object.values(limiters).find((l) => l.limit.mock.calls.length > 0 || l.getRemaining.mock.calls.length > 0)
+        ?.name
 }
 
 beforeEach(() => {

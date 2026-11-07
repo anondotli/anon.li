@@ -50,7 +50,14 @@ describe("audit() — org events", () => {
         prisma.auditLog.create.mockResolvedValue({})
         await audit({ action: "user.ban", actorId: "admin-1" })
         expect(prisma.auditLog.create).toHaveBeenCalledWith({
-            data: { action: "user.ban", actorId: "admin-1", targetId: null, organizationId: null, metadata: null, ip: null },
+            data: {
+                action: "user.ban",
+                actorId: "admin-1",
+                targetId: null,
+                organizationId: null,
+                metadata: null,
+                ip: null,
+            },
         })
     })
 

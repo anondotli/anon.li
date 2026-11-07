@@ -2,23 +2,22 @@ import "server-only"
 import { prisma } from "@/lib/prisma"
 import { createLogger } from "@/lib/logger"
 import { captureServerEvent, flushPostHog } from "@/lib/posthog.server"
-import {
-    ALIAS_PLANS,
-    BUNDLE_PLANS,
-    BUSINESS_PLAN,
-    BUSINESS_SEAT_PRICE,
-    DROP_PLANS,
-    FORM_PLANS,
-} from "@/config/plans"
+import { ALIAS_PLANS, BUNDLE_PLANS, BUSINESS_PLAN, BUSINESS_SEAT_PRICE, DROP_PLANS, FORM_PLANS } from "@/config/plans"
 
 const logger = createLogger("CronBusinessSnapshot")
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-const PLANS_BY_PRODUCT: Record<string, Record<string, {
-    price: { monthly: number; yearly: number }
-    priceIds?: { monthly: string; yearly: string }
-}>> = {
+const PLANS_BY_PRODUCT: Record<
+    string,
+    Record<
+        string,
+        {
+            price: { monthly: number; yearly: number }
+            priceIds?: { monthly: string; yearly: string }
+        }
+    >
+> = {
     bundle: BUNDLE_PLANS,
     alias: ALIAS_PLANS,
     drop: DROP_PLANS,
@@ -33,12 +32,7 @@ const PLANS_BY_PRODUCT: Record<string, Record<string, {
  * list price. Stripe settles in EUR, but book MRR in USD is the operational
  * metric the CEO dashboard tracks (see docs/analytics-events.md).
  */
-function monthlyUsdFor(sub: {
-    product: string
-    tier: string
-    seats: number
-    providerPriceId: string | null
-}): number {
+function monthlyUsdFor(sub: { product: string; tier: string; seats: number; providerPriceId: string | null }): number {
     const seats = Math.max(sub.seats, 1)
     if (sub.product === "business") {
         const yearlyId = BUSINESS_PLAN.priceIds?.yearly
@@ -73,10 +67,7 @@ export async function handleBusinessSnapshotCron(): Promise<{
                 status: { in: ["active", "trialing"] },
                 // A prepaid crypto period that lapsed (past the one-day access
                 // grace) is not revenue even before the billing cron expires it.
-                OR: [
-                    { currentPeriodEnd: null },
-                    { currentPeriodEnd: { gt: new Date(Date.now() - DAY_MS) } },
-                ],
+                OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: new Date(Date.now() - DAY_MS) } }],
             },
             select: { product: true, tier: true, seats: true, providerPriceId: true },
         }),
@@ -91,9 +82,7 @@ export async function handleBusinessSnapshotCron(): Promise<{
         prisma.user.count(),
     ])
 
-    const mrrUsd = Math.round(
-        activeSubs.reduce((sum, sub) => sum + monthlyUsdFor(sub), 0) * 100,
-    ) / 100
+    const mrrUsd = Math.round(activeSubs.reduce((sum, sub) => sum + monthlyUsdFor(sub), 0) * 100) / 100
 
     const snapshot = {
         mrr_usd: mrrUsd,

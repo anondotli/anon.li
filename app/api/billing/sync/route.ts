@@ -16,14 +16,11 @@ export const dynamic = "force-dynamic"
  *
  * Rate-limited per user: every call hits the Stripe API.
  */
-export const POST = withPolicy(
-    { auth: "session", requireCsrf: true, rateLimit: "stripeOps" },
-    async (ctx) => {
-        const result = await syncSubscriptionFromStripe(ctx.userId!)
-        if (!result.synced) {
-            // The service logs the provider error; don't echo it to the caller.
-            throw new ServiceUnavailableError("Couldn't sync your subscription right now. Please try again later.")
-        }
-        return apiSuccess({ synced: true }, ctx.requestId)
-    },
-)
+export const POST = withPolicy({ auth: "session", requireCsrf: true, rateLimit: "stripeOps" }, async (ctx) => {
+    const result = await syncSubscriptionFromStripe(ctx.userId!)
+    if (!result.synced) {
+        // The service logs the provider error; don't echo it to the caller.
+        throw new ServiceUnavailableError("Couldn't sync your subscription right now. Please try again later.")
+    }
+    return apiSuccess({ synced: true }, ctx.requestId)
+})

@@ -5,7 +5,14 @@
 
 import { ALIAS_LIMITS, DROP_LIMITS, FORM_LIMITS } from "@/config/plans"
 import { apiError, apiSuccess, ErrorCodes } from "@/lib/api-response"
-import { effectiveStorageLimit, getDisplayPlanLimits, getDropLimits, getEffectiveTier, getFormLimitsAsync, getProductTier } from "@/lib/limits"
+import {
+    effectiveStorageLimit,
+    getDisplayPlanLimits,
+    getDropLimits,
+    getEffectiveTier,
+    getFormLimitsAsync,
+    getProductTier,
+} from "@/lib/limits"
 import { DAY_MS } from "@/lib/constants"
 import { isOrgScope, personalScope } from "@/lib/ownership"
 import { prisma } from "@/lib/prisma"
@@ -87,54 +94,58 @@ export const GET = withPolicy(
             form: FORM_LIMITS[getProductTier(limitContext, "form")].apiRequests,
         }
         const now = Date.now()
-        const product = limitContext.subscriptions
-            .filter((s) => !s.currentPeriodEnd || s.currentPeriodEnd.getTime() + DAY_MS > now)
-            .find((s) => s.tier === "plus" || s.tier === "pro")?.product ?? null
+        const product =
+            limitContext.subscriptions
+                .filter((s) => !s.currentPeriodEnd || s.currentPeriodEnd.getTime() + DAY_MS > now)
+                .find((s) => s.tier === "plus" || s.tier === "pro")?.product ?? null
         const randomCount = aliasByFormat.find((group) => group.format === "RANDOM")?._count._all ?? 0
         const customCount = aliasByFormat.find((group) => group.format === "CUSTOM")?._count._all ?? 0
 
-        return apiSuccess({
-            id: user.id,
-            email: user.email,
-            name: user.name,
-            tier,
-            product,
-            created_at: user.createdAt.toISOString(),
-            aliases: {
-                random: { used: randomCount, limit: aliasLimits.random },
-                custom: { used: customCount, limit: aliasLimits.custom },
-            },
-            domains: {
-                used: user._count.domains,
-                limit: aliasLimits.domains,
-            },
-            recipients: {
-                used: user._count.recipients,
-                limit: aliasLimits.recipients,
-            },
-            drops: {
-                count: user._count.drops,
-            },
-            forms: {
-                count: formCount,
-                limit: formLimits.forms,
-                submissions_this_month: {
-                    used: monthlySubmissions,
-                    limit: formLimits.submissionsPerMonth,
+        return apiSuccess(
+            {
+                id: user.id,
+                email: user.email,
+                name: user.name,
+                tier,
+                product,
+                created_at: user.createdAt.toISOString(),
+                aliases: {
+                    random: { used: randomCount, limit: aliasLimits.random },
+                    custom: { used: customCount, limit: aliasLimits.custom },
                 },
+                domains: {
+                    used: user._count.domains,
+                    limit: aliasLimits.domains,
+                },
+                recipients: {
+                    used: user._count.recipients,
+                    limit: aliasLimits.recipients,
+                },
+                drops: {
+                    count: user._count.drops,
+                },
+                forms: {
+                    count: formCount,
+                    limit: formLimits.forms,
+                    submissions_this_month: {
+                        used: monthlySubmissions,
+                        limit: formLimits.submissionsPerMonth,
+                    },
+                },
+                storage: {
+                    used: (user.storageUsed || BigInt(0)).toString(),
+                    limit: storageLimit.toString(),
+                },
+                limits: {
+                    max_file_size: dropLimits.maxFileSize,
+                    max_expiry_days: dropLimits.maxExpiry,
+                    api_requests: apiRequests.alias,
+                    api_requests_by_product: apiRequests,
+                },
+                features: dropLimits.features,
+                vault_configured: Boolean(security),
             },
-            storage: {
-                used: (user.storageUsed || BigInt(0)).toString(),
-                limit: storageLimit.toString(),
-            },
-            limits: {
-                max_file_size: dropLimits.maxFileSize,
-                max_expiry_days: dropLimits.maxExpiry,
-                api_requests: apiRequests.alias,
-                api_requests_by_product: apiRequests,
-            },
-            features: dropLimits.features,
-            vault_configured: Boolean(security),
-        }, ctx.requestId)
+            ctx.requestId,
+        )
     },
 )

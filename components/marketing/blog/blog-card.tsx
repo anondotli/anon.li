@@ -14,32 +14,24 @@ interface BlogCardProps {
     featured?: boolean
 }
 
-export function BlogCard({
-    title,
-    summary,
-    slug,
-    publishedAt,
-    author,
-    readingTime,
-    featured = false,
-}: BlogCardProps) {
+export function BlogCard({ title, summary, slug, publishedAt, author, readingTime, featured = false }: BlogCardProps) {
     return (
         <Link
             href={`/blog/${slug}`}
             className={cn(
                 "group relative flex flex-col rounded-2xl border border-border/40 bg-card/50 backdrop-blur-sm transition-all duration-300 hover:border-border/60 hover:bg-secondary/30 hover:shadow-lg",
-                featured ? "p-8 md:p-10" : "p-6 md:p-8"
+                featured ? "p-8 md:p-10" : "p-6 md:p-8",
             )}
         >
             {/* Hover gradient effect */}
             <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
-            <div className="relative z-10 flex flex-col h-full">
+            <div className="relative z-10 flex h-full flex-col">
                 {/* Title */}
                 <h2
                     className={cn(
                         "font-serif font-medium tracking-tight transition-colors group-hover:text-primary",
-                        featured ? "text-2xl md:text-3xl" : "text-xl md:text-2xl"
+                        featured ? "text-2xl md:text-3xl" : "text-xl md:text-2xl",
                     )}
                 >
                     {title}
@@ -49,8 +41,8 @@ export function BlogCard({
                 {summary && (
                     <p
                         className={cn(
-                            "mt-3 text-muted-foreground font-light leading-relaxed",
-                            featured ? "text-base line-clamp-3" : "text-sm line-clamp-2"
+                            "mt-3 leading-relaxed font-light text-muted-foreground",
+                            featured ? "line-clamp-3 text-base" : "line-clamp-2 text-sm",
                         )}
                     >
                         {summary}
@@ -58,7 +50,7 @@ export function BlogCard({
                 )}
 
                 {/* Meta info */}
-                <div className="mt-auto pt-6 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                <div className="mt-auto flex flex-wrap items-center gap-4 pt-6 text-xs text-muted-foreground">
                     {publishedAt && (
                         <div className="flex items-center gap-1.5">
                             <Calendar className="h-3.5 w-3.5" />

@@ -19,13 +19,18 @@ export const TAKEDOWN_SUGGESTIONS: Record<string, string> = {
 export function getDropStatus(drop: DropDetails) {
     if (drop.takenDown) return { label: "Taken Down", variant: "destructive" as const }
     if (drop.disabled) return { label: "Disabled", variant: "secondary" as const }
-    if (drop.expiresAt && new Date(drop.expiresAt) < new Date()) return { label: "Expired", variant: "outline" as const }
+    if (drop.expiresAt && new Date(drop.expiresAt) < new Date())
+        return { label: "Expired", variant: "outline" as const }
     return { label: "Active", variant: "default" as const }
 }
 
 export function getStrikesBadge(violations: number) {
     if (violations === 0) return { className: "bg-green-500/10 text-green-500 border-green-500/20", label: "0 Strikes" }
-    if (violations <= 2) return { className: "bg-yellow-500/10 text-yellow-500 border-yellow-500/20", label: `${violations} Strike${violations > 1 ? 's' : ''}` }
+    if (violations <= 2)
+        return {
+            className: "bg-yellow-500/10 text-yellow-500 border-yellow-500/20",
+            label: `${violations} Strike${violations > 1 ? "s" : ""}`,
+        }
     return { className: "bg-red-500/10 text-red-500 border-red-500/20", label: `${violations} Strikes` }
 }
 
@@ -53,5 +58,5 @@ export function getFullUrl(resourceId: string, decryptionKey: string) {
 }
 
 export function openFileWithKey(resourceId: string, decryptionKey: string) {
-    window.open(`/d/${resourceId}#${decryptionKey}`, '_blank')
+    window.open(`/d/${resourceId}#${decryptionKey}`, "_blank")
 }

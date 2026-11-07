@@ -22,43 +22,30 @@ export async function addDomainAction(domain: string): Promise<ActionState> {
         return { error: "Too many requests. Please try again later." }
     }
 
-    return runScopedAction(
-        { rateLimitKey: "domainOps" },
-        async (_data, scope) => {
-            await DomainService.createDomain(scope, domain)
-            revalidatePath("/dashboard/domains")
-        }
-    )
+    return runScopedAction({ rateLimitKey: "domainOps" }, async (_data, scope) => {
+        await DomainService.createDomain(scope, domain)
+        revalidatePath("/dashboard/domains")
+    })
 }
 
 export async function verifyDomainAction(domainId: string): Promise<ActionState<VerifyResult>> {
-    return runScopedAction<void, VerifyResult>(
-        { rateLimitKey: "domainOps" },
-        async (_data, scope) => {
-            const result = await DomainService.verifyDomain(scope, domainId)
-            revalidatePath("/dashboard/domains")
-            return result
-        }
-    )
+    return runScopedAction<void, VerifyResult>({ rateLimitKey: "domainOps" }, async (_data, scope) => {
+        const result = await DomainService.verifyDomain(scope, domainId)
+        revalidatePath("/dashboard/domains")
+        return result
+    })
 }
 
 export async function regenerateDkimAction(domainId: string): Promise<ActionState> {
-    return runScopedAction(
-        { rateLimitKey: "domainOps" },
-        async (_data, scope) => {
-            await DomainService.regenerateDkim(scope, domainId)
-            revalidatePath("/dashboard/domains")
-        }
-    )
+    return runScopedAction({ rateLimitKey: "domainOps" }, async (_data, scope) => {
+        await DomainService.regenerateDkim(scope, domainId)
+        revalidatePath("/dashboard/domains")
+    })
 }
 
 export async function deleteDomainAction(domainId: string): Promise<ActionState> {
-    return runScopedAction(
-        { rateLimitKey: "domainOps" },
-        async (_data, scope) => {
-            await DomainService.deleteDomain(scope, domainId)
-            revalidatePath("/dashboard/domains")
-        }
-    )
+    return runScopedAction({ rateLimitKey: "domainOps" }, async (_data, scope) => {
+        await DomainService.deleteDomain(scope, domainId)
+        revalidatePath("/dashboard/domains")
+    })
 }
-

@@ -7,11 +7,14 @@ import { personalScope } from "@/lib/ownership"
 import type { McpSession } from "@/lib/mcp/types"
 
 export function registerRecipientTools(server: McpServer, session: McpSession) {
-    registerMcpTool(server, session,
+    registerMcpTool(
+        server,
+        session,
         "list_recipients",
         {
             title: "List recipients",
-            description: "List recipient email addresses that aliases can forward to. Only verified recipients can be used as alias destinations.",
+            description:
+                "List recipient email addresses that aliases can forward to. Only verified recipients can be used as alias destinations.",
             annotations: {
                 title: "List recipients",
                 readOnlyHint: true,
@@ -20,14 +23,16 @@ export function registerRecipientTools(server: McpServer, session: McpSession) {
             inputSchema: z.object({}),
             outputSchema: z.object({
                 total: z.number(),
-                recipients: z.array(z.object({
-                    id: z.string(),
-                    email: z.string(),
-                    verified: z.boolean(),
-                    is_default: z.boolean(),
-                    has_pgp: z.boolean(),
-                    created_at: z.string(),
-                })),
+                recipients: z.array(
+                    z.object({
+                        id: z.string(),
+                        email: z.string(),
+                        verified: z.boolean(),
+                        is_default: z.boolean(),
+                        has_pgp: z.boolean(),
+                        created_at: z.string(),
+                    }),
+                ),
             }),
         },
         // Reads use the general API bucket (matches REST GET /api/v1/recipient);
@@ -49,11 +54,14 @@ export function registerRecipientTools(server: McpServer, session: McpSession) {
         },
     )
 
-    registerMcpTool(server, session,
+    registerMcpTool(
+        server,
+        session,
         "add_recipient",
         {
             title: "Add recipient",
-            description: "Add a new recipient email address that aliases can forward to. anon.li sends a verification email to that address; the recipient cannot be used for aliases until the link in it is clicked. Fails with CONFLICT if the address is already a recipient.",
+            description:
+                "Add a new recipient email address that aliases can forward to. anon.li sends a verification email to that address; the recipient cannot be used for aliases until the link in it is clicked. Fails with CONFLICT if the address is already a recipient.",
             annotations: {
                 title: "Add recipient",
                 readOnlyHint: false,
@@ -62,7 +70,12 @@ export function registerRecipientTools(server: McpServer, session: McpSession) {
                 openWorldHint: true,
             },
             inputSchema: z.object({
-                email: z.string().trim().toLowerCase().email().max(254)
+                email: z
+                    .string()
+                    .trim()
+                    .toLowerCase()
+                    .email()
+                    .max(254)
                     .describe("Email address to add as a forwarding destination"),
             }),
             outputSchema: z.object({
@@ -81,7 +94,8 @@ export function registerRecipientTools(server: McpServer, session: McpSession) {
                 email: recipient.email,
                 verified: recipient.verified,
                 verification_sent: true,
-                message: "Verification email sent. The recipient must click the link before this address can receive alias mail.",
+                message:
+                    "Verification email sent. The recipient must click the link before this address can receive alias mail.",
             })
         },
     )

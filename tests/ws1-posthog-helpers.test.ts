@@ -46,11 +46,13 @@ describe("server-side event helpers", () => {
     it("forwards event name and sanitized properties", () => {
         captureServerEvent("user-1", "checkout_started", { product: "bundle", tier: "plus" })
 
-        expect(postHog.capture).toHaveBeenCalledWith(expect.objectContaining({
-            distinctId: "user-1",
-            event: "checkout_started",
-            properties: expect.objectContaining({ product: "bundle", tier: "plus" }),
-        }))
+        expect(postHog.capture).toHaveBeenCalledWith(
+            expect.objectContaining({
+                distinctId: "user-1",
+                event: "checkout_started",
+                properties: expect.objectContaining({ product: "bundle", tier: "plus" }),
+            }),
+        )
     })
 
     it("passes through an explicit timestamp for backfills", () => {

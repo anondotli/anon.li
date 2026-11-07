@@ -36,10 +36,8 @@ describe("public form answer validation", () => {
             options: ["A", "B", "C"],
         }
 
-        expect(validateFormFieldAnswer(field, ["A", "A", "B"]))
-            .toBe("Rank every option exactly once")
-        expect(validateFormFieldAnswer(field, ["A", "B"]))
-            .toBe("Rank every option")
+        expect(validateFormFieldAnswer(field, ["A", "A", "B"])).toBe("Rank every option exactly once")
+        expect(validateFormFieldAnswer(field, ["A", "B"])).toBe("Rank every option")
         expect(validateFormFieldAnswer(field, ["C", "A", "B"])).toBeNull()
     })
 

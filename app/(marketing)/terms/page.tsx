@@ -16,12 +16,7 @@ export const metadata: Metadata = {
     }),
 }
 
-const termsClaimIds = [
-    "magic_link_and_password_auth",
-    "totp_2fa",
-    "rate_limiting",
-    "open_source",
-] as const
+const termsClaimIds = ["magic_link_and_password_auth", "totp_2fa", "rate_limiting", "open_source"] as const
 
 export default async function TermsPage() {
     const document = await getFile("docs", "legal/terms")

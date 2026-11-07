@@ -75,10 +75,12 @@ export async function DELETE(request: Request) {
         }
 
         if (
-            grant.orgKeyGeneration !== orgKeyGeneration
-            || (await hashCiphertext(grant.wrappedOrgVaultKey)) !== wrappedKeyHash
+            grant.orgKeyGeneration !== orgKeyGeneration ||
+            (await hashCiphertext(grant.wrappedOrgVaultKey)) !== wrappedKeyHash
         ) {
-            return withNoStore(apiError("Your team key grant has changed; reload and try again", ErrorCodes.CONFLICT, requestId, 409))
+            return withNoStore(
+                apiError("Your team key grant has changed; reload and try again", ErrorCodes.CONFLICT, requestId, 409),
+            )
         }
 
         const organization = await prisma.organization.findUnique({
@@ -96,12 +98,14 @@ export async function DELETE(request: Request) {
                     userId,
                     data: { organizationId, orgKeyGeneration },
                 })
-                return withNoStore(apiError(
-                    "No other team member holds the current team key, so it was not released. Contact support.",
-                    ErrorCodes.ORG_KEY_LAST_HOLDER,
-                    requestId,
-                    409,
-                ))
+                return withNoStore(
+                    apiError(
+                        "No other team member holds the current team key, so it was not released. Contact support.",
+                        ErrorCodes.ORG_KEY_LAST_HOLDER,
+                        requestId,
+                        409,
+                    ),
+                )
             }
         }
 

@@ -7,16 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
-import {
-    FileBox,
-    Mail,
-    ClipboardList,
-    Clock,
-    CheckCircle,
-    AlertTriangle,
-    Loader2,
-    ArrowLeft,
-} from "lucide-react"
+import { FileBox, Mail, ClipboardList, Clock, CheckCircle, AlertTriangle, Loader2, ArrowLeft } from "lucide-react"
 import { formatDateTime, formatRelativeTime, getReportStatusInfo, getReasonLabel } from "@/lib/format"
 import { updateReport } from "@/actions/admin"
 import { toast } from "sonner"
@@ -88,13 +79,11 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
                     </Link>
                 </Button>
                 <div className="space-y-1">
-                    <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+                    <h1 className="flex items-center gap-2 text-3xl font-bold tracking-tight">
                         Review Report
-                        <span className="text-muted-foreground font-normal text-sm">
-                            #{report.id.slice(0, 8)}
-                        </span>
+                        <span className="text-sm font-normal text-muted-foreground">#{report.id.slice(0, 8)}</span>
                     </h1>
-                    <div className="flex items-center gap-2 flex-wrap text-sm text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                         {report.serviceType === "drop" ? (
                             <Badge variant="outline" className="gap-1">
                                 <FileBox className="h-3 w-3" />
@@ -117,7 +106,7 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
                         <Badge variant={statusInfo.variant} className={statusInfo.className}>
                             {statusInfo.label}
                         </Badge>
-                        <span className="text-muted-foreground flex items-center gap-1">
+                        <span className="flex items-center gap-1 text-muted-foreground">
                             <Clock className="h-3 w-3" />
                             {formatRelativeTime(report.createdAt)}
                         </span>
@@ -127,35 +116,35 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
 
             {/* Status Banners */}
             {report.serviceType === "drop" && drop?.takenDown && (
-                <div className="flex items-center gap-2 p-3 bg-green-500/10 border border-green-500/20 rounded-lg text-sm text-green-700 dark:text-green-400">
+                <div className="flex items-center gap-2 rounded-lg border border-green-500/20 bg-green-500/10 p-3 text-sm text-green-700 dark:text-green-400">
                     <CheckCircle className="h-4 w-4" />
                     This content has already been taken down.
                 </div>
             )}
 
             {report.serviceType === "drop" && !drop && (
-                <div className="flex items-center gap-2 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg text-sm text-yellow-700 dark:text-yellow-400">
+                <div className="flex items-center gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-3 text-sm text-yellow-700 dark:text-yellow-400">
                     <AlertTriangle className="h-4 w-4" />
                     This drop no longer exists (deleted or expired).
                 </div>
             )}
 
             {report.serviceType === "alias" && alias?.takenDownAt && (
-                <div className="flex items-center gap-2 p-3 bg-green-500/10 border border-green-500/20 rounded-lg text-sm text-green-700 dark:text-green-400">
+                <div className="flex items-center gap-2 rounded-lg border border-green-500/20 bg-green-500/10 p-3 text-sm text-green-700 dark:text-green-400">
                     <CheckCircle className="h-4 w-4" />
                     This alias has already been taken down.
                 </div>
             )}
 
             {report.serviceType === "form" && form?.takenDown && (
-                <div className="flex items-center gap-2 p-3 bg-green-500/10 border border-green-500/20 rounded-lg text-sm text-green-700 dark:text-green-400">
+                <div className="flex items-center gap-2 rounded-lg border border-green-500/20 bg-green-500/10 p-3 text-sm text-green-700 dark:text-green-400">
                     <CheckCircle className="h-4 w-4" />
                     This form has already been taken down.
                 </div>
             )}
 
             {report.serviceType === "form" && !form && (
-                <div className="flex items-center gap-2 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg text-sm text-yellow-700 dark:text-yellow-400">
+                <div className="flex items-center gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-3 text-sm text-yellow-700 dark:text-yellow-400">
                     <AlertTriangle className="h-4 w-4" />
                     This form no longer exists (deleted).
                 </div>
@@ -166,23 +155,13 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
 
             {/* Resource Details */}
             {report.serviceType === "drop" && (
-                <DropDetailsCard
-                    resourceId={report.resourceId}
-                    drop={drop}
-                    loading={false}
-                />
+                <DropDetailsCard resourceId={report.resourceId} drop={drop} loading={false} />
             )}
 
-            {report.serviceType === "alias" && (
-                <AliasDetailsCard alias={alias} loading={false} />
-            )}
+            {report.serviceType === "alias" && <AliasDetailsCard alias={alias} loading={false} />}
 
             {report.serviceType === "form" && (
-                <FormDetailsCard
-                    resourceId={report.resourceId}
-                    form={form}
-                    loading={false}
-                />
+                <FormDetailsCard resourceId={report.resourceId} form={form} loading={false} />
             )}
 
             {/* Owner */}
@@ -191,8 +170,8 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
                     report.serviceType === "drop"
                         ? drop?.user
                         : report.serviceType === "alias"
-                            ? alias?.user
-                            : form?.user
+                          ? alias?.user
+                          : form?.user
                 }
                 loading={false}
                 serviceType={report.serviceType}
@@ -204,10 +183,8 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
             {/* Reporter Description */}
             <div className="space-y-3">
                 <Label className="text-sm font-medium">Reporter Description</Label>
-                <p className="p-3 bg-muted rounded-lg text-sm whitespace-pre-wrap">
-                    {report.description}
-                </p>
-                <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
+                <p className="rounded-lg bg-muted p-3 text-sm whitespace-pre-wrap">{report.description}</p>
+                <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
                     <span>Contact: {report.contactEmail || "Not provided"}</span>
                     <span>
                         IP: <code className="font-mono">{report.reporterIp.slice(0, 16)}...</code>
@@ -217,7 +194,7 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
 
             {/* Previous Review Info */}
             {report.reviewedAt && (
-                <div className="p-3 bg-muted/50 rounded-lg border text-sm">
+                <div className="rounded-lg border bg-muted/50 p-3 text-sm">
                     <Label className="text-muted-foreground">Previous Review</Label>
                     <p className="mt-1">
                         Reviewed by <span className="font-mono">{report.reviewedBy}</span> on{" "}
@@ -252,7 +229,7 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
                 <Button onClick={handleReview} disabled={loading || !newStatus}>
                     {loading ? (
                         <>
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                             Saving...
                         </>
                     ) : (

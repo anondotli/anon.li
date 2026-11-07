@@ -14,24 +14,18 @@ export function DashboardMobileNav() {
     return (
         <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="md:hidden mr-2">
+                <Button variant="ghost" size="icon" className="mr-2 md:hidden">
                     <Menu className="h-5 w-5" />
                     <span className="sr-only">Toggle Menu</span>
                 </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="pr-0 overflow-y-auto">
+            <SheetContent side="left" className="overflow-y-auto pr-0">
                 <SheetHeader className="sr-only">
                     <SheetTitle>Dashboard navigation</SheetTitle>
-                    <SheetDescription>
-                        Navigate between dashboard sections.
-                    </SheetDescription>
+                    <SheetDescription>Navigate between dashboard sections.</SheetDescription>
                 </SheetHeader>
                 <div className="px-7">
-                    <Link
-                        href="/"
-                        className="flex items-center"
-                        onClick={() => setOpen(false)}
-                    >
+                    <Link href="/" className="flex items-center" onClick={() => setOpen(false)}>
                         <Icons.logo className="mr-2 h-4 w-4" />
                         <span className="font-bold">anon.li</span>
                     </Link>

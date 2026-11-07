@@ -39,10 +39,13 @@ export function getCryptoPrice(
     interval: CryptoInterval = "yearly",
 ): CryptoPrice | null {
     const plans =
-        product === "bundle" ? BUNDLE_PLANS :
-        product === "alias" ? ALIAS_PLANS :
-        product === "form" ? FORM_PLANS :
-        DROP_PLANS
+        product === "bundle"
+            ? BUNDLE_PLANS
+            : product === "alias"
+              ? ALIAS_PLANS
+              : product === "form"
+                ? FORM_PLANS
+                : DROP_PLANS
 
     const plan = plans[tier]
     const priceId = interval === "monthly" ? plan?.priceIds?.monthly : plan?.priceIds?.yearly

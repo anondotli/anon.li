@@ -27,8 +27,8 @@ export default async function FormDashboardPage() {
             <div className="flex flex-col gap-8">
                 <div className="flex flex-col gap-4 border-b border-border/40 pb-6 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
-                        <h1 className="text-3xl font-medium tracking-tight font-serif">Forms</h1>
-                        <p className="text-muted-foreground font-light">
+                        <h1 className="font-serif text-3xl font-medium tracking-tight">Forms</h1>
+                        <p className="font-light text-muted-foreground">
                             Build end-to-end encrypted forms and manage responses.
                         </p>
                     </div>
@@ -49,16 +49,16 @@ export default async function FormDashboardPage() {
 
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/40 pb-6">
+            <div className="flex flex-col gap-4 border-b border-border/40 pb-6 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1">
-                    <h1 className="text-3xl font-medium tracking-tight font-serif">Forms</h1>
-                    <p className="text-muted-foreground font-light">
+                    <h1 className="font-serif text-3xl font-medium tracking-tight">Forms</h1>
+                    <p className="font-light text-muted-foreground">
                         Build end-to-end encrypted forms and manage responses.
                     </p>
                 </div>
-                <Button className="flex items-center gap-2 shrink-0" asChild>
+                <Button className="flex shrink-0 items-center gap-2" asChild>
                     <Link href="/dashboard/form/new">
-                        <Plus className="h-4 w-4 mr-2" />
+                        <Plus className="mr-2 h-4 w-4" />
                         New form
                     </Link>
                 </Button>

@@ -36,7 +36,9 @@ export function ReservedAliasesEditor() {
             }
         }
         void fetchAliases()
-        return () => { cancelled = true }
+        return () => {
+            cancelled = true
+        }
     }, [])
 
     const addAlias = () => {
@@ -56,7 +58,7 @@ export function ReservedAliasesEditor() {
     }
 
     const removeAlias = (alias: string) => {
-        setAliases(aliases.filter(a => a !== alias))
+        setAliases(aliases.filter((a) => a !== alias))
         setHasChanges(true)
     }
 
@@ -105,8 +107,8 @@ export function ReservedAliasesEditor() {
             <CardHeader>
                 <CardTitle>Reserved Aliases</CardTitle>
                 <CardDescription>
-                    These local parts cannot be claimed by users on the primary domain.
-                    Common examples: admin, support, abuse, postmaster.
+                    These local parts cannot be claimed by users on the primary domain. Common examples: admin, support,
+                    abuse, postmaster.
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -118,21 +120,21 @@ export function ReservedAliasesEditor() {
                         onKeyDown={(e) => e.key === "Enter" && addAlias()}
                     />
                     <Button variant="outline" onClick={addAlias}>
-                        <Plus className="h-4 w-4 mr-2" />
+                        <Plus className="mr-2 h-4 w-4" />
                         Add
                     </Button>
                 </div>
 
-                <div className="flex flex-wrap gap-2 min-h-[100px] p-3 border rounded-lg bg-muted/30">
+                <div className="flex min-h-[100px] flex-wrap gap-2 rounded-lg border bg-muted/30 p-3">
                     {aliases.length === 0 ? (
-                        <span className="text-muted-foreground text-sm">No reserved aliases</span>
+                        <span className="text-sm text-muted-foreground">No reserved aliases</span>
                     ) : (
                         aliases.map((alias) => (
                             <Badge key={alias} variant="secondary" className="gap-1 pr-1">
                                 {alias}
                                 <button
                                     onClick={() => removeAlias(alias)}
-                                    className="ml-1 hover:bg-destructive/20 rounded p-0.5"
+                                    className="ml-1 rounded p-0.5 hover:bg-destructive/20"
                                 >
                                     <X className="h-3 w-3" />
                                 </button>
@@ -142,12 +144,12 @@ export function ReservedAliasesEditor() {
                 </div>
 
                 {hasChanges && (
-                    <div className="flex gap-2 justify-end">
+                    <div className="flex justify-end gap-2">
                         <Button variant="outline" onClick={handleCancel}>
                             Cancel
                         </Button>
                         <Button onClick={handleSave} disabled={saving}>
-                            <Save className="h-4 w-4 mr-2" />
+                            <Save className="mr-2 h-4 w-4" />
                             {saving ? "Saving..." : "Save Changes"}
                         </Button>
                     </div>

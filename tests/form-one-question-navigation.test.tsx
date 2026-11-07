@@ -13,13 +13,15 @@ describe("one-question optional navigation", () => {
             title: "Test form",
             displayMode: "one_question",
             submitButtonText: "Send",
-            fields: [{
-                id: "choice",
-                type: "single_select",
-                label: "Choose only if applicable",
-                required: false,
-                options: ["A", "B"],
-            }],
+            fields: [
+                {
+                    id: "choice",
+                    type: "single_select",
+                    label: "Choose only if applicable",
+                    required: false,
+                    options: ["A", "B"],
+                },
+            ],
         })
 
         render(

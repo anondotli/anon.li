@@ -19,18 +19,22 @@ interface ApiUsageResponse {
     drop: QuotaData
 }
 
-const QuotaDataSchema = z.object({
-    used: z.number().int().nonnegative(),
-    limit: z.number().int().min(-1),
-    remaining: z.number().int().min(-1),
-    resetAt: z.iso.datetime().nullable(),
-    unlimited: z.boolean(),
-}).strict()
+const QuotaDataSchema = z
+    .object({
+        used: z.number().int().nonnegative(),
+        limit: z.number().int().min(-1),
+        remaining: z.number().int().min(-1),
+        resetAt: z.iso.datetime().nullable(),
+        unlimited: z.boolean(),
+    })
+    .strict()
 
-const ApiUsageResponseSchema = z.object({
-    alias: QuotaDataSchema,
-    drop: QuotaDataSchema,
-}).strict()
+const ApiUsageResponseSchema = z
+    .object({
+        alias: QuotaDataSchema,
+        drop: QuotaDataSchema,
+    })
+    .strict()
 
 interface ApiUsageCardProps {
     /** Show as compact card (used in api-keys page) or grid card (used in usage page) */
@@ -40,9 +44,7 @@ interface ApiUsageCardProps {
 }
 
 function QuotaSection({ label, quota }: { label: string; quota: QuotaData }) {
-    const percent = !quota.unlimited && quota.limit > 0
-        ? Math.min((quota.used / quota.limit) * 100, 100)
-        : 0
+    const percent = !quota.unlimited && quota.limit > 0 ? Math.min((quota.used / quota.limit) * 100, 100) : 0
 
     const formatResetDate = (dateStr: string | null) => {
         if (!dateStr) return null
@@ -50,7 +52,7 @@ function QuotaSection({ label, quota }: { label: string; quota: QuotaData }) {
         return date.toLocaleDateString("en-US", {
             month: "short",
             day: "numeric",
-            year: "numeric"
+            year: "numeric",
         })
     }
 
@@ -77,20 +79,20 @@ function QuotaSection({ label, quota }: { label: string; quota: QuotaData }) {
             </div>
             <Progress value={percent} className="h-2" />
             {percent >= 80 && (
-                <div className={`px-3 py-2 rounded-lg text-sm ${
-                    percent >= 100
-                        ? "bg-destructive/10 text-destructive border border-destructive/20"
-                        : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
-                }`}>
+                <div
+                    className={`rounded-lg px-3 py-2 text-sm ${
+                        percent >= 100
+                            ? "border border-destructive/20 bg-destructive/10 text-destructive"
+                            : "border border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    }`}
+                >
                     {percent >= 100
                         ? "You've reached your API limit. Upgrade for more requests."
                         : `You're using ${Math.round(percent)}% of your monthly API quota.`}
                 </div>
             )}
             {quota.resetAt && (
-                <p className="text-xs text-muted-foreground">
-                    Resets on {formatResetDate(quota.resetAt)}
-                </p>
+                <p className="text-xs text-muted-foreground">Resets on {formatResetDate(quota.resetAt)}</p>
             )}
         </div>
     )
@@ -125,10 +127,10 @@ export function ApiUsageCard({ variant = "grid", wide = false }: ApiUsageCardPro
     }, [])
 
     return (
-        <Card className={`rounded-3xl border-border/40 shadow-sm${wide ? " md:col-span-2" : ""}`}>
+        <Card className={`rounded-3xl border-border/40 shadow-sm${wide ? "md:col-span-2" : ""}`}>
             <CardHeader className="p-6 pb-3">
                 <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-xl bg-green-500/10">
+                    <div className="rounded-xl bg-green-500/10 p-2">
                         <Key className="h-5 w-5 text-green-500" />
                     </div>
                     <div>
@@ -141,16 +143,18 @@ export function ApiUsageCard({ variant = "grid", wide = false }: ApiUsageCardPro
                     </div>
                 </div>
             </CardHeader>
-            <CardContent className="p-6 pt-0 space-y-4">
+            <CardContent className="space-y-4 p-6 pt-0">
                 {loading ? (
                     <div className="flex items-center justify-center py-2" role="status">
                         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />
                         <span className="sr-only">Loading API usage</span>
                     </div>
                 ) : error ? (
-                    <p className="text-sm text-muted-foreground" role="alert">{error}</p>
+                    <p className="text-sm text-muted-foreground" role="alert">
+                        {error}
+                    </p>
                 ) : usage ? (
-                    <div className={wide ? "grid md:grid-cols-2 gap-6" : "space-y-4"}>
+                    <div className={wide ? "grid gap-6 md:grid-cols-2" : "space-y-4"}>
                         <QuotaSection label="Alias API" quota={usage.alias} />
                         <QuotaSection label="Drop API" quota={usage.drop} />
                     </div>

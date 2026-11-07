@@ -29,9 +29,9 @@ describe("GET /api/crypto/status", () => {
     it("queries by both order and authenticated owner", async () => {
         paymentFindFirst.mockResolvedValue({ status: "waiting", product: "bundle", tier: "plus" })
 
-        const response = await GET(new NextRequest(
-            "https://anon.li/api/crypto/status?orderId=crypto_abcdefghijklmnopqrstu",
-        ))
+        const response = await GET(
+            new NextRequest("https://anon.li/api/crypto/status?orderId=crypto_abcdefghijklmnopqrstu"),
+        )
 
         expect(response.status).toBe(200)
         expect(response.headers.get("Cache-Control")).toBe("private, no-store")
@@ -43,9 +43,7 @@ describe("GET /api/crypto/status", () => {
     })
 
     it("rejects malformed order IDs before querying", async () => {
-        const response = await GET(new NextRequest(
-            "https://anon.li/api/crypto/status?orderId=not-an-order",
-        ))
+        const response = await GET(new NextRequest("https://anon.li/api/crypto/status?orderId=not-an-order"))
 
         expect(response.status).toBe(400)
         expect(paymentFindFirst).not.toHaveBeenCalled()
@@ -54,9 +52,9 @@ describe("GET /api/crypto/status", () => {
     it("does not distinguish another user's order from a missing order", async () => {
         paymentFindFirst.mockResolvedValue(null)
 
-        const response = await GET(new NextRequest(
-            "https://anon.li/api/crypto/status?orderId=crypto_abcdefghijklmnopqrstu",
-        ))
+        const response = await GET(
+            new NextRequest("https://anon.li/api/crypto/status?orderId=crypto_abcdefghijklmnopqrstu"),
+        )
 
         expect(response.status).toBe(404)
     })

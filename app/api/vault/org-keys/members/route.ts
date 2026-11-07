@@ -25,7 +25,12 @@ export async function GET(request: Request) {
             return withNoStore(apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401))
         }
 
-        const blocked = await enforceVaultRequestGuards({ request, requestId, identifier: session.user.id, route: ROUTE_NAME })
+        const blocked = await enforceVaultRequestGuards({
+            request,
+            requestId,
+            identifier: session.user.id,
+            route: ROUTE_NAME,
+        })
         if (blocked) return blocked
 
         const organizationId = new URL(request.url).searchParams.get("organizationId")

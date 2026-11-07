@@ -30,15 +30,18 @@ export const GET = withPolicy<RouteParams>(
         const sid = parsedId.data
         try {
             const submission = await FormService.getSubmission(sid, scopeFromContext(ctx))
-            return apiSuccess({
-                id: submission.id,
-                ephemeral_pub_key: submission.ephemeralPubKey,
-                iv: submission.iv,
-                encrypted_payload: submission.encryptedPayload,
-                attached_drop_id: submission.attachedDropId,
-                created_at: submission.createdAt.toISOString(),
-                read_at: submission.readAt?.toISOString() ?? null,
-            }, ctx.requestId)
+            return apiSuccess(
+                {
+                    id: submission.id,
+                    ephemeral_pub_key: submission.ephemeralPubKey,
+                    iv: submission.iv,
+                    encrypted_payload: submission.encryptedPayload,
+                    attached_drop_id: submission.attachedDropId,
+                    created_at: submission.createdAt.toISOString(),
+                    read_at: submission.readAt?.toISOString() ?? null,
+                },
+                ctx.requestId,
+            )
         } catch (error) {
             if (error instanceof NotFoundError) {
                 return apiError(error.message, ErrorCodes.NOT_FOUND, ctx.requestId, 404)

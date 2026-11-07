@@ -34,37 +34,36 @@ export function InstallCommands() {
     }
 
     return (
-        <div className="w-full max-w-2xl mx-auto">
-            <div className="rounded-2xl border border-border/60 bg-background/80 backdrop-blur-xl overflow-hidden shadow-lg">
+        <div className="mx-auto w-full max-w-2xl">
+            <div className="overflow-hidden rounded-2xl border border-border/60 bg-background/80 shadow-lg backdrop-blur-xl">
                 {/* Tabs */}
                 <div className="flex border-b border-border/40">
                     {tabs.map((tab) => (
                         <button
                             key={tab.id}
-                            onClick={() => { setActiveTab(tab.id); reset() }}
+                            onClick={() => {
+                                setActiveTab(tab.id)
+                                reset()
+                            }}
                             className={cn(
-                                "flex-1 px-4 py-3 text-sm font-medium transition-colors relative",
-                                activeTab === tab.id
-                                    ? "text-primary"
-                                    : "text-muted-foreground hover:text-foreground"
+                                "relative flex-1 px-4 py-3 text-sm font-medium transition-colors",
+                                activeTab === tab.id ? "text-primary" : "text-muted-foreground hover:text-foreground",
                             )}
                         >
                             {tab.label}
                             {activeTab === tab.id && (
-                                <span className="absolute bottom-0 left-0 right-0 h-px bg-primary" />
+                                <span className="absolute right-0 bottom-0 left-0 h-px bg-primary" />
                             )}
                         </button>
                     ))}
                 </div>
 
                 {/* Command */}
-                <div className="group relative p-5 flex items-center justify-between gap-4">
-                    <code className="font-mono text-sm text-primary/90 select-all truncate">
-                        {active.command}
-                    </code>
+                <div className="group relative flex items-center justify-between gap-4 p-5">
+                    <code className="truncate font-mono text-sm text-primary/90 select-all">{active.command}</code>
                     <button
                         onClick={handleCopy}
-                        className="flex-shrink-0 p-2 rounded-lg bg-secondary/80 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+                        className="flex-shrink-0 rounded-lg bg-secondary/80 p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                         aria-label="Copy command"
                     >
                         {copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}

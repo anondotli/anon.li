@@ -1,40 +1,40 @@
-"use client";
+"use client"
 
-import { useCallback, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { FileUploader } from "@/components/drop/file-uploader";
-import { DropList } from "@/components/drop/drop-list";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { DropData, StorageData } from "@/actions/drop";
+import { useCallback, useTransition } from "react"
+import { useRouter } from "next/navigation"
+import { FileUploader } from "@/components/drop/file-uploader"
+import { DropList } from "@/components/drop/drop-list"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import type { DropData, StorageData } from "@/actions/drop"
 
 interface DropDashboardClientProps {
-    userTier?: "free" | "plus" | "pro" | string | null;
-    initialDrops: DropData[];
-    initialStorage: StorageData;
+    userTier?: "free" | "plus" | "pro" | string | null
+    initialDrops: DropData[]
+    initialStorage: StorageData
 }
 
 export function DropDashboardClient({ userTier, initialDrops, initialStorage }: DropDashboardClientProps) {
-    const drops = initialDrops;
-    const storage = initialStorage;
-    const [isRefreshing, startTransition] = useTransition();
-    const router = useRouter();
+    const drops = initialDrops
+    const storage = initialStorage
+    const [isRefreshing, startTransition] = useTransition()
+    const router = useRouter()
 
     const refreshData = useCallback(() => {
         startTransition(() => {
-            router.refresh();
-        });
-    }, [router]);
+            router.refresh()
+        })
+    }, [router])
 
     const handleUploadComplete = useCallback(() => {
-        refreshData();
-    }, [refreshData]);
+        refreshData()
+    }, [refreshData])
 
     const handleDropsChange = useCallback(() => {
-        refreshData();
-    }, [refreshData]);
+        refreshData()
+    }, [refreshData])
 
-    const storageUsed = BigInt(storage.used);
-    const storageLimit = BigInt(storage.limit);
+    const storageUsed = BigInt(storage.used)
+    const storageLimit = BigInt(storage.limit)
 
     return (
         <div className="space-y-8">
@@ -43,8 +43,8 @@ export function DropDashboardClient({ userTier, initialDrops, initialStorage }: 
                 <CardHeader>
                     <CardTitle>Create a Drop</CardTitle>
                     <CardDescription>
-                        Your files are encrypted in your browser before uploading.
-                        Only you and people with the link can access them.
+                        Your files are encrypted in your browser before uploading. Only you and people with the link can
+                        access them.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -61,9 +61,7 @@ export function DropDashboardClient({ userTier, initialDrops, initialStorage }: 
             <Card>
                 <CardHeader>
                     <CardTitle>Your Drops</CardTitle>
-                    <CardDescription>
-                        Manage your drops and get shareable links
-                    </CardDescription>
+                    <CardDescription>Manage your drops and get shareable links</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <DropList
@@ -76,5 +74,5 @@ export function DropDashboardClient({ userTier, initialDrops, initialStorage }: 
                 </CardContent>
             </Card>
         </div>
-    );
+    )
 }

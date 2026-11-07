@@ -83,10 +83,14 @@ describe("useResponses", () => {
 
     it("reports rows that could not be decrypted during export instead of dropping them silently", async () => {
         responseMocks.fetchWrappedFormKey.mockResolvedValue({ wrappedKey: "w", organizationId: null })
-        responseMocks.decryptFromSubmission.mockImplementation(async (_key: string, { encryptedPayload }: { encryptedPayload: string }) => (
-            encryptedPayload === "cipherbrokensubmissi" ? "{" : JSON.stringify({ answers: { name: "Ada" } })
-        ))
-        vi.stubGlobal("fetch", vi.fn(async () => pageResponse([row("goodsubmission", null), row("brokensubmissi", null)])))
+        responseMocks.decryptFromSubmission.mockImplementation(
+            async (_key: string, { encryptedPayload }: { encryptedPayload: string }) =>
+                encryptedPayload === "cipherbrokensubmissi" ? "{" : JSON.stringify({ answers: { name: "Ada" } }),
+        )
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => pageResponse([row("goodsubmission", null), row("brokensubmissi", null)])),
+        )
 
         const { result } = renderHook(() => useResponses("form_1", [], { total: 2, unread: 2, withAttachments: 0 }))
         await waitFor(() => expect(Object.keys(result.current.decoded)).toHaveLength(2))

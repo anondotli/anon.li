@@ -1,9 +1,6 @@
 import { headers } from "next/headers"
 import Stripe from "stripe"
-import {
-    getUserIdByEmail,
-    getUserIdByStripeCustomerId,
-} from "@/lib/data/user"
+import { getUserIdByEmail, getUserIdByStripeCustomerId } from "@/lib/data/user"
 import { prisma } from "@/lib/prisma"
 import { stripe } from "@/lib/stripe"
 import { NextResponse, after } from "next/server"
@@ -19,7 +16,7 @@ import { handleLostSubscription, LOST_STRIPE_STATUSES } from "@/lib/services/sub
 import { captureServerEvent, flushPostHog, trackServerEvent } from "@/lib/posthog.server"
 import { getPlanFromPriceId } from "@/config/plans"
 
-const logger = createLogger("StripeWebhook");
+const logger = createLogger("StripeWebhook")
 
 // Lazy Redis initialization to support testing with environment variables set after import
 let redis: Redis | null = null
@@ -129,9 +126,7 @@ type CanonicalSubscriptionContext = {
  * context. Organization subscriptions survive deletion of the original buyer,
  * so their user relation can legitimately be null while the org link remains.
  */
-async function syncCanonicalSubscription(
-    subscription: Stripe.Subscription,
-): Promise<CanonicalSubscriptionContext> {
+async function syncCanonicalSubscription(subscription: Stripe.Subscription): Promise<CanonicalSubscriptionContext> {
     const local = await prisma.subscription.findUnique({
         where: { providerSubscriptionId: subscription.id },
         select: {
@@ -152,10 +147,7 @@ async function syncCanonicalSubscription(
 
     await upsertConfiguredSubscription(local.userId, subscription)
 
-    if (
-        local.organizationId
-        && (subscription.status === "active" || subscription.status === "trialing")
-    ) {
+    if (local.organizationId && (subscription.status === "active" || subscription.status === "trialing")) {
         await prisma.organization.update({
             where: { id: local.organizationId },
             data: { formRetentionGraceUntil: null },
@@ -175,19 +167,15 @@ export async function POST(req: Request) {
     let event: Stripe.Event
 
     try {
-        event = stripe.webhooks.constructEvent(
-            body,
-            signature,
-            process.env.STRIPE_WEBHOOK_SECRET!
-        )
+        event = stripe.webhooks.constructEvent(body, signature, process.env.STRIPE_WEBHOOK_SECRET!)
     } catch (error: unknown) {
-        logger.error("Webhook signature verification failed", error);
+        logger.error("Webhook signature verification failed", error)
         return new NextResponse("Webhook signature verification failed", { status: 400 })
     }
 
     // Atomically claim the event - prevents duplicate processing across workers
     if (!(await tryClaimEvent(event.id))) {
-        logger.info(`Skipping already claimed/processed event`, { eventId: event.id });
+        logger.info(`Skipping already claimed/processed event`, { eventId: event.id })
         return new NextResponse(null, { status: 200 })
     }
 
@@ -225,7 +213,7 @@ export async function POST(req: Request) {
         logger.error("Webhook handler failed", error, {
             eventId: event.id,
             eventType: event.type,
-        });
+        })
 
         // Permanent errors won't be fixed by retrying - return 200 to stop retries
         if (error instanceof PermanentWebhookError) {
@@ -262,7 +250,7 @@ async function handleCheckoutSessionCompleted(event: Stripe.Event): Promise<void
 
     // Fallback: Try to find user by Stripe Customer ID
     if (!userId && session.customer) {
-        const customerId = typeof session.customer === 'string' ? session.customer : session.customer.id
+        const customerId = typeof session.customer === "string" ? session.customer : session.customer.id
 
         // Check if we already have this customer ID linked
         let user = await getUserIdByStripeCustomerId(customerId)
@@ -290,13 +278,13 @@ async function handleCheckoutSessionCompleted(event: Stripe.Event): Promise<void
             eventId: event.id,
             sessionId: session.id,
             customerEmail: session.customer_email || session.customer_details?.email,
-            customerId: typeof session.customer === 'string' ? session.customer : session.customer?.id,
+            customerId: typeof session.customer === "string" ? session.customer : session.customer?.id,
             clientReferenceId: session.client_reference_id,
-        });
+        })
         throw new PermanentWebhookError("Checkout session has no userId")
     }
 
-    const subscriptionId = typeof session.subscription === 'string' ? session.subscription : session.subscription?.id
+    const subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id
 
     if (!subscriptionId) {
         throw new PermanentWebhookError("Checkout session has no subscription")
@@ -305,23 +293,20 @@ async function handleCheckoutSessionCompleted(event: Stripe.Event): Promise<void
     const subscription = await stripe.subscriptions.retrieve(subscriptionId)
     const sessionOrganizationId = session.metadata?.organizationId || null
     const subscriptionOrganizationId = subscription.metadata?.organizationId || null
-    if (
-        sessionOrganizationId
-        && subscriptionOrganizationId
-        && sessionOrganizationId !== subscriptionOrganizationId
-    ) {
+    if (sessionOrganizationId && subscriptionOrganizationId && sessionOrganizationId !== subscriptionOrganizationId) {
         throw new PermanentWebhookError("Checkout and subscription organization metadata conflict")
     }
-    const subscriptionWithOwnership = sessionOrganizationId && !subscriptionOrganizationId
-        ? {
-            ...subscription,
-            metadata: {
-                ...subscription.metadata,
-                userId,
-                organizationId: sessionOrganizationId,
-            },
-        }
-        : subscription
+    const subscriptionWithOwnership =
+        sessionOrganizationId && !subscriptionOrganizationId
+            ? {
+                  ...subscription,
+                  metadata: {
+                      ...subscription.metadata,
+                      userId,
+                      organizationId: sessionOrganizationId,
+                  },
+              }
+            : subscription
     const priceId = getSubscriptionPriceId(subscriptionWithOwnership)
 
     if (!priceId) {
@@ -399,15 +384,13 @@ async function handleCheckoutSessionExpired(event: Stripe.Event): Promise<void> 
     const price = session.line_items?.data?.[0]?.price ?? null
     const priceId = session.metadata?.priceId || price?.id || null
     const pricePlan = priceId ? getPlanFromPriceId(priceId) : null
-    const plan = session.metadata?.product && session.metadata?.tier
-        ? { product: session.metadata.product, tier: session.metadata.tier }
-        : pricePlan
+    const plan =
+        session.metadata?.product && session.metadata?.tier
+            ? { product: session.metadata.product, tier: session.metadata.tier }
+            : pricePlan
     const metadataFrequency = session.metadata?.frequency
-    const frequency = metadataFrequency === "monthly"
-        ? "month"
-        : metadataFrequency === "yearly"
-            ? "year"
-            : price?.recurring?.interval
+    const frequency =
+        metadataFrequency === "monthly" ? "month" : metadataFrequency === "yearly" ? "year" : price?.recurring?.interval
 
     // Funnel loss event — emitted regardless of whether the email goes out.
     trackServerEvent(userId, "checkout_expired", {
@@ -583,9 +566,7 @@ async function handleInvoicePaymentActionRequired(invoice: Stripe.Invoice) {
         if (context.organizationId) {
             const { getOrgAdminEmails } = await import("@/lib/data/organization")
             const emails = await getOrgAdminEmails(context.organizationId)
-            await Promise.all(emails.map((email) =>
-                sendPaymentActionRequiredEmail(email, invoice.hosted_invoice_url!),
-            ))
+            await Promise.all(emails.map((email) => sendPaymentActionRequiredEmail(email, invoice.hosted_invoice_url!)))
         } else if (context.user) {
             await sendPaymentActionRequiredEmail(context.user.email, invoice.hosted_invoice_url)
         }
@@ -596,7 +577,7 @@ async function handleInvoicePaymentActionRequired(invoice: Stripe.Invoice) {
         invoiceId: invoice.id,
         userId: context.user?.id,
         organizationId: context.organizationId,
-    });
+    })
 }
 
 /** Sync plan/price changes and detect cancellation or status changes. */
@@ -623,7 +604,7 @@ async function handleCustomerSubscriptionUpdated(eventSubscription: Stripe.Subsc
         throw new Error(`Stripe subscription ${subscription.id} has no price ID`)
     }
 
-    const isActive = subscription.status === 'active' || subscription.status === 'trialing'
+    const isActive = subscription.status === "active" || subscription.status === "trialing"
 
     const context = await syncCanonicalSubscription(subscription)
 
@@ -646,9 +627,7 @@ async function handleCustomerSubscriptionUpdated(eventSubscription: Stripe.Subsc
 async function resolveUnlinkedSubscriptionOwner(
     subscription: Stripe.Subscription,
 ): Promise<{ id: string; email: string } | null> {
-    const customerId = typeof subscription.customer === "string"
-        ? subscription.customer
-        : subscription.customer?.id
+    const customerId = typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id
     if (!customerId) return null
 
     const byCustomer = await getUserIdByStripeCustomerId(customerId)
@@ -730,9 +709,8 @@ async function handleCustomerSubscriptionDeleted(subscription: Stripe.Subscripti
             // 500 until Stripe gives up retrying.
             logger.warn("Subscription deleted without a local row or resolvable owner; acknowledging", {
                 subscriptionId: subscription.id,
-                customerId: typeof subscription.customer === "string"
-                    ? subscription.customer
-                    : subscription.customer?.id,
+                customerId:
+                    typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id,
             })
             throw new PermanentWebhookError(
                 `Stripe subscription ${subscription.id} has no local row and no resolvable owner`,

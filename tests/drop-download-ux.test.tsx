@@ -24,7 +24,17 @@ describe("Drop recipient download UX", () => {
                     expiresAt: null,
                     hideBranding: true,
                     files: [
-                        { id: "a", encryptedName: "a", decryptedName: "photo.png", size: 10, encryptedSize: 26, mimeType: "image/png", iv: "iv", chunkSize: 10, chunkCount: 1 },
+                        {
+                            id: "a",
+                            encryptedName: "a",
+                            decryptedName: "photo.png",
+                            size: 10,
+                            encryptedSize: 26,
+                            mimeType: "image/png",
+                            iv: "iv",
+                            chunkSize: 10,
+                            chunkCount: 1,
+                        },
                     ],
                 }}
                 keyString="key"
@@ -56,8 +66,28 @@ describe("Drop recipient download UX", () => {
                     expiresAt: null,
                     hideBranding: true,
                     files: [
-                        { id: "a", encryptedName: "a", decryptedName: "a.bin", size: 400_000_000, encryptedSize: 400_000_016, mimeType: "application/octet-stream", iv: "iv", chunkSize: 400_000_000, chunkCount: 1 },
-                        { id: "b", encryptedName: "b", decryptedName: "b.bin", size: 400_000_000, encryptedSize: 400_000_016, mimeType: "application/octet-stream", iv: "iv", chunkSize: 400_000_000, chunkCount: 1 },
+                        {
+                            id: "a",
+                            encryptedName: "a",
+                            decryptedName: "a.bin",
+                            size: 400_000_000,
+                            encryptedSize: 400_000_016,
+                            mimeType: "application/octet-stream",
+                            iv: "iv",
+                            chunkSize: 400_000_000,
+                            chunkCount: 1,
+                        },
+                        {
+                            id: "b",
+                            encryptedName: "b",
+                            decryptedName: "b.bin",
+                            size: 400_000_000,
+                            encryptedSize: 400_000_016,
+                            mimeType: "application/octet-stream",
+                            iv: "iv",
+                            chunkSize: 400_000_000,
+                            chunkCount: 1,
+                        },
                     ],
                 }}
                 keyString="key"
@@ -93,8 +123,28 @@ describe("Drop recipient download UX", () => {
                     expiresAt: null,
                     hideBranding: true,
                     files: [
-                        { id: "a", encryptedName: "a", decryptedName: "a.bin", size: 400_000_000, encryptedSize: 400_000_016, mimeType: "application/octet-stream", iv: "iv", chunkSize: 400_000_000, chunkCount: 1 },
-                        { id: "b", encryptedName: "b", decryptedName: "b.bin", size: 400_000_000, encryptedSize: 400_000_016, mimeType: "application/octet-stream", iv: "iv", chunkSize: 400_000_000, chunkCount: 1 },
+                        {
+                            id: "a",
+                            encryptedName: "a",
+                            decryptedName: "a.bin",
+                            size: 400_000_000,
+                            encryptedSize: 400_000_016,
+                            mimeType: "application/octet-stream",
+                            iv: "iv",
+                            chunkSize: 400_000_000,
+                            chunkCount: 1,
+                        },
+                        {
+                            id: "b",
+                            encryptedName: "b",
+                            decryptedName: "b.bin",
+                            size: 400_000_000,
+                            encryptedSize: 400_000_016,
+                            mimeType: "application/octet-stream",
+                            iv: "iv",
+                            chunkSize: 400_000_000,
+                            chunkCount: 1,
+                        },
                     ],
                 }}
                 keyString="key"
@@ -133,7 +183,17 @@ describe("Drop recipient download UX", () => {
                     expiresAt: null,
                     hideBranding: true,
                     files: [
-                        { id: "a", encryptedName: "a", decryptedName: "a.bin", size: 10, encryptedSize: 26, mimeType: "application/octet-stream", iv: "iv", chunkSize: 10, chunkCount: 1 },
+                        {
+                            id: "a",
+                            encryptedName: "a",
+                            decryptedName: "a.bin",
+                            size: 10,
+                            encryptedSize: 26,
+                            mimeType: "application/octet-stream",
+                            iv: "iv",
+                            chunkSize: 10,
+                            chunkCount: 1,
+                        },
                     ],
                 }}
                 keyString="key"
@@ -158,11 +218,14 @@ describe("Drop recipient download UX", () => {
     })
 
     it("forwards a restricted recipient token when fetching a preview", async () => {
-        const fetchMock = vi.spyOn(globalThis, "fetch")
-            .mockResolvedValueOnce(new Response(
-                JSON.stringify({ url: "https://r2.example/file" }),
-                { status: 200, headers: { "content-type": "application/json" } },
-            ))
+        const fetchMock = vi
+            .spyOn(globalThis, "fetch")
+            .mockResolvedValueOnce(
+                new Response(JSON.stringify({ url: "https://r2.example/file" }), {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                }),
+            )
             .mockResolvedValueOnce(new Response(new Uint8Array(19), { status: 200 }))
 
         render(
@@ -185,9 +248,8 @@ describe("Drop recipient download UX", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Preview file" }))
 
-        await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
-            "/api/v1/drop/drop-1/file/file-1?preview=1",
-            {
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith("/api/v1/drop/drop-1/file/file-1?preview=1", {
                 headers: {
                     Accept: "application/json",
                     "X-Drop-Recipient": "recipient-secret",
@@ -195,8 +257,8 @@ describe("Drop recipient download UX", () => {
                 credentials: "same-origin",
                 redirect: "error",
                 signal: undefined,
-            },
-        ))
+            }),
+        )
         expect(fetchMock).toHaveBeenNthCalledWith(2, "https://r2.example/file", {
             credentials: "omit",
             referrerPolicy: "no-referrer",

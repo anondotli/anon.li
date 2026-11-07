@@ -32,14 +32,11 @@ export function RatingStars({ value, max, size = "sm" }: { value: number; max: n
                 {Array.from({ length: max }, (_, i) => (
                     <Star
                         key={i}
-                        className={cn(
-                            dim,
-                            i < value ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30",
-                        )}
+                        className={cn(dim, i < value ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30")}
                     />
                 ))}
             </span>
-            <span className="font-mono text-xs tabular-nums text-muted-foreground">
+            <span className="font-mono text-xs text-muted-foreground tabular-nums">
                 {value}/{max}
             </span>
         </span>
@@ -70,11 +67,7 @@ export function AnswerCell({ field, value }: { field: FormFieldMeta; value: unkn
         return <ScaleBadge value={value} max={field.max} />
     }
     if (field.type === "ranking" && Array.isArray(value)) {
-        return (
-            <span className="block truncate text-sm">
-                {value.map((item, i) => `${i + 1}. ${item}`).join(" · ")}
-            </span>
-        )
+        return <span className="block truncate text-sm">{value.map((item, i) => `${i + 1}. ${item}`).join(" · ")}</span>
     }
     if (field.type === "multi_select") {
         const items = toArray(value)
@@ -83,9 +76,7 @@ export function AnswerCell({ field, value }: { field: FormFieldMeta; value: unkn
                 {items.slice(0, 3).map((item, i) => (
                     <Chip key={`${item}-${i}`}>{item}</Chip>
                 ))}
-                {items.length > 3 ? (
-                    <span className="text-xs text-muted-foreground">+{items.length - 3}</span>
-                ) : null}
+                {items.length > 3 ? <span className="text-xs text-muted-foreground">+{items.length - 3}</span> : null}
             </span>
         )
     }
@@ -100,7 +91,7 @@ export function AnswerCell({ field, value }: { field: FormFieldMeta; value: unkn
  */
 export function AnswerBlock({ field, value }: { field: FormFieldMeta; value: unknown }) {
     if (isEmptyAnswer(value)) {
-        return <span className="text-sm italic text-muted-foreground">No answer</span>
+        return <span className="text-sm text-muted-foreground italic">No answer</span>
     }
 
     if (field.type === "rating" && typeof value === "number") {
@@ -114,7 +105,7 @@ export function AnswerBlock({ field, value }: { field: FormFieldMeta; value: unk
             <ol className="space-y-1">
                 {value.map((item, i) => (
                     <li key={`${item}-${i}`} className="flex items-baseline gap-2 text-sm">
-                        <span className="font-mono text-xs tabular-nums text-muted-foreground">{i + 1}.</span>
+                        <span className="font-mono text-xs text-muted-foreground tabular-nums">{i + 1}.</span>
                         <span className="break-words">{String(item)}</span>
                     </li>
                 ))}
@@ -147,13 +138,16 @@ export function AnswerBlock({ field, value }: { field: FormFieldMeta; value: unk
     }
     if (field.type === "email") {
         return (
-            <a href={`mailto:${formatAnswerText(value)}`} className="break-words font-serif text-base leading-relaxed text-foreground underline-offset-4 hover:underline">
+            <a
+                href={`mailto:${formatAnswerText(value)}`}
+                className="font-serif text-base leading-relaxed break-words text-foreground underline-offset-4 hover:underline"
+            >
                 {formatAnswerText(value)}
             </a>
         )
     }
     return (
-        <span className="whitespace-pre-wrap break-words font-serif text-base leading-relaxed">
+        <span className="font-serif text-base leading-relaxed break-words whitespace-pre-wrap">
             {formatAnswerText(value)}
         </span>
     )

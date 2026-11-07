@@ -95,16 +95,18 @@ function subscriptionFixture(overrides: Record<string, unknown> = {}) {
         status: "active",
         metadata: {},
         items: {
-            data: [{
-                price: {
-                    // Use the env-configured price id so getPlanFromPriceId
-                    // resolves regardless of whether .env or the setup seeds win.
-                    id: process.env.STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID,
-                    unit_amount: 699,
-                    currency: "eur",
-                    recurring: { interval: "month" },
+            data: [
+                {
+                    price: {
+                        // Use the env-configured price id so getPlanFromPriceId
+                        // resolves regardless of whether .env or the setup seeds win.
+                        id: process.env.STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID,
+                        unit_amount: 699,
+                        currency: "eur",
+                        recurring: { interval: "month" },
+                    },
                 },
-            }],
+            ],
         },
         ...overrides,
     }
@@ -136,7 +138,10 @@ describe("stripe webhook revenue events", () => {
         recordDowngrade.mockResolvedValue(undefined)
         cancelDowngrade.mockResolvedValue(undefined)
         calculateExcess.mockResolvedValue({
-            excessRandom: 0, excessCustom: 0, excessDomains: 0, excessRecipients: 0,
+            excessRandom: 0,
+            excessCustom: 0,
+            excessDomains: 0,
+            excessRecipients: 0,
         })
     })
 
@@ -158,17 +163,19 @@ describe("stripe webhook revenue events", () => {
         })
 
         expect(res.status).toBe(200)
-        expect(captured("purchase_failed")).toEqual([expect.objectContaining({
-            distinctId: "user-1",
-            properties: expect.objectContaining({
-                provider: "stripe",
-                product: "bundle",
-                tier: "plus",
-                billing_reason: "subscription_cycle",
-                failure_code: "card_declined",
-                invoice_id: "in_1",
+        expect(captured("purchase_failed")).toEqual([
+            expect.objectContaining({
+                distinctId: "user-1",
+                properties: expect.objectContaining({
+                    provider: "stripe",
+                    product: "bundle",
+                    tier: "plus",
+                    billing_reason: "subscription_cycle",
+                    failure_code: "card_declined",
+                    invoice_id: "in_1",
+                }),
             }),
-        })])
+        ])
     })
 
     it("distinguishes first-charge failures (subscription_create)", async () => {
@@ -195,10 +202,12 @@ describe("stripe webhook revenue events", () => {
     })
 
     it("emits subscription_canceled with the involuntary-churn reason", async () => {
-        subscriptionsRetrieve.mockResolvedValue(subscriptionFixture({
-            status: "canceled",
-            cancellation_details: { reason: "payment_failed" },
-        }))
+        subscriptionsRetrieve.mockResolvedValue(
+            subscriptionFixture({
+                status: "canceled",
+                cancellation_details: { reason: "payment_failed" },
+            }),
+        )
         const res = await deliver({
             id: "evt_del_1",
             type: "customer.subscription.deleted",
@@ -211,15 +220,17 @@ describe("stripe webhook revenue events", () => {
         })
 
         expect(res.status).toBe(200)
-        expect(captured("subscription_canceled")).toEqual([expect.objectContaining({
-            distinctId: "user-1",
-            properties: expect.objectContaining({
-                provider: "stripe",
-                product: "bundle",
-                tier: "plus",
-                cancel_reason: "payment_failed",
+        expect(captured("subscription_canceled")).toEqual([
+            expect.objectContaining({
+                distinctId: "user-1",
+                properties: expect.objectContaining({
+                    provider: "stripe",
+                    product: "bundle",
+                    tier: "plus",
+                    cancel_reason: "payment_failed",
+                }),
             }),
-        })])
+        ])
     })
 
     it("enriches subscription_activated with product, tier and billing_reason", async () => {
@@ -238,15 +249,17 @@ describe("stripe webhook revenue events", () => {
         })
 
         expect(res.status).toBe(200)
-        expect(captured("subscription_activated")).toEqual([expect.objectContaining({
-            distinctId: "user-1",
-            properties: expect.objectContaining({
-                provider: "stripe",
-                product: "bundle",
-                tier: "plus",
-                billing_reason: "new",
+        expect(captured("subscription_activated")).toEqual([
+            expect.objectContaining({
+                distinctId: "user-1",
+                properties: expect.objectContaining({
+                    provider: "stripe",
+                    product: "bundle",
+                    tier: "plus",
+                    billing_reason: "new",
+                }),
             }),
-        })])
+        ])
     })
 
     it("recovers organization ownership from the signed checkout session", async () => {
@@ -276,10 +289,12 @@ describe("stripe webhook revenue events", () => {
     })
 
     it("rejects conflicting checkout and subscription organization ownership", async () => {
-        subscriptionsRetrieve.mockResolvedValue(subscriptionFixture({
-            id: "sub_conflict",
-            metadata: { organizationId: "org-stripe" },
-        }))
+        subscriptionsRetrieve.mockResolvedValue(
+            subscriptionFixture({
+                id: "sub_conflict",
+                metadata: { organizationId: "org-stripe" },
+            }),
+        )
 
         const res = await deliver({
             id: "evt_team_conflict",

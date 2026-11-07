@@ -35,11 +35,14 @@ vi.mock("@/lib/crypto.client", () => ({
         base64UrlToArrayBuffer: vi.fn().mockReturnValue(new Uint8Array(12).buffer),
         decryptFilename: mocks.decryptFilename,
         decryptMessage: vi.fn(),
-        createDecryptionStream: vi.fn().mockImplementation(() => new TransformStream({
-            transform(chunk, controller) {
-                controller.enqueue(chunk)
-            },
-        })),
+        createDecryptionStream: vi.fn().mockImplementation(
+            () =>
+                new TransformStream({
+                    transform(chunk, controller) {
+                        controller.enqueue(chunk)
+                    },
+                }),
+        ),
     },
 }))
 
@@ -57,15 +60,17 @@ const initialDrop: DropMetadata = {
     expiresAt: null,
     hideBranding: true,
     createdAt: new Date(0).toISOString(),
-    files: [{
-        id: "file-1",
-        encryptedName: "encrypted-name",
-        size: "19",
-        mimeType: "application/octet-stream",
-        iv: "file-iv",
-        chunkSize: 3,
-        chunkCount: 1,
-    }],
+    files: [
+        {
+            id: "file-1",
+            encryptedName: "encrypted-name",
+            size: "19",
+            mimeType: "application/octet-stream",
+            iv: "file-iv",
+            chunkSize: 3,
+            chunkCount: 1,
+        },
+    ],
 }
 
 const urlKey = "k".repeat(43)

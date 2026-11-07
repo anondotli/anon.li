@@ -62,7 +62,16 @@ export default async function OrgDetailPage({ params }: OrgDetailPageProps) {
                 ]}
                 title={org.name}
                 description={`${org.slug} · ID: ${org.id}`}
-                actions={<OrgActions org={{ id: org.id, name: org.name, enforce2FA: org.enforce2FA, suspended: Boolean(org.suspendedAt) }} />}
+                actions={
+                    <OrgActions
+                        org={{
+                            id: org.id,
+                            name: org.name,
+                            enforce2FA: org.enforce2FA,
+                            suspended: Boolean(org.suspendedAt),
+                        }}
+                    />
+                }
             />
 
             <div className="flex flex-wrap gap-2">
@@ -77,9 +86,7 @@ export default async function OrgDetailPage({ params }: OrgDetailPageProps) {
             {org.suspendedAt && (
                 <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">
                     <p className="font-medium text-destructive">This organization is suspended.</p>
-                    {org.suspendedReason && (
-                        <p className="mt-1 text-muted-foreground">Reason: {org.suspendedReason}</p>
-                    )}
+                    {org.suspendedReason && <p className="mt-1 text-muted-foreground">Reason: {org.suspendedReason}</p>}
                     <p className="mt-1 text-muted-foreground">
                         Suspended {formatRelativeTime(org.suspendedAt)} · org-scoped writes are blocked.
                     </p>
@@ -93,7 +100,9 @@ export default async function OrgDetailPage({ params }: OrgDetailPageProps) {
                         <Users className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className={`text-2xl font-bold ${org._count.members > org.seatLimit ? "text-destructive" : ""}`}>
+                        <div
+                            className={`text-2xl font-bold ${org._count.members > org.seatLimit ? "text-destructive" : ""}`}
+                        >
                             {org._count.members} / {org.seatLimit}
                         </div>
                         <p className="text-xs text-muted-foreground">{org._count.invitations} pending invitations</p>
@@ -107,10 +116,14 @@ export default async function OrgDetailPage({ params }: OrgDetailPageProps) {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold capitalize">
-                            {org.activeSubscription ? `${org.activeSubscription.product} ${org.activeSubscription.tier}` : "Free"}
+                            {org.activeSubscription
+                                ? `${org.activeSubscription.product} ${org.activeSubscription.tier}`
+                                : "Free"}
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            {org.activeSubscription ? `${org.activeSubscription.seats} seats · ${org.activeSubscription.status}` : "No active subscription"}
+                            {org.activeSubscription
+                                ? `${org.activeSubscription.seats} seats · ${org.activeSubscription.status}`
+                                : "No active subscription"}
                         </p>
                     </CardContent>
                 </Card>
@@ -179,20 +192,32 @@ export default async function OrgDetailPage({ params }: OrgDetailPageProps) {
                         <TableBody>
                             {members.map((member) => (
                                 <TableRow key={member.id}>
-                                    <TableCell><UserLink user={member.user} /></TableCell>
-                                    <TableCell><Badge variant={roleVariant(member.role)} className="capitalize">{member.role}</Badge></TableCell>
+                                    <TableCell>
+                                        <UserLink user={member.user} />
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge variant={roleVariant(member.role)} className="capitalize">
+                                            {member.role}
+                                        </Badge>
+                                    </TableCell>
                                     <TableCell>{formatRelativeTime(member.createdAt)}</TableCell>
                                     <TableCell>
                                         <MemberActions
                                             organizationId={org.id}
-                                            member={{ userId: member.user.id, role: member.role, email: member.user.email }}
+                                            member={{
+                                                userId: member.user.id,
+                                                role: member.role,
+                                                email: member.user.email,
+                                            }}
                                         />
                                     </TableCell>
                                 </TableRow>
                             ))}
                             {members.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">No members</TableCell>
+                                    <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
+                                        No members
+                                    </TableCell>
                                 </TableRow>
                             )}
                         </TableBody>
@@ -210,15 +235,21 @@ export default async function OrgDetailPage({ params }: OrgDetailPageProps) {
                         {org.invitations.length > 0 ? (
                             <div className="space-y-2">
                                 {org.invitations.map((invitation) => (
-                                    <div key={invitation.id} className="flex items-center justify-between py-2 border-b last:border-0">
+                                    <div
+                                        key={invitation.id}
+                                        className="flex items-center justify-between border-b py-2 last:border-0"
+                                    >
                                         <div>
                                             <div className="text-sm">{invitation.email}</div>
                                             <div className="text-xs text-muted-foreground">
-                                                invited by {invitation.inviter?.email ?? "-"} · expires {formatDateTime(invitation.expiresAt)}
+                                                invited by {invitation.inviter?.email ?? "-"} · expires{" "}
+                                                {formatDateTime(invitation.expiresAt)}
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2">
-                                            <Badge variant="outline" className="capitalize">{invitation.role ?? "member"}</Badge>
+                                            <Badge variant="outline" className="capitalize">
+                                                {invitation.role ?? "member"}
+                                            </Badge>
                                             <InvitationCancel invitationId={invitation.id} email={invitation.email} />
                                         </div>
                                     </div>
@@ -244,15 +275,19 @@ export default async function OrgDetailPage({ params }: OrgDetailPageProps) {
                                             <div className="font-medium capitalize">
                                                 {subscription.product} {subscription.tier} · {subscription.seats} seats
                                             </div>
-                                            <Badge variant={statusVariant(subscription.status)}>{subscription.status}</Badge>
+                                            <Badge variant={statusVariant(subscription.status)}>
+                                                {subscription.status}
+                                            </Badge>
                                         </div>
                                         <div className="mt-1 text-xs text-muted-foreground">
                                             {subscription.provider}
-                                            {subscription.currentPeriodEnd ? ` · ends ${formatDateTime(subscription.currentPeriodEnd)}` : " · no period end"}
+                                            {subscription.currentPeriodEnd
+                                                ? ` · ends ${formatDateTime(subscription.currentPeriodEnd)}`
+                                                : " · no period end"}
                                             {subscription.cancelAtPeriodEnd ? " · canceling" : ""}
                                         </div>
                                         {subscription.providerSubscriptionId && (
-                                            <code className="mt-2 block text-xs text-muted-foreground truncate">
+                                            <code className="mt-2 block truncate text-xs text-muted-foreground">
                                                 {subscription.providerSubscriptionId}
                                             </code>
                                         )}
@@ -284,10 +319,15 @@ export default async function OrgDetailPage({ params }: OrgDetailPageProps) {
                         <TableBody>
                             {org.auditLogs.map((log) => (
                                 <TableRow key={log.id}>
-                                    <TableCell><Badge variant="outline">{log.action}</Badge></TableCell>
+                                    <TableCell>
+                                        <Badge variant="outline">{log.action}</Badge>
+                                    </TableCell>
                                     <TableCell>
                                         {log.actor ? (
-                                            <Link href={`/admin/users/${log.actor.id}`} className="text-sm hover:underline">
+                                            <Link
+                                                href={`/admin/users/${log.actor.id}`}
+                                                className="text-sm hover:underline"
+                                            >
                                                 {log.actor.email}
                                             </Link>
                                         ) : (
@@ -295,14 +335,20 @@ export default async function OrgDetailPage({ params }: OrgDetailPageProps) {
                                         )}
                                     </TableCell>
                                     <TableCell>
-                                        {log.targetId ? <code className="text-xs">{log.targetId}</code> : <span className="text-muted-foreground">-</span>}
+                                        {log.targetId ? (
+                                            <code className="text-xs">{log.targetId}</code>
+                                        ) : (
+                                            <span className="text-muted-foreground">-</span>
+                                        )}
                                     </TableCell>
                                     <TableCell>{formatRelativeTime(log.createdAt)}</TableCell>
                                 </TableRow>
                             ))}
                             {org.auditLogs.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">No audit events</TableCell>
+                                    <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
+                                        No audit events
+                                    </TableCell>
                                 </TableRow>
                             )}
                         </TableBody>

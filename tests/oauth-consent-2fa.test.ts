@@ -42,8 +42,12 @@ describe("OAuth consent page", () => {
             redirectUri: "https://client.example/cb",
         })
         mocks.findUnique.mockResolvedValue({
-            name: "Client", clientId: "client-1", icon: null, disabled: false,
-            redirectUris: ["https://client.example/cb"], clientDiscoveryId: null,
+            name: "Client",
+            clientId: "client-1",
+            icon: null,
+            disabled: false,
+            redirectUris: ["https://client.example/cb"],
+            clientDiscoveryId: null,
         })
     })
 
@@ -87,7 +91,12 @@ describe("OAuth consent page", () => {
     it("404s for a disabled client", async () => {
         mocks.getSession.mockResolvedValue({ user: { id: "u1", twoFactorEnabled: false }, twoFactorVerified: false })
         mocks.findUnique.mockResolvedValue({
-            name: "Client", clientId: "client-1", icon: null, disabled: true, redirectUris: [], clientDiscoveryId: null,
+            name: "Client",
+            clientId: "client-1",
+            icon: null,
+            disabled: true,
+            redirectUris: [],
+            clientDiscoveryId: null,
         })
         await expect(OAuthConsentPage({ searchParams })).rejects.toThrow("NOT_FOUND")
     })

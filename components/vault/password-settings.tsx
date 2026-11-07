@@ -61,10 +61,7 @@ export function PasswordSettings() {
 
                 const currentPasswordKey = await derivePasswordKEK(currentPassword, materials.vaultSalt)
                 try {
-                    await unwrapVaultKey(
-                        base64UrlToArrayBuffer(materials.passwordWrappedVaultKey),
-                        currentPasswordKey,
-                    )
+                    await unwrapVaultKey(base64UrlToArrayBuffer(materials.passwordWrappedVaultKey), currentPasswordKey)
                 } catch {
                     toast.error("Current password is incorrect")
                     return
@@ -110,24 +107,29 @@ export function PasswordSettings() {
                 body: JSON.stringify({ email: session.user.email }),
             })
 
-            const currentAuthSecret = arrayBufferToBase64Url(await deriveAuthSecret(currentPassword, bootstrap.authSalt))
+            const currentAuthSecret = arrayBufferToBase64Url(
+                await deriveAuthSecret(currentPassword, bootstrap.authSalt),
+            )
             const newAuthSalt = arrayBufferToBase64Url(generateSalt())
             const newVaultSalt = arrayBufferToBase64Url(generateSalt())
             const newAuthSecret = arrayBufferToBase64Url(await deriveAuthSecret(newPassword, newAuthSalt))
             const newPasswordKey = await derivePasswordKEK(newPassword, newVaultSalt)
             const newPasswordWrappedVaultKey = arrayBufferToBase64Url(await wrapVaultKey(vaultKey, newPasswordKey))
 
-            const result = await readVaultApiData<{ vaultGeneration: number; vaultId: string }>("/api/vault/change-password", {
-                method: "POST",
-                body: JSON.stringify({
-                    currentAuthSecret,
-                    newAuthSecret,
-                    newAuthSalt,
-                    newVaultSalt,
-                    newPasswordWrappedVaultKey,
-                    revokeOtherSessions: true,
-                }),
-            })
+            const result = await readVaultApiData<{ vaultGeneration: number; vaultId: string }>(
+                "/api/vault/change-password",
+                {
+                    method: "POST",
+                    body: JSON.stringify({
+                        currentAuthSecret,
+                        newAuthSecret,
+                        newAuthSalt,
+                        newVaultSalt,
+                        newPasswordWrappedVaultKey,
+                        revokeOtherSessions: true,
+                    }),
+                },
+            )
 
             await clearTrustedBrowserState()
             broadcastVaultMessage({
@@ -141,7 +143,9 @@ export function PasswordSettings() {
             try {
                 await unlockWithPassword(newPassword)
             } catch {
-                toast.warning("Password changed but vault re-lock failed. Please unlock manually with your new password.")
+                toast.warning(
+                    "Password changed but vault re-lock failed. Please unlock manually with your new password.",
+                )
             }
 
             setCurrentPassword("")
@@ -165,7 +169,7 @@ export function PasswordSettings() {
     return (
         <Card className="rounded-3xl border-border/40 shadow-sm">
             <CardHeader className="p-6 pb-4 sm:p-8 sm:pb-4">
-                <CardTitle className="text-xl font-medium font-serif">Change password</CardTitle>
+                <CardTitle className="font-serif text-xl font-medium">Change password</CardTitle>
                 <CardDescription>
                     Rotate the password that derives your sign-in secret and vault unlock key.
                 </CardDescription>
@@ -174,16 +178,18 @@ export function PasswordSettings() {
                 {needsReauth ? (
                     <div role="alert" className="grid gap-3 rounded-xl border border-border/60 bg-muted/40 p-4">
                         <p className="text-sm text-muted-foreground">
-                            For your security, changing your password requires a recent sign-in.
-                            Sign in again, then come back here to change it.
+                            For your security, changing your password requires a recent sign-in. Sign in again, then
+                            come back here to change it.
                         </p>
                         <Button
                             type="button"
                             className="h-11 sm:w-fit"
-                            onClick={() => signOutWithVaultCleanup(
-                                "password-settings-reauth",
-                                `/login?callbackUrl=${encodeURIComponent("/dashboard/settings")}`,
-                            )}
+                            onClick={() =>
+                                signOutWithVaultCleanup(
+                                    "password-settings-reauth",
+                                    `/login?callbackUrl=${encodeURIComponent("/dashboard/settings")}`,
+                                )
+                            }
                         >
                             Sign in again
                         </Button>
@@ -204,7 +210,11 @@ export function PasswordSettings() {
                                     disabled={isSubmitting}
                                     required
                                 />
-                                <Button type="submit" className="h-11 sm:w-fit" disabled={isSubmitting || currentPassword.length === 0}>
+                                <Button
+                                    type="submit"
+                                    className="h-11 sm:w-fit"
+                                    disabled={isSubmitting || currentPassword.length === 0}
+                                >
                                     <KeyRound className="mr-2 h-4 w-4" />
                                     {isSubmitting ? "Checking..." : "Next"}
                                 </Button>
@@ -246,7 +256,13 @@ export function PasswordSettings() {
 
                         {step === 2 && (
                             <div className="flex w-full justify-end gap-2">
-                                <Button type="button" variant="outline" className="h-11" onClick={() => setStep(1)} disabled={isSubmitting}>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="h-11"
+                                    onClick={() => setStep(1)}
+                                    disabled={isSubmitting}
+                                >
                                     <ArrowLeft className="mr-2 h-4 w-4" />
                                     Back
                                 </Button>

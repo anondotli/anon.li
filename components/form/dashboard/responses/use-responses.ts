@@ -30,7 +30,9 @@ async function recoverFormPrivateKeyBytes(
     if (wrapped.organizationId) {
         const handle = await vault.getOrgVaultKeyHandle(wrapped.organizationId)
         if (!handle) {
-            throw new Error("You don't have access to this team's encryption key yet. Ask a team admin to grant access.")
+            throw new Error(
+                "You don't have access to this team's encryption key yet. Ask a team admin to grant access.",
+            )
         }
         return unwrapVaultPayload(wrapped.wrappedKey, handle.key)
     }
@@ -50,28 +52,44 @@ interface PayloadRow {
     encrypted_payload?: string
 }
 
-const CiphertextRowSchema = z.object({
-    id: z.string().regex(/^[a-z0-9]{14}$/),
-    created_at: z.iso.datetime(),
-    read_at: z.iso.datetime().nullable(),
-    ephemeral_pub_key: z.string().regex(/^[A-Za-z0-9_-]{87}$/),
-    iv: aesGcmIvSchema,
-    encrypted_payload: z.string().min(1).max(5 * 1024 * 1024).regex(/^[A-Za-z0-9_-]+$/),
-}).passthrough()
+const CiphertextRowSchema = z
+    .object({
+        id: z.string().regex(/^[a-z0-9]{14}$/),
+        created_at: z.iso.datetime(),
+        read_at: z.iso.datetime().nullable(),
+        ephemeral_pub_key: z.string().regex(/^[A-Za-z0-9_-]{87}$/),
+        iv: aesGcmIvSchema,
+        encrypted_payload: z
+            .string()
+            .min(1)
+            .max(5 * 1024 * 1024)
+            .regex(/^[A-Za-z0-9_-]+$/),
+    })
+    .passthrough()
 
-const SubmissionPageResponseSchema = z.object({
-    data: z.array(CiphertextRowSchema.extend({
-        has_attached_drop: z.boolean(),
-        attached_drop_id: z.string().min(1).max(128).nullable().optional(),
-    })).max(PAGE_SIZE),
-    meta: z.object({
-        total: z.number().int().nonnegative(),
-    }).passthrough(),
-}).passthrough()
+const SubmissionPageResponseSchema = z
+    .object({
+        data: z
+            .array(
+                CiphertextRowSchema.extend({
+                    has_attached_drop: z.boolean(),
+                    attached_drop_id: z.string().min(1).max(128).nullable().optional(),
+                }),
+            )
+            .max(PAGE_SIZE),
+        meta: z
+            .object({
+                total: z.number().int().nonnegative(),
+            })
+            .passthrough(),
+    })
+    .passthrough()
 
-const SingleSubmissionResponseSchema = z.object({
-    data: CiphertextRowSchema,
-}).passthrough()
+const SingleSubmissionResponseSchema = z
+    .object({
+        data: CiphertextRowSchema,
+    })
+    .passthrough()
 
 function parseSubmissionPageResponse(payload: unknown): { rows: PayloadRow[]; total: number } {
     const parsed = SubmissionPageResponseSchema.safeParse(payload)
@@ -373,10 +391,7 @@ export function useResponses(
         [ensureKey, fetchPayloadPage],
     )
 
-    const pendingCount = useMemo(
-        () => submissions.filter((s) => !decoded[s.id]).length,
-        [submissions, decoded],
-    )
+    const pendingCount = useMemo(() => submissions.filter((s) => !decoded[s.id]).length, [submissions, decoded])
 
     return {
         submissions,

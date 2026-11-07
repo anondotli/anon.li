@@ -111,11 +111,7 @@ export function FormListClient({ forms: initialForms }: { forms: FormListItemSer
             return
         }
         setForms((prev) =>
-            prev.map((f) =>
-                f.id === id
-                    ? { ...f, disabledByUser: result.data?.disabled ?? !f.disabledByUser }
-                    : f,
-            ),
+            prev.map((f) => (f.id === id ? { ...f, disabledByUser: result.data?.disabled ?? !f.disabledByUser } : f)),
         )
         toast.success(result.data?.disabled ? "Form paused" : "Form enabled")
     }
@@ -142,9 +138,7 @@ export function FormListClient({ forms: initialForms }: { forms: FormListItemSer
         if (searchQuery) {
             const q = searchQuery.toLowerCase()
             result = result.filter(
-                (f) =>
-                    (f.title || "").toLowerCase().includes(q) ||
-                    (f.description || "").toLowerCase().includes(q),
+                (f) => (f.title || "").toLowerCase().includes(q) || (f.description || "").toLowerCase().includes(q),
             )
         }
 
@@ -163,9 +157,7 @@ export function FormListClient({ forms: initialForms }: { forms: FormListItemSer
                 break
             case "recent":
             default:
-                result.sort(
-                    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-                )
+                result.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
         }
 
         return result
@@ -228,7 +220,7 @@ export function FormListClient({ forms: initialForms }: { forms: FormListItemSer
                 />
             ) : (
                 <div className="overflow-hidden rounded-xl border border-border/60 bg-background luxury-shadow-sm">
-                    <div className="hidden grid-cols-[minmax(0,1fr)_6.5rem_6rem_7rem_4.5rem] gap-x-4 border-b border-border/50 bg-gradient-to-b from-secondary/30 to-secondary/10 px-5 py-3 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/80 lg:grid">
+                    <div className="hidden grid-cols-[minmax(0,1fr)_6.5rem_6rem_7rem_4.5rem] gap-x-4 border-b border-border/50 bg-gradient-to-b from-secondary/30 to-secondary/10 px-5 py-3 text-[10px] font-medium tracking-[0.14em] text-muted-foreground/80 uppercase lg:grid">
                         <span>Form</span>
                         <span>Status</span>
                         <span className="text-right">Responses</span>
@@ -286,19 +278,19 @@ function FilterBar({
         <div className="rounded-lg border border-border/60 bg-secondary/10 p-3 luxury-shadow-sm">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="relative min-w-0 flex-1 lg:max-w-md">
-                    <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <Search className="absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                     <Input
                         placeholder="Search forms..."
                         value={searchQuery}
                         onChange={(e) => onSearchChange(e.target.value)}
-                        className="h-10 rounded-md border-border/60 bg-background pl-9 pr-8 text-sm shadow-none"
+                        className="h-10 rounded-md border-border/60 bg-background pr-8 pl-9 text-sm shadow-none"
                     />
                     {searchQuery ? (
                         <Button
                             type="button"
                             variant="ghost"
                             size="icon"
-                            className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground"
+                            className="absolute top-1/2 right-1 h-8 w-8 -translate-y-1/2 text-muted-foreground"
                             onClick={() => onSearchChange("")}
                             aria-label="Clear search"
                         >
@@ -378,9 +370,7 @@ function FormListRow({
     const [isPending, startTransition] = useTransition()
     const [showDeleteDialog, setShowDeleteDialog] = useState(false)
     const status = getFormStatus(form, now)
-    const remaining = form.maxSubmissions == null
-        ? null
-        : Math.max(form.maxSubmissions - form.submissionsCount, 0)
+    const remaining = form.maxSubmissions == null ? null : Math.max(form.maxSubmissions - form.submissionsCount, 0)
 
     const handleToggle = () => startTransition(() => onToggle())
     const handleDelete = () =>
@@ -396,16 +386,16 @@ function FormListRow({
                     aria-hidden
                     className="pointer-events-none absolute inset-y-2 left-0 w-px bg-foreground/40 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
                 />
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 px-3 py-4 sm:px-5 sm:py-4 lg:grid-cols-[minmax(0,1fr)_6.5rem_6rem_7rem_4.5rem] lg:gap-x-4 lg:items-start lg:py-4">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 px-3 py-4 sm:px-5 sm:py-4 lg:grid-cols-[minmax(0,1fr)_6.5rem_6rem_7rem_4.5rem] lg:items-start lg:gap-x-4 lg:py-4">
                     <div className="min-w-0 space-y-1.5">
                         <div className="flex min-w-0 items-center gap-2">
                             <Link
                                 href={`/dashboard/form/${form.id}`}
                                 className="block min-w-0 flex-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                             >
-                                <h3 className="truncate text-sm font-medium leading-5 tracking-tight text-foreground transition-colors group-hover:text-foreground">
+                                <h3 className="truncate text-sm leading-5 font-medium tracking-tight text-foreground transition-colors group-hover:text-foreground">
                                     {form.title || (
-                                        <span className="font-light italic text-muted-foreground">Untitled form</span>
+                                        <span className="font-light text-muted-foreground italic">Untitled form</span>
                                     )}
                                 </h3>
                             </Link>
@@ -415,18 +405,22 @@ function FormListRow({
                         </div>
 
                         {form.description ? (
-                            <p className="hidden max-w-3xl truncate text-xs font-light leading-4 text-muted-foreground/90 sm:block">
+                            <p className="hidden max-w-3xl truncate text-xs leading-4 font-light text-muted-foreground/90 sm:block">
                                 {form.description}
                             </p>
                         ) : null}
 
                         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-light text-muted-foreground">
                             <span>Updated {formatRelativeTime(form.updatedAt)}</span>
-                            <span aria-hidden className="hidden text-border sm:inline">·</span>
+                            <span aria-hidden className="hidden text-border sm:inline">
+                                ·
+                            </span>
                             <span className="hidden sm:inline">Created {formatShortDate(form.createdAt)}</span>
                             {form.closesAt ? (
                                 <>
-                                    <span aria-hidden className="text-border">·</span>
+                                    <span aria-hidden className="text-border">
+                                        ·
+                                    </span>
                                     <span className="inline-flex items-center gap-1">
                                         <CalendarClock className="h-3 w-3" />
                                         Closes {formatShortDate(form.closesAt)}
@@ -442,19 +436,19 @@ function FormListRow({
                     </div>
 
                     <div className="order-3 flex items-baseline gap-1.5 text-xs text-muted-foreground lg:order-none lg:flex-col lg:items-end lg:gap-0.5 lg:pt-0.5 lg:text-right">
-                        <p className="text-base font-medium leading-5 tabular-nums text-foreground">
+                        <p className="text-base leading-5 font-medium text-foreground tabular-nums">
                             {form.submissionsCount.toLocaleString("en-US")}
                         </p>
-                        <p className="text-[10px] font-medium uppercase leading-4 tracking-[0.1em] text-muted-foreground/80">
+                        <p className="text-[10px] leading-4 font-medium tracking-[0.1em] text-muted-foreground/80 uppercase">
                             {form.submissionsCount === 1 ? "Submission" : "Submissions"}
                         </p>
                     </div>
 
                     <div className="order-4 flex items-baseline justify-end gap-1.5 text-xs text-muted-foreground lg:order-none lg:flex-col lg:items-end lg:gap-0.5 lg:pt-0.5 lg:text-right">
-                        <p className="text-sm font-medium leading-5 tabular-nums text-foreground">
+                        <p className="text-sm leading-5 font-medium text-foreground tabular-nums">
                             {remaining == null ? "No cap" : `${remaining.toLocaleString("en-US")} left`}
                         </p>
-                        <p className="text-[10px] font-medium uppercase leading-4 tracking-[0.1em] text-muted-foreground/80">
+                        <p className="text-[10px] leading-4 font-medium tracking-[0.1em] text-muted-foreground/80 uppercase">
                             {form.maxSubmissions == null
                                 ? "Unlimited"
                                 : `of ${form.maxSubmissions.toLocaleString("en-US")}`}
@@ -523,11 +517,8 @@ function FormListRow({
                         <AlertDialogTitle>Delete this form?</AlertDialogTitle>
                         <AlertDialogDescription>
                             This will permanently delete
-                            <span className="font-semibold text-foreground">
-                                {" "}
-                                {form.title || "(untitled)"}
-                            </span>{" "}
-                            and all {form.submissionsCount} of its submissions. This cannot be undone.
+                            <span className="font-semibold text-foreground"> {form.title || "(untitled)"}</span> and all{" "}
+                            {form.submissionsCount} of its submissions. This cannot be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -551,13 +542,12 @@ function CapabilityIcons({ form }: { form: FormListItemSerialized }) {
 
     return (
         <>
-            <span aria-hidden className="text-border">·</span>
+            <span aria-hidden className="text-border">
+                ·
+            </span>
             <span className="inline-flex items-center gap-1.5 text-muted-foreground/80">
                 {form.allowFileUploads ? (
-                    <span
-                        className="inline-flex h-4 w-4 items-center justify-center"
-                        title="File uploads enabled"
-                    >
+                    <span className="inline-flex h-4 w-4 items-center justify-center" title="File uploads enabled">
                         <Paperclip className="h-3 w-3" />
                         <span className="sr-only">File uploads enabled</span>
                     </span>
@@ -572,10 +562,7 @@ function CapabilityIcons({ form }: { form: FormListItemSerialized }) {
                     </span>
                 ) : null}
                 {form.hideBranding ? (
-                    <span
-                        className="inline-flex h-4 w-4 items-center justify-center"
-                        title="Branding hidden"
-                    >
+                    <span className="inline-flex h-4 w-4 items-center justify-center" title="Branding hidden">
                         <Sparkles className="h-3 w-3" />
                         <span className="sr-only">Branding hidden</span>
                     </span>

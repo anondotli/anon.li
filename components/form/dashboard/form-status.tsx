@@ -84,13 +84,7 @@ export function StatusBadge({ status, className }: { status: FormDisplayStatus; 
 }
 
 /** Inline dot + label for headers (no badge chrome). */
-export function StatusDot({
-    status,
-    className,
-}: {
-    status: FormDisplayStatus
-    className?: string
-}) {
+export function StatusDot({ status, className }: { status: FormDisplayStatus; className?: string }) {
     return (
         <span className={cn("inline-flex items-center gap-1.5", className)}>
             <span className={cn("h-1.5 w-1.5 rounded-full", status.dotClassName)} />

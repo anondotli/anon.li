@@ -1,5 +1,5 @@
-import { EmailLayout } from "./layout";
-import { emailUrl } from "./styles";
+import { EmailLayout } from "./layout"
+import { emailUrl } from "./styles"
 import {
     EmailSimpleHeader,
     EmailDivider,
@@ -9,10 +9,10 @@ import {
     ContentRow,
     emailTextStyles,
     FooterNote,
-} from "./primitives";
+} from "./primitives"
 
 interface DripDay14EmailProps {
-    unsubscribeUrl?: string;
+    unsubscribeUrl?: string
 }
 
 export function DripDay14Email({ unsubscribeUrl }: DripDay14EmailProps) {
@@ -30,9 +30,9 @@ export function DripDay14Email({ unsubscribeUrl }: DripDay14EmailProps) {
 
             <ContentRow>
                 <p style={emailTextStyles.body}>
-                    Most people are fine on Free forever. But if you&apos;ve already
-                    thought &ldquo;I wish I had a custom domain&rdquo; or &ldquo;this
-                    file is too big to drop&rdquo; &mdash; Plus is designed for that.
+                    Most people are fine on Free forever. But if you&apos;ve already thought &ldquo;I wish I had a
+                    custom domain&rdquo; or &ldquo;this file is too big to drop&rdquo; &mdash; Plus is designed for
+                    that.
                 </p>
             </ContentRow>
 
@@ -63,9 +63,9 @@ export function DripDay14Email({ unsubscribeUrl }: DripDay14EmailProps) {
             <EmailCTAInline href={emailUrl("/pricing")} text="See all plans" />
 
             <FooterNote>
-                If Free is working for you, keep using it &mdash; no pressure. This is the only
-                upgrade nudge you&apos;ll get from the welcome series.
+                If Free is working for you, keep using it &mdash; no pressure. This is the only upgrade nudge
+                you&apos;ll get from the welcome series.
             </FooterNote>
         </EmailLayout>
-    );
+    )
 }

@@ -19,7 +19,7 @@ interface ManageSubscriptionButtonProps {
 export function ManageSubscriptionButton({
     label = "Manage Subscription",
     variant = "secondary",
-    className
+    className,
 }: ManageSubscriptionButtonProps) {
     const [isPending, startTransition] = useTransition()
 
@@ -44,8 +44,10 @@ export function ManageSubscriptionButton({
             variant={variant}
             className={cn(
                 "rounded-full px-6",
-                variant === "default" ? "bg-primary text-primary-foreground hover:bg-primary/90" : "opacity-100 hover:bg-secondary/80",
-                className
+                variant === "default"
+                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                    : "opacity-100 hover:bg-secondary/80",
+                className,
             )}
         >
             {isPending ? "Loading..." : label}

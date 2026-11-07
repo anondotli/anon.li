@@ -40,8 +40,12 @@ describe("GET /api/vault/drop-keys org-membership read scoping", () => {
     it("returns an org drop's owner key to a member who did NOT create it", async () => {
         // Org key created by someone else; caller is a member of that org.
         prisma.dropOwnerKey.findUnique.mockResolvedValue({
-            userId: "creator", dropId: "d1", wrappedKey: "w", vaultGeneration: 1,
-            organizationId: "org-1", orgKeyGeneration: 2,
+            userId: "creator",
+            dropId: "d1",
+            wrappedKey: "w",
+            vaultGeneration: 1,
+            organizationId: "org-1",
+            orgKeyGeneration: 2,
         })
         prisma.member.findUnique.mockResolvedValue({ id: "m1" }) // caller is a member
 
@@ -57,8 +61,12 @@ describe("GET /api/vault/drop-keys org-membership read scoping", () => {
 
     it("404s an org drop key for a NON-member (no existence leak)", async () => {
         prisma.dropOwnerKey.findUnique.mockResolvedValue({
-            userId: "creator", dropId: "d1", wrappedKey: "w", vaultGeneration: 1,
-            organizationId: "org-1", orgKeyGeneration: 2,
+            userId: "creator",
+            dropId: "d1",
+            wrappedKey: "w",
+            vaultGeneration: 1,
+            organizationId: "org-1",
+            orgKeyGeneration: 2,
         })
         prisma.member.findUnique.mockResolvedValue(null) // not a member
 
@@ -67,8 +75,12 @@ describe("GET /api/vault/drop-keys org-membership read scoping", () => {
 
     it("denies a personal owner key belonging to another user", async () => {
         prisma.dropOwnerKey.findUnique.mockResolvedValue({
-            userId: "someone-else", dropId: "d1", wrappedKey: "w", vaultGeneration: 1,
-            organizationId: null, orgKeyGeneration: null,
+            userId: "someone-else",
+            dropId: "d1",
+            wrappedKey: "w",
+            vaultGeneration: 1,
+            organizationId: null,
+            orgKeyGeneration: null,
         })
         expect((await GET(single("d1"))).status).toBe(404)
     })

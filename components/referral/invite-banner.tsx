@@ -70,7 +70,7 @@ export function InviteBanner({ link, successfulReferrals, rewardDays }: InviteBa
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="absolute right-3 top-3 h-7 w-7 rounded-full text-muted-foreground hover:text-foreground"
+                className="absolute top-3 right-3 h-7 w-7 rounded-full text-muted-foreground hover:text-foreground"
                 onClick={dismiss}
                 aria-label="Dismiss invite banner"
             >

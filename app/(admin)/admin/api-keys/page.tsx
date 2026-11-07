@@ -4,7 +4,7 @@ import { ApiKeysTable } from "./api-keys-table"
 import { getAdminApiKeys } from "@/lib/data/admin"
 
 export default async function ApiKeysPage({
-    searchParams
+    searchParams,
 }: {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
@@ -13,10 +13,7 @@ export default async function ApiKeysPage({
 
     return (
         <div className="space-y-8">
-            <PageHeader
-                title="API Keys"
-                description="Manage API keys for programmatic access."
-            />
+            <PageHeader title="API Keys" description="Manage API keys for programmatic access." />
 
             <Suspense>
                 <ApiKeysTable

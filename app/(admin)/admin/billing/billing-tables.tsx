@@ -67,34 +67,37 @@ export function BillingTables({
     page,
     totalPages,
     search,
-    status
+    status,
 }: BillingTablesProps) {
     const columns: Column<SubscriptionRow>[] = [
         {
             header: "Owner",
-            accessor: (row) => row.organization ? (
-                <div className="flex items-center gap-2">
-                    <EntityLink type="organization" id={row.organization.id} label={row.organization.name} />
-                    <Badge variant="outline" className="text-xs">Team</Badge>
-                </div>
-            ) : (
-                <UserLink user={row.user} />
-            )
+            accessor: (row) =>
+                row.organization ? (
+                    <div className="flex items-center gap-2">
+                        <EntityLink type="organization" id={row.organization.id} label={row.organization.name} />
+                        <Badge variant="outline" className="text-xs">
+                            Team
+                        </Badge>
+                    </div>
+                ) : (
+                    <UserLink user={row.user} />
+                ),
         },
         {
             header: "Plan",
             accessor: (row) => (
                 <div>
-                    <div className="font-medium capitalize">{row.product} {row.tier}</div>
+                    <div className="font-medium capitalize">
+                        {row.product} {row.tier}
+                    </div>
                     <div className="text-xs text-muted-foreground">{row.provider}</div>
                 </div>
-            )
+            ),
         },
         {
             header: "Seats",
-            accessor: (row) => row.organizationId
-                ? row.seats
-                : <span className="text-muted-foreground">-</span>
+            accessor: (row) => (row.organizationId ? row.seats : <span className="text-muted-foreground">-</span>),
         },
         {
             header: "Status",
@@ -103,24 +106,30 @@ export function BillingTables({
                     <Badge variant={statusVariant(row.status)}>{row.status}</Badge>
                     {row.cancelAtPeriodEnd && <Badge variant="outline">Canceling</Badge>}
                 </div>
-            )
+            ),
         },
         {
             header: "Period End",
-            accessor: (row) => row.currentPeriodEnd ? formatDateTime(row.currentPeriodEnd) : <span className="text-muted-foreground">None</span>
+            accessor: (row) =>
+                row.currentPeriodEnd ? (
+                    formatDateTime(row.currentPeriodEnd)
+                ) : (
+                    <span className="text-muted-foreground">None</span>
+                ),
         },
         {
             header: "Provider ID",
-            accessor: (row) => row.providerSubscriptionId ? (
-                <code className="text-xs">{row.providerSubscriptionId}</code>
-            ) : (
-                <span className="text-muted-foreground">-</span>
-            )
+            accessor: (row) =>
+                row.providerSubscriptionId ? (
+                    <code className="text-xs">{row.providerSubscriptionId}</code>
+                ) : (
+                    <span className="text-muted-foreground">-</span>
+                ),
         },
         {
             header: "Created",
-            accessor: (row) => formatRelativeTime(row.createdAt)
-        }
+            accessor: (row) => formatRelativeTime(row.createdAt),
+        },
     ]
 
     return (
@@ -151,7 +160,9 @@ export function BillingTables({
             <Card>
                 <CardHeader>
                     <CardTitle>Recent Crypto Payments</CardTitle>
-                    <CardDescription>Payments held for review are always listed first, then the latest NOWPayments records.</CardDescription>
+                    <CardDescription>
+                        Payments held for review are always listed first, then the latest NOWPayments records.
+                    </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -168,15 +179,24 @@ export function BillingTables({
                         <TableBody>
                             {cryptoPayments.map((payment) => (
                                 <TableRow key={payment.id}>
-                                    <TableCell><UserLink user={payment.user} /></TableCell>
-                                    <TableCell className="capitalize">{payment.product} {payment.tier}</TableCell>
+                                    <TableCell>
+                                        <UserLink user={payment.user} />
+                                    </TableCell>
+                                    <TableCell className="capitalize">
+                                        {payment.product} {payment.tier}
+                                    </TableCell>
                                     <TableCell>
                                         {payment.payAmount} {payment.payCurrency.toUpperCase()}
                                         {payment.actuallyPaid ? (
-                                            <span className="text-muted-foreground"> · paid {payment.actuallyPaid}</span>
+                                            <span className="text-muted-foreground">
+                                                {" "}
+                                                · paid {payment.actuallyPaid}
+                                            </span>
                                         ) : null}
                                     </TableCell>
-                                    <TableCell><Badge variant={statusVariant(payment.status)}>{payment.status}</Badge></TableCell>
+                                    <TableCell>
+                                        <Badge variant={statusVariant(payment.status)}>{payment.status}</Badge>
+                                    </TableCell>
                                     <TableCell>{formatRelativeTime(payment.createdAt)}</TableCell>
                                     <TableCell>
                                         {payment.status === CRYPTO_NEEDS_REVIEW_STATUS && (
@@ -187,7 +207,7 @@ export function BillingTables({
                             ))}
                             {cryptoPayments.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                                    <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                                         No crypto payments found
                                     </TableCell>
                                 </TableRow>

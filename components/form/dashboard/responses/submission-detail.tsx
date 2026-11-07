@@ -53,8 +53,7 @@ export function SubmissionDetail({
 }) {
     const [showDeleteDialog, setShowDeleteDialog] = useState(false)
     const [isDeleting, setIsDeleting] = useState(false)
-    const historicalAnswers =
-        decoded?.status === "ready" ? historicalAnswerEntries(fields, decoded.answers) : []
+    const historicalAnswers = decoded?.status === "ready" ? historicalAnswerEntries(fields, decoded.answers) : []
 
     // Arrow keys move between responses while the panel is open.
     useEffect(() => {
@@ -98,7 +97,7 @@ export function SubmissionDetail({
             <div className="flex h-full flex-col">
                 <header className="flex items-center justify-between gap-3 border-b border-border/40 px-6 py-4">
                     <div className="min-w-0">
-                        <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                        <p className="text-[11px] tracking-wider text-muted-foreground uppercase">
                             Response {position.index + 1} of {position.count}
                         </p>
                         <p className="mt-1 truncate font-mono text-sm tabular-nums">
@@ -154,7 +153,7 @@ export function SubmissionDetail({
                             <dl className="space-y-5">
                                 {fields.map((field) => (
                                     <div key={field.id} className="space-y-1.5">
-                                        <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                                        <dt className="text-[11px] tracking-wider text-muted-foreground uppercase">
                                             {field.label}
                                         </dt>
                                         <dd>
@@ -168,14 +167,11 @@ export function SubmissionDetail({
                                 ))}
                                 {historicalAnswers.map(([id, value]) => (
                                     <div key={id} className="space-y-1.5">
-                                        <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                                        <dt className="text-[11px] tracking-wider text-muted-foreground uppercase">
                                             Removed question · {id}
                                         </dt>
                                         <dd>
-                                            <AnswerBlock
-                                                field={{ id, label: id, type: "long_text" }}
-                                                value={value}
-                                            />
+                                            <AnswerBlock field={{ id, label: id, type: "long_text" }} value={value} />
                                         </dd>
                                     </div>
                                 ))}
@@ -190,8 +186,7 @@ export function SubmissionDetail({
                                         </p>
                                         {/* The decrypted dropId is respondent-controlled; only link
                                             to the drop the server actually attached to this row. */}
-                                        {meta.attachedDropId
-                                        && meta.attachedDropId === decoded.attachments.dropId ? (
+                                        {meta.attachedDropId && meta.attachedDropId === decoded.attachments.dropId ? (
                                             <Button variant="outline" size="sm" asChild>
                                                 <Link
                                                     href={`/d/${encodeURIComponent(meta.attachedDropId)}#${decoded.attachments.key}`}
@@ -216,7 +211,7 @@ export function SubmissionDetail({
                                                         {file.fieldLabel ?? file.fieldId}
                                                     </p>
                                                 </div>
-                                                <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                                                <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
                                                     {formatBytes(file.size)}
                                                 </span>
                                             </div>
@@ -265,15 +260,9 @@ export function SubmissionDetail({
     )
 }
 
-function FileAnswer({
-    decoded,
-    fieldId,
-}: {
-    decoded: Extract<DecodedState, { status: "ready" }>
-    fieldId: string
-}) {
+function FileAnswer({ decoded, fieldId }: { decoded: Extract<DecodedState, { status: "ready" }>; fieldId: string }) {
     const files = decoded.attachments?.files.filter((f) => f.fieldId === fieldId) ?? []
-    if (files.length === 0) return <span className="text-sm italic text-muted-foreground">No files</span>
+    if (files.length === 0) return <span className="text-sm text-muted-foreground italic">No files</span>
     return (
         <ul className="space-y-1">
             {files.map((file) => (

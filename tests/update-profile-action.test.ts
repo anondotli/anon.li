@@ -20,10 +20,12 @@ function form(name?: string) {
 describe("updateProfile action", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        runSecureAction.mockImplementation(async (_opts: unknown, handler: (d: undefined, userId: string) => Promise<unknown>) => {
-            await handler(undefined, "user-1")
-            return {}
-        })
+        runSecureAction.mockImplementation(
+            async (_opts: unknown, handler: (d: undefined, userId: string) => Promise<unknown>) => {
+                await handler(undefined, "user-1")
+                return {}
+            },
+        )
     })
 
     it("returns a specific message and echoes the input when the name is too short", async () => {

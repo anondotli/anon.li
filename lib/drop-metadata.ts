@@ -1,13 +1,13 @@
-import "server-only";
+import "server-only"
 
-import type { DropMetadata } from "@/lib/drop.client";
-import { DropService } from "@/lib/services/drop";
+import type { DropMetadata } from "@/lib/drop.client"
+import { DropService } from "@/lib/services/drop"
 
 export async function getPublicDropMetadata(dropId: string): Promise<DropMetadata | null> {
-    const drop = await DropService.getDropWithFiles(dropId);
+    const drop = await DropService.getDropWithFiles(dropId)
 
     if (!drop) {
-        return null;
+        return null
     }
 
     return {
@@ -33,5 +33,5 @@ export async function getPublicDropMetadata(dropId: string): Promise<DropMetadat
             chunkSize: file.chunkSize ?? null,
             chunkCount: file.chunkCount ?? null,
         })),
-    };
+    }
 }

@@ -35,9 +35,7 @@ function formRow(customKey: boolean, proof = "password-witness") {
         schemaJson: JSON.stringify(schema),
         publicKey: "public-key",
         customKey,
-        customKeyVerifier: customKey
-            ? crypto.createHash("sha256").update(proof).digest("base64url")
-            : null,
+        customKeyVerifier: customKey ? crypto.createHash("sha256").update(proof).digest("base64url") : null,
         salt: customKey ? "salt" : null,
         customKeyData: customKey ? "wrapped" : null,
         customKeyIv: customKey ? "iv" : null,
@@ -77,8 +75,9 @@ describe("FormService.getPublicForm password gate", () => {
 
     it("rejects an invalid witness without returning protected questions", async () => {
         formFindUnique.mockResolvedValue(formRow(true))
-        await expect(FormService.getPublicForm("form-1", { customKeyProof: "wrong" }))
-            .rejects.toMatchObject({ name: "ForbiddenError" })
+        await expect(FormService.getPublicForm("form-1", { customKeyProof: "wrong" })).rejects.toMatchObject({
+            name: "ForbiddenError",
+        })
     })
 
     it("serves an unprotected schema normally", async () => {
@@ -104,8 +103,7 @@ describe("FormService.getPublicForm password gate", () => {
         // throws before Zod ever runs, on an unauthenticated page.
         formFindUnique.mockResolvedValue({ ...formRow(false), schemaJson: "{not json" })
 
-        await expect(FormService.getPublicForm("form-1"))
-            .rejects.toMatchObject({ name: "NotFoundError" })
+        await expect(FormService.getPublicForm("form-1")).rejects.toMatchObject({ name: "NotFoundError" })
     })
 
     it("404s when schemaJson parses but fails schema validation", async () => {
@@ -114,7 +112,6 @@ describe("FormService.getPublicForm password gate", () => {
             schemaJson: JSON.stringify({ version: 99, fields: "not-an-array" }),
         })
 
-        await expect(FormService.getPublicForm("form-1"))
-            .rejects.toMatchObject({ name: "NotFoundError" })
+        await expect(FormService.getPublicForm("form-1")).rejects.toMatchObject({ name: "NotFoundError" })
     })
 })

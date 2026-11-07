@@ -25,7 +25,7 @@ const SENSITIVE_PATTERNS = [
     /private[_-]?key/i,
     /session/i,
     /cookie/i,
-];
+]
 
 // Keys that should be redacted in objects
 const SENSITIVE_KEYS = new Set([
@@ -53,15 +53,15 @@ const SENSITIVE_KEYS = new Set([
     "backupcodes",
     "stripecustomerid",
     "stripesubscriptionid",
-]);
+])
 
 /**
  * Redact query parameters from URLs (may contain tokens, keys, etc.)
  */
 function sanitizeUrl(str: string): string {
     return str.replace(/(\?|&)([^=&]+)=([^&\s]+)/g, (_, sep, key) => {
-        return `${sep}${key}=[REDACTED]`;
-    });
+        return `${sep}${key}=[REDACTED]`
+    })
 }
 
 /**
@@ -71,10 +71,7 @@ function sanitizeUrl(str: string): string {
  * and neither the username nor password should leave the process in telemetry.
  */
 function sanitizeUriCredentials(str: string): string {
-    return str.replace(
-        /\b([a-z][a-z0-9+.-]*:\/\/)([^:\s/@]+):([^@\s/]+)@/gi,
-        "$1[REDACTED]:[REDACTED]@",
-    );
+    return str.replace(/\b([a-z][a-z0-9+.-]*:\/\/)([^:\s/@]+):([^@\s/]+)@/gi, "$1[REDACTED]:[REDACTED]@")
 }
 
 /**
@@ -83,73 +80,70 @@ function sanitizeUriCredentials(str: string): string {
 export function sanitizeString(str: string): string {
     let sanitized = str
         // Authentication headers are often interpolated into exception messages.
-        .replace(/\b(bearer|basic)\s+\S+/gi, "$1 [REDACTED]");
+        .replace(/\b(bearer|basic)\s+\S+/gi, "$1 [REDACTED]")
 
-    sanitized = sanitizeUriCredentials(sanitized);
+    sanitized = sanitizeUriCredentials(sanitized)
 
     // Redact common secret assignments even when they are not URL parameters.
     sanitized = sanitized.replace(
         /\b(password|secret|token|api[_-]?key|authorization|credential|private[_-]?key|session(?:token)?|access[_-]?token|refresh[_-]?token)(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;&]+)/gi,
         "$1$2[REDACTED]",
-    );
+    )
 
     // Redact query parameters in URLs and URL-like strings.
-    sanitized = sanitizeUrl(sanitized);
+    sanitized = sanitizeUrl(sanitized)
 
     // Redact email addresses wherever they appear in a larger message.
-    sanitized = sanitized.replace(
-        /\b([a-z0-9._%+-])[a-z0-9._%+-]*@([a-z0-9.-]+\.[a-z]{2,})\b/gi,
-        "$1***@$2",
-    );
+    sanitized = sanitized.replace(/\b([a-z0-9._%+-])[a-z0-9._%+-]*@([a-z0-9.-]+\.[a-z]{2,})\b/gi, "$1***@$2")
 
     // Redact long base64/hex-like tokens
     if (sanitized.length > 20 && /^[A-Za-z0-9+/=_-]+$/.test(sanitized)) {
-        return "[REDACTED]";
+        return "[REDACTED]"
     }
 
-    return sanitized;
+    return sanitized
 }
 
 export function sanitizeObject(obj: unknown, depth = 0): unknown {
     // Prevent infinite recursion
-    if (depth > 10) return "[MAX_DEPTH]";
+    if (depth > 10) return "[MAX_DEPTH]"
 
     if (obj === null || obj === undefined) {
-        return obj;
+        return obj
     }
 
     if (typeof obj === "string") {
-        return sanitizeString(obj);
+        return sanitizeString(obj)
     }
 
     if (typeof obj === "number" || typeof obj === "boolean") {
-        return obj;
+        return obj
     }
 
     // Error fields (message, stack) are non-enumerable and would serialize as {}.
     if (obj instanceof Error) {
-        return sanitizeError(obj);
+        return sanitizeError(obj)
     }
 
     if (Array.isArray(obj)) {
-        return obj.map((item) => sanitizeObject(item, depth + 1));
+        return obj.map((item) => sanitizeObject(item, depth + 1))
     }
 
     if (typeof obj === "object") {
-        const sanitized: Record<string, unknown> = {};
+        const sanitized: Record<string, unknown> = {}
         for (const [key, value] of Object.entries(obj)) {
-            const lowerKey = key.toLowerCase();
+            const lowerKey = key.toLowerCase()
 
             if (SENSITIVE_KEYS.has(lowerKey) || SENSITIVE_PATTERNS.some((p) => p.test(key))) {
-                sanitized[key] = "[REDACTED]";
+                sanitized[key] = "[REDACTED]"
             } else {
-                sanitized[key] = sanitizeObject(value, depth + 1);
+                sanitized[key] = sanitizeObject(value, depth + 1)
             }
         }
-        return sanitized;
+        return sanitized
     }
 
-    return String(obj);
+    return String(obj)
 }
 
 /**
@@ -159,7 +153,7 @@ function sanitizeStack(stack: string): string {
     return stack
         .split("\n")
         .map((line) => sanitizeString(line))
-        .join("\n");
+        .join("\n")
 }
 
 /**
@@ -174,31 +168,30 @@ export function sanitizeError(
     if (error instanceof Error) {
         // Sanitize the full message — external libs (Prisma, Stripe) may include
         // sensitive data like connection strings, query params, or partial tokens
-        let message = error.message;
+        let message = error.message
         if (message.includes("?") && message.includes("=")) {
-            message = sanitizeUrl(message);
+            message = sanitizeUrl(message)
         }
-        message = sanitizeString(message);
+        message = sanitizeString(message)
 
         return {
             message,
-            stack: includeStack && error.stack
-                ? sanitizeStack(error.stack)
-                : undefined,
-            code: typeof (error as Error & { code?: unknown }).code === "string"
-                ? sanitizeString((error as Error & { code: string }).code)
-                : undefined,
-        };
+            stack: includeStack && error.stack ? sanitizeStack(error.stack) : undefined,
+            code:
+                typeof (error as Error & { code?: unknown }).code === "string"
+                    ? sanitizeString((error as Error & { code: string }).code)
+                    : undefined,
+        }
     }
 
     if (typeof error === "string") {
-        return { message: sanitizeString(error) };
+        return { message: sanitizeString(error) }
     }
 
-    return { message: "Unknown error occurred" };
+    return { message: "Unknown error occurred" }
 }
 
-type LogLevel = "debug" | "info" | "warn" | "error";
+type LogLevel = "debug" | "info" | "warn" | "error"
 
 const LEVEL_RANK: Record<LogLevel | "silent", number> = {
     debug: 10,
@@ -206,20 +199,23 @@ const LEVEL_RANK: Record<LogLevel | "silent", number> = {
     warn: 30,
     error: 40,
     silent: Number.POSITIVE_INFINITY,
-};
+}
 
 function isEnabled(level: LogLevel): boolean {
-    const configured = process.env.LOG_LEVEL?.toLowerCase();
-    const minimum = configured && configured in LEVEL_RANK
-        ? LEVEL_RANK[configured as keyof typeof LEVEL_RANK]
-        : process.env.NODE_ENV === "development" ? LEVEL_RANK.debug : LEVEL_RANK.info;
-    return LEVEL_RANK[level] >= minimum;
+    const configured = process.env.LOG_LEVEL?.toLowerCase()
+    const minimum =
+        configured && configured in LEVEL_RANK
+            ? LEVEL_RANK[configured as keyof typeof LEVEL_RANK]
+            : process.env.NODE_ENV === "development"
+              ? LEVEL_RANK.debug
+              : LEVEL_RANK.info
+    return LEVEL_RANK[level] >= minimum
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-    if (value === null || typeof value !== "object") return false;
-    const proto = Object.getPrototypeOf(value);
-    return proto === Object.prototype || proto === null;
+    if (value === null || typeof value !== "object") return false
+    const proto = Object.getPrototypeOf(value)
+    return proto === Object.prototype || proto === null
 }
 
 /**
@@ -228,111 +224,103 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  */
 function splitErrorAndData(error: unknown, data: unknown): { error: unknown; data: unknown } {
     if (data === undefined && isPlainObject(error)) {
-        data = error;
-        error = undefined;
+        data = error
+        error = undefined
     }
     if (error === undefined && isPlainObject(data) && "error" in data) {
-        const lifted = data.error;
+        const lifted = data.error
         if (lifted instanceof Error || typeof lifted === "string") {
-            const rest: Record<string, unknown> = { ...data };
-            delete rest.error;
-            return { error: lifted, data: Object.keys(rest).length > 0 ? rest : undefined };
+            const rest: Record<string, unknown> = { ...data }
+            delete rest.error
+            return { error: lifted, data: Object.keys(rest).length > 0 ? rest : undefined }
         }
     }
-    return { error, data };
+    return { error, data }
 }
 
 interface LogEntry {
-    level: LogLevel;
-    context: string;
-    message: string;
-    timestamp: string;
-    data?: unknown;
-    error?: { message: string; stack?: string; code?: string };
-    requestId?: string;
+    level: LogLevel
+    context: string
+    message: string
+    timestamp: string
+    data?: unknown
+    error?: { message: string; stack?: string; code?: string }
+    requestId?: string
 }
 
 /**
  * Create a structured log entry
  */
-function createLogEntry(
-    level: LogLevel,
-    context: string,
-    message: string,
-    data?: unknown,
-    error?: unknown
-): LogEntry {
+function createLogEntry(level: LogLevel, context: string, message: string, data?: unknown, error?: unknown): LogEntry {
     const entry: LogEntry = {
         level,
         context: sanitizeString(context),
         message: sanitizeString(message),
         timestamp: new Date().toISOString(),
-    };
+    }
 
-    const normalized = splitErrorAndData(error, data);
+    const normalized = splitErrorAndData(error, data)
 
     if (normalized.data !== undefined) {
-        entry.data = sanitizeObject(normalized.data);
+        entry.data = sanitizeObject(normalized.data)
     }
 
     if (normalized.error !== undefined) {
-        entry.error = sanitizeError(normalized.error);
+        entry.error = sanitizeError(normalized.error)
     }
 
-    return entry;
+    return entry
 }
 
 /**
  * Format log entry for console output
  */
 function formatForConsole(entry: LogEntry): string {
-    const prefix = `[${entry.timestamp}] [${entry.level.toUpperCase()}] [${entry.context}]`;
-    let output = `${prefix} ${entry.message}`;
+    const prefix = `[${entry.timestamp}] [${entry.level.toUpperCase()}] [${entry.context}]`
+    let output = `${prefix} ${entry.message}`
 
     if (entry.data) {
-        output += `\n  Data: ${JSON.stringify(entry.data)}`;
+        output += `\n  Data: ${JSON.stringify(entry.data)}`
     }
 
     if (entry.error) {
-        output += `\n  Error: ${entry.error.message}`;
+        output += `\n  Error: ${entry.error.message}`
         if (entry.error.code) {
-            output += ` (code: ${entry.error.code})`;
+            output += ` (code: ${entry.error.code})`
         }
         if (entry.error.stack) {
-            output += `\n  Stack: ${entry.error.stack}`;
+            output += `\n  Stack: ${entry.error.stack}`
         }
     }
 
-    return output;
+    return output
 }
 
 /**
  * Write an entry: JSON lines in production, readable text elsewhere.
  */
 function log(entry: LogEntry): void {
-    const formatted = process.env.NODE_ENV === "production"
-        ? JSON.stringify(entry)
-        : formatForConsole(entry);
+    const formatted = process.env.NODE_ENV === "production" ? JSON.stringify(entry) : formatForConsole(entry)
 
     switch (entry.level) {
         case "debug":
-            console.debug(formatted);
-            break;
+            console.debug(formatted)
+            break
         case "info":
-            console.info(formatted);
-            break;
+            console.info(formatted)
+            break
         case "warn":
-            console.warn(formatted);
-            break;
+            console.warn(formatted)
+            break
         case "error":
-            console.error(formatted);
-            break;
+            console.error(formatted)
+            break
     }
 }
 
 function logAt(level: Exclude<LogLevel, "error">, context: string, message: string, data?: unknown): void {
-    if (!isEnabled(level)) return;
-    log(createLogEntry(level, context, message, data));
+    if (!isEnabled(level)) return
+    log(createLogEntry(level, context, message, data))
 }
 
 /**
@@ -340,10 +328,10 @@ function logAt(level: Exclude<LogLevel, "error">, context: string, message: stri
  * lib/posthog.server.ts so the logger carries no static import of the telemetry
  * SDK and no telemetry is wired in environments that don't configure it.
  */
-type ErrorSink = (context: string, message: string, error?: unknown, data?: unknown) => void;
-let errorSink: ErrorSink | null = null;
+type ErrorSink = (context: string, message: string, error?: unknown, data?: unknown) => void
+let errorSink: ErrorSink | null = null
 export function setErrorSink(sink: ErrorSink | null): void {
-    errorSink = sink;
+    errorSink = sink
 }
 
 /**
@@ -354,13 +342,13 @@ export function setErrorSink(sink: ErrorSink | null): void {
  * logError("DropService", "Failed to create drop", error, { userId: "123" })
  */
 export function logError(context: string, message: string, error?: unknown, data?: unknown): void {
-    const normalized = splitErrorAndData(error, data);
+    const normalized = splitErrorAndData(error, data)
     if (isEnabled("error")) {
-        log(createLogEntry("error", context, message, normalized.data, normalized.error));
+        log(createLogEntry("error", context, message, normalized.data, normalized.error))
     }
     if (errorSink) {
         try {
-            errorSink(context, message, normalized.error, normalized.data);
+            errorSink(context, message, normalized.error, normalized.data)
         } catch {
             // Never let telemetry failures break logging.
         }
@@ -369,7 +357,7 @@ export function logError(context: string, message: string, error?: unknown, data
 
 /**
  * Create a logger scoped to a specific context
- * 
+ *
  * @example
  * const logger = createLogger("DropService")
  * logger.info("Drop created", { dropId: "abc123" })
@@ -380,7 +368,6 @@ export function createLogger(context: string) {
         debug: (message: string, data?: unknown) => logAt("debug", context, message, data),
         info: (message: string, data?: unknown) => logAt("info", context, message, data),
         warn: (message: string, data?: unknown) => logAt("warn", context, message, data),
-        error: (message: string, error?: unknown, data?: unknown) =>
-            logError(context, message, error, data),
-    };
+        error: (message: string, error?: unknown, data?: unknown) => logError(context, message, error, data),
+    }
 }

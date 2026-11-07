@@ -131,9 +131,7 @@ describe("createOrgPortalSession", () => {
 
         await createOrgPortalSession()
 
-        expect(stripe.billingPortal.sessions.create).toHaveBeenCalledWith(
-            expect.objectContaining({ customer: "cus1" }),
-        )
+        expect(stripe.billingPortal.sessions.create).toHaveBeenCalledWith(expect.objectContaining({ customer: "cus1" }))
         expect(redirect).toHaveBeenCalledWith("https://portal.example/x")
     })
 

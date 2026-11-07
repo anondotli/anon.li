@@ -31,14 +31,20 @@ interface PricingActionProps {
     promotion?: Promotion | null
 }
 
-export function PricingAction({ user, planId, isYearly, className, promoCode, currentPlanId, promotion }: PricingActionProps) {
+export function PricingAction({
+    user,
+    planId,
+    isYearly,
+    className,
+    promoCode,
+    currentPlanId,
+    promotion,
+}: PricingActionProps) {
     const [isPending, startTransition] = useTransition()
     const [showPaymentDialog, setShowPaymentDialog] = useState(false)
 
     // Parse plan ID into product and tier (e.g., "bundle_plus" -> { product: "bundle", tier: "plus" })
-    const [product, tier] = planId.includes("_")
-        ? planId.split("_") as [string, string]
-        : ["bundle", planId] // Legacy fallback
+    const [product, tier] = planId.includes("_") ? (planId.split("_") as [string, string]) : ["bundle", planId] // Legacy fallback
 
     const displayName = getTierDisplayName(planId)
     const isFree = tier === "free"
@@ -48,9 +54,7 @@ export function PricingAction({ user, planId, isYearly, className, promoCode, cu
         const registerUrl = product ? `/register?from=${product}` : "/register"
         return (
             <Button variant={isFree ? "outline" : "default"} size="lg" className={className} asChild>
-                <Link href={registerUrl}>
-                    Start with {displayName}
-                </Link>
+                <Link href={registerUrl}>Start with {displayName}</Link>
             </Button>
         )
     }
@@ -61,7 +65,12 @@ export function PricingAction({ user, planId, isYearly, className, promoCode, cu
 
     if (isCurrentPlan) {
         return (
-            <Button disabled variant="outline" size="lg" className={`${className} bg-muted text-muted-foreground border-transparent`}>
+            <Button
+                disabled
+                variant="outline"
+                size="lg"
+                className={`${className} border-transparent bg-muted text-muted-foreground`}
+            >
                 Current Plan
             </Button>
         )
@@ -93,12 +102,7 @@ export function PricingAction({ user, planId, isYearly, className, promoCode, cu
             }
 
             return (
-                <Button
-                    onClick={handleChange}
-                    disabled={isPending}
-                    size="lg"
-                    className={className}
-                >
+                <Button onClick={handleChange} disabled={isPending} size="lg" className={className}>
                     {isPending ? "Loading..." : `Switch to ${displayName}`}
                 </Button>
             )
@@ -113,12 +117,7 @@ export function PricingAction({ user, planId, isYearly, className, promoCode, cu
 
         return (
             <>
-                <Button
-                    onClick={handleUpgrade}
-                    disabled={isPending}
-                    size="lg"
-                    className={className}
-                >
+                <Button onClick={handleUpgrade} disabled={isPending} size="lg" className={className}>
                     {isPending ? "Loading..." : `Upgrade to ${displayName}`}
                 </Button>
                 <PaymentMethodDialog

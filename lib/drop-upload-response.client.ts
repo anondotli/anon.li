@@ -6,19 +6,25 @@ import { MAX_CHUNKS_PER_FILE } from "@/lib/constants"
 const identifierSchema = z.string().min(1).max(2_048)
 const uploadTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/)
 
-const uploadTargetResponseSchema = z.object({
-    data: z.object({
-        drop_id: z.string().min(1).max(64),
-        upload_token: uploadTokenSchema,
-        expires_at: z.iso.datetime().nullable(),
-    }).passthrough(),
-}).passthrough()
+const uploadTargetResponseSchema = z
+    .object({
+        data: z
+            .object({
+                drop_id: z.string().min(1).max(64),
+                upload_token: uploadTokenSchema,
+                expires_at: z.iso.datetime().nullable(),
+            })
+            .passthrough(),
+    })
+    .passthrough()
 
-const provisionedFileResponseSchema = z.object({
-    fileId: z.string().min(1).max(64),
-    s3UploadId: identifierSchema,
-    uploadUrls: z.record(z.string(), z.string().min(1).max(16_384)),
-}).strict()
+const provisionedFileResponseSchema = z
+    .object({
+        fileId: z.string().min(1).max(64),
+        s3UploadId: identifierSchema,
+        uploadUrls: z.record(z.string(), z.string().min(1).max(16_384)),
+    })
+    .strict()
 
 export interface UploadTargetResponse {
     dropId: string
@@ -43,14 +49,11 @@ export function parseUploadTargetResponse(payload: unknown): UploadTargetRespons
     }
 }
 
-export function parseProvisionedFileResponse(
-    payload: unknown,
-    expectedChunkCount: number,
-): ProvisionedFileResponse {
+export function parseProvisionedFileResponse(payload: unknown, expectedChunkCount: number): ProvisionedFileResponse {
     if (
-        !Number.isSafeInteger(expectedChunkCount)
-        || expectedChunkCount < 1
-        || expectedChunkCount > MAX_CHUNKS_PER_FILE
+        !Number.isSafeInteger(expectedChunkCount) ||
+        expectedChunkCount < 1 ||
+        expectedChunkCount > MAX_CHUNKS_PER_FILE
     ) {
         throw new Error("Invalid expected upload chunk count")
     }
@@ -76,8 +79,9 @@ export function parseProvisionedFileResponse(
         } catch {
             throw new Error("Server returned an invalid file upload response")
         }
-        const isLocalHttp = url.protocol === "http:"
-            && (url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]")
+        const isLocalHttp =
+            url.protocol === "http:" &&
+            (url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]")
         if (url.protocol !== "https:" && !isLocalHttp) {
             throw new Error("Server returned an unsafe file upload URL")
         }

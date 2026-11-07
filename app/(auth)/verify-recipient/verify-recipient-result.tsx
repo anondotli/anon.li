@@ -6,9 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { RecipientVerificationResult } from "@/actions/recipient-verification"
 
-type VerifyRecipientDisplayResult =
-    | { status: "missing-token" }
-    | RecipientVerificationResult
+type VerifyRecipientDisplayResult = { status: "missing-token" } | RecipientVerificationResult
 
 export function VerifyRecipientResultCard({ result }: { result: VerifyRecipientDisplayResult }) {
     if (result.status === "missing-token") {
@@ -17,9 +15,7 @@ export function VerifyRecipientResultCard({ result }: { result: VerifyRecipientD
                 <CardHeader className="text-center">
                     <XCircle className="mx-auto h-12 w-12 text-destructive" />
                     <CardTitle className="mt-4">Invalid Link</CardTitle>
-                    <CardDescription>
-                        This verification link is invalid or missing.
-                    </CardDescription>
+                    <CardDescription>This verification link is invalid or missing.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex justify-center">
                     <Button asChild>
@@ -76,12 +72,8 @@ export function VerifyRecipientResultCard({ result }: { result: VerifyRecipientD
                 ) : (
                     <XCircle className="mx-auto h-12 w-12 text-destructive" />
                 )}
-                <CardTitle className="mt-4">
-                    {result.isExpired ? "Link Expired" : "Verification Failed"}
-                </CardTitle>
-                <CardDescription>
-                    {result.message}
-                </CardDescription>
+                <CardTitle className="mt-4">{result.isExpired ? "Link Expired" : "Verification Failed"}</CardTitle>
+                <CardDescription>{result.message}</CardDescription>
             </CardHeader>
             <CardContent className="flex justify-center">
                 <Button asChild>

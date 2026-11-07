@@ -1,14 +1,8 @@
-import { EmailLayout } from "./layout";
-import {
-    EmailCTA,
-    EmailDivider,
-    EmailHeader,
-    FooterNote,
-    emailColors,
-} from "./primitives";
+import { EmailLayout } from "./layout"
+import { EmailCTA, EmailDivider, EmailHeader, FooterNote, emailColors } from "./primitives"
 
 interface AccountVerificationEmailProps {
-    url: string;
+    url: string
 }
 
 export function AccountVerificationEmail({ url }: AccountVerificationEmailProps) {
@@ -25,9 +19,7 @@ export function AccountVerificationEmail({ url }: AccountVerificationEmailProps)
             />
             <EmailCTA href={url} text="Verify email" />
             <EmailDivider />
-            <FooterNote>
-                If you didn&apos;t create an anon.li account, you can safely ignore this email.
-            </FooterNote>
+            <FooterNote>If you didn&apos;t create an anon.li account, you can safely ignore this email.</FooterNote>
         </EmailLayout>
-    );
+    )
 }

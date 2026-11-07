@@ -47,11 +47,16 @@ export default async function FormDetailPage({ params }: FormDetailPageProps) {
                         <TableBody>
                             {submissions.map((submission) => (
                                 <TableRow key={submission.id}>
-                                    <TableCell><code className="text-xs">{submission.id}</code></TableCell>
+                                    <TableCell>
+                                        <code className="text-xs">{submission.id}</code>
+                                    </TableCell>
                                     <TableCell>{formatDateTime(submission.createdAt)}</TableCell>
                                     <TableCell>
                                         {submission.submitter ? (
-                                            <Link href={`/admin/users/${submission.submitter.id}`} className="text-sm hover:underline">
+                                            <Link
+                                                href={`/admin/users/${submission.submitter.id}`}
+                                                className="text-sm hover:underline"
+                                            >
                                                 {submission.submitter.email}
                                             </Link>
                                         ) : (
@@ -60,7 +65,10 @@ export default async function FormDetailPage({ params }: FormDetailPageProps) {
                                     </TableCell>
                                     <TableCell>
                                         {submission.attachedDropId ? (
-                                            <Link href={`/admin/drops/${submission.attachedDropId}`} className="text-sm hover:underline">
+                                            <Link
+                                                href={`/admin/drops/${submission.attachedDropId}`}
+                                                className="text-sm hover:underline"
+                                            >
                                                 View drop
                                             </Link>
                                         ) : (
@@ -78,7 +86,7 @@ export default async function FormDetailPage({ params }: FormDetailPageProps) {
                             ))}
                             {submissions.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                                    <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
                                         No submissions
                                     </TableCell>
                                 </TableRow>

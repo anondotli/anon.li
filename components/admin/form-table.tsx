@@ -46,24 +46,25 @@ export function FormTable({ forms, total, page, totalPages, search, filter }: Fo
             header: "Form",
             accessor: (form) => (
                 <div>
-                    <p className="text-sm font-medium truncate max-w-[260px]">{form.title || "(untitled)"}</p>
+                    <p className="max-w-[260px] truncate text-sm font-medium">{form.title || "(untitled)"}</p>
                     <code className="text-xs text-muted-foreground">{form.id}</code>
                 </div>
             ),
         },
         {
             header: "Owner",
-            accessor: (form) => form.user ? (
-                <Link
-                    href={`/admin/users/${form.user.id}`}
-                    className="text-sm hover:underline"
-                    onClick={(e) => e.stopPropagation()}
-                >
-                    {form.user.email}
-                </Link>
-            ) : (
-                <span className="text-sm text-muted-foreground">Org-owned</span>
-            ),
+            accessor: (form) =>
+                form.user ? (
+                    <Link
+                        href={`/admin/users/${form.user.id}`}
+                        className="text-sm hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {form.user.email}
+                    </Link>
+                ) : (
+                    <span className="text-sm text-muted-foreground">Org-owned</span>
+                ),
         },
         {
             header: "Status",
@@ -86,9 +87,7 @@ export function FormTable({ forms, total, page, totalPages, search, filter }: Fo
             accessor: (form) => (
                 <div className="text-sm">
                     {form._count.submissions}
-                    {form.maxSubmissions && (
-                        <span className="text-muted-foreground"> / {form.maxSubmissions}</span>
-                    )}
+                    {form.maxSubmissions && <span className="text-muted-foreground"> / {form.maxSubmissions}</span>}
                 </div>
             ),
         },
@@ -102,11 +101,7 @@ export function FormTable({ forms, total, page, totalPages, search, filter }: Fo
         },
         {
             header: "Created",
-            accessor: (form) => (
-                <div className="text-sm text-muted-foreground">
-                    {formatDate(form.createdAt)}
-                </div>
-            ),
+            accessor: (form) => <div className="text-sm text-muted-foreground">{formatDate(form.createdAt)}</div>,
         },
     ]
 

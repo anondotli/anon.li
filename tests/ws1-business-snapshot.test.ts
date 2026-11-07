@@ -44,9 +44,19 @@ describe("business_snapshot cron", () => {
     it("computes book MRR across monthly, yearly and per-seat subscriptions", async () => {
         subscriptionFindMany.mockResolvedValue([
             // monthly list price as-is
-            { product: "bundle", tier: "plus", seats: 1, providerPriceId: process.env.STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID },
+            {
+                product: "bundle",
+                tier: "plus",
+                seats: 1,
+                providerPriceId: process.env.STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID,
+            },
             // yearly normalized to monthly: 89.89 / 12
-            { product: "bundle", tier: "pro", seats: 1, providerPriceId: process.env.STRIPE_BUNDLE_PRO_YEARLY_PRICE_ID },
+            {
+                product: "bundle",
+                tier: "pro",
+                seats: 1,
+                providerPriceId: process.env.STRIPE_BUNDLE_PRO_YEARLY_PRICE_ID,
+            },
             // business per-seat: 11.99 * 3 (yearly business id differs, so monthly branch)
             { product: "business", tier: "pro", seats: 3, providerPriceId: "price_business_monthly_test" },
         ])
@@ -62,16 +72,18 @@ describe("business_snapshot cron", () => {
             totalRegisteredUsers: 594,
         })
 
-        expect(postHog.capture).toHaveBeenCalledWith(expect.objectContaining({
-            distinctId: "business_metrics",
-            event: "business_snapshot",
-            properties: expect.objectContaining({
-                mrr_usd: expected,
-                alias_active_users_30d: 2,
-                active_subscriptions: 3,
-                total_registered_users: 594,
+        expect(postHog.capture).toHaveBeenCalledWith(
+            expect.objectContaining({
+                distinctId: "business_metrics",
+                event: "business_snapshot",
+                properties: expect.objectContaining({
+                    mrr_usd: expected,
+                    alias_active_users_30d: 2,
+                    active_subscriptions: 3,
+                    total_registered_users: 594,
+                }),
             }),
-        }))
+        )
         expect(postHog.flush).toHaveBeenCalled()
     })
 

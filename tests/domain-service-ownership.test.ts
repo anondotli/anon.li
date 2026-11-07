@@ -87,12 +87,14 @@ describe("DomainService.createDomain claim rules", () => {
         const created = await DomainService.createDomain(scope, "Example.COM")
 
         expect(created).toMatchObject({ domain: "example.com", userId: "user-1" })
-        expect(mocks.domainFindFirst).toHaveBeenCalledWith(expect.objectContaining({
-            where: {
-                domain: "example.com",
-                OR: [{ verified: true }, { userId: "user-1", organizationId: null }],
-            },
-        }))
+        expect(mocks.domainFindFirst).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: {
+                    domain: "example.com",
+                    OR: [{ verified: true }, { userId: "user-1", organizationId: null }],
+                },
+            }),
+        )
     })
 
     it("rejects a name already verified by another account", async () => {
@@ -144,11 +146,17 @@ describe("DomainService.verifyDomain", () => {
     const vtx = {
         domain: {
             findMany: vi.fn(),
-            updateMany: vi.fn(async (args) => { calls.push({ op: "domain.updateMany", args }) }),
-            update: vi.fn(async (args) => { calls.push({ op: "domain.update", args }) }),
+            updateMany: vi.fn(async (args) => {
+                calls.push({ op: "domain.updateMany", args })
+            }),
+            update: vi.fn(async (args) => {
+                calls.push({ op: "domain.update", args })
+            }),
         },
         alias: {
-            updateMany: vi.fn(async (args) => { calls.push({ op: "alias.updateMany", args }) }),
+            updateMany: vi.fn(async (args) => {
+                calls.push({ op: "alias.updateMany", args })
+            }),
         },
     }
 
@@ -181,7 +189,10 @@ describe("DomainService.verifyDomain", () => {
 
         expect(result.verified).toBe(true)
         expect(calls.map((c) => c.op)).toEqual([
-            "domain.updateMany", "alias.updateMany", "alias.updateMany", "domain.update",
+            "domain.updateMany",
+            "alias.updateMany",
+            "alias.updateMany",
+            "domain.update",
         ])
         expect(calls[0]!.args).toMatchObject({
             where: { id: { in: ["old-personal", "old-org"] }, verified: true },
@@ -215,7 +226,10 @@ describe("DomainService.verifyDomain", () => {
         mocks.domainFindUnique.mockResolvedValue(baseDomain)
         mockPassingDns()
         mocks.transaction.mockRejectedValue(
-            new Prisma.PrismaClientKnownRequestError("Unique constraint failed", { code: "P2002", clientVersion: "test" }),
+            new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+                code: "P2002",
+                clientVersion: "test",
+            }),
         )
 
         await expect(DomainService.verifyDomain(scope, "d1")).rejects.toBeInstanceOf(ConflictError)
@@ -246,7 +260,12 @@ describe("DomainService.regenerateDkim", () => {
     beforeEach(() => vi.clearAllMocks())
 
     it("forbids a plain org member from rotating a shared domain's DKIM key", async () => {
-        mocks.domainFindUnique.mockResolvedValue({ id: "d1", domain: "example.com", userId: "admin-1", organizationId: "org-1" })
+        mocks.domainFindUnique.mockResolvedValue({
+            id: "d1",
+            domain: "example.com",
+            userId: "admin-1",
+            organizationId: "org-1",
+        })
 
         await expect(
             DomainService.regenerateDkim(orgScope("member-1", "org-1", "member"), "d1"),
@@ -255,11 +274,22 @@ describe("DomainService.regenerateDkim", () => {
     })
 
     it("allows an org admin", async () => {
-        mocks.domainFindUnique.mockResolvedValue({ id: "d1", domain: "example.com", userId: "admin-1", organizationId: "org-1" })
-        mocks.domainUpdate.mockResolvedValue({ id: "d1", domain: "example.com", dkimPublicKey: "pub", dkimSelector: "default", dkimVerified: false })
+        mocks.domainFindUnique.mockResolvedValue({
+            id: "d1",
+            domain: "example.com",
+            userId: "admin-1",
+            organizationId: "org-1",
+        })
+        mocks.domainUpdate.mockResolvedValue({
+            id: "d1",
+            domain: "example.com",
+            dkimPublicKey: "pub",
+            dkimSelector: "default",
+            dkimVerified: false,
+        })
 
-        await expect(
-            DomainService.regenerateDkim(orgScope("admin-2", "org-1", "admin"), "d1"),
-        ).resolves.toMatchObject({ id: "d1" })
+        await expect(DomainService.regenerateDkim(orgScope("admin-2", "org-1", "admin"), "d1")).resolves.toMatchObject({
+            id: "d1",
+        })
     })
 })

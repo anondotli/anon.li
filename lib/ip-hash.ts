@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import crypto from "crypto"
 
 /**
  * One-way, peppered hash of a client IP address.
@@ -10,7 +10,7 @@ import crypto from "crypto";
  * features (enabling dedup) but cannot be correlated without the pepper.
  */
 export function hashIp(ip: string): string {
-    const pepper = process.env.IP_HASH_PEPPER;
-    if (!pepper) throw new Error("IP_HASH_PEPPER environment variable is missing");
-    return crypto.createHash("sha256").update(`${ip}${pepper}`).digest("hex");
+    const pepper = process.env.IP_HASH_PEPPER
+    if (!pepper) throw new Error("IP_HASH_PEPPER environment variable is missing")
+    return crypto.createHash("sha256").update(`${ip}${pepper}`).digest("hex")
 }

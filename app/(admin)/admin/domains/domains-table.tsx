@@ -29,47 +29,42 @@ interface DomainsTableProps {
     filter: string
 }
 
-export function DomainsTable({
-    domains,
-    total,
-    page,
-    totalPages,
-    search,
-    filter
-}: DomainsTableProps) {
+export function DomainsTable({ domains, total, page, totalPages, search, filter }: DomainsTableProps) {
     const columns: Column<DomainWithUser>[] = [
         {
             header: "Domain",
-            accessor: (row) => (
-                <span className="font-mono text-sm">{row.domain}</span>
-            )
+            accessor: (row) => <span className="font-mono text-sm">{row.domain}</span>,
         },
         {
             header: "Status",
             accessor: (row) => (
                 <div className="flex flex-wrap gap-1">
                     <VerificationBadge verified={row.verified} size="sm" />
-                    {row.catchAll && <span className="text-xs rounded border px-2 py-0.5">Catch-all</span>}
-                    {row.scheduledForRemovalAt && <span className="text-xs rounded border border-destructive text-destructive px-2 py-0.5">Scheduled</span>}
+                    {row.catchAll && <span className="rounded border px-2 py-0.5 text-xs">Catch-all</span>}
+                    {row.scheduledForRemovalAt && (
+                        <span className="rounded border border-destructive px-2 py-0.5 text-xs text-destructive">
+                            Scheduled
+                        </span>
+                    )}
                 </div>
-            )
+            ),
         },
         {
             header: "Verification",
-            accessor: (row) => <DomainVerificationStatus domain={row} compact />
+            accessor: (row) => <DomainVerificationStatus domain={row} compact />,
         },
         {
             header: "Owner",
-            accessor: (row) => <UserLink user={row.user} />
+            accessor: (row) => <UserLink user={row.user} />,
         },
         {
             header: "Aliases",
-            accessor: (row) => row.aliasCount
+            accessor: (row) => row.aliasCount,
         },
         {
             header: "Created",
-            accessor: (row) => formatRelativeTime(row.createdAt)
-        }
+            accessor: (row) => formatRelativeTime(row.createdAt),
+        },
     ]
 
     const filterOptions = [
@@ -77,7 +72,7 @@ export function DomainsTable({
         { value: "verified", label: "Verified" },
         { value: "unverified", label: "Unverified" },
         { value: "catchall", label: "Catch-all" },
-        { value: "scheduled", label: "Scheduled removal" }
+        { value: "scheduled", label: "Scheduled removal" },
     ]
 
     return (

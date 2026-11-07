@@ -14,10 +14,12 @@ describe("alias metadata vault crypto", () => {
         })
 
         expect(encrypted).not.toContain("Shopping")
-        await expect(decryptVaultText(encrypted, vaultKey, {
-            aliasId: "alias-1",
-            field: "label",
-        })).resolves.toBe("Shopping")
+        await expect(
+            decryptVaultText(encrypted, vaultKey, {
+                aliasId: "alias-1",
+                field: "label",
+            }),
+        ).resolves.toBe("Shopping")
     })
 
     it("rejects ciphertext under the wrong alias or field context", async () => {
@@ -27,14 +29,18 @@ describe("alias metadata vault crypto", () => {
             field: "note",
         })
 
-        await expect(decryptVaultText(encrypted, vaultKey, {
-            aliasId: "alias-2",
-            field: "note",
-        })).rejects.toBeTruthy()
+        await expect(
+            decryptVaultText(encrypted, vaultKey, {
+                aliasId: "alias-2",
+                field: "note",
+            }),
+        ).rejects.toBeTruthy()
 
-        await expect(decryptVaultText(encrypted, vaultKey, {
-            aliasId: "alias-1",
-            field: "label",
-        })).rejects.toBeTruthy()
+        await expect(
+            decryptVaultText(encrypted, vaultKey, {
+                aliasId: "alias-1",
+                field: "label",
+            }),
+        ).rejects.toBeTruthy()
     })
 })

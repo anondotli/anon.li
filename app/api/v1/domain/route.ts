@@ -7,13 +7,7 @@
 
 import { z } from "zod"
 
-import {
-    apiError,
-    apiList,
-    apiSuccessWithStatus,
-    ErrorCodes,
-    zodErrorToDetails,
-} from "@/lib/api-response"
+import { apiError, apiList, apiSuccessWithStatus, ErrorCodes, zodErrorToDetails } from "@/lib/api-response"
 import { prisma } from "@/lib/prisma"
 import { withPolicy, scopeFromContext } from "@/lib/route-policy"
 import { ownerWhere } from "@/lib/ownership"
@@ -22,7 +16,12 @@ import { DomainService } from "@/lib/services/domain"
 export const dynamic = "force-dynamic"
 
 const createDomainSchema = z.object({
-    domain: z.string().trim().toLowerCase().min(1).regex(/^[a-z0-9.-]+\.[a-z]{2,}$/, "Invalid domain format"),
+    domain: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .min(1)
+        .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/, "Invalid domain format"),
 })
 
 function toApiFormat(domain: {

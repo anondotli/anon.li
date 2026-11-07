@@ -58,7 +58,7 @@ export function DataExportSection() {
     ]
 
     return (
-        <Card className="rounded-3xl border-border/40 shadow-sm overflow-hidden">
+        <Card className="overflow-hidden rounded-3xl border-border/40 shadow-sm">
             <CardHeader className="pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
@@ -72,12 +72,7 @@ export function DataExportSection() {
                             </CardDescription>
                         </div>
                     </div>
-                    <Button
-                        onClick={handleExport}
-                        disabled={loading}
-                        size="sm"
-                        variant="outline"
-                    >
+                    <Button onClick={handleExport} disabled={loading} size="sm" variant="outline">
                         {loading ? (
                             <>
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -94,7 +89,7 @@ export function DataExportSection() {
             </CardHeader>
             <CardContent>
                 <div className="rounded-xl bg-muted/50 p-4">
-                    <p className="text-sm font-medium mb-3">What&apos;s included:</p>
+                    <p className="mb-3 text-sm font-medium">What&apos;s included:</p>
                     <div className="grid grid-cols-2 gap-2">
                         {exportItems.map((item) => (
                             <div key={item.label} className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -103,8 +98,9 @@ export function DataExportSection() {
                             </div>
                         ))}
                     </div>
-                    <p className="text-xs text-muted-foreground mt-3 pt-3 border-t border-border/40">
-                        File contents, encrypted form responses, credential secrets, and team-owned data are not included.
+                    <p className="mt-3 border-t border-border/40 pt-3 text-xs text-muted-foreground">
+                        File contents, encrypted form responses, credential secrets, and team-owned data are not
+                        included.
                     </p>
                 </div>
             </CardContent>

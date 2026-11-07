@@ -25,7 +25,8 @@ vi.mock("@/lib/vault/api", () => ({ logVaultError: vi.fn(), logVaultWarn: vi.fn(
 import { GET } from "@/app/api/vault/org-keys/pending/route"
 
 const ORG = "org-1"
-const getReq = (qs = `?organizationId=${ORG}`) => new Request(`https://x/api/vault/org-keys/pending${qs}`, { method: "GET" })
+const getReq = (qs = `?organizationId=${ORG}`) =>
+    new Request(`https://x/api/vault/org-keys/pending${qs}`, { method: "GET" })
 
 beforeEach(() => {
     vi.clearAllMocks()
@@ -68,9 +69,7 @@ describe("GET /api/vault/org-keys/pending", () => {
     it("returns an empty list when everyone is already granted", async () => {
         getVaultSession.mockResolvedValue({ user: { id: "u1" } })
         prisma.member.findUnique.mockResolvedValue({ role: "owner" })
-        prisma.member.findMany.mockResolvedValue([
-            { userId: "u2", user: { security: { identityPublicKey: "PUBK2" } } },
-        ])
+        prisma.member.findMany.mockResolvedValue([{ userId: "u2", user: { security: { identityPublicKey: "PUBK2" } } }])
         prisma.organizationMemberKey.findMany.mockResolvedValue([{ userId: "u2", orgKeyGeneration: 1 }])
 
         const res = await GET(getReq())

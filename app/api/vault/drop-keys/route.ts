@@ -2,10 +2,7 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api-response"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
-import {
-    DropOwnerKeyConflictError,
-    persistOwnedDropKey,
-} from "@/lib/vault/drop-owner-keys"
+import { DropOwnerKeyConflictError, persistOwnedDropKey } from "@/lib/vault/drop-owner-keys"
 import { getVaultSession } from "@/lib/vault/server"
 import { enforceVaultRequestGuards } from "@/lib/vault/http"
 import { assertOrgVaultAccess, getMemberOrgIds, isOrgMember } from "@/lib/vault/org-access"
@@ -16,12 +13,14 @@ import {
     wrappedDropKeySchema,
 } from "@/lib/vault/validation"
 
-const storeDropKeySchema = z.object({
-    dropId: vaultResourceIdSchema,
-    wrappedKey: wrappedDropKeySchema,
-    vaultId: vaultIdSchema,
-    vaultGeneration: vaultGenerationSchema,
-}).strict()
+const storeDropKeySchema = z
+    .object({
+        dropId: vaultResourceIdSchema,
+        wrappedKey: wrappedDropKeySchema,
+        vaultId: vaultIdSchema,
+        vaultGeneration: vaultGenerationSchema,
+    })
+    .strict()
 const ROUTE_NAME = "drop-keys"
 
 export async function GET(request: Request) {
@@ -88,13 +87,18 @@ export async function GET(request: Request) {
                 if (policyBlocked) return policyBlocked
             }
 
-            return withNoStore(apiSuccess({
-                dropId: dropKey.dropId,
-                wrappedKey: dropKey.wrappedKey,
-                vaultGeneration: dropKey.vaultGeneration,
-                organizationId: dropKey.organizationId,
-                orgKeyGeneration: dropKey.orgKeyGeneration,
-            }, requestId))
+            return withNoStore(
+                apiSuccess(
+                    {
+                        dropId: dropKey.dropId,
+                        wrappedKey: dropKey.wrappedKey,
+                        vaultGeneration: dropKey.vaultGeneration,
+                        organizationId: dropKey.organizationId,
+                        orgKeyGeneration: dropKey.orgKeyGeneration,
+                    },
+                    requestId,
+                ),
+            )
         }
 
         // List: the user's personal keys plus every org key for orgs they belong
@@ -183,11 +187,16 @@ export async function POST(request: Request) {
 
         if (!drop) {
             if (allowMissingDrop) {
-                return withNoStore(apiSuccess({
-                    dropId: validation.data.dropId,
-                    vaultGeneration: validation.data.vaultGeneration,
-                    skipped: true,
-                }, requestId))
+                return withNoStore(
+                    apiSuccess(
+                        {
+                            dropId: validation.data.dropId,
+                            vaultGeneration: validation.data.vaultGeneration,
+                            skipped: true,
+                        },
+                        requestId,
+                    ),
+                )
             }
 
             logVaultWarn(ROUTE_NAME, "Drop key store attempted for missing or unauthorized drop", {
@@ -237,10 +246,15 @@ export async function POST(request: Request) {
             throw error
         }
 
-        return withNoStore(apiSuccess({
-            dropId: validation.data.dropId,
-            vaultGeneration: validation.data.vaultGeneration,
-        }, requestId))
+        return withNoStore(
+            apiSuccess(
+                {
+                    dropId: validation.data.dropId,
+                    vaultGeneration: validation.data.vaultGeneration,
+                },
+                requestId,
+            ),
+        )
     } catch (error) {
         logVaultError(ROUTE_NAME, "Drop key store failed", error, { requestId })
         return withNoStore(apiError("Internal server error", ErrorCodes.INTERNAL_ERROR, requestId, 500))

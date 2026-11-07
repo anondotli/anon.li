@@ -103,13 +103,19 @@ describe("activateCryptoPayment holds", () => {
             where: { id: "cp_1", status: { notIn: ["finished", "failed", "refunded", "expired", "needs_review"] } },
             data: { status: "needs_review" },
         })
-        expect(mocks.trackServerEvent).toHaveBeenCalledWith("user_1", "purchase_failed", expect.objectContaining({
-            failure_reason: "subscription_conflict",
-        }))
-        expect(mocks.sendEmail).toHaveBeenCalledWith(expect.objectContaining({
-            to: "u@example.com",
-            subject: "We received your crypto payment",
-        }))
+        expect(mocks.trackServerEvent).toHaveBeenCalledWith(
+            "user_1",
+            "purchase_failed",
+            expect.objectContaining({
+                failure_reason: "subscription_conflict",
+            }),
+        )
+        expect(mocks.sendEmail).toHaveBeenCalledWith(
+            expect.objectContaining({
+                to: "u@example.com",
+                subject: "We received your crypto payment",
+            }),
+        )
 
         vi.clearAllMocks()
         mocks.findConflicting.mockResolvedValue({ id: "row_stripe", status: "active" })
@@ -148,9 +154,11 @@ describe("recheckHeldCryptoPayments", () => {
 
         const result = await recheckHeldCryptoPayments()
 
-        expect(mocks.cryptoPaymentFindMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: { status: "needs_review" },
-        }))
+        expect(mocks.cryptoPaymentFindMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: { status: "needs_review" },
+            }),
+        )
         expect(result).toEqual({ checked: 2, activated: 1, errors: 0 })
         expect(mocks.createCryptoSubscription).toHaveBeenCalledTimes(1)
         // The still-held payment is not re-announced.

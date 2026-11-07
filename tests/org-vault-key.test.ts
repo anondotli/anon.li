@@ -17,11 +17,7 @@ import {
     wrapVaultManagedKey,
 } from "@/lib/vault/crypto"
 import { provisionIdentityKeypair, recoverIdentityPrivateKey } from "@/lib/vault/identity-keypair"
-import {
-    generateOrgVaultKey,
-    unwrapOrgVaultKeyForMember,
-    wrapOrgVaultKeyForMember,
-} from "@/lib/vault/org-vault-key"
+import { generateOrgVaultKey, unwrapOrgVaultKeyForMember, wrapOrgVaultKeyForMember } from "@/lib/vault/org-vault-key"
 
 // A "member" = their personal vault key + a provisioned identity keypair.
 async function makeMember() {
@@ -32,8 +28,7 @@ async function makeMember() {
 type Member = Awaited<ReturnType<typeof makeMember>>
 
 // Recover a member's identity private key the way the app does after unlock.
-const memberPrivateKey = (m: Member) =>
-    recoverIdentityPrivateKey(m.identity.wrappedIdentityPrivateKey, m.vaultKey)
+const memberPrivateKey = (m: Member) => recoverIdentityPrivateKey(m.identity.wrappedIdentityPrivateKey, m.vaultKey)
 
 describe("org vault key — shared-team decryption", () => {
     it("two different members decrypt the SAME org-owned Drop", async () => {
@@ -72,9 +67,7 @@ describe("org vault key — shared-team decryption", () => {
         const orgVaultKey = await generateOrgVaultKey()
         const aliceGrant = await wrapOrgVaultKeyForMember(orgVaultKey, alice.identity.identityPublicKey)
 
-        await expect(
-            unwrapOrgVaultKeyForMember(aliceGrant, await memberPrivateKey(mallory)),
-        ).rejects.toThrow()
+        await expect(unwrapOrgVaultKeyForMember(aliceGrant, await memberPrivateKey(mallory))).rejects.toThrow()
     })
 
     it("rotation revokes access to NEW content — a removed member's old org key can't open rotated resources", async () => {
@@ -94,8 +87,9 @@ describe("org vault key — shared-team decryption", () => {
 
         // Alice (re-granted) opens it.
         const aliceOrgKeyV2 = await unwrapOrgVaultKeyForMember(aliceGrantV2, await memberPrivateKey(alice))
-        expect(await exportKeyBase64Url(await unwrapVaultManagedKey(newOwnerKeyWrapped, aliceOrgKeyV2)))
-            .toBe(arrayBufferToBase64Url(newContentKey))
+        expect(await exportKeyBase64Url(await unwrapVaultManagedKey(newOwnerKeyWrapped, aliceOrgKeyV2))).toBe(
+            arrayBufferToBase64Url(newContentKey),
+        )
 
         // Bob, holding only the OLD org key, cannot decrypt the rotated resource.
         const bobOrgKeyV1 = await unwrapOrgVaultKeyForMember(bobGrantV1, await memberPrivateKey(bob))

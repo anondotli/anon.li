@@ -21,10 +21,10 @@ export function MaintenanceTabs() {
                         key={tab.href}
                         href={tab.href}
                         className={cn(
-                            "px-4 py-2 text-sm border-b-2 -mb-px transition-colors",
+                            "-mb-px border-b-2 px-4 py-2 text-sm transition-colors",
                             active
-                                ? "border-primary text-foreground font-medium"
-                                : "border-transparent text-muted-foreground hover:text-foreground"
+                                ? "border-primary font-medium text-foreground"
+                                : "border-transparent text-muted-foreground hover:text-foreground",
                         )}
                     >
                         {tab.label}

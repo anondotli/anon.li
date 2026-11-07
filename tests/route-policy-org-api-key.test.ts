@@ -32,8 +32,7 @@ vi.mock("@/lib/api-rate-limit", () => ({
 vi.mock("@/lib/rate-limit", () => ({ rateLimit, rateLimiters: { api: null } }))
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: vi.fn() }, member: { findUnique: memberFindUnique } } }))
 
-const apiKeyReq = () =>
-    new Request("https://x/api/v1/alias", { headers: { authorization: "Bearer ak_test" } })
+const apiKeyReq = () => new Request("https://x/api/v1/alias", { headers: { authorization: "Bearer ak_test" } })
 
 const baseUser = { id: "u1", banned: false, subscriptions: [], referralPlusUntil: null }
 
@@ -86,9 +85,11 @@ describe("withPolicy — API key OwnerScope", () => {
 
         expect(response.status).toBe(401)
         expect(handler).not.toHaveBeenCalled()
-        expect(memberFindUnique).toHaveBeenCalledWith(expect.objectContaining({
-            where: { organizationId_userId: { organizationId: "org-9", userId: "u1" } },
-        }))
+        expect(memberFindUnique).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: { organizationId_userId: { organizationId: "org-9", userId: "u1" } },
+            }),
+        )
         // An explicit ak_ key must never fall back to the session cookie.
         expect(auth).not.toHaveBeenCalled()
     })

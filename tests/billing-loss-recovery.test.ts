@@ -85,13 +85,15 @@ describe("expireLapsedCryptoSubscriptions", () => {
 
         const result = await expireLapsedCryptoSubscriptions()
 
-        expect(mocks.subscriptionFindMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: {
-                provider: "crypto",
-                status: "active",
-                currentPeriodEnd: { lt: expect.any(Date) },
-            },
-        }))
+        expect(mocks.subscriptionFindMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: {
+                    provider: "crypto",
+                    status: "active",
+                    currentPeriodEnd: { lt: expect.any(Date) },
+                },
+            }),
+        )
         // Only rows past the one-day access grace are selected.
         const cutoff = (mocks.subscriptionFindMany.mock.calls[0]![0] as { where: { currentPeriodEnd: { lt: Date } } })
             .where.currentPeriodEnd.lt
@@ -135,9 +137,7 @@ describe("expireLapsedCryptoSubscriptions", () => {
             { id: "sub_bad", userId: "user_1", organizationId: null, user: null },
             { id: "sub_ok", userId: "user_2", organizationId: null, user: { email: "two@example.com" } },
         ])
-        mocks.subscriptionUpdateMany
-            .mockRejectedValueOnce(new Error("db down"))
-            .mockResolvedValueOnce({ count: 1 })
+        mocks.subscriptionUpdateMany.mockRejectedValueOnce(new Error("db down")).mockResolvedValueOnce({ count: 1 })
 
         const result = await expireLapsedCryptoSubscriptions()
 

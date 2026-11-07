@@ -23,30 +23,37 @@ describe("proxy auth guard", () => {
     })
 
     it("overwrites a client-supplied x-pathname request header", async () => {
-        const response = await proxy(new NextRequest("http://localhost/login?x=1", {
-            headers: { "x-pathname": "https://evil.example/" },
-        }))
+        const response = await proxy(
+            new NextRequest("http://localhost/login?x=1", {
+                headers: { "x-pathname": "https://evil.example/" },
+            }),
+        )
 
         expect(response.headers.get("x-middleware-request-x-pathname")).toBe("/login?x=1")
     })
 
     it("allows the 2FA page when a pending two-factor cookie exists", async () => {
-        const response = await proxy(new NextRequest("http://localhost/2fa", {
-            headers: {
-                cookie: "better-auth.two_factor=signed-pending-token",
-            },
-        }))
+        const response = await proxy(
+            new NextRequest("http://localhost/2fa", {
+                headers: {
+                    cookie: "better-auth.two_factor=signed-pending-token",
+                },
+            }),
+        )
 
         expect(response.headers.get("location")).toBeNull()
         expect(response.headers.get("x-request-id")).toBeTruthy()
     })
 
-    it.each(["/alias%5C", "/alias%5c", "/dashboard%5Calias"])("returns 404 for encoded backslash path %s", async (path) => {
-        const response = await proxy(new NextRequest(`http://localhost${path}`))
+    it.each(["/alias%5C", "/alias%5c", "/dashboard%5Calias"])(
+        "returns 404 for encoded backslash path %s",
+        async (path) => {
+            const response = await proxy(new NextRequest(`http://localhost${path}`))
 
-        expect(response.status).toBe(404)
-        expect(response.headers.get("location")).toBeNull()
-    })
+            expect(response.status).toBe(404)
+            expect(response.headers.get("location")).toBeNull()
+        },
+    )
 
     it("allows Turnstile network calls in CSP", async () => {
         const response = await proxy(new NextRequest("http://localhost/login"))
@@ -70,18 +77,17 @@ describe("proxy auth guard", () => {
     })
 
     it("pins the THEME_INIT_SCRIPT_SHA256 to the actual script content", () => {
-        const computed = crypto
-            .createHash("sha256")
-            .update(THEME_INIT_SCRIPT)
-            .digest("base64")
+        const computed = crypto.createHash("sha256").update(THEME_INIT_SCRIPT).digest("base64")
 
         expect(computed).toBe(THEME_INIT_SCRIPT_SHA256)
     })
 
     it("includes the theme-bootstrap script hashes in strict-mode CSP", async () => {
-        const response = await proxy(new NextRequest("http://localhost/login", {
-            headers: { cookie: "better-auth.two_factor=signed-pending-token" },
-        }))
+        const response = await proxy(
+            new NextRequest("http://localhost/login", {
+                headers: { cookie: "better-auth.two_factor=signed-pending-token" },
+            }),
+        )
         const csp = response.headers.get("content-security-policy") ?? ""
         const scriptSrc = csp.split(";").find((d) => d.trim().startsWith("script-src")) ?? ""
 
@@ -117,7 +123,9 @@ describe("proxy strict CSP for public Drop/Form pages", () => {
         expect(scriptSrc).toContain(`'sha256-${THEME_INIT_SCRIPT_SHA256}'`)
         expect(scriptSrc).not.toContain("'unsafe-inline'")
         // Turnstile must still load on public forms.
-        expect(response.headers.get("content-security-policy")).toContain("frame-src 'self' https://challenges.cloudflare.com")
+        expect(response.headers.get("content-security-policy")).toContain(
+            "frame-src 'self' https://challenges.cloudflare.com",
+        )
     })
 
     it("keeps public forms embeddable under the strict policy", async () => {
@@ -132,12 +140,15 @@ describe("proxy strict CSP for public Drop/Form pages", () => {
         expect(response.headers.get("content-security-policy")).toContain("frame-ancestors 'none'")
     })
 
-    it.each(["/docs", "/drop", "/faq", "/form", "/features"])("does not treat %s as a strict /d or /f path", async (path) => {
-        const response = await proxy(new NextRequest(`http://localhost${path}`))
+    it.each(["/docs", "/drop", "/faq", "/form", "/features"])(
+        "does not treat %s as a strict /d or /f path",
+        async (path) => {
+            const response = await proxy(new NextRequest(`http://localhost${path}`))
 
-        expect(scriptSrcOf(response)).toContain("'unsafe-inline'")
-        expect(response.headers.get("x-middleware-request-x-nonce")).toBeNull()
-    })
+            expect(scriptSrcOf(response)).toContain("'unsafe-inline'")
+            expect(response.headers.get("x-middleware-request-x-nonce")).toBeNull()
+        },
+    )
 })
 
 describe("proxy matcher", () => {
@@ -187,14 +198,16 @@ describe("proxy matcher", () => {
 
 describe("proxy API CORS", () => {
     function preflight(path: string, origin: string) {
-        return proxy(new NextRequest(`http://localhost${path}`, {
-            method: "OPTIONS",
-            headers: {
-                Origin: origin,
-                "Access-Control-Request-Method": "POST",
-                "Access-Control-Request-Headers": "authorization,content-type",
-            },
-        }))
+        return proxy(
+            new NextRequest(`http://localhost${path}`, {
+                method: "OPTIONS",
+                headers: {
+                    Origin: origin,
+                    "Access-Control-Request-Method": "POST",
+                    "Access-Control-Request-Headers": "authorization,content-type",
+                },
+            }),
+        )
     }
 
     it("lets Bitwarden's web vault preflight the addy.io-compatible alias endpoint", async () => {
@@ -216,9 +229,11 @@ describe("proxy API CORS", () => {
 
 describe("proxy markdown rewrite marker", () => {
     it("marks negotiated markdown rewrites for the converter route", async () => {
-        const response = await proxy(new NextRequest("http://localhost/blog/introducing-form", {
-            headers: { Accept: "text/markdown" },
-        }))
+        const response = await proxy(
+            new NextRequest("http://localhost/blog/introducing-form", {
+                headers: { Accept: "text/markdown" },
+            }),
+        )
 
         expect(response.headers.get("x-middleware-rewrite")).toBe(
             "http://localhost/__markdown?target=%2Fblog%2Fintroducing-form",
@@ -227,9 +242,11 @@ describe("proxy markdown rewrite marker", () => {
     })
 
     it("strips a client-supplied rewrite marker", async () => {
-        const response = await proxy(new NextRequest("http://localhost/__markdown?target=%2Fdocs", {
-            headers: { "x-markdown-rewrite": "1" },
-        }))
+        const response = await proxy(
+            new NextRequest("http://localhost/__markdown?target=%2Fdocs", {
+                headers: { "x-markdown-rewrite": "1" },
+            }),
+        )
 
         expect(response.headers.get("x-middleware-rewrite")).toBeNull()
         expect(response.headers.get("x-middleware-request-x-markdown-rewrite")).toBeNull()

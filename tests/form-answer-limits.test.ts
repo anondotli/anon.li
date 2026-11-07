@@ -28,16 +28,16 @@ const address: FormField = { id: "addr", type: "address", label: "Address", requ
 describe("default text answer cap", () => {
     it("rejects text over the default cap when the builder set no maxLength", () => {
         const tooLong = "a".repeat(DEFAULT_TEXT_MAX_LENGTH + 1)
-        expect(() => validateAnswersAgainstSchema(schemaWith([longText]), { story: tooLong }))
-            .toThrow(`exceeds ${DEFAULT_TEXT_MAX_LENGTH} characters`)
+        expect(() => validateAnswersAgainstSchema(schemaWith([longText]), { story: tooLong })).toThrow(
+            `exceeds ${DEFAULT_TEXT_MAX_LENGTH} characters`,
+        )
         expect(validateFormFieldAnswer(longText, tooLong)).toBe(`Keep this under ${DEFAULT_TEXT_MAX_LENGTH} characters`)
         expect(validateFormFieldAnswer(longText, "a".repeat(DEFAULT_TEXT_MAX_LENGTH))).toBeNull()
     })
 
     it("applies the default cap to email answers too", () => {
         const tooLong = `${"a".repeat(DEFAULT_TEXT_MAX_LENGTH)}@example.com`
-        expect(() => validateAnswersAgainstSchema(schemaWith([email]), { email: tooLong }))
-            .toThrow("exceeds")
+        expect(() => validateAnswersAgainstSchema(schemaWith([email]), { email: tooLong })).toThrow("exceeds")
         expect(validateFormFieldAnswer(email, tooLong)).toMatch(/Keep this under/)
     })
 
@@ -62,19 +62,22 @@ describe("address part limits", () => {
     })
 
     it("flags over-long parts at the question level before submit", () => {
-        expect(validateFormFieldAnswer(address, { line1: "1 Main", city: "c".repeat(121), country: "SI" }))
-            .toBe("City must be at most 120 characters")
+        expect(validateFormFieldAnswer(address, { line1: "1 Main", city: "c".repeat(121), country: "SI" })).toBe(
+            "City must be at most 120 characters",
+        )
     })
 })
 
 describe("dashboard submission parser", () => {
     it("still decrypts a submission whose answer exceeds the old 50,000 cap", () => {
         const answer = "b".repeat(80_000)
-        const parsed = parseDecryptedSubmissionPayload(JSON.stringify({
-            version: 1,
-            answers: { story: answer, name: "Ada" },
-            attachments: null,
-        }))
+        const parsed = parseDecryptedSubmissionPayload(
+            JSON.stringify({
+                version: 1,
+                answers: { story: answer, name: "Ada" },
+                attachments: null,
+            }),
+        )
         expect(parsed.answers).toEqual({ story: answer, name: "Ada" })
     })
 })

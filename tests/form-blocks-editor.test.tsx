@@ -32,12 +32,11 @@ describe("FormBlocksEditor", () => {
         fireEvent.click(screen.getByRole("button", { name: "Expand First" }))
         fireEvent.click(screen.getByLabelText("Move First down"))
 
-        expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
-            fields: [
-                expect.objectContaining({ id: "second" }),
-                expect.objectContaining({ id: "first" }),
-            ],
-        }))
+        expect(onChange).toHaveBeenCalledWith(
+            expect.objectContaining({
+                fields: [expect.objectContaining({ id: "second" }), expect.objectContaining({ id: "first" })],
+            }),
+        )
     })
 
     it("writes max file size in bytes from the MB editor", async () => {
@@ -48,9 +47,7 @@ describe("FormBlocksEditor", () => {
             notifyOnSubmission: true,
             displayMode: "classic",
             submitButtonText: "Submit",
-            fields: [
-                { id: "files", type: "file", label: "Files", required: false, maxFiles: 1 },
-            ],
+            fields: [{ id: "files", type: "file", label: "Files", required: false, maxFiles: 1 }],
         }
         const onChange = vi.fn()
 
@@ -59,14 +56,16 @@ describe("FormBlocksEditor", () => {
         fireEvent.click(screen.getByRole("button", { name: "Expand Files" }))
         fireEvent.change(screen.getByLabelText("Max size (MB)"), { target: { value: "2" } })
 
-        expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
-            fields: [
-                expect.objectContaining({
-                    id: "files",
-                    maxFileSize: 2 * 1024 * 1024,
-                }),
-            ],
-        }))
+        expect(onChange).toHaveBeenCalledWith(
+            expect.objectContaining({
+                fields: [
+                    expect.objectContaining({
+                        id: "files",
+                        maxFileSize: 2 * 1024 * 1024,
+                    }),
+                ],
+            }),
+        )
     })
 
     it("defaults new file questions to the provided max file size limit", async () => {
@@ -85,14 +84,16 @@ describe("FormBlocksEditor", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "File upload" }))
 
-        expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
-            fields: [
-                expect.objectContaining({
-                    type: "file",
-                    maxFileSize: 10 * 1024 * 1024,
-                }),
-            ],
-        }))
+        expect(onChange).toHaveBeenCalledWith(
+            expect.objectContaining({
+                fields: [
+                    expect.objectContaining({
+                        type: "file",
+                        maxFileSize: 10 * 1024 * 1024,
+                    }),
+                ],
+            }),
+        )
     })
 
     it("keeps the question expanded while editing its field id", async () => {
@@ -103,9 +104,7 @@ describe("FormBlocksEditor", () => {
             notifyOnSubmission: true,
             displayMode: "classic",
             submitButtonText: "Submit",
-            fields: [
-                { id: "name", type: "short_text", label: "Name", required: false },
-            ],
+            fields: [{ id: "name", type: "short_text", label: "Name", required: false }],
         }
 
         // Controlled harness: feeds updated schemas back, like builder-page.

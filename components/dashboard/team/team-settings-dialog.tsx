@@ -7,13 +7,7 @@ import { setOrgEnforce2FA } from "@/actions/org-settings"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
     AlertDialog,
     AlertDialogAction,
@@ -170,13 +164,17 @@ export function TeamSettingsDialog({
     }
 
     return (
-        <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset() }}>
+        <Dialog
+            open={open}
+            onOpenChange={(o) => {
+                onOpenChange(o)
+                if (!o) reset()
+            }}
+        >
             <DialogContent className="sm:max-w-[480px]">
                 <DialogHeader>
                     <DialogTitle className="font-serif text-xl font-medium">Team settings</DialogTitle>
-                    <DialogDescription>
-                        Changes apply to every member of the team.
-                    </DialogDescription>
+                    <DialogDescription>Changes apply to every member of the team.</DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-6">
@@ -222,8 +220,8 @@ export function TeamSettingsDialog({
                             <div className="space-y-1">
                                 <p className="text-sm font-medium">Require two-factor authentication</p>
                                 <p className="text-xs text-muted-foreground">
-                                    Every member must have 2FA enabled and verified to use the team.
-                                    Enable 2FA on your own account first.
+                                    Every member must have 2FA enabled and verified to use the team. Enable 2FA on your
+                                    own account first.
                                 </p>
                             </div>
                             <Button
@@ -250,9 +248,9 @@ export function TeamSettingsDialog({
                                 <div className="space-y-1">
                                     <p className="text-sm font-medium">Team encryption key</p>
                                     <p className="text-xs text-muted-foreground">
-                                        Rotating re-encrypts every shared Drop and Form, re-shares the key with
-                                        current members, and permanently revokes anyone who has been removed.
-                                        Existing data is preserved — this can&apos;t be undone.
+                                        Rotating re-encrypts every shared Drop and Form, re-shares the key with current
+                                        members, and permanently revokes anyone who has been removed. Existing data is
+                                        preserved — this can&apos;t be undone.
                                     </p>
                                 </div>
                             </div>
@@ -261,7 +259,9 @@ export function TeamSettingsDialog({
                                 {keyGeneration > 0 ? (
                                     <>
                                         Current key generation:{" "}
-                                        <span className="font-medium tabular-nums text-foreground">{keyGeneration}</span>
+                                        <span className="font-medium text-foreground tabular-nums">
+                                            {keyGeneration}
+                                        </span>
                                     </>
                                 ) : (
                                     "Not yet initialized — the key is created when you first share a team resource."
@@ -292,14 +292,18 @@ export function TeamSettingsDialog({
                                     <AlertDialogHeader>
                                         <AlertDialogTitle>Rotate the team encryption key?</AlertDialogTitle>
                                         <AlertDialogDescription>
-                                            This generates a new shared key, re-encrypts every shared Drop and Form,
-                                            and re-shares it with all current members. Anyone removed from the team
+                                            This generates a new shared key, re-encrypts every shared Drop and Form, and
+                                            re-shares it with all current members. Anyone removed from the team
                                             permanently loses access. This can&apos;t be undone.
                                         </AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
                                         <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => { void onRotateKeys() }}>
+                                        <AlertDialogAction
+                                            onClick={() => {
+                                                void onRotateKeys()
+                                            }}
+                                        >
                                             Rotate key
                                         </AlertDialogAction>
                                     </AlertDialogFooter>
@@ -324,7 +328,12 @@ export function TeamSettingsDialog({
                                 </p>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
-                                        <Button variant="outline" size="sm" className="shrink-0 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={busy}>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="shrink-0 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                            disabled={busy}
+                                        >
                                             <DoorOpen className="mr-2 h-4 w-4" /> Leave team
                                         </Button>
                                     </AlertDialogTrigger>
@@ -332,8 +341,8 @@ export function TeamSettingsDialog({
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>Leave {name}?</AlertDialogTitle>
                                             <AlertDialogDescription>
-                                                You&apos;ll immediately lose access to the team&apos;s shared aliases, drops,
-                                                and forms. An owner or admin can invite you back later.
+                                                You&apos;ll immediately lose access to the team&apos;s shared aliases,
+                                                drops, and forms. An owner or admin can invite you back later.
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
@@ -350,18 +359,18 @@ export function TeamSettingsDialog({
                             </div>
                         )}
 
-                        {isOwner && (
-                            hasActiveSubscription ? (
+                        {isOwner &&
+                            (hasActiveSubscription ? (
                                 <p className="text-sm text-muted-foreground">
-                                    This team has an active subscription. Cancel it with
-                                    {" "}<span className="text-foreground">Manage billing</span>{" "}
-                                    on the team page before deleting the team.
+                                    This team has an active subscription. Cancel it with{" "}
+                                    <span className="text-foreground">Manage billing</span> on the team page before
+                                    deleting the team.
                                 </p>
                             ) : (
                                 <div className="space-y-3">
                                     <p className="text-sm text-muted-foreground">
-                                        Permanently delete this team, its memberships, and its shared
-                                        resources. This cannot be undone. Type{" "}
+                                        Permanently delete this team, its memberships, and its shared resources. This
+                                        cannot be undone. Type{" "}
                                         <span className="font-medium text-foreground">{name}</span> to confirm.
                                     </p>
                                     <div className="flex gap-2">
@@ -371,7 +380,10 @@ export function TeamSettingsDialog({
                                             placeholder={name}
                                             disabled={busy}
                                             aria-label="Type the team name to confirm deletion"
-                                            className={cn(deleteConfirm === name && "border-destructive focus-visible:ring-destructive")}
+                                            className={cn(
+                                                deleteConfirm === name &&
+                                                    "border-destructive focus-visible:ring-destructive",
+                                            )}
                                         />
                                         <Button
                                             variant="destructive"
@@ -379,24 +391,27 @@ export function TeamSettingsDialog({
                                             disabled={busy || deleteConfirm !== name}
                                             onClick={deleteTeam}
                                         >
-                                            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                                            {busy ? (
+                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                            ) : (
+                                                <Trash2 className="mr-2 h-4 w-4" />
+                                            )}
                                             Delete
                                         </Button>
                                     </div>
-                                    {deleteConfirm.length > 0 && (
-                                        deleteConfirm === name ? (
+                                    {deleteConfirm.length > 0 &&
+                                        (deleteConfirm === name ? (
                                             <p className="flex items-center gap-1.5 text-xs font-medium text-destructive">
-                                                <Check className="h-3.5 w-3.5" /> Name matches — this will permanently delete the team.
+                                                <Check className="h-3.5 w-3.5" /> Name matches — this will permanently
+                                                delete the team.
                                             </p>
                                         ) : (
                                             <p className="text-xs text-muted-foreground">
                                                 Keep typing the exact team name to enable deletion.
                                             </p>
-                                        )
-                                    )}
+                                        ))}
                                 </div>
-                            )
-                        )}
+                            ))}
                     </div>
                 </div>
             </DialogContent>

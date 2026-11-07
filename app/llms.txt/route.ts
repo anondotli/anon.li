@@ -25,7 +25,10 @@ function pricingLines(): string[] {
     const lines = catalog.products.map((product) => {
         const paid = product.plans
             .filter((plan) => plan.prices.monthly > 0)
-            .map((plan) => `${plan.name}: ${usd.format(plan.prices.monthly)}/month or ${usd.format(plan.prices.yearly)}/year`)
+            .map(
+                (plan) =>
+                    `${plan.name}: ${usd.format(plan.prices.monthly)}/month or ${usd.format(plan.prices.yearly)}/year`,
+            )
         return `- ${product.name} — ${paid.join(". ")}.`
     })
     const freeProducts = catalog.products
@@ -49,10 +52,12 @@ async function blogLines(): Promise<string[]> {
 function docsLines(): string[] {
     return docsConfig.sidebarNav
         .filter((section) => section.title !== "Legal")
-        .flatMap((section) => section.items.map((item) => {
-            const label = item.title === "Overview" ? `${section.title}: Overview` : item.title
-            return `- [${label}](${absolute(item.href)})`
-        }))
+        .flatMap((section) =>
+            section.items.map((item) => {
+                const label = item.title === "Overview" ? `${section.title}: Overview` : item.title
+                return `- [${label}](${absolute(item.href)})`
+            }),
+        )
 }
 
 function legalLines(): string[] {

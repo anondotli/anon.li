@@ -1,5 +1,5 @@
-import { EmailLayout } from "./layout";
-import { emailUrl } from "./styles";
+import { EmailLayout } from "./layout"
+import { emailUrl } from "./styles"
 import {
     EmailSimpleHeader,
     EmailDivider,
@@ -10,16 +10,16 @@ import {
     FooterNote,
     emailColors,
     emailTextStyles,
-} from "./primitives";
+} from "./primitives"
 
 interface PowerUserUpsellEmailProps {
-    aliasCount: number;
-    emailsForwarded: number;
-    suggestedTier: "plus" | "pro";
-    aliasLimit: number;
-    price: string;
-    bundlePrice: string;
-    unsubscribeUrl?: string;
+    aliasCount: number
+    emailsForwarded: number
+    suggestedTier: "plus" | "pro"
+    aliasLimit: number
+    price: string
+    bundlePrice: string
+    unsubscribeUrl?: string
 }
 
 export function PowerUserUpsellEmail({
@@ -31,10 +31,11 @@ export function PowerUserUpsellEmail({
     bundlePrice,
     unsubscribeUrl,
 }: PowerUserUpsellEmailProps) {
-    const planLabel = suggestedTier === "pro" ? "Pro" : "Plus";
-    const headlineStat = emailsForwarded >= aliasCount
-        ? `${emailsForwarded.toLocaleString()} emails forwarded`
-        : `${aliasCount.toLocaleString()} aliases in use`;
+    const planLabel = suggestedTier === "pro" ? "Pro" : "Plus"
+    const headlineStat =
+        emailsForwarded >= aliasCount
+            ? `${emailsForwarded.toLocaleString()} emails forwarded`
+            : `${aliasCount.toLocaleString()} aliases in use`
 
     return (
         <EmailLayout
@@ -50,9 +51,7 @@ export function PowerUserUpsellEmail({
 
             <tr>
                 <td style={{ padding: "32px 48px 8px" }}>
-                    <p style={emailTextStyles.body}>
-                        A quick look at your anon.li activity:
-                    </p>
+                    <p style={emailTextStyles.body}>A quick look at your anon.li activity:</p>
                 </td>
             </tr>
 
@@ -94,9 +93,9 @@ export function PowerUserUpsellEmail({
             />
 
             <FooterNote>
-                You&apos;re getting this because your aliases have been doing real work.
-                You can keep using the Free plan as long as you like — this is just a heads-up.
+                You&apos;re getting this because your aliases have been doing real work. You can keep using the Free
+                plan as long as you like — this is just a heads-up.
             </FooterNote>
         </EmailLayout>
-    );
+    )
 }

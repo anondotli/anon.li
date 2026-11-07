@@ -11,11 +11,7 @@ import { getAdminDomainDetail } from "@/lib/data/admin"
 import { DomainActions } from "./domain-actions"
 import { ArrowLeft } from "lucide-react"
 
-export default async function DomainDetailPage({
-    params
-}: {
-    params: Promise<{ domainId: string }>
-}) {
+export default async function DomainDetailPage({ params }: { params: Promise<{ domainId: string }> }) {
     const { domainId } = await params
     const data = await getAdminDomainDetail(domainId)
 
@@ -30,7 +26,7 @@ export default async function DomainDetailPage({
             <div className="flex items-center gap-4">
                 <Button variant="ghost" size="sm" asChild>
                     <Link href="/admin/domains">
-                        <ArrowLeft className="h-4 w-4 mr-2" />
+                        <ArrowLeft className="mr-2 h-4 w-4" />
                         Back to Domains
                     </Link>
                 </Button>
@@ -39,7 +35,12 @@ export default async function DomainDetailPage({
             <PageHeader
                 title={domain.domain}
                 description="Domain details and verification status"
-                actions={<DomainActions domain={{ id: domain.id, domain: domain.domain, verified: domain.verified }} aliasCount={ownedAliasCount} />}
+                actions={
+                    <DomainActions
+                        domain={{ id: domain.id, domain: domain.domain, verified: domain.verified }}
+                        aliasCount={ownedAliasCount}
+                    />
+                }
             />
 
             <div className="grid gap-6 md:grid-cols-2">
@@ -71,7 +72,7 @@ export default async function DomainDetailPage({
                             </Badge>
                         </div>
                         {domain.catchAllRecipient && (
-                            <div className="flex justify-between items-start gap-4">
+                            <div className="flex items-start justify-between gap-4">
                                 <span className="text-muted-foreground">Catch-all Recipient</span>
                                 <Link
                                     href={`/admin/recipients/${domain.catchAllRecipient.id}`}
@@ -89,9 +90,7 @@ export default async function DomainDetailPage({
                         )}
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">Verification Token</span>
-                            <code className="text-xs bg-muted px-2 py-1 rounded">
-                                {domain.verificationToken}
-                            </code>
+                            <code className="rounded bg-muted px-2 py-1 text-xs">{domain.verificationToken}</code>
                         </div>
                     </CardContent>
                 </Card>
@@ -105,18 +104,16 @@ export default async function DomainDetailPage({
                         <DomainVerificationStatus domain={domain} />
 
                         {domain.dkimSelector && (
-                            <div className="mt-4 pt-4 border-t">
-                                <div className="text-sm text-muted-foreground mb-2">DKIM Selector</div>
-                                <code className="text-xs bg-muted px-2 py-1 rounded">
-                                    {domain.dkimSelector}
-                                </code>
+                            <div className="mt-4 border-t pt-4">
+                                <div className="mb-2 text-sm text-muted-foreground">DKIM Selector</div>
+                                <code className="rounded bg-muted px-2 py-1 text-xs">{domain.dkimSelector}</code>
                             </div>
                         )}
 
                         {domain.dkimPublicKey && (
                             <div className="mt-4">
-                                <div className="text-sm text-muted-foreground mb-2">DKIM Public Key</div>
-                                <pre className="text-xs bg-muted p-2 rounded overflow-x-auto max-h-32">
+                                <div className="mb-2 text-sm text-muted-foreground">DKIM Public Key</div>
+                                <pre className="max-h-32 overflow-x-auto rounded bg-muted p-2 text-xs">
                                     {domain.dkimPublicKey}
                                 </pre>
                             </div>
@@ -132,11 +129,14 @@ export default async function DomainDetailPage({
                 </CardHeader>
                 <CardContent>
                     {aliases.length === 0 ? (
-                        <p className="text-muted-foreground text-sm">No aliases on this domain yet.</p>
+                        <p className="text-sm text-muted-foreground">No aliases on this domain yet.</p>
                     ) : (
                         <div className="space-y-2">
                             {aliases.map((alias: (typeof aliases)[number]) => (
-                                <div key={alias.id} className="flex items-center justify-between py-2 border-b last:border-0">
+                                <div
+                                    key={alias.id}
+                                    className="flex items-center justify-between border-b py-2 last:border-0"
+                                >
                                     <div>
                                         <Link
                                             href={`/admin/aliases/${alias.id}`}

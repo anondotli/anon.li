@@ -88,11 +88,13 @@ describe("POST /api/v1/vault/unlock", () => {
     it("returns no-store wrapped vault materials for a valid API key and auth secret", async () => {
         const { POST } = await import("@/app/api/v1/vault/unlock/route")
 
-        const response = await POST(new Request("http://localhost/api/v1/vault/unlock", {
-            method: "POST",
-            headers: { Authorization: "Bearer ak_test" },
-            body: JSON.stringify({ auth_secret: "a".repeat(32) }),
-        }))
+        const response = await POST(
+            new Request("http://localhost/api/v1/vault/unlock", {
+                method: "POST",
+                headers: { Authorization: "Bearer ak_test" },
+                body: JSON.stringify({ auth_secret: "a".repeat(32) }),
+            }),
+        )
 
         const payload = await readJson(response)
         expect(response.status).toBe(200)
@@ -111,10 +113,12 @@ describe("POST /api/v1/vault/unlock", () => {
         verifyCredentialSecret.mockResolvedValueOnce(false)
         const { POST } = await import("@/app/api/v1/vault/unlock/route")
 
-        const response = await POST(new Request("http://localhost/api/v1/vault/unlock", {
-            method: "POST",
-            body: JSON.stringify({ auth_secret: "a".repeat(32) }),
-        }))
+        const response = await POST(
+            new Request("http://localhost/api/v1/vault/unlock", {
+                method: "POST",
+                body: JSON.stringify({ auth_secret: "a".repeat(32) }),
+            }),
+        )
 
         const payload = await readJson(response)
         expect(response.status).toBe(401)
@@ -126,10 +130,12 @@ describe("POST /api/v1/vault/unlock", () => {
         prisma.userSecurity.findUnique.mockResolvedValueOnce(null)
         const { POST } = await import("@/app/api/v1/vault/unlock/route")
 
-        const response = await POST(new Request("http://localhost/api/v1/vault/unlock", {
-            method: "POST",
-            body: JSON.stringify({ auth_secret: "a".repeat(32) }),
-        }))
+        const response = await POST(
+            new Request("http://localhost/api/v1/vault/unlock", {
+                method: "POST",
+                body: JSON.stringify({ auth_secret: "a".repeat(32) }),
+            }),
+        )
 
         const payload = await readJson(response)
         expect(response.status).toBe(404)
@@ -140,10 +146,12 @@ describe("POST /api/v1/vault/unlock", () => {
         rateLimit.mockResolvedValueOnce(apiError("Too many requests", ErrorCodes.RATE_LIMITED, "req-rate", 429))
         const { POST } = await import("@/app/api/v1/vault/unlock/route")
 
-        const response = await POST(new Request("http://localhost/api/v1/vault/unlock", {
-            method: "POST",
-            body: JSON.stringify({ auth_secret: "a".repeat(32) }),
-        }))
+        const response = await POST(
+            new Request("http://localhost/api/v1/vault/unlock", {
+                method: "POST",
+                body: JSON.stringify({ auth_secret: "a".repeat(32) }),
+            }),
+        )
 
         const payload = await readJson(response)
         expect(response.status).toBe(429)

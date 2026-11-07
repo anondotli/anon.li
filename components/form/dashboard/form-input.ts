@@ -78,7 +78,10 @@ export function buildFormInput({
         return { error: "Set a password before saving" }
     }
 
-    const passwordFields: Pick<NormalizedFormInput, "customKey" | "salt" | "customKeyData" | "customKeyIv" | "customKeyVerifier"> = {}
+    const passwordFields: Pick<
+        NormalizedFormInput,
+        "customKey" | "salt" | "customKeyData" | "customKeyIv" | "customKeyVerifier"
+    > = {}
     if (!isEdit || passwordChanged) {
         passwordFields.customKey = passwordEnabled
         passwordFields.salt = null
@@ -122,22 +125,14 @@ function normalizeSchemaForSave(schema: FormSchemaDocType): FormSchemaDocType {
                 label: field.label.trim(),
                 helpText: trimmedHelp ? trimmedHelp : undefined,
             } as FormField
-            if (
-                base.type === "single_select" ||
-                base.type === "multi_select" ||
-                base.type === "dropdown"
-            ) {
-                const cleaned = base.options
-                    .map((opt: string) => opt.trim())
-                    .filter((opt: string) => opt.length > 0)
+            if (base.type === "single_select" || base.type === "multi_select" || base.type === "dropdown") {
+                const cleaned = base.options.map((opt: string) => opt.trim()).filter((opt: string) => opt.length > 0)
                 return { ...base, options: cleaned.length > 0 ? cleaned : ["Option 1"] }
             }
             if (base.type === "ranking") {
                 // No filler here: ranking needs two real options, and the
                 // validation message below tells the builder what's missing.
-                const cleaned = base.options
-                    .map((opt: string) => opt.trim())
-                    .filter((opt: string) => opt.length > 0)
+                const cleaned = base.options.map((opt: string) => opt.trim()).filter((opt: string) => opt.length > 0)
                 return { ...base, options: cleaned }
             }
             return base
@@ -172,10 +167,7 @@ function friendlyOptionsError(issue: SchemaIssue, label: string): string {
     return `Fix the choices of "${label}": ${issue.message}`
 }
 
-function friendlyZodError(
-    issues: readonly SchemaIssue[],
-    schema: FormSchemaDocType,
-): string {
+function friendlyZodError(issues: readonly SchemaIssue[], schema: FormSchemaDocType): string {
     const issue = issues[0]
     if (!issue) return "Invalid form schema"
     const path = issue.path

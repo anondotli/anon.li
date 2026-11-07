@@ -59,7 +59,9 @@ describe("PostHog privacy", () => {
     })
 
     it("never lets a PostHog failure block sign-out", async () => {
-        mocks.reset.mockImplementationOnce(() => { throw new Error("not initialized") })
+        mocks.reset.mockImplementationOnce(() => {
+            throw new Error("not initialized")
+        })
         const { clearVaultForSignOut } = await import("@/lib/vault/client")
 
         await expect(clearVaultForSignOut("test")).resolves.toBeUndefined()

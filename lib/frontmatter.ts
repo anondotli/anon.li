@@ -16,7 +16,7 @@ export interface ParsedFrontmatter {
  * for the end of the document.
  */
 export function parseFrontmatter(input: string): ParsedFrontmatter {
-    const source = input.charCodeAt(0) === 0xFEFF ? input.slice(1) : input
+    const source = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input
     const opening = OPENING_DELIMITER.exec(source)
     if (!opening) return { data: {}, content: source }
 

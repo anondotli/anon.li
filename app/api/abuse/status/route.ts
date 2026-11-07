@@ -11,10 +11,7 @@ export async function GET(req: Request) {
     const token = searchParams.get("token")
 
     if (!token || token.length !== 32 || !/^[0-9a-f]+$/.test(token)) {
-        return NextResponse.json(
-            { error: "Invalid tracking token" },
-            { status: 400 }
-        )
+        return NextResponse.json({ error: "Invalid tracking token" }, { status: 400 })
     }
 
     const report = await prisma.abuseReport.findUnique({
@@ -26,10 +23,7 @@ export async function GET(req: Request) {
     })
 
     if (!report) {
-        return NextResponse.json(
-            { error: "Report not found" },
-            { status: 404 }
-        )
+        return NextResponse.json({ error: "Report not found" }, { status: 404 })
     }
 
     return NextResponse.json(

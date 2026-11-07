@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { getClaimById } from "@/config/claims"
-import {
-    DASHBOARD_FEATURE_PROMPTS,
-    DROP_PRO_LIMIT_LABELS,
-    FEATURE_CATALOG,
-    getFeatureById,
-} from "@/config/features"
+import { DASHBOARD_FEATURE_PROMPTS, DROP_PRO_LIMIT_LABELS, FEATURE_CATALOG, getFeatureById } from "@/config/features"
 import { PLAN_ENTITLEMENTS } from "@/config/plans"
 
 describe("feature presentation catalog", () => {
@@ -20,7 +15,7 @@ describe("feature presentation catalog", () => {
             for (const claimId of feature.claimIds ?? []) {
                 expect(
                     getClaimById(claimId),
-                    `Feature "${feature.id}" references unknown claim "${claimId}"`
+                    `Feature "${feature.id}" references unknown claim "${claimId}"`,
                 ).toBeDefined()
             }
         }
@@ -47,9 +42,7 @@ describe("feature presentation catalog", () => {
     })
 
     it("derives Drop upgrade expiry wording from plan entitlements", () => {
-        expect(DROP_PRO_LIMIT_LABELS.expiry).toBe(
-            `Up to ${PLAN_ENTITLEMENTS.drop.pro.maxExpiryDays}-day expiry`
-        )
+        expect(DROP_PRO_LIMIT_LABELS.expiry).toBe(`Up to ${PLAN_ENTITLEMENTS.drop.pro.maxExpiryDays}-day expiry`)
 
         const serialized = JSON.stringify(FEATURE_CATALOG)
         expect(serialized).not.toMatch(/keep files forever/i)

@@ -20,13 +20,16 @@ describe("needs_review crypto payment status", () => {
     })
 
     it("shows reassuring review copy and stops polling", async () => {
-        const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: "needs_review" }), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-        }))
+        const fetchMock = vi.fn().mockResolvedValue(
+            new Response(JSON.stringify({ status: "needs_review" }), {
+                status: 200,
+                headers: { "content-type": "application/json" },
+            }),
+        )
         vi.stubGlobal("fetch", fetchMock)
 
-        const { CryptoSuccessContent } = await import("@/app/(dashboard)/dashboard/billing/crypto-success/crypto-success-content")
+        const { CryptoSuccessContent } =
+            await import("@/app/(dashboard)/dashboard/billing/crypto-success/crypto-success-content")
         render(<CryptoSuccessContent orderId="crypto_abc" />)
 
         expect(await screen.findByText("Payment Under Review")).toBeTruthy()

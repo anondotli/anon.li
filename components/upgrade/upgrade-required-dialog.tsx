@@ -1,8 +1,8 @@
-"use client";
+"use client"
 
-import Link from "next/link";
-import { Sparkles } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link"
+import { Sparkles } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import {
     Dialog,
     DialogContent,
@@ -10,13 +10,13 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-} from "@/components/ui/dialog";
-import type { UpgradeRequiredDetails } from "@/lib/api-error-utils";
+} from "@/components/ui/dialog"
+import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
 
 interface UpgradeRequiredDialogProps {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    details: UpgradeRequiredDetails | null;
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    details: UpgradeRequiredDetails | null
 }
 
 const SCOPE_COPY: Record<UpgradeRequiredDetails["scope"], { title: string; reason: string; highlight: string }> = {
@@ -90,21 +90,21 @@ const SCOPE_COPY: Record<UpgradeRequiredDetails["scope"], { title: string; reaso
         reason: "Accept more encrypted form submissions each month.",
         highlight: "form",
     },
-};
+}
 
 export function UpgradeRequiredDialog({ open, onOpenChange, details }: UpgradeRequiredDialogProps) {
-    if (!details) return null;
-    const copy = SCOPE_COPY[details.scope];
-    const planLabel = details.suggestedTier === "pro" ? "Pro" : "Plus";
-    const pricingHref = `/pricing?highlight=${copy.highlight}_${details.suggestedTier}`;
+    if (!details) return null
+    const copy = SCOPE_COPY[details.scope]
+    const planLabel = details.suggestedTier === "pro" ? "Pro" : "Plus"
+    const pricingHref = `/pricing?highlight=${copy.highlight}_${details.suggestedTier}`
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[440px]">
                 <DialogHeader>
                     <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-xl bg-primary/15">
-                            <Sparkles className="w-5 h-5 text-primary" />
+                        <div className="rounded-xl bg-primary/15 p-2">
+                            <Sparkles className="h-5 w-5 text-primary" />
                         </div>
                         <DialogTitle>{copy.title}</DialogTitle>
                     </div>
@@ -112,13 +112,18 @@ export function UpgradeRequiredDialog({ open, onOpenChange, details }: UpgradeRe
                         {typeof details.currentValue === "number" && typeof details.limitValue === "number" ? (
                             <>
                                 You&apos;re using {details.currentValue} of {details.limitValue} on the{" "}
-                                {details.currentTier === "free" ? "Free" : details.currentTier === "plus" ? "Plus" : "Pro"} tier.{" "}
+                                {details.currentTier === "free"
+                                    ? "Free"
+                                    : details.currentTier === "plus"
+                                      ? "Plus"
+                                      : "Pro"}{" "}
+                                tier.{" "}
                             </>
                         ) : null}
                         {copy.reason}
                     </DialogDescription>
                 </DialogHeader>
-                <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                <DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <Button variant="ghost" onClick={() => onOpenChange(false)}>
                         Maybe later
                     </Button>
@@ -128,5 +133,5 @@ export function UpgradeRequiredDialog({ open, onOpenChange, details }: UpgradeRe
                 </DialogFooter>
             </DialogContent>
         </Dialog>
-    );
+    )
 }

@@ -63,14 +63,18 @@ describe("TeamCheckoutReturn", () => {
         expect(screen.getByRole("status").textContent).toContain("Finishing your checkout")
         expect(mocks.toast.success).not.toHaveBeenCalled()
 
-        act(() => { vi.advanceTimersByTime(TEAM_CHECKOUT_POLL_INTERVAL_MS * 2) })
+        act(() => {
+            vi.advanceTimersByTime(TEAM_CHECKOUT_POLL_INTERVAL_MS * 2)
+        })
         expect(mocks.refresh).toHaveBeenCalledTimes(2)
 
         rerender(<TeamCheckoutReturn subscribed />)
         expect(screen.queryByRole("status")).toBeNull()
         expect(mocks.toast.success).toHaveBeenCalledOnce()
 
-        act(() => { vi.advanceTimersByTime(TEAM_CHECKOUT_POLL_INTERVAL_MS * 3) })
+        act(() => {
+            vi.advanceTimersByTime(TEAM_CHECKOUT_POLL_INTERVAL_MS * 3)
+        })
         expect(mocks.refresh).toHaveBeenCalledTimes(2)
     })
 
@@ -78,7 +82,9 @@ describe("TeamCheckoutReturn", () => {
         mocks.params = new URLSearchParams("success=true")
         render(<TeamCheckoutReturn subscribed={false} />)
 
-        act(() => { vi.advanceTimersByTime(TEAM_CHECKOUT_POLL_INTERVAL_MS * (TEAM_CHECKOUT_MAX_POLLS + 1)) })
+        act(() => {
+            vi.advanceTimersByTime(TEAM_CHECKOUT_POLL_INTERVAL_MS * (TEAM_CHECKOUT_MAX_POLLS + 1))
+        })
 
         expect(mocks.refresh).toHaveBeenCalledTimes(TEAM_CHECKOUT_MAX_POLLS)
         expect(mocks.toast.info).toHaveBeenCalledOnce()

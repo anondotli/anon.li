@@ -1,21 +1,21 @@
-import type { Metadata } from "next";
+import type { Metadata } from "next"
 
-import { siteConfig } from "@/config/site";
+import { siteConfig } from "@/config/site"
 
 const DEFAULT_OG_IMAGE = {
     url: "/og-image.png",
     width: 1200,
     height: 630,
     alt: `${siteConfig.default.name} - Privacy-First Email Aliasing, File Sharing & Encrypted Forms`,
-};
+}
 
 interface BuildOpenGraphInput {
-    title: string;
-    description: string;
+    title: string
+    description: string
     /** Absolute page URL; og:url must be absolute per the OG protocol. */
-    url: string;
-    type?: "website" | "article";
-    images?: NonNullable<Metadata["openGraph"]>["images"];
+    url: string
+    type?: "website" | "article"
+    images?: NonNullable<Metadata["openGraph"]>["images"]
 }
 
 /**
@@ -40,5 +40,5 @@ export function buildOpenGraph({
         siteName: siteConfig.default.name,
         locale: "en_US",
         images,
-    };
+    }
 }

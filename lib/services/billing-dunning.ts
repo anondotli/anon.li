@@ -29,11 +29,7 @@ export function isWithinDunningWindow(downgradedAt: Date | null, now = Date.now(
 }
 
 /** Whether a subscription row (as selected) is in dunning. */
-export function isDunningSubscription(sub: {
-    provider: string
-    status: string
-    lossNotifiedAt: Date | null
-}): boolean {
+export function isDunningSubscription(sub: { provider: string; status: string; lossNotifiedAt: Date | null }): boolean {
     return sub.provider === "stripe" && sub.status === "past_due" && sub.lossNotifiedAt === null
 }
 

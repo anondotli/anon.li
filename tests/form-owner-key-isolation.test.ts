@@ -4,10 +4,7 @@
 import { Prisma } from "@prisma/client"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import {
-    FormOwnerKeyConflictError,
-    persistOwnedFormKey,
-} from "@/lib/vault/form-owner-keys"
+import { FormOwnerKeyConflictError, persistOwnedFormKey } from "@/lib/vault/form-owner-keys"
 
 const updateMany = vi.fn()
 const create = vi.fn()
@@ -18,10 +15,10 @@ const client = {
 } as unknown as Parameters<typeof persistOwnedFormKey>[0]
 
 function uniqueConstraintError() {
-    return new Prisma.PrismaClientKnownRequestError(
-        "Unique constraint failed",
-        { code: "P2002", clientVersion: "test" },
-    )
+    return new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "test",
+    })
 }
 
 beforeEach(() => {
@@ -47,14 +44,10 @@ describe("persistOwnedFormKey tenancy binding", () => {
     })
 
     it("updates organization keys by organization after their creator is deleted", async () => {
-        await persistOwnedFormKey(
-            client,
-            "member-2",
-            "form-1",
-            "wrapped",
-            4,
-            { organizationId: "org-1", orgKeyGeneration: 8 },
-        )
+        await persistOwnedFormKey(client, "member-2", "form-1", "wrapped", 4, {
+            organizationId: "org-1",
+            orgKeyGeneration: 8,
+        })
 
         expect(updateMany).toHaveBeenCalledWith({
             where: { formId: "form-1", organizationId: "org-1" },
@@ -70,14 +63,10 @@ describe("persistOwnedFormKey tenancy binding", () => {
     it("creates organization keys with the shared-vault binding used by FormService", async () => {
         updateMany.mockResolvedValueOnce({ count: 0 })
 
-        await persistOwnedFormKey(
-            client,
-            "creator-1",
-            "form-1",
-            "wrapped",
-            4,
-            { organizationId: "org-1", orgKeyGeneration: 8 },
-        )
+        await persistOwnedFormKey(client, "creator-1", "form-1", "wrapped", 4, {
+            organizationId: "org-1",
+            orgKeyGeneration: 8,
+        })
 
         expect(create).toHaveBeenCalledWith({
             data: {
@@ -96,32 +85,22 @@ describe("persistOwnedFormKey tenancy binding", () => {
         create.mockRejectedValueOnce(uniqueConstraintError())
         findUnique.mockResolvedValueOnce({ userId: "user-1", organizationId: "org-2" })
 
-        await expect(persistOwnedFormKey(
-            client,
-            "user-1",
-            "form-1",
-            "wrapped",
-            4,
-        )).rejects.toBeInstanceOf(FormOwnerKeyConflictError)
+        await expect(persistOwnedFormKey(client, "user-1", "form-1", "wrapped", 4)).rejects.toBeInstanceOf(
+            FormOwnerKeyConflictError,
+        )
 
         expect(updateMany).toHaveBeenCalledTimes(1)
     })
 
     it("preserves authoritative organization metadata on a same-scope race retry", async () => {
-        updateMany
-            .mockResolvedValueOnce({ count: 0 })
-            .mockResolvedValueOnce({ count: 1 })
+        updateMany.mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 })
         create.mockRejectedValueOnce(uniqueConstraintError())
         findUnique.mockResolvedValueOnce({ userId: null, organizationId: "org-1" })
 
-        await persistOwnedFormKey(
-            client,
-            "member-2",
-            "form-1",
-            "wrapped",
-            4,
-            { organizationId: "org-1", orgKeyGeneration: 8 },
-        )
+        await persistOwnedFormKey(client, "member-2", "form-1", "wrapped", 4, {
+            organizationId: "org-1",
+            orgKeyGeneration: 8,
+        })
 
         expect(updateMany).toHaveBeenLastCalledWith({
             where: { formId: "form-1", organizationId: "org-1" },
@@ -139,12 +118,8 @@ describe("persistOwnedFormKey tenancy binding", () => {
         create.mockRejectedValueOnce(uniqueConstraintError())
         findUnique.mockResolvedValueOnce({ userId: "user-1", organizationId: null })
 
-        await expect(persistOwnedFormKey(
-            client,
-            "user-1",
-            "form-1",
-            "wrapped",
-            4,
-        )).rejects.toBeInstanceOf(FormOwnerKeyConflictError)
+        await expect(persistOwnedFormKey(client, "user-1", "form-1", "wrapped", 4)).rejects.toBeInstanceOf(
+            FormOwnerKeyConflictError,
+        )
     })
 })

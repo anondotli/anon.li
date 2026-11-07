@@ -20,7 +20,7 @@ export function DropDetailsCard({ resourceId, drop, loading }: DropDetailsCardPr
     return (
         <Card>
             <CardHeader className="py-3">
-                <CardTitle className="text-sm font-medium flex items-center justify-between">
+                <CardTitle className="flex items-center justify-between text-sm font-medium">
                     <span className="flex items-center gap-2">
                         <FileBox className="h-4 w-4" />
                         Drop Details
@@ -28,7 +28,7 @@ export function DropDetailsCard({ resourceId, drop, loading }: DropDetailsCardPr
                     <Link href={`/admin/drops/${resourceId}`}>
                         <Button variant="ghost" size="sm">
                             View in Admin
-                            <ExternalLink className="h-3 w-3 ml-1" />
+                            <ExternalLink className="ml-1 h-3 w-3" />
                         </Button>
                     </Link>
                 </CardTitle>
@@ -39,35 +39,38 @@ export function DropDetailsCard({ resourceId, drop, loading }: DropDetailsCardPr
                         <Loader2 className="h-4 w-4 animate-spin" />
                     </div>
                 ) : drop ? (
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                    <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
                         <div>
                             <Label className="text-xs text-muted-foreground">Status</Label>
                             <div className="mt-1">
-                                <Badge variant={getDropStatus(drop).variant}>
-                                    {getDropStatus(drop).label}
-                                </Badge>
+                                <Badge variant={getDropStatus(drop).variant}>{getDropStatus(drop).label}</Badge>
                             </div>
                         </div>
                         <div>
                             <Label className="text-xs text-muted-foreground">Files</Label>
                             <p className="mt-1">
-                                {drop.fileCount} file{drop.fileCount !== 1 ? 's' : ''} ({formatBytes(drop.totalSize)})
+                                {drop.fileCount} file{drop.fileCount !== 1 ? "s" : ""} ({formatBytes(drop.totalSize)})
                             </p>
                         </div>
                         <div>
                             <Label className="text-xs text-muted-foreground">Downloads</Label>
                             <p className="mt-1 flex items-center gap-1">
                                 <Download className="h-3 w-3" />
-                                {drop.downloads}{drop.maxDownloads ? `/${drop.maxDownloads}` : ''}
+                                {drop.downloads}
+                                {drop.maxDownloads ? `/${drop.maxDownloads}` : ""}
                             </p>
                         </div>
                         <div>
                             <Label className="text-xs text-muted-foreground">Upload</Label>
                             <p className="mt-1 flex items-center gap-1">
                                 {drop.uploadComplete ? (
-                                    <><CheckCircle className="h-3 w-3 text-green-500" /> Complete</>
+                                    <>
+                                        <CheckCircle className="h-3 w-3 text-green-500" /> Complete
+                                    </>
                                 ) : (
-                                    <><XCircle className="h-3 w-3 text-yellow-500" /> Incomplete</>
+                                    <>
+                                        <XCircle className="h-3 w-3 text-yellow-500" /> Incomplete
+                                    </>
                                 )}
                             </p>
                         </div>
@@ -77,9 +80,7 @@ export function DropDetailsCard({ resourceId, drop, loading }: DropDetailsCardPr
                         </div>
                         <div>
                             <Label className="text-xs text-muted-foreground">Expires</Label>
-                            <p className="mt-1">
-                                {drop.expiresAt ? formatDateTime(drop.expiresAt) : "Never"}
-                            </p>
+                            <p className="mt-1">{drop.expiresAt ? formatDateTime(drop.expiresAt) : "Never"}</p>
                         </div>
                         {drop.customKey && (
                             <div>

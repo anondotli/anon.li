@@ -90,9 +90,7 @@ function formatLinkHeaderValue({ href, rel, type }: HeaderLink) {
     return `<${href}>; rel="${rel}"${type ? `; type="${type}"` : ""}`
 }
 
-export const HOMEPAGE_LINK_HEADER = homepageDiscoveryLinks
-    .map(formatLinkHeaderValue)
-    .join(", ")
+export const HOMEPAGE_LINK_HEADER = homepageDiscoveryLinks.map(formatLinkHeaderValue).join(", ")
 
 export function getApiCatalogDocument(baseUrl = siteConfig.default.url): ApiCatalogDocument {
     const apiCatalogUrl = toAbsoluteUrl(API_CATALOG_PATH, baseUrl)
@@ -115,11 +113,11 @@ export function getApiCatalogDocument(baseUrl = siteConfig.default.url): ApiCata
                 ],
                 ...(metadataPaths
                     ? {
-                        "service-meta": metadataPaths.map((metadataPath) => ({
-                            href: toAbsoluteUrl(metadataPath, baseUrl),
-                            type: "application/json",
-                        })),
-                    }
+                          "service-meta": metadataPaths.map((metadataPath) => ({
+                              href: toAbsoluteUrl(metadataPath, baseUrl),
+                              type: "application/json",
+                          })),
+                      }
                     : {}),
             })),
         ],

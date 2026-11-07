@@ -22,7 +22,10 @@ vi.mock("@/components/vault/vault-provider", () => ({
 }))
 vi.mock("@/lib/vault/client", () => {
     class VaultApiError extends Error {
-        constructor(message: string, readonly code: string) {
+        constructor(
+            message: string,
+            readonly code: string,
+        ) {
             super(message)
         }
     }

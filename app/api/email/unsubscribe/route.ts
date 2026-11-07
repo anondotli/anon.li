@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
-import { verifyUnsubscribeToken } from "@/lib/email-unsubscribe";
-import { prisma } from "@/lib/prisma";
-import { createLogger } from "@/lib/logger";
+import { NextRequest, NextResponse } from "next/server"
+import { verifyUnsubscribeToken } from "@/lib/email-unsubscribe"
+import { prisma } from "@/lib/prisma"
+import { createLogger } from "@/lib/logger"
 
-const logger = createLogger("EmailUnsubscribe");
+const logger = createLogger("EmailUnsubscribe")
 
 /**
  * One-click unsubscribe for growth emails (drip + power-user upsell).
@@ -21,20 +21,24 @@ const logger = createLogger("EmailUnsubscribe");
  */
 
 async function unsubscribe(token: string | null): Promise<{ ok: boolean; message: string }> {
-    if (!token) return { ok: false, message: "Missing unsubscribe token." };
+    if (!token) return { ok: false, message: "Missing unsubscribe token." }
 
-    const userId = verifyUnsubscribeToken(token);
-    if (!userId) return { ok: false, message: "This unsubscribe link is invalid or tampered." };
+    const userId = verifyUnsubscribeToken(token)
+    if (!userId) return { ok: false, message: "This unsubscribe link is invalid or tampered." }
 
     try {
         await prisma.user.update({
             where: { id: userId },
             data: { dripUnsubscribed: true },
-        });
-        return { ok: true, message: "You've been unsubscribed from anon.li growth emails. You'll still receive billing and security notifications." };
+        })
+        return {
+            ok: true,
+            message:
+                "You've been unsubscribed from anon.li growth emails. You'll still receive billing and security notifications.",
+        }
     } catch (error) {
-        logger.error("Failed to apply unsubscribe", error, { userId });
-        return { ok: false, message: "Something went wrong. Please try again." };
+        logger.error("Failed to apply unsubscribe", error, { userId })
+        return { ok: false, message: "Something went wrong. Please try again." }
     }
 }
 
@@ -44,13 +48,13 @@ function escapeHtml(value: string): string {
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+        .replace(/'/g, "&#39;")
 }
 
 const HTML_HEADERS = {
     "Cache-Control": "private, no-store",
     "Content-Type": "text/html; charset=utf-8",
-};
+}
 
 /**
  * Confirmation step: a plain same-origin form POST (no script, so it works
@@ -61,7 +65,7 @@ function confirmBody(token: string): string {
         <form method="post" action="/api/email/unsubscribe">
             <input type="hidden" name="token" value="${escapeHtml(token)}">
             <button type="submit">Unsubscribe</button>
-        </form>`;
+        </form>`
 }
 
 function htmlPage(title: string, body: string, ok: boolean): string {
@@ -89,51 +93,51 @@ function htmlPage(title: string, body: string, ok: boolean): string {
         <p class="back"><a href="https://anon.li">Back to anon.li</a></p>
     </div>
 </body>
-</html>`;
+</html>`
 }
 
 export async function GET(req: NextRequest) {
-    const token = req.nextUrl.searchParams.get("token");
+    const token = req.nextUrl.searchParams.get("token")
     // Validate only; the mutation happens on the confirmation POST.
-    const valid = token ? verifyUnsubscribeToken(token) !== null : false;
+    const valid = token ? verifyUnsubscribeToken(token) !== null : false
     if (!token || !valid) {
-        const message = token ? "This unsubscribe link is invalid or tampered." : "Missing unsubscribe token.";
+        const message = token ? "This unsubscribe link is invalid or tampered." : "Missing unsubscribe token."
         return new NextResponse(htmlPage("Couldn't unsubscribe", `<p>${message}</p>`, false), {
             status: 400,
             headers: HTML_HEADERS,
-        });
+        })
     }
 
     return new NextResponse(htmlPage("Unsubscribe from emails", confirmBody(token), true), {
         status: 200,
         headers: HTML_HEADERS,
-    });
+    })
 }
 
 export async function POST(req: NextRequest) {
     // RFC 8058: token arrives in the query string (body is
     // `List-Unsubscribe=One-Click`); the confirmation form sends it in the body.
-    let token = req.nextUrl.searchParams.get("token");
+    let token = req.nextUrl.searchParams.get("token")
     if (!token) {
         try {
-            const form = await req.formData();
-            const raw = form.get("token");
-            if (typeof raw === "string") token = raw;
+            const form = await req.formData()
+            const raw = form.get("token")
+            if (typeof raw === "string") token = raw
         } catch {
             // Ignore — body may be empty for pure List-Unsubscribe POSTs.
         }
     }
 
-    const result = await unsubscribe(token);
+    const result = await unsubscribe(token)
 
     // A person submitting the confirmation form gets a page back; mail
     // clients performing one-click get JSON.
     if (req.headers.get("accept")?.includes("text/html")) {
-        const title = result.ok ? "Unsubscribed" : "Couldn't unsubscribe";
+        const title = result.ok ? "Unsubscribed" : "Couldn't unsubscribe"
         return new NextResponse(htmlPage(title, `<p>${result.message}</p>`, result.ok), {
             status: result.ok ? 200 : 400,
             headers: HTML_HEADERS,
-        });
+        })
     }
 
     return NextResponse.json(
@@ -142,5 +146,5 @@ export async function POST(req: NextRequest) {
             status: result.ok ? 200 : 400,
             headers: { "Cache-Control": "private, no-store" },
         },
-    );
+    )
 }

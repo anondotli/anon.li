@@ -33,9 +33,11 @@ describe("DropCleanupService.cleanupExpiredDrops and Form attachments", () => {
 
     it("never selects drops attached to a Form submission (FormCleanupService owns them)", async () => {
         await DropCleanupService.cleanupExpiredDrops()
-        expect(prisma.drop.findMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({ formSubmission: null, deletedAt: null }),
-        }))
+        expect(prisma.drop.findMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({ formSubmission: null, deletedAt: null }),
+            }),
+        )
     })
 
     it("applies the same exemption to the dry-run count", async () => {

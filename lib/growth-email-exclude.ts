@@ -6,10 +6,12 @@
  */
 export function getGrowthEmailExcludeList(raw: string | undefined = process.env.GROWTH_EMAIL_EXCLUDE): string[] {
     if (!raw) return []
-    return Array.from(new Set(
-        raw
-            .split(",")
-            .map((email) => email.trim().toLowerCase())
-            .filter((email) => email.length > 0),
-    ))
+    return Array.from(
+        new Set(
+            raw
+                .split(",")
+                .map((email) => email.trim().toLowerCase())
+                .filter((email) => email.length > 0),
+        ),
+    )
 }

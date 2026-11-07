@@ -58,7 +58,11 @@ export function OauthAppActions({ app, variant = "compact" }: OauthAppActionsPro
                     // CIMD clients re-register from their metadata URL on the next
                     // authorize, so deleting them is pointless — disable instead.
                     disabled={app.discovered}
-                    title={app.discovered ? "Metadata-document (CIMD) clients re-register automatically — disable instead" : undefined}
+                    title={
+                        app.discovered
+                            ? "Metadata-document (CIMD) clients re-register automatically — disable instead"
+                            : undefined
+                    }
                     onClick={(e) => {
                         e.stopPropagation()
                         setShowDelete(true)
@@ -86,7 +90,12 @@ export function OauthAppActions({ app, variant = "compact" }: OauthAppActionsPro
                 }
                 confirmLabel={app.disabled ? "Enable" : "Disable"}
                 variant={app.disabled ? "default" : "destructive"}
-                onConfirm={() => run(() => setOauthAppDisabled(app.id, !app.disabled), app.disabled ? "Application enabled" : "Application disabled")}
+                onConfirm={() =>
+                    run(
+                        () => setOauthAppDisabled(app.id, !app.disabled),
+                        app.disabled ? "Application enabled" : "Application disabled",
+                    )
+                }
                 loading={loading}
             />
 
@@ -96,7 +105,9 @@ export function OauthAppActions({ app, variant = "compact" }: OauthAppActionsPro
                 title="Delete application"
                 description={`Permanently delete "${app.name}" and revoke all of its access tokens and consents. This cannot be undone.`}
                 confirmLabel="Delete"
-                onConfirm={() => run(() => deleteOauthApp(app.id), "Application deleted", isFull ? "/admin/oauth" : undefined)}
+                onConfirm={() =>
+                    run(() => deleteOauthApp(app.id), "Application deleted", isFull ? "/admin/oauth" : undefined)
+                }
                 loading={loading}
             />
         </>

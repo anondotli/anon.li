@@ -41,18 +41,18 @@ export async function getFormOwnerEntitlements(
 ): Promise<{ limits: FormEntitlements; tiers: { form: FormTier; drop: DropTier }; subscribed: boolean }> {
     if (owner.organizationId) {
         const orgCtx = await getOrgLimitContext(owner.organizationId)
-        const formSubscriptions = orgCtx.subscriptions.filter((subscription) => (
-            subscription.product === "form"
-            || subscription.product === "bundle"
-            || subscription.product === "business"
-        ))
+        const formSubscriptions = orgCtx.subscriptions.filter(
+            (subscription) =>
+                subscription.product === "form" ||
+                subscription.product === "bundle" ||
+                subscription.product === "business",
+        )
         // Org plans (Business) grant a single tier across all products.
         const tier = getEffectiveTier({ ...orgCtx, subscriptions: formSubscriptions }) as FormTier
         const now = Date.now()
-        const subscribed = formSubscriptions.some((subscription) => (
-            !subscription.currentPeriodEnd
-            || subscription.currentPeriodEnd.getTime() + DAY_MS > now
-        ))
+        const subscribed = formSubscriptions.some(
+            (subscription) => !subscription.currentPeriodEnd || subscription.currentPeriodEnd.getTime() + DAY_MS > now,
+        )
         return {
             limits: PLAN_ENTITLEMENTS.form[tier],
             tiers: { form: tier, drop: tier },
@@ -60,5 +60,9 @@ export async function getFormOwnerEntitlements(
         }
     }
     const tiers = await getEffectiveTiers(owner.userId)
-    return { limits: PLAN_ENTITLEMENTS.form[tiers.form], tiers: { form: tiers.form, drop: tiers.drop }, subscribed: true }
+    return {
+        limits: PLAN_ENTITLEMENTS.form[tiers.form],
+        tiers: { form: tiers.form, drop: tiers.drop },
+        subscribed: true,
+    }
 }

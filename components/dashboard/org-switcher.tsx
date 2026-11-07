@@ -29,7 +29,11 @@ import { toast } from "sonner"
 import { Building2, Check, ChevronsUpDown, Loader2, Plus, User } from "lucide-react"
 
 function slugify(name: string): string {
-    const base = name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+    const base = name
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
     // Cryptographically-random suffix keeps slugs collision-resistant even for
     // identical team names; better-auth still rejects an exact-slug duplicate.
     const suffix = crypto.randomUUID().slice(0, 8)
@@ -132,8 +136,14 @@ export function OrgSwitcher() {
                         aria-label={`Switch workspace: ${activeOrg?.name ?? "Personal"}`}
                     >
                         <span className="flex min-w-0 items-center gap-2">
-                            {isTeam ? <Building2 className="h-4 w-4 shrink-0" /> : <User className="h-4 w-4 shrink-0" />}
-                            <span className="hidden truncate text-foreground sm:inline">{activeOrg?.name ?? "Personal"}</span>
+                            {isTeam ? (
+                                <Building2 className="h-4 w-4 shrink-0" />
+                            ) : (
+                                <User className="h-4 w-4 shrink-0" />
+                            )}
+                            <span className="hidden truncate text-foreground sm:inline">
+                                {activeOrg?.name ?? "Personal"}
+                            </span>
                         </span>
                         <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 opacity-50" />
                     </Button>
@@ -155,14 +165,23 @@ export function OrgSwitcher() {
                         )
                     })}
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => setCreateOpen(true)} className="text-muted-foreground focus:text-foreground">
+                    <DropdownMenuItem
+                        onClick={() => setCreateOpen(true)}
+                        className="text-muted-foreground focus:text-foreground"
+                    >
                         <Plus className="h-4 w-4" />
                         Create team
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
 
-            <Dialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); if (!o) setName("") }}>
+            <Dialog
+                open={createOpen}
+                onOpenChange={(o) => {
+                    setCreateOpen(o)
+                    if (!o) setName("")
+                }}
+            >
                 <DialogContent className="sm:max-w-[420px]">
                     <DialogHeader>
                         <DialogTitle>Create a team</DialogTitle>
@@ -184,7 +203,11 @@ export function OrgSwitcher() {
                         </div>
                         <DialogFooter>
                             <Button type="submit" disabled={busy || !name.trim()} className="w-full">
-                                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+                                {busy ? (
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                ) : (
+                                    <Plus className="mr-2 h-4 w-4" />
+                                )}
                                 Create team
                             </Button>
                         </DialogFooter>

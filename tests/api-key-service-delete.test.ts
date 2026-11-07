@@ -34,8 +34,9 @@ describe("ApiKeyService.delete — org RBAC", () => {
     it("still forbids a plain member from revoking another member's org key", async () => {
         getApiKeyById.mockResolvedValue({ id: "k2", userId: "u_other", organizationId: "org_1" })
 
-        await expect(ApiKeyService.delete(orgScope("u_member", "org_1", "member"), "k2"))
-            .rejects.toBeInstanceOf(ForbiddenError)
+        await expect(ApiKeyService.delete(orgScope("u_member", "org_1", "member"), "k2")).rejects.toBeInstanceOf(
+            ForbiddenError,
+        )
         expect(deleteApiKeyById).not.toHaveBeenCalled()
     })
 
@@ -50,10 +51,10 @@ describe("ApiKeyService.delete — org RBAC", () => {
     it("does not let the creator reach their org key from another tenant scope", async () => {
         getApiKeyById.mockResolvedValue({ id: "k1", userId: "u_member", organizationId: "org_1" })
 
-        await expect(ApiKeyService.delete(personalScope("u_member"), "k1"))
-            .rejects.toBeInstanceOf(NotFoundError)
-        await expect(ApiKeyService.delete(orgScope("u_member", "org_2", "owner"), "k1"))
-            .rejects.toBeInstanceOf(NotFoundError)
+        await expect(ApiKeyService.delete(personalScope("u_member"), "k1")).rejects.toBeInstanceOf(NotFoundError)
+        await expect(ApiKeyService.delete(orgScope("u_member", "org_2", "owner"), "k1")).rejects.toBeInstanceOf(
+            NotFoundError,
+        )
         expect(deleteApiKeyById).not.toHaveBeenCalled()
     })
 })

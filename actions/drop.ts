@@ -25,10 +25,7 @@ import {
 } from "@/lib/validations/drop"
 import { assertVaultIdentity } from "@/lib/vault/identity"
 import { ApiError, type UpgradeRequiredDetails } from "@/lib/api-error-utils"
-import {
-    DropOwnerKeyConflictError,
-    persistOwnedDropKey,
-} from "@/lib/vault/drop-owner-keys"
+import { DropOwnerKeyConflictError, persistOwnedDropKey } from "@/lib/vault/drop-owner-keys"
 import { getOrgKeyGeneration } from "@/lib/vault/org-access"
 
 const logger = createLogger("DropActions")
@@ -100,7 +97,13 @@ export type FinishDropActionResult = {
     success?: boolean
 }
 
-async function persistDropOwnerKey(userId: string, dropId: string, wrappedKey: string, vaultId: string, vaultGeneration: number) {
+async function persistDropOwnerKey(
+    userId: string,
+    dropId: string,
+    wrappedKey: string,
+    vaultId: string,
+    vaultGeneration: number,
+) {
     await assertVaultIdentity(userId, vaultId, vaultGeneration)
     await persistOwnedDropKey(prisma, userId, dropId, wrappedKey, vaultGeneration)
 }
@@ -133,9 +136,7 @@ async function persistOrgDropOwnerKey(
  * Create a new drop (collection for grouping files).
  * Requires authentication.
  */
-export async function createDropAction(
-    input: z.infer<typeof createDropActionSchema>
-): Promise<CreateDropActionResult> {
+export async function createDropAction(input: z.infer<typeof createDropActionSchema>): Promise<CreateDropActionResult> {
     const result = await runScopedAction(
         { schema: createDropActionSchema, data: input, rateLimitKey: "dropCreate" },
         async (validated, scope): Promise<CreateDropActionResult> => {
@@ -160,13 +161,7 @@ export async function createDropAction(
                         scope.organizationId,
                     )
                 } else {
-                    await persistDropOwnerKey(
-                        userId,
-                        result.dropId,
-                        wrappedKey,
-                        vaultId,
-                        vaultGeneration
-                    )
+                    await persistDropOwnerKey(userId, result.dropId, wrappedKey, vaultId, vaultGeneration)
                 }
             } catch (keyError) {
                 if (keyError instanceof DropOwnerKeyConflictError) {
@@ -176,18 +171,20 @@ export async function createDropAction(
                     })
                 }
                 logger.error("Failed to persist drop owner key", keyError, { dropId: result.dropId, userId })
-                await prisma.drop.deleteMany({
-                    where: {
-                        id: result.dropId,
-                        userId,
-                        uploadComplete: false,
-                    },
-                }).catch((cleanupError) => {
-                    logger.error("Failed to roll back drop after key persistence error", cleanupError, {
-                        dropId: result.dropId,
-                        userId,
+                await prisma.drop
+                    .deleteMany({
+                        where: {
+                            id: result.dropId,
+                            userId,
+                            uploadComplete: false,
+                        },
                     })
-                })
+                    .catch((cleanupError) => {
+                        logger.error("Failed to roll back drop after key persistence error", cleanupError, {
+                            dropId: result.dropId,
+                            userId,
+                        })
+                    })
                 return { error: "Failed to store drop encryption key" }
             }
 
@@ -195,7 +192,7 @@ export async function createDropAction(
                 dropId: result.dropId,
                 expiresAt: result.expiresAt?.toISOString() || null,
             }
-        }
+        },
     )
 
     if (result.error) return { error: result.error, code: result.code, upgrade: result.upgrade }
@@ -206,26 +203,16 @@ export async function createDropAction(
  * Add a file to an existing drop.
  * Returns presigned URLs for chunk uploads.
  */
-export async function addFileToDropAction(
-    input: z.infer<typeof addFileActionSchema>
-): Promise<AddFileActionResult> {
+export async function addFileToDropAction(input: z.infer<typeof addFileActionSchema>): Promise<AddFileActionResult> {
     const result = await runScopedAction(
         { schema: addFileActionSchema, data: input, rateLimitKey: "fileUploadAuth" },
         async (validated, scope): Promise<AddFileActionResult> => {
-            const uploadParts = buildMultipartUploadParts(
-                validated.size,
-                validated.chunkSize,
-                validated.chunkCount,
-            )
+            const uploadParts = buildMultipartUploadParts(validated.size, validated.chunkSize, validated.chunkCount)
             const result = await DropService.addFile(scope, validated)
 
             let uploadUrls: Record<number, string>
             try {
-                uploadUrls = await getChunkPresignedUrls(
-                    result.storageKey,
-                    result.s3UploadId,
-                    uploadParts,
-                )
+                uploadUrls = await getChunkPresignedUrls(result.storageKey, result.s3UploadId, uploadParts)
             } catch (error) {
                 // The client has not received fileId/uploadId yet, so only the
                 // server can release this reservation when batch signing fails.
@@ -238,7 +225,7 @@ export async function addFileToDropAction(
                 s3UploadId: result.s3UploadId,
                 uploadUrls,
             }
-        }
+        },
     )
 
     if (result.error) return { error: result.error, code: result.code, upgrade: result.upgrade }
@@ -249,9 +236,7 @@ export async function addFileToDropAction(
  * Batch finalize a drop: record all chunks, complete all files, complete the drop.
  * Replaces three sequential round-trips with one.
  */
-export async function finishDropAction(
-    input: z.infer<typeof finishDropActionSchema>
-): Promise<FinishDropActionResult> {
+export async function finishDropAction(input: z.infer<typeof finishDropActionSchema>): Promise<FinishDropActionResult> {
     const result = await runScopedAction(
         { schema: finishDropActionSchema, data: input, rateLimitKey: "dropOps" },
         async (validated, scope): Promise<FinishDropActionResult> => {
@@ -261,7 +246,7 @@ export async function finishDropAction(
 
             revalidatePath("/dashboard/drop")
             return { success: true }
-        }
+        },
     )
 
     if (result.error) return { error: result.error }
@@ -307,7 +292,7 @@ export type AddRecipientsActionResult = {
  * share link with the decryption key in the fragment — the server never sees it.
  */
 export async function addDropRecipientsAction(
-    input: z.infer<typeof addRecipientsSchema>
+    input: z.infer<typeof addRecipientsSchema>,
 ): Promise<AddRecipientsActionResult> {
     const result = await runScopedAction(
         { schema: addRecipientsSchema, data: input, rateLimitKey: "dropOps" },
@@ -325,7 +310,7 @@ export async function addDropRecipientsAction(
             )
             revalidatePath("/dashboard/drop")
             return { recipients }
-        }
+        },
     )
 
     if (result.error) return { error: result.error, code: result.code, upgrade: result.upgrade }
@@ -334,7 +319,7 @@ export async function addDropRecipientsAction(
 
 /** List a drop's recipients (owner only). */
 export async function listDropRecipientsAction(
-    dropId: string
+    dropId: string,
 ): Promise<ActionState<{ recipients: RecipientListItem[] }>> {
     return runScopedAction({ rateLimitKey: "dropOps" }, async (_, scope) => {
         const recipients = await DropService.listRecipients(scope, dropId)
@@ -343,10 +328,7 @@ export async function listDropRecipientsAction(
 }
 
 /** Revoke a single recipient's future access (owner only). */
-export async function revokeDropRecipientAction(
-    dropId: string,
-    recipientId: string
-): Promise<ActionState> {
+export async function revokeDropRecipientAction(dropId: string, recipientId: string): Promise<ActionState> {
     return runScopedAction({ rateLimitKey: "dropOps" }, async (_, scope) => {
         await DropService.revokeRecipient(scope, dropId, recipientId)
         revalidatePath("/dashboard/drop")
@@ -354,9 +336,7 @@ export async function revokeDropRecipientAction(
 }
 
 /** List a drop's per-download access log (owner only; requires accessLogs entitlement). */
-export async function listDropAccessEventsAction(
-    dropId: string
-): Promise<ActionState<{ events: AccessEventItem[] }>> {
+export async function listDropAccessEventsAction(dropId: string): Promise<ActionState<{ events: AccessEventItem[] }>> {
     return runScopedAction({ rateLimitKey: "dropOps" }, async (_, scope) => {
         const events = await DropService.listAccessEvents(scope, dropId)
         return { events }
@@ -469,9 +449,8 @@ export async function recordDownloadAction(
         // Presign the complete batch before consuming either allowance. These
         // URLs remain private to this process unless the atomic transaction below
         // succeeds, so storage/signing failures do not burn a download.
-        const expiresIn = drop.maxDownloads != null || access.recipientId != null
-            ? LIMITED_DROP_PRESIGNED_URL_EXPIRES
-            : undefined
+        const expiresIn =
+            drop.maxDownloads != null || access.recipientId != null ? LIMITED_DROP_PRESIGNED_URL_EXPIRES : undefined
         const downloadUrls: Record<string, string> = {}
         for (const file of drop.files) {
             downloadUrls[file.id] = await getPresignedDownloadUrl(file.storageKey, expiresIn)

@@ -62,9 +62,7 @@ export async function getMemberOrgIds(
 ): Promise<string[]> {
     const excludeEnforced2FA = options !== undefined && !options.twoFactorEnabled
     const memberships = await prisma.member.findMany({
-        where: excludeEnforced2FA
-            ? { userId, organization: { enforce2FA: false } }
-            : { userId },
+        where: excludeEnforced2FA ? { userId, organization: { enforce2FA: false } } : { userId },
         select: { organizationId: true },
     })
     return memberships.map((m) => m.organizationId)
@@ -97,12 +95,14 @@ export async function assertOrgVaultAccess(params: {
     if (!organization) return null
 
     if (organization.enforce2FA && !params.user.twoFactorEnabled) {
-        return withNoStore(apiError(
-            "This team requires two-factor authentication. Enable 2FA to access team encryption keys.",
-            ErrorCodes.FORBIDDEN,
-            params.requestId,
-            403,
-        ))
+        return withNoStore(
+            apiError(
+                "This team requires two-factor authentication. Enable 2FA to access team encryption keys.",
+                ErrorCodes.FORBIDDEN,
+                params.requestId,
+                403,
+            ),
+        )
     }
 
     if (params.write && organization.suspendedAt) {

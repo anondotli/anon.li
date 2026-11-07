@@ -41,7 +41,11 @@ export function DashboardNav({ className, onNavigate, ...props }: DashboardNavPr
                 <Button
                     key={item.href}
                     asChild
-                    variant={pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href + "/")) ? "secondary" : "ghost"}
+                    variant={
+                        pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href + "/"))
+                            ? "secondary"
+                            : "ghost"
+                    }
                     className="justify-start"
                 >
                     <Link href={item.href} onNavigate={onNavigate}>
@@ -53,12 +57,16 @@ export function DashboardNav({ className, onNavigate, ...props }: DashboardNavPr
 
             <div className="py-3" />
 
-            <p className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">Manage</p>
+            <p className="px-3 py-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">Manage</p>
             {manageItems.map((item) => (
                 <Button
                     key={item.href}
                     asChild
-                    variant={pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href + "/")) ? "secondary" : "ghost"}
+                    variant={
+                        pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href + "/"))
+                            ? "secondary"
+                            : "ghost"
+                    }
                     className="justify-start"
                 >
                     <Link href={item.href} onNavigate={onNavigate}>

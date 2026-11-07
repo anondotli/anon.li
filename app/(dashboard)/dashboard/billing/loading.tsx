@@ -2,21 +2,21 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function BillingLoading() {
     return (
-        <div className="space-y-10 max-w-5xl">
+        <div className="max-w-5xl space-y-10">
             <div className="space-y-6">
                 <div>
-                    <Skeleton className="h-9 w-32 mb-2" />
+                    <Skeleton className="mb-2 h-9 w-32" />
                     <Skeleton className="h-5 w-64" />
                 </div>
 
-                <div className="rounded-3xl border border-border/40 shadow-sm overflow-hidden bg-secondary/10">
-                    <div className="bg-secondary/30 p-8 pb-6 border-b border-border/40">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="overflow-hidden rounded-3xl border border-border/40 bg-secondary/10 shadow-sm">
+                    <div className="border-b border-border/40 bg-secondary/30 p-8 pb-6">
+                        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                             <div className="space-y-2">
                                 <Skeleton className="h-8 w-48" />
                                 <Skeleton className="h-4 w-44" />
                             </div>
-                            <Skeleton className="h-10 w-full sm:w-44 rounded-full" />
+                            <Skeleton className="h-10 w-full rounded-full sm:w-44" />
                         </div>
                     </div>
                     <div className="p-8">
@@ -34,7 +34,7 @@ export default function BillingLoading() {
 
             <div className="space-y-6">
                 <Skeleton className="h-7 w-40" />
-                <div className="flex items-center justify-between p-6 rounded-lg border bg-card">
+                <div className="flex items-center justify-between rounded-lg border bg-card p-6">
                     <div className="space-y-2">
                         <Skeleton className="h-5 w-32" />
                         <Skeleton className="h-4 w-64" />

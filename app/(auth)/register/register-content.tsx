@@ -33,9 +33,7 @@ export function RegisterPageContent({ referralRewardDays = null }: RegisterPageC
                             <Icons.logo className="h-6 w-6 text-primary" />
                         </Link>
                         <div className="text-center">
-                            <h1 className="text-2xl font-semibold tracking-tight">
-                                Create an account
-                            </h1>
+                            <h1 className="text-2xl font-semibold tracking-tight">Create an account</h1>
                             <p className="mt-1 text-sm text-muted-foreground">
                                 Continue with a magic link or social sign-in
                             </p>
@@ -67,18 +65,18 @@ export function RegisterPageContent({ referralRewardDays = null }: RegisterPageC
                                 Sign in
                             </Link>
                         </p>
-                        <p className="text-center text-xs text-muted-foreground/70 leading-relaxed">
+                        <p className="text-center text-xs leading-relaxed text-muted-foreground/70">
                             By continuing, you agree to our{" "}
                             <Link
                                 href="/terms"
-                                className="underline underline-offset-2 hover:text-muted-foreground transition-colors"
+                                className="underline underline-offset-2 transition-colors hover:text-muted-foreground"
                             >
                                 Terms
                             </Link>{" "}
                             and{" "}
                             <Link
                                 href="/privacy"
-                                className="underline underline-offset-2 hover:text-muted-foreground transition-colors"
+                                className="underline underline-offset-2 transition-colors hover:text-muted-foreground"
                             >
                                 Privacy Policy
                             </Link>

@@ -64,11 +64,7 @@ export function captureServerEvent(
  * scope (where `after()` is unavailable); flushAt:1 sends immediately anyway,
  * so the fallback only matters for batched edge cases.
  */
-export function trackServerEvent(
-    distinctId: string,
-    event: string,
-    properties?: Record<string, unknown>,
-): void {
+export function trackServerEvent(distinctId: string, event: string, properties?: Record<string, unknown>): void {
     captureServerEvent(distinctId, event, properties)
     try {
         after(() => flushPostHog())

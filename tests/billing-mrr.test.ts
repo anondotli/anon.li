@@ -32,7 +32,13 @@ describe("getAdminRevenueSeries MRR", () => {
         const businessYearly = BUSINESS_PLAN.priceIds?.yearly ?? "price_business_yearly_unset"
         findMany.mockResolvedValue([
             { provider: "stripe", product: "bundle", tier: "plus", seats: 1, providerPriceId: yearlyBundle },
-            { provider: "crypto", product: "bundle", tier: "plus", seats: 1, providerPriceId: BUNDLE_PLANS.plus.priceIds!.monthly },
+            {
+                provider: "crypto",
+                product: "bundle",
+                tier: "plus",
+                seats: 1,
+                providerPriceId: BUNDLE_PLANS.plus.priceIds!.monthly,
+            },
             { provider: "stripe", product: "business", tier: "pro", seats: 3, providerPriceId: businessYearly },
         ])
 
@@ -42,17 +48,27 @@ describe("getAdminRevenueSeries MRR", () => {
         const businessPerSeat = BUSINESS_PLAN.priceIds?.yearly
             ? BUSINESS_SEAT_PRICE.yearly / 12
             : BUSINESS_SEAT_PRICE.monthly
-        const expected = BUNDLE_PLANS.plus.price.yearly / 12
-            + BUNDLE_PLANS.plus.price.monthly
-            + businessPerSeat * 3
+        const expected = BUNDLE_PLANS.plus.price.yearly / 12 + BUNDLE_PLANS.plus.price.monthly + businessPerSeat * 3
         expect(result.currentMrr).toBeCloseTo(Math.round(expected * 100) / 100, 2)
     })
 
     it("converts USD list prices to EUR at the reference rate", async () => {
         usdToEur.mockResolvedValue(0.5)
         findMany.mockResolvedValue([
-            { provider: "stripe", product: "bundle", tier: "plus", seats: 1, providerPriceId: BUNDLE_PLANS.plus.priceIds!.monthly },
-            { provider: "stripe", product: "bundle", tier: "pro", seats: 1, providerPriceId: BUNDLE_PLANS.pro.priceIds!.monthly },
+            {
+                provider: "stripe",
+                product: "bundle",
+                tier: "plus",
+                seats: 1,
+                providerPriceId: BUNDLE_PLANS.plus.priceIds!.monthly,
+            },
+            {
+                provider: "stripe",
+                product: "bundle",
+                tier: "pro",
+                seats: 1,
+                providerPriceId: BUNDLE_PLANS.pro.priceIds!.monthly,
+            },
         ])
 
         const { getAdminRevenueSeries } = await import("@/lib/data/admin")
@@ -62,14 +78,18 @@ describe("getAdminRevenueSeries MRR", () => {
         expect(result.currency).toBe("EUR")
         expect(result.usdToEurRate).toBe(0.5)
         expect(result.currentMrr).toBeCloseTo(Math.round(usd * 0.5 * 100) / 100, 2)
-        expect(result.mrrByProduct).toEqual([
-            { product: "bundle", mrr: Math.round(usd * 0.5 * 100) / 100 },
-        ])
+        expect(result.mrrByProduct).toEqual([{ product: "bundle", mrr: Math.round(usd * 0.5 * 100) / 100 }])
     })
 
     it("falls back to USD when no reference rate is available", async () => {
         findMany.mockResolvedValue([
-            { provider: "stripe", product: "bundle", tier: "plus", seats: 1, providerPriceId: BUNDLE_PLANS.plus.priceIds!.monthly },
+            {
+                provider: "stripe",
+                product: "bundle",
+                tier: "plus",
+                seats: 1,
+                providerPriceId: BUNDLE_PLANS.plus.priceIds!.monthly,
+            },
         ])
 
         const { getAdminRevenueSeries } = await import("@/lib/data/admin")
@@ -84,14 +104,13 @@ describe("getAdminRevenueSeries MRR", () => {
         const { getAdminRevenueSeries } = await import("@/lib/data/admin")
         await getAdminRevenueSeries(30)
 
-        expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({
-                status: { in: ["active", "trialing"] },
-                OR: [
-                    { currentPeriodEnd: null },
-                    { currentPeriodEnd: { gt: expect.any(Date) } },
-                ],
+        expect(findMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    status: { in: ["active", "trialing"] },
+                    OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: expect.any(Date) } }],
+                }),
             }),
-        }))
+        )
     })
 })

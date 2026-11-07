@@ -29,26 +29,34 @@ vi.mock("@/lib/posthog.server", () => ({
 vi.mock("@/auth", () => ({ auth: authMock }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 vi.mock("@/lib/safe-action", () => ({
-    runSecureAction: vi.fn(async (_opts: unknown, cb: (data: undefined, userId: string, ctx: unknown) => Promise<string>) => {
-        try {
-            return { data: await cb(undefined, "user-1", { session: { user: { id: "user-1", email: "user@example.com" } } }) }
-        } catch (error) {
-            return { error: (error as Error).message }
-        }
-    }),
-    runScopedAction: vi.fn(async (_opts: unknown, cb: (data: undefined, scope: unknown, ctx: unknown) => Promise<string>) => {
-        try {
-            return {
-                data: await cb(
-                    undefined,
-                    { userId: "user-1", organizationId: "org-1", role: "owner" },
-                    { session: { user: { id: "user-1", email: "user@example.com" } } },
-                ),
+    runSecureAction: vi.fn(
+        async (_opts: unknown, cb: (data: undefined, userId: string, ctx: unknown) => Promise<string>) => {
+            try {
+                return {
+                    data: await cb(undefined, "user-1", {
+                        session: { user: { id: "user-1", email: "user@example.com" } },
+                    }),
+                }
+            } catch (error) {
+                return { error: (error as Error).message }
             }
-        } catch (error) {
-            return { error: (error as Error).message }
-        }
-    }),
+        },
+    ),
+    runScopedAction: vi.fn(
+        async (_opts: unknown, cb: (data: undefined, scope: unknown, ctx: unknown) => Promise<string>) => {
+            try {
+                return {
+                    data: await cb(
+                        undefined,
+                        { userId: "user-1", organizationId: "org-1", role: "owner" },
+                        { session: { user: { id: "user-1", email: "user@example.com" } } },
+                    ),
+                }
+            } catch (error) {
+                return { error: (error as Error).message }
+            }
+        },
+    ),
 }))
 vi.mock("@/lib/stripe", () => ({
     stripe: {
@@ -91,20 +99,24 @@ describe("checkout guards", () => {
 
         expect(result).toMatchObject({ error: expect.stringContaining("billing portal") })
         expect(sessionsCreate).not.toHaveBeenCalled()
-        expect(subscriptionFindFirst).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({
-                userId: "user-1",
-                organizationId: null,
-                // Only genuine, recent dunning blocks: a stale or terminally
-                // lost past_due row must not block checkout forever.
-                OR: expect.arrayContaining([{
-                    provider: "stripe",
-                    status: "past_due",
-                    lossNotifiedAt: null,
-                    updatedAt: { gt: expect.any(Date) },
-                }]),
+        expect(subscriptionFindFirst).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    userId: "user-1",
+                    organizationId: null,
+                    // Only genuine, recent dunning blocks: a stale or terminally
+                    // lost past_due row must not block checkout forever.
+                    OR: expect.arrayContaining([
+                        {
+                            provider: "stripe",
+                            status: "past_due",
+                            lossNotifiedAt: null,
+                            updatedAt: { gt: expect.any(Date) },
+                        },
+                    ]),
+                }),
             }),
-        }))
+        )
     })
 
     it("treats grace-period and manually granted subscriptions as active", async () => {
@@ -116,17 +128,18 @@ describe("checkout guards", () => {
         expect(sessionsCreate).not.toHaveBeenCalled()
         // Same predicate as plan resolution: a null period end (admin/manual
         // grant) or one within the renewal grace window still entitles.
-        expect(subscriptionFindFirst).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({
-                OR: expect.arrayContaining([{
-                    status: { in: ["active", "trialing"] },
-                    OR: [
-                        { currentPeriodEnd: null },
-                        { currentPeriodEnd: { gt: expect.any(Date) } },
-                    ],
-                }]),
+        expect(subscriptionFindFirst).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    OR: expect.arrayContaining([
+                        {
+                            status: { in: ["active", "trialing"] },
+                            OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: expect.any(Date) } }],
+                        },
+                    ]),
+                }),
             }),
-        }))
+        )
     })
 
     it("blocks a team checkout while the org subscription is past_due", async () => {
@@ -141,15 +154,17 @@ describe("checkout guards", () => {
     it("stamps the plan into checkout session metadata", async () => {
         await createCheckoutSession({ product: "drop", tier: "pro", frequency: "yearly" })
 
-        expect(sessionsCreate).toHaveBeenCalledWith(expect.objectContaining({
-            metadata: expect.objectContaining({
-                userId: "user-1",
-                product: "drop",
-                tier: "pro",
-                frequency: "yearly",
-                priceId: expect.any(String),
+        expect(sessionsCreate).toHaveBeenCalledWith(
+            expect.objectContaining({
+                metadata: expect.objectContaining({
+                    userId: "user-1",
+                    product: "drop",
+                    tier: "pro",
+                    frequency: "yearly",
+                    priceId: expect.any(String),
+                }),
             }),
-        }))
+        )
     })
 
     it("lets a running crypto subscriber renew (only non-crypto subscriptions block)", async () => {
@@ -157,9 +172,11 @@ describe("checkout guards", () => {
 
         expect(result).toBeUndefined()
         expect(createInvoice).toHaveBeenCalled()
-        expect(subscriptionFindFirst).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({ provider: { not: "crypto" } }),
-        }))
+        expect(subscriptionFindFirst).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({ provider: { not: "crypto" } }),
+            }),
+        )
     })
 
     it("blocks a crypto checkout while a card subscription is past_due", async () => {

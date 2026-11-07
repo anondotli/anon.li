@@ -74,31 +74,36 @@ async function submitWithCaptcha() {
 
 describe("FormSubmissionPage attachments", () => {
     it("revokes the uploaded attachment when the submission is rejected", async () => {
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
-            ok: false,
-            status: 403,
-            json: vi.fn().mockResolvedValue({ error: { message: "Form is no longer accepting submissions" } }),
-        }))
+        vi.stubGlobal(
+            "fetch",
+            vi.fn().mockResolvedValue({
+                ok: false,
+                status: 403,
+                json: vi.fn().mockResolvedValue({ error: { message: "Form is no longer accepting submissions" } }),
+            }),
+        )
         uploadMocks.uploadFormAttachments.mockResolvedValue({
             dropId: "drop_1",
             uploadToken: "upload-token",
             keyString: "key",
-            files: [{
-                fieldId: "docs",
-                fieldLabel: "Docs",
-                fileId: "file_1",
-                originalName: "f0.txt",
-                originalSize: 1,
-                encryptedSize: 29,
-                mimeType: "text/plain",
-            }],
+            files: [
+                {
+                    fieldId: "docs",
+                    fieldLabel: "Docs",
+                    fileId: "file_1",
+                    originalName: "f0.txt",
+                    originalSize: 1,
+                    encryptedSize: 29,
+                    mimeType: "text/plain",
+                },
+            ],
         })
 
         const { FormSubmissionPage } = await import("@/components/form/public/submission-page")
         const { container } = render(
-            <FormSubmissionPage form={formWith([
-                { id: "docs", type: "file", label: "Docs", required: false, maxFiles: 1 },
-            ])} />,
+            <FormSubmissionPage
+                form={formWith([{ id: "docs", type: "file", label: "Docs", required: false, maxFiles: 1 }])}
+            />,
         )
         attach(container.querySelector("input[type=file]") as HTMLInputElement, 1)
         await submitWithCaptcha()
@@ -111,10 +116,12 @@ describe("FormSubmissionPage attachments", () => {
         vi.stubGlobal("fetch", vi.fn())
         const { FormSubmissionPage } = await import("@/components/form/public/submission-page")
         const { container } = render(
-            <FormSubmissionPage form={formWith([
-                { id: "a", type: "file", label: "A", required: false, maxFiles: 20 },
-                { id: "b", type: "file", label: "B", required: false, maxFiles: 20 },
-            ])} />,
+            <FormSubmissionPage
+                form={formWith([
+                    { id: "a", type: "file", label: "A", required: false, maxFiles: 20 },
+                    { id: "b", type: "file", label: "B", required: false, maxFiles: 20 },
+                ])}
+            />,
         )
         const inputs = container.querySelectorAll("input[type=file]")
         attach(inputs[0] as HTMLInputElement, 15)
@@ -130,9 +137,9 @@ describe("FormSubmissionPage attachments", () => {
         uploadMocks.uploadFormAttachments.mockRejectedValue(new Error("Upload cancelled"))
         const { FormSubmissionPage } = await import("@/components/form/public/submission-page")
         const { container } = render(
-            <FormSubmissionPage form={formWith([
-                { id: "docs", type: "file", label: "Docs", required: true, maxFiles: 1 },
-            ])} />,
+            <FormSubmissionPage
+                form={formWith([{ id: "docs", type: "file", label: "Docs", required: true, maxFiles: 1 }])}
+            />,
         )
         attach(container.querySelector("input[type=file]") as HTMLInputElement, 1)
         await waitFor(() => expect(screen.getByText("f0.txt")).toBeTruthy())

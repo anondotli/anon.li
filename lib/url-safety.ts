@@ -13,10 +13,8 @@ export function parseHttpsOrLoopbackHttpUrl(value: unknown): URL | null {
     if (url.protocol !== "http:") return null
 
     const hostname = url.hostname.toLowerCase()
-    const loopback = hostname === "localhost"
-        || hostname.endsWith(".localhost")
-        || hostname === "127.0.0.1"
-        || hostname === "[::1]"
+    const loopback =
+        hostname === "localhost" || hostname.endsWith(".localhost") || hostname === "127.0.0.1" || hostname === "[::1]"
 
     return loopback ? url : null
 }

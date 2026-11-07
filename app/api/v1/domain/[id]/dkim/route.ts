@@ -33,15 +33,18 @@ export const POST = withPolicy<RouteParams>(
             .replace(/-----END PUBLIC KEY-----/g, "")
             .replace(/[\n\r\s]/g, "")
 
-        return apiSuccess({
-            id: domain.id,
-            domain: domain.domain,
-            dkim_selector: domain.dkimSelector,
-            dkim_record: {
-                type: "TXT",
-                host: `${domain.dkimSelector}._domainkey.${domain.domain}`,
-                value: `v=DKIM1; k=rsa; p=${cleanKey}`,
+        return apiSuccess(
+            {
+                id: domain.id,
+                domain: domain.domain,
+                dkim_selector: domain.dkimSelector,
+                dkim_record: {
+                    type: "TXT",
+                    host: `${domain.dkimSelector}._domainkey.${domain.domain}`,
+                    value: `v=DKIM1; k=rsa; p=${cleanKey}`,
+                },
             },
-        }, ctx.requestId)
+            ctx.requestId,
+        )
     },
 )

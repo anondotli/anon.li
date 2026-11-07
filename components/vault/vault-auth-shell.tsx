@@ -66,15 +66,15 @@ export function VaultAuthShell({
         >
             {/* Ambient backdrop */}
             <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-                <div className="absolute left-1/2 top-1/2 h-[32rem] w-[32rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/[0.04] blur-3xl dark:bg-foreground/[0.06]" />
-                <div className="absolute inset-0 bg-grid-white opacity-40 dark:opacity-100 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
+                <div className="absolute top-1/2 left-1/2 h-[32rem] w-[32rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/[0.04] blur-3xl dark:bg-foreground/[0.06]" />
+                <div className="absolute inset-0 bg-grid-white [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)] opacity-40 dark:opacity-100" />
             </div>
 
             <Card className="w-full max-w-md overflow-hidden rounded-[1.75rem] border-border/60 bg-card/80 luxury-shadow-lg backdrop-blur-xl duration-500 animate-in fade-in zoom-in-95">
                 <CardContent
                     className={cn(
-                        "flex flex-col items-center sm:px-9 sm:pb-8 sm:pt-9",
-                        compactOnMobile ? "px-4 pb-6 pt-6" : "px-5 pb-8 pt-9",
+                        "flex flex-col items-center sm:px-9 sm:pt-9 sm:pb-8",
+                        compactOnMobile ? "px-4 pt-6 pb-6" : "px-5 pt-9 pb-8",
                     )}
                 >
                     {/* Emblem */}
@@ -91,9 +91,7 @@ export function VaultAuthShell({
                         </div>
                     </div>
 
-                    <h1 className="text-center font-serif text-[1.7rem] leading-tight tracking-tight">
-                        {title}
-                    </h1>
+                    <h1 className="text-center font-serif text-[1.7rem] leading-tight tracking-tight">{title}</h1>
                     <div className="mx-auto mt-2 max-w-xs text-center text-sm leading-relaxed text-muted-foreground">
                         {description}
                     </div>

@@ -53,14 +53,16 @@ describe("API key management API", () => {
     it("does not let an API key create another API key", async () => {
         const { POST } = await import("@/app/api/v1/api-key/route")
 
-        const response = await POST(new Request("http://localhost/api/v1/api-key", {
-            method: "POST",
-            headers: {
-                authorization: "Bearer ak_existing",
-                "content-type": "application/json",
-            },
-            body: JSON.stringify({ label: "nested key" }),
-        }))
+        const response = await POST(
+            new Request("http://localhost/api/v1/api-key", {
+                method: "POST",
+                headers: {
+                    authorization: "Bearer ak_existing",
+                    "content-type": "application/json",
+                },
+                body: JSON.stringify({ label: "nested key" }),
+            }),
+        )
 
         expect(response.status).toBe(401)
         expect(createWithMetadata).not.toHaveBeenCalled()

@@ -237,9 +237,7 @@ export function ResetPasswordContent() {
                 <div className="mt-7 flex w-full items-start gap-3 rounded-xl border border-warning/30 bg-warning/5 p-4 text-left">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                     <div className="space-y-1 text-sm">
-                        <p className="font-medium text-warning">
-                            Your encrypted vault will be destroyed
-                        </p>
+                        <p className="font-medium text-warning">Your encrypted vault will be destroyed</p>
                         <p className="text-muted-foreground">
                             Resetting your password makes previously encrypted data permanently inaccessible. After
                             signing back in, you will need to create a new vault.
@@ -280,7 +278,12 @@ export function ResetPasswordContent() {
 
                     {error && <ErrorBanner message={error} />}
 
-                    <Button type="submit" size="lg" className="h-12 w-full rounded-xl text-sm font-medium" disabled={isSubmitting}>
+                    <Button
+                        type="submit"
+                        size="lg"
+                        className="h-12 w-full rounded-xl text-sm font-medium"
+                        disabled={isSubmitting}
+                    >
                         {isSubmitting ? (
                             <>
                                 <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
@@ -296,7 +299,14 @@ export function ResetPasswordContent() {
     }
 
     return (
-        <VaultAuthShell tone={tone} pulse={isSubmitting} icon={icon} title={title} description={description} below={returnHome}>
+        <VaultAuthShell
+            tone={tone}
+            pulse={isSubmitting}
+            icon={icon}
+            title={title}
+            description={description}
+            below={returnHome}
+        >
             {body}
         </VaultAuthShell>
     )

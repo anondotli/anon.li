@@ -38,22 +38,19 @@ describe("PostHog server redaction", () => {
     it("never sends raw secrets from exception messages, stacks, or properties", () => {
         const error = new Error(
             "Database request failed for owner@example.com using Bearer bearer-secret " +
-            "at postgresql://db-user:db-password@db.example.com/app?token=query-secret",
+                "at postgresql://db-user:db-password@db.example.com/app?token=query-secret",
         )
         error.name = "RemoteError token=name-secret"
-        error.stack = `${error.name}: ${error.message}\n` +
+        error.stack =
+            `${error.name}: ${error.message}\n` +
             "    at request (https://api.example.com/run?access_token=stack-secret)"
 
         initPostHogServer()
-        createLogger("billing").error(
-            "Charge failed for billing@example.com; token=message-secret",
-            error,
-            {
-                detail: "Authorization: Bearer property-secret",
-                database: "postgresql://property-user:property-password@db.example.com/app",
-                owner: "owner@example.com",
-            },
-        )
+        createLogger("billing").error("Charge failed for billing@example.com; token=message-secret", error, {
+            detail: "Authorization: Bearer property-secret",
+            database: "postgresql://property-user:property-password@db.example.com/app",
+            owner: "owner@example.com",
+        })
 
         expect(postHog.captureException).toHaveBeenCalledTimes(1)
         const [safeError, distinctId, properties] = postHog.captureException.mock.calls[0]!

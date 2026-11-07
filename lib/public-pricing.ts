@@ -186,8 +186,7 @@ function getFormEntitlements(tier: PublicTier): PublicFormEntitlements {
     const submissionsPerMonth = entitlements.submissionsPerMonth as number
     return {
         forms: forms === -1 ? "unlimited" : forms,
-        submissionsPerMonth:
-            submissionsPerMonth === -1 ? "unlimited" : submissionsPerMonth,
+        submissionsPerMonth: submissionsPerMonth === -1 ? "unlimited" : submissionsPerMonth,
         retentionDays: entitlements.retentionDays,
         passwordProtection: entitlements.customKey,
         removeBranding: entitlements.removeBranding,
@@ -277,7 +276,7 @@ function serializePlan(product: Product, tier: PublicTier, plan: PlanDefinition)
             monthly: plan.price.monthly,
             yearly: plan.price.yearly,
             yearlyEquivalentMonthly,
-            yearlySavings: roundCurrency((plan.price.monthly * 12) - plan.price.yearly),
+            yearlySavings: roundCurrency(plan.price.monthly * 12 - plan.price.yearly),
             options: getPriceOptions(plan),
         },
         features: plan.features,
@@ -337,11 +336,7 @@ function serviceProperties(plan: PublicPricingPlan) {
     return properties
 }
 
-function pricingOffer(
-    product: PublicPricingProduct,
-    plan: PublicPricingPlan,
-    option: PublicPriceOption
-) {
+function pricingOffer(product: PublicPricingProduct, plan: PublicPricingPlan, option: PublicPriceOption) {
     const intervalLabel = option.interval === "monthly" ? "monthly" : "yearly"
 
     return {
@@ -377,9 +372,7 @@ function pricingOffer(
 export function getPricingJsonLd() {
     const catalog = getPublicPricingCatalog()
     const offers = catalog.products.flatMap((product) =>
-        product.plans.flatMap((plan) =>
-            plan.prices.options.map((option) => pricingOffer(product, plan, option))
-        )
+        product.plans.flatMap((plan) => plan.prices.options.map((option) => pricingOffer(product, plan, option))),
     )
 
     return {

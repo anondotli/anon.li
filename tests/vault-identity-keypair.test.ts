@@ -41,9 +41,7 @@ describe("vault identity keypair (Track E member-grant path)", () => {
         const stored = await provisionIdentityKeypair(vaultKey)
 
         const attackerVaultKey = await generateVaultKey()
-        await expect(
-            recoverIdentityPrivateKey(stored.wrappedIdentityPrivateKey, attackerVaultKey),
-        ).rejects.toThrow()
+        await expect(recoverIdentityPrivateKey(stored.wrappedIdentityPrivateKey, attackerVaultKey)).rejects.toThrow()
     })
 
     it("denies a different member — a grant sealed to member A is unreadable by member B", async () => {

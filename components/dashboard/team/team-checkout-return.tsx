@@ -29,8 +29,8 @@ export function TeamCheckoutReturn({ subscribed }: { subscribed: boolean }) {
         searchParams.get("success") === "true"
             ? "success"
             : searchParams.get("canceled") === "true"
-                ? "canceled"
-                : null,
+              ? "canceled"
+              : null,
     )
     const [timedOut, setTimedOut] = useState(false)
     const handled = useRef(false)
@@ -85,9 +85,7 @@ export function TeamCheckoutReturn({ subscribed }: { subscribed: boolean }) {
             className="mb-6 flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm"
         >
             <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
-            <span>
-                Finishing your checkout — your team plan activates as soon as Stripe confirms the payment.
-            </span>
+            <span>Finishing your checkout — your team plan activates as soon as Stripe confirms the payment.</span>
         </div>
     )
 }

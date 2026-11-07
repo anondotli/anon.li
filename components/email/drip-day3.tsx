@@ -1,5 +1,5 @@
-import { EmailLayout } from "./layout";
-import { emailUrl } from "./styles";
+import { EmailLayout } from "./layout"
+import { emailUrl } from "./styles"
 import {
     EmailSimpleHeader,
     EmailDivider,
@@ -9,10 +9,10 @@ import {
     ContentRow,
     emailTextStyles,
     FooterNote,
-} from "./primitives";
+} from "./primitives"
 
 interface DripDay3EmailProps {
-    unsubscribeUrl?: string;
+    unsubscribeUrl?: string
 }
 
 export function DripDay3Email({ unsubscribeUrl }: DripDay3EmailProps) {
@@ -30,9 +30,9 @@ export function DripDay3Email({ unsubscribeUrl }: DripDay3EmailProps) {
 
             <ContentRow>
                 <p style={emailTextStyles.body}>
-                    The recipient gets a link. The decryption key lives in the link&apos;s
-                    fragment — the part after the <code>#</code> — so it never hits our servers.
-                    You can set a password, a download limit, and an expiry.
+                    The recipient gets a link. The decryption key lives in the link&apos;s fragment — the part after the{" "}
+                    <code>#</code> — so it never hits our servers. You can set a password, a download limit, and an
+                    expiry.
                 </p>
             </ContentRow>
 
@@ -61,5 +61,5 @@ export function DripDay3Email({ unsubscribeUrl }: DripDay3EmailProps) {
                 Free includes 5 GB bandwidth and 3-day expiry. No registration required for downloaders.
             </FooterNote>
         </EmailLayout>
-    );
+    )
 }

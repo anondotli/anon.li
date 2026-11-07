@@ -11,28 +11,28 @@
  * recipient therefore controls access to ciphertext; the server never decrypts.
  */
 
-import crypto from "crypto";
-import { prisma } from "@/lib/prisma";
-import { hashIp } from "@/lib/ip-hash";
-import { createLogger } from "@/lib/logger";
+import crypto from "crypto"
+import { prisma } from "@/lib/prisma"
+import { hashIp } from "@/lib/ip-hash"
+import { createLogger } from "@/lib/logger"
 
-const logger = createLogger("DropRecipient");
+const logger = createLogger("DropRecipient")
 
 export function hashRecipientToken(raw: string): string {
-    return crypto.createHash("sha256").update(raw).digest("hex");
+    return crypto.createHash("sha256").update(raw).digest("hex")
 }
 
 export function generateRecipientToken(): { raw: string; tokenHash: string } {
-    const raw = crypto.randomBytes(32).toString("base64url");
-    return { raw, tokenHash: hashRecipientToken(raw) };
+    const raw = crypto.randomBytes(32).toString("base64url")
+    return { raw, tokenHash: hashRecipientToken(raw) }
 }
 
 export type ValidRecipient = {
-    id: string;
-    dropId: string;
-    email: string;
-    requireVerification: boolean;
-};
+    id: string
+    dropId: string
+    email: string
+    requireVerification: boolean
+}
 
 /**
  * Validate a raw recipient access token against a drop. Returns the recipient
@@ -42,13 +42,10 @@ export type ValidRecipient = {
  * This only checks eligibility; the atomic cap consumption happens in
  * consumeRecipientDownload so concurrent downloads can't exceed the cap.
  */
-export async function validateRecipientAccess(
-    dropId: string,
-    rawToken: string,
-): Promise<ValidRecipient | null> {
-    if (!/^[A-Za-z0-9_-]{43}$/.test(rawToken)) return null;
+export async function validateRecipientAccess(dropId: string, rawToken: string): Promise<ValidRecipient | null> {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(rawToken)) return null
 
-    const tokenHash = hashRecipientToken(rawToken);
+    const tokenHash = hashRecipientToken(rawToken)
     const r = await prisma.dropRecipient.findUnique({
         where: { tokenHash },
         select: {
@@ -61,15 +58,15 @@ export async function validateRecipientAccess(
             maxDownloads: true,
             downloads: true,
         },
-    });
+    })
 
-    if (!r) return null;
-    if (r.dropId !== dropId) return null;
-    if (r.revokedAt) return null;
-    if (r.expiresAt && r.expiresAt.getTime() <= Date.now()) return null;
-    if (r.maxDownloads !== null && r.downloads >= r.maxDownloads) return null;
+    if (!r) return null
+    if (r.dropId !== dropId) return null
+    if (r.revokedAt) return null
+    if (r.expiresAt && r.expiresAt.getTime() <= Date.now()) return null
+    if (r.maxDownloads !== null && r.downloads >= r.maxDownloads) return null
 
-    return { id: r.id, dropId: r.dropId, email: r.email, requireVerification: r.requireVerification };
+    return { id: r.id, dropId: r.dropId, email: r.email, requireVerification: r.requireVerification }
 }
 
 /**
@@ -85,8 +82,8 @@ export async function consumeRecipientDownload(recipientId: string): Promise<boo
         WHERE "id" = ${recipientId}
           AND "revokedAt" IS NULL
           AND ("maxDownloads" IS NULL OR "downloads" < "maxDownloads")
-    `;
-    return rowsAffected > 0;
+    `
+    return rowsAffected > 0
 }
 
 /**
@@ -106,22 +103,22 @@ export async function resolveDownloadAccess(
     rawToken: string | null | undefined,
 ): Promise<{ allowed: boolean; recipientId: string | null }> {
     if (rawToken) {
-        const recipient = await validateRecipientAccess(dropId, rawToken);
-        if (recipient) return { allowed: true, recipientId: recipient.id };
-        if (restrictToRecipients) return { allowed: false, recipientId: null };
+        const recipient = await validateRecipientAccess(dropId, rawToken)
+        if (recipient) return { allowed: true, recipientId: recipient.id }
+        if (restrictToRecipients) return { allowed: false, recipientId: null }
         // Non-restricted drop: ignore the bad token, fall through to anonymous.
     }
-    if (restrictToRecipients) return { allowed: false, recipientId: null };
-    return { allowed: true, recipientId: null };
+    if (restrictToRecipients) return { allowed: false, recipientId: null }
+    return { allowed: true, recipientId: null }
 }
 
 export interface AccessEventInput {
-    dropId: string;
-    recipientId?: string | null;
-    fileId?: string | null;
-    eventType: "download" | "zip_all" | "view";
-    ip?: string | null;
-    userAgent?: string | null;
+    dropId: string
+    recipientId?: string | null
+    fileId?: string | null
+    eventType: "download" | "zip_all" | "view"
+    ip?: string | null
+    userAgent?: string | null
 }
 
 /**
@@ -140,9 +137,9 @@ export async function recordAccessEvent(input: AccessEventInput): Promise<void> 
                 ipHash: input.ip ? hashIp(input.ip) : null,
                 userAgent: input.userAgent ? input.userAgent.slice(0, 512) : null,
             },
-        });
+        })
     } catch (error) {
         // Access logging must never break a download.
-        logger.error("Failed to record drop access event", error);
+        logger.error("Failed to record drop access event", error)
     }
 }

@@ -38,8 +38,8 @@ export default async function ApiKeysPage() {
     return (
         <div className="space-y-8">
             <div className="border-b border-border/40 pb-6">
-                <h1 className="text-3xl font-medium tracking-tight font-serif">API Keys</h1>
-                <p className="text-sm text-muted-foreground font-light">
+                <h1 className="font-serif text-3xl font-medium tracking-tight">API Keys</h1>
+                <p className="text-sm font-light text-muted-foreground">
                     Manage your API keys for programmatic access.
                 </p>
             </div>
@@ -49,7 +49,7 @@ export default async function ApiKeysPage() {
 
                 <Card className="rounded-3xl border-border/40 shadow-sm">
                     <CardHeader className="p-8 pb-4">
-                        <CardTitle className="text-xl font-medium font-serif">
+                        <CardTitle className="font-serif text-xl font-medium">
                             {teamScope ? `Team API Keys — ${teamName}` : "Your personal API Keys"}
                         </CardTitle>
                         <CardDescription>
@@ -63,8 +63,8 @@ export default async function ApiKeysPage() {
                             <CreateApiKeyForm />
                         ) : (
                             <p className="text-sm text-muted-foreground">
-                                Team API keys require an active Business subscription. Subscribe from the Team page,
-                                or switch to your personal account to create a personal key.
+                                Team API keys require an active Business subscription. Subscribe from the Team page, or
+                                switch to your personal account to create a personal key.
                             </p>
                         )}
 

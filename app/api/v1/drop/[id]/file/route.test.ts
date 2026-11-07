@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest"
 
 // Minimal mocks to prevent side-effects during import
-vi.mock("@/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/auth", () => ({ auth: vi.fn() }))
 vi.mock("@/lib/resend", () => ({
     getResendClient: vi.fn(),
     sendWelcomeEmail: vi.fn(),
@@ -20,7 +20,7 @@ vi.mock("@/lib/resend", () => ({
     sendResourcesDeletedEmail: vi.fn(),
     sendCryptoPaymentConfirmationEmail: vi.fn(),
     sendCryptoRenewalReminderEmail: vi.fn(),
-}));
+}))
 vi.mock("@/lib/rate-limit", () => ({
     rateLimit: vi.fn().mockResolvedValue(null),
     getClientIp: vi.fn().mockResolvedValue("127.0.0.1"),
@@ -30,27 +30,26 @@ vi.mock("@/lib/rate-limit", () => ({
         dropPlus: null,
         dropPro: null,
     },
-}));
+}))
 vi.mock("@/lib/services/drop", () => ({
     DropService: {
         addFile: vi.fn(),
         rollbackProvisionedFile: vi.fn(),
     },
-}));
+}))
 vi.mock("@/lib/storage", () => ({
     abortMultipartUpload: vi.fn(),
     buildMultipartUploadParts: vi.fn((encryptedSize: number, chunkSize: number, chunkCount: number) =>
         Array.from({ length: chunkCount }, (_, index) => ({
             partNumber: index + 1,
-            contentLength: index === chunkCount - 1
-                ? encryptedSize - (chunkCount - 1) * (chunkSize + 16)
-                : chunkSize + 16,
+            contentLength:
+                index === chunkCount - 1 ? encryptedSize - (chunkCount - 1) * (chunkSize + 16) : chunkSize + 16,
         })),
     ),
     getChunkPresignedUrls: vi.fn(),
     getPresignedDownloadUrl: vi.fn(),
-}));
-vi.mock("@/lib/csrf", () => ({ validateCsrf: vi.fn() }));
+}))
+vi.mock("@/lib/csrf", () => ({ validateCsrf: vi.fn() }))
 
 vi.mock("@/lib/data/auth", () => ({
     getAuthUserState: vi.fn().mockResolvedValue({
@@ -62,13 +61,13 @@ vi.mock("@/lib/data/auth", () => ({
     }),
     getAuthApiKeyRecord: vi.fn().mockResolvedValue(null),
     touchApiKeyLastUsed: vi.fn().mockResolvedValue(undefined),
-}));
+}))
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {
         user: { findUnique: vi.fn() },
     },
-}));
+}))
 
 vi.mock("@/lib/api-rate-limit", () => ({
     checkApiQuota: vi.fn().mockResolvedValue({
@@ -90,7 +89,7 @@ vi.mock("@/lib/api-rate-limit", () => ({
         reset: new Date(),
     }),
     createRateLimitHeaders: vi.fn().mockReturnValue(new Headers()),
-}));
+}))
 
 vi.mock("@/lib/limits", () => ({
     getDropLimits: vi.fn().mockReturnValue({
@@ -99,27 +98,27 @@ vi.mock("@/lib/limits", () => ({
         downloadLimits: true,
         features: {},
     }),
-}));
+}))
 
-import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { validateCsrf } from "@/lib/csrf";
+import { auth } from "@/auth"
+import { prisma } from "@/lib/prisma"
+import { validateCsrf } from "@/lib/csrf"
 
 describe("POST /api/v1/drop/[id]/file validation", () => {
     beforeEach(() => {
-        vi.clearAllMocks();
-        (prisma.user.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        vi.clearAllMocks()
+        ;(prisma.user.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             stripePriceId: null,
             stripeCurrentPeriodEnd: null,
             storageUsed: BigInt(0),
             banned: false,
             banFileUpload: false,
-        });
-    });
+        })
+    })
 
     it("should fail if chunkCount exceeds 10000", async () => {
-        const { POST } = await import("./route");
-        (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } });
+        const { POST } = await import("./route")
+        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
 
         const request = new Request("http://localhost/api/v1/drop/drop-123/file", {
             method: "POST",
@@ -131,20 +130,20 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
                 chunkCount: 10001, // Over limit
                 chunkSize: 100,
             }),
-        });
+        })
 
-        const response = await POST(request, { params: Promise.resolve({ id: "drop-123" }) });
+        const response = await POST(request, { params: Promise.resolve({ id: "drop-123" }) })
 
-        expect(response.status).toBe(400);
+        expect(response.status).toBe(400)
         expect((await response.json()).error).toMatchObject({
             message: "Invalid request body",
             code: "VALIDATION_ERROR",
-        });
-    });
+        })
+    })
 
     it("validates CSRF for session-authenticated file mutations", async () => {
-        const { POST } = await import("./route");
-        (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } });
+        const { POST } = await import("./route")
+        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
 
         const request = new Request("http://localhost/api/v1/drop/drop-123/file", {
             method: "POST",
@@ -157,23 +156,23 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
                 chunkSize: 100,
             }),
             headers: { "content-type": "application/json", origin: "http://localhost" },
-        });
+        })
 
-        await POST(request, { params: Promise.resolve({ id: "drop-123" }) });
+        await POST(request, { params: Promise.resolve({ id: "drop-123" }) })
 
-        expect(validateCsrf).toHaveBeenCalledWith(request);
-    });
+        expect(validateCsrf).toHaveBeenCalledWith(request)
+    })
 
     it("should pass validation for a multi-chunk upload with GCM encryption overhead", async () => {
-        const { POST } = await import("./route");
-        const { DropService } = await import("@/lib/services/drop");
-        const { buildMultipartUploadParts, getChunkPresignedUrls } = await import("@/lib/storage");
-        (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } });
-        (DropService.addFile as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        const { POST } = await import("./route")
+        const { DropService } = await import("@/lib/services/drop")
+        const { buildMultipartUploadParts, getChunkPresignedUrls } = await import("@/lib/storage")
+        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
+        ;(DropService.addFile as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             storageKey: "test-key",
             s3UploadId: "test-upload-id",
             fileId: "test-file-id",
-        });
+        })
 
         const request = new Request("http://localhost/api/v1/drop/drop-123/file", {
             method: "POST",
@@ -186,49 +185,53 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
                 chunkSize: 52428800, // 50MB (MIN_CHUNK_SIZE)
             }),
             headers: { "content-type": "application/json", origin: "http://localhost" },
-        });
+        })
 
-        const response = await POST(request, { params: Promise.resolve({ id: "drop-123" }) });
+        const response = await POST(request, { params: Promise.resolve({ id: "drop-123" }) })
 
-        expect(response.status).not.toBe(400); // Should not fail schema validation
+        expect(response.status).not.toBe(400) // Should not fail schema validation
         expect(buildMultipartUploadParts).toHaveBeenCalledWith(104857632, 52428800, 2)
         expect(getChunkPresignedUrls).toHaveBeenCalledWith("test-key", "test-upload-id", [
             { partNumber: 1, contentLength: 52428816 },
             { partNumber: 2, contentLength: 52428816 },
         ])
-    });
+    })
 
     it("rolls back the file reservation if URL signing fails", async () => {
-        const { POST } = await import("./route");
-        const { DropService } = await import("@/lib/services/drop");
-        const { getChunkPresignedUrls } = await import("@/lib/storage");
-        (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } });
-        (DropService.addFile as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        const { POST } = await import("./route")
+        const { DropService } = await import("@/lib/services/drop")
+        const { getChunkPresignedUrls } = await import("@/lib/storage")
+        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
+        ;(DropService.addFile as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             storageKey: "test-key",
             s3UploadId: "test-upload-id",
             fileId: "test-file-id",
-        });
-        (getChunkPresignedUrls as unknown as ReturnType<typeof vi.fn>)
-            .mockRejectedValue(new Error("signing unavailable"));
+        })
+        ;(getChunkPresignedUrls as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(
+            new Error("signing unavailable"),
+        )
 
-        const response = await POST(new Request("http://localhost/api/v1/drop/drop-123/file", {
-            method: "POST",
-            body: JSON.stringify({
-                size: 104857632,
-                encryptedName: "test",
-                iv: "1234567890123456",
-                mimeType: "text/plain",
-                chunkCount: 2,
-                chunkSize: 52428800,
+        const response = await POST(
+            new Request("http://localhost/api/v1/drop/drop-123/file", {
+                method: "POST",
+                body: JSON.stringify({
+                    size: 104857632,
+                    encryptedName: "test",
+                    iv: "1234567890123456",
+                    mimeType: "text/plain",
+                    chunkCount: 2,
+                    chunkSize: 52428800,
+                }),
+                headers: { "content-type": "application/json", origin: "http://localhost" },
             }),
-            headers: { "content-type": "application/json", origin: "http://localhost" },
-        }), { params: Promise.resolve({ id: "drop-123" }) });
+            { params: Promise.resolve({ id: "drop-123" }) },
+        )
 
-        expect(response.status).toBe(500);
+        expect(response.status).toBe(500)
         expect(DropService.rollbackProvisionedFile).toHaveBeenCalledWith({
             storageKey: "test-key",
             s3UploadId: "test-upload-id",
             fileId: "test-file-id",
-        });
-    });
-});
+        })
+    })
+})

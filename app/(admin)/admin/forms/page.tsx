@@ -13,10 +13,7 @@ export default async function FormsPage({ searchParams }: FormsPageProps) {
 
     return (
         <div className="space-y-6">
-            <PageHeader
-                title="Forms"
-                description="Manage E2EE forms, takedowns, and submissions."
-            />
+            <PageHeader title="Forms" description="Manage E2EE forms, takedowns, and submissions." />
 
             <Suspense>
                 <FormTable

@@ -8,14 +8,24 @@ import { Prisma } from "@prisma/client"
 export type OwnerKeyOrgBinding = { organizationId: string; orgKeyGeneration: number }
 
 type DropOwnerKeyUpdateManyArgs = {
-    where:
-        | { dropId: string; userId: string; organizationId: null }
-        | { dropId: string; organizationId: string }
-    data: { wrappedKey: string; vaultGeneration: number; organizationId?: string | null; orgKeyGeneration?: number | null }
+    where: { dropId: string; userId: string; organizationId: null } | { dropId: string; organizationId: string }
+    data: {
+        wrappedKey: string
+        vaultGeneration: number
+        organizationId?: string | null
+        orgKeyGeneration?: number | null
+    }
 }
 
 type DropOwnerKeyCreateArgs = {
-    data: { userId: string; dropId: string; wrappedKey: string; vaultGeneration: number; organizationId?: string | null; orgKeyGeneration?: number | null }
+    data: {
+        userId: string
+        dropId: string
+        wrappedKey: string
+        vaultGeneration: number
+        organizationId?: string | null
+        orgKeyGeneration?: number | null
+    }
 }
 
 type DropOwnerKeyFindUniqueArgs = {

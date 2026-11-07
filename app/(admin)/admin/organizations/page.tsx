@@ -4,7 +4,7 @@ import { getAdminOrganizations } from "@/lib/data/admin"
 import { OrganizationsTable, OrganizationsTableSkeleton } from "./organizations-table"
 
 export default async function OrganizationsPage({
-    searchParams
+    searchParams,
 }: {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
@@ -12,10 +12,7 @@ export default async function OrganizationsPage({
 
     return (
         <div className="space-y-8">
-            <PageHeader
-                title="Organizations"
-                description="Teams, members, seats and shared resources."
-            />
+            <PageHeader title="Organizations" description="Teams, members, seats and shared resources." />
 
             {/* Keyed on params so a search/page change shows the skeleton again. */}
             <Suspense key={JSON.stringify(params)} fallback={<OrganizationsTableSkeleton />}>

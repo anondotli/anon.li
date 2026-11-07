@@ -39,7 +39,9 @@ describe("sanitizeAuthCallbackUrl", () => {
     })
 
     it("returns the normalized form, never raw control characters", () => {
-        expect(sanitizeAuthCallbackUrl("/dashboard/settings%0D%0ASet-Cookie:x=1")).toBe("/dashboard/settings%0D%0ASet-Cookie:x=1")
+        expect(sanitizeAuthCallbackUrl("/dashboard/settings%0D%0ASet-Cookie:x=1")).toBe(
+            "/dashboard/settings%0D%0ASet-Cookie:x=1",
+        )
         expect(sanitizeAuthCallbackUrl("/dashboard/\tsettings")).toBe("/dashboard/settings")
         expect(sanitizeAuthCallbackUrl("/dashboard/set\r\ntings?x=\t1")).toBe("/dashboard/settings?x=1")
 

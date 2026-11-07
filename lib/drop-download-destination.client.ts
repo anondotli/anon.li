@@ -12,9 +12,7 @@ const STALE_OPFS_FILE_AGE_MS = 24 * 60 * 60 * 1000
 const TEMPORARY_FILE_PREFIX = ".anon-li-download-"
 
 interface SaveFilePickerWindow extends Window {
-    showSaveFilePicker?: (options?: {
-        suggestedName?: string
-    }) => Promise<{
+    showSaveFilePicker?: (options?: { suggestedName?: string }) => Promise<{
         createWritable: () => Promise<WritableStream<Uint8Array>>
     }>
 }
@@ -104,9 +102,7 @@ function streamDestination(
     }
 }
 
-async function prepareOpfsDestination(
-    filename: string,
-): Promise<PreparedDownloadDestination | null> {
+async function prepareOpfsDestination(filename: string): Promise<PreparedDownloadDestination | null> {
     const storage = navigator.storage
     if (typeof storage?.getDirectory !== "function") return null
 
@@ -214,7 +210,7 @@ export async function prepareDownloadDestination(
     if (size > MAX_IN_MEMORY_DOWNLOAD_SIZE) {
         throw new Error(
             "This browser cannot safely save this large file without loading it into memory. " +
-            "Try a current browser with site storage enabled, then download again.",
+                "Try a current browser with site storage enabled, then download again.",
         )
     }
 

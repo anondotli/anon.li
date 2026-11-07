@@ -20,14 +20,14 @@ interface VaultCapsule {
 
 function isVaultCapsule(value: unknown): value is VaultCapsule {
     return Boolean(
-        value
-        && typeof value === "object"
-        && (value as VaultCapsule).version === 2
-        && typeof (value as VaultCapsule).deviceId === "string"
-        && typeof (value as VaultCapsule).vaultId === "string"
-        && typeof (value as VaultCapsule).vaultGeneration === "number"
-        && typeof (value as VaultCapsule).wrappedVaultKey === "string"
-        && typeof (value as VaultCapsule).expiresAt === "number"
+        value &&
+        typeof value === "object" &&
+        (value as VaultCapsule).version === 2 &&
+        typeof (value as VaultCapsule).deviceId === "string" &&
+        typeof (value as VaultCapsule).vaultId === "string" &&
+        typeof (value as VaultCapsule).vaultGeneration === "number" &&
+        typeof (value as VaultCapsule).wrappedVaultKey === "string" &&
+        typeof (value as VaultCapsule).expiresAt === "number",
     )
 }
 
@@ -47,10 +47,7 @@ function openDatabase(): Promise<IDBDatabase> {
     })
 }
 
-async function withStore<T>(
-    mode: IDBTransactionMode,
-    operation: (store: IDBObjectStore) => IDBRequest<T>,
-): Promise<T> {
+async function withStore<T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
     const database = await openDatabase()
     try {
         return await new Promise<T>((resolve, reject) => {
@@ -86,7 +83,7 @@ export async function getDeviceKey(): Promise<CryptoKey | null> {
     if (!getVaultStorageSupport().indexedDb) return null
 
     try {
-        return await withStore("readonly", (store) => store.get(DEVICE_KEY_ID)) ?? null
+        return (await withStore("readonly", (store) => store.get(DEVICE_KEY_ID))) ?? null
     } catch {
         return null
     }

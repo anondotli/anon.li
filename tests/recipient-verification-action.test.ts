@@ -81,7 +81,7 @@ describe("verifyRecipientByTokenAction", () => {
     })
 
     it("hides unexpected internal errors", async () => {
-        verifyByToken.mockRejectedValueOnce(new Error("relation \"recipients\" does not exist"))
+        verifyByToken.mockRejectedValueOnce(new Error('relation "recipients" does not exist'))
 
         const { verifyRecipientByTokenAction } = await import("@/actions/recipient-verification")
         const result = await verifyRecipientByTokenAction("recipient-token", "captcha-token")

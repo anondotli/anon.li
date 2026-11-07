@@ -25,7 +25,14 @@ function getPricingHref(product?: string) {
     return "/pricing"
 }
 
-export function SubscriptionSummary({ planId, status, currentPeriodEnd, paymentMethod, product, interval }: SubscriptionSummaryProps) {
+export function SubscriptionSummary({
+    planId,
+    status,
+    currentPeriodEnd,
+    paymentMethod,
+    product,
+    interval,
+}: SubscriptionSummaryProps) {
     const [showRenewDialog, setShowRenewDialog] = useState(false)
     const isPro = planId === "pro"
     const isPlus = planId === "plus"
@@ -46,24 +53,23 @@ export function SubscriptionSummary({ planId, status, currentPeriodEnd, paymentM
     const daysUntilExpiry = currentPeriodEnd
         ? Math.ceil((new Date(currentPeriodEnd).getTime() - now) / (1000 * 60 * 60 * 24))
         : null
-    const showRenewalUrgency = isCrypto && isPaid && daysUntilExpiry !== null && daysUntilExpiry <= 30 && daysUntilExpiry > 0
+    const showRenewalUrgency =
+        isCrypto && isPaid && daysUntilExpiry !== null && daysUntilExpiry <= 30 && daysUntilExpiry > 0
 
     return (
         <>
-            <Card className="rounded-3xl border-border/40 shadow-sm overflow-hidden">
-                <div className="bg-secondary/30 border-b border-border/40 p-8 pb-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <Card className="overflow-hidden rounded-3xl border-border/40 shadow-sm">
+                <div className="border-b border-border/40 bg-secondary/30 p-8 pb-6">
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                         <div>
-                            <CardTitle className="text-2xl font-medium font-serif mb-2">Your Subscription</CardTitle>
-                            <p className="text-muted-foreground font-light">
-                                Current plan and billing status
-                            </p>
+                            <CardTitle className="mb-2 font-serif text-2xl font-medium">Your Subscription</CardTitle>
+                            <p className="font-light text-muted-foreground">Current plan and billing status</p>
                         </div>
                         {!isPaid && (
                             <Button
                                 asChild
                                 variant="default"
-                                className="w-full sm:w-auto rounded-full px-6 bg-primary text-primary-foreground hover:bg-primary/90"
+                                className="w-full rounded-full bg-primary px-6 text-primary-foreground hover:bg-primary/90 sm:w-auto"
                             >
                                 <Link href={getPricingHref(product)}>Upgrade Plan</Link>
                             </Button>
@@ -78,7 +84,7 @@ export function SubscriptionSummary({ planId, status, currentPeriodEnd, paymentM
                         {isPaid && isCrypto && (
                             <Button
                                 variant="default"
-                                className="w-full sm:w-auto rounded-full px-6 bg-primary text-primary-foreground hover:bg-primary/90"
+                                className="w-full rounded-full bg-primary px-6 text-primary-foreground hover:bg-primary/90 sm:w-auto"
                                 onClick={() => setShowRenewDialog(true)}
                             >
                                 Renew Subscription
@@ -89,22 +95,26 @@ export function SubscriptionSummary({ planId, status, currentPeriodEnd, paymentM
                 <CardContent className="p-8">
                     <div className="grid gap-6 md:grid-cols-3">
                         <div>
-                            <p className="text-sm font-medium text-muted-foreground mb-1">Current Plan</p>
+                            <p className="mb-1 text-sm font-medium text-muted-foreground">Current Plan</p>
                             <div className="flex items-center gap-2">
                                 <span className="text-xl font-medium capitalize">{planId} Plan</span>
-                                {isPaid && <Badge variant="secondary" className="capitalize">{status || "active"}</Badge>}
+                                {isPaid && (
+                                    <Badge variant="secondary" className="capitalize">
+                                        {status || "active"}
+                                    </Badge>
+                                )}
                                 {isPaid && isCrypto && <Badge variant="outline">Crypto</Badge>}
                             </div>
                         </div>
 
                         {isPaid && currentPeriodEnd && (
                             <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">
+                                <p className="mb-1 text-sm font-medium text-muted-foreground">
                                     {isCrypto || status === "canceled" ? "Expires On" : "Renews On"}
                                 </p>
                                 <p className="text-xl font-medium">{formatDateStr(currentPeriodEnd)}</p>
                                 {showRenewalUrgency && (
-                                    <p className="text-sm text-amber-600 mt-1">
+                                    <p className="mt-1 text-sm text-amber-600">
                                         {daysUntilExpiry} {daysUntilExpiry === 1 ? "day" : "days"} remaining
                                     </p>
                                 )}
@@ -113,15 +123,15 @@ export function SubscriptionSummary({ planId, status, currentPeriodEnd, paymentM
 
                         {!isPaid && (
                             <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">Status</p>
+                                <p className="mb-1 text-sm font-medium text-muted-foreground">Status</p>
                                 <p className="text-xl font-medium">Active</p>
                             </div>
                         )}
                     </div>
                     {isPastDue && (
-                        <p className="text-sm text-amber-600 mt-6">
-                            Your last payment failed, so paid features are paused. Update your payment
-                            method to restore them — starting a new subscription would bill you twice.
+                        <p className="mt-6 text-sm text-amber-600">
+                            Your last payment failed, so paid features are paused. Update your payment method to restore
+                            them — starting a new subscription would bill you twice.
                         </p>
                     )}
                 </CardContent>

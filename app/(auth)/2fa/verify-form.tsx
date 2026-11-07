@@ -3,12 +3,7 @@
 import { useState, useRef, useEffect } from "react"
 import { isRedirectError } from "next/dist/client/components/redirect-error"
 import { Button } from "@/components/ui/button"
-import {
-    InputOTP,
-    InputOTPGroup,
-    InputOTPSeparator,
-    InputOTPSlot,
-} from "@/components/ui/input-otp"
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp"
 import { Input } from "@/components/ui/input"
 import { Icons } from "@/components/shared/icons"
 import { verifyTwoFactorLogin } from "@/actions/two-factor"
@@ -101,7 +96,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
     }
 
     const toggleInputMode = () => {
-        setInputMode(prev => prev === "totp" ? "backup" : "totp")
+        setInputMode((prev) => (prev === "totp" ? "backup" : "totp"))
         setCode("")
         setBackupCode("")
         setStatus("idle")
@@ -122,15 +117,17 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
     const getStatusIcon = () => {
         switch (status) {
             case "verifying":
-                return <Icons.spinner className="h-6 w-6 text-primary animate-spin" />
+                return <Icons.spinner className="h-6 w-6 animate-spin text-primary" />
             case "error":
                 return <ShieldAlert className="h-6 w-6 text-destructive" />
             case "success":
                 return <ShieldCheck className="h-6 w-6 text-green-500" />
             default:
-                return inputMode === "backup"
-                    ? <KeyRound className="h-6 w-6 text-primary" />
-                    : <Shield className="h-6 w-6 text-primary" />
+                return inputMode === "backup" ? (
+                    <KeyRound className="h-6 w-6 text-primary" />
+                ) : (
+                    <Shield className="h-6 w-6 text-primary" />
+                )
         }
     }
 
@@ -152,10 +149,12 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
     return (
         <form onSubmit={handleSubmit} className="grid gap-6">
             <div className="flex justify-center">
-                <div className={cn(
-                    "mx-auto flex h-14 w-14 items-center justify-center rounded-full transition-all duration-300",
-                    getStatusStyles()
-                )}>
+                <div
+                    className={cn(
+                        "mx-auto flex h-14 w-14 items-center justify-center rounded-full transition-all duration-300",
+                        getStatusStyles(),
+                    )}
+                >
                     {getStatusIcon()}
                 </div>
             </div>
@@ -169,9 +168,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                             onChange={handleCodeChange}
                             disabled={isDisabled}
                             autoFocus
-                            className={cn(
-                                status === "error" && "animate-shake"
-                            )}
+                            className={cn(status === "error" && "animate-shake")}
                         >
                             <InputOTPGroup>
                                 <InputOTPSlot
@@ -179,7 +176,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                                     className={cn(
                                         "transition-colors duration-200",
                                         status === "error" && "border-destructive text-destructive",
-                                        status === "success" && "border-green-500 text-green-500"
+                                        status === "success" && "border-green-500 text-green-500",
                                     )}
                                 />
                                 <InputOTPSlot
@@ -187,7 +184,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                                     className={cn(
                                         "transition-colors duration-200",
                                         status === "error" && "border-destructive text-destructive",
-                                        status === "success" && "border-green-500 text-green-500"
+                                        status === "success" && "border-green-500 text-green-500",
                                     )}
                                 />
                                 <InputOTPSlot
@@ -195,7 +192,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                                     className={cn(
                                         "transition-colors duration-200",
                                         status === "error" && "border-destructive text-destructive",
-                                        status === "success" && "border-green-500 text-green-500"
+                                        status === "success" && "border-green-500 text-green-500",
                                     )}
                                 />
                             </InputOTPGroup>
@@ -206,7 +203,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                                     className={cn(
                                         "transition-colors duration-200",
                                         status === "error" && "border-destructive text-destructive",
-                                        status === "success" && "border-green-500 text-green-500"
+                                        status === "success" && "border-green-500 text-green-500",
                                     )}
                                 />
                                 <InputOTPSlot
@@ -214,7 +211,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                                     className={cn(
                                         "transition-colors duration-200",
                                         status === "error" && "border-destructive text-destructive",
-                                        status === "success" && "border-green-500 text-green-500"
+                                        status === "success" && "border-green-500 text-green-500",
                                     )}
                                 />
                                 <InputOTPSlot
@@ -222,7 +219,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                                     className={cn(
                                         "transition-colors duration-200",
                                         status === "error" && "border-destructive text-destructive",
-                                        status === "success" && "border-green-500 text-green-500"
+                                        status === "success" && "border-green-500 text-green-500",
                                     )}
                                 />
                             </InputOTPGroup>
@@ -238,34 +235,35 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                             maxLength={17}
                             autoFocus
                             className={cn(
-                                "text-center font-mono text-lg tracking-widest max-w-[220px]",
-                                status === "error" && "border-destructive text-destructive animate-shake",
-                                status === "success" && "border-green-500 text-green-500"
+                                "max-w-[220px] text-center font-mono text-lg tracking-widest",
+                                status === "error" && "animate-shake border-destructive text-destructive",
+                                status === "success" && "border-green-500 text-green-500",
                             )}
                         />
                     )}
                 </div>
-                <p className={cn(
-                    "text-xs text-center transition-colors duration-200",
-                    status === "error" ? "text-destructive" : "text-muted-foreground"
-                )}>
+                <p
+                    className={cn(
+                        "text-center text-xs transition-colors duration-200",
+                        status === "error" ? "text-destructive" : "text-muted-foreground",
+                    )}
+                >
                     {status === "error"
                         ? "Invalid code. Please try again."
                         : status === "verifying"
-                        ? "Verifying..."
-                        : status === "success"
-                        ? "Success! Redirecting..."
-                        : inputMode === "totp"
-                        ? "Enter the 6-digit code from your authenticator app"
-                        : "Enter your backup code (XXXXX-XXXXXXXXXXX)"
-                    }
+                          ? "Verifying..."
+                          : status === "success"
+                            ? "Success! Redirecting..."
+                            : inputMode === "totp"
+                              ? "Enter the 6-digit code from your authenticator app"
+                              : "Enter your backup code (XXXXX-XXXXXXXXXXX)"}
                 </p>
             </div>
             <Button
                 disabled={isDisabled || (inputMode === "totp" ? code.length < 6 : backupCode.length < 17)}
                 className={cn(
                     "h-11 transition-all duration-200",
-                    status === "success" && "bg-green-500 hover:bg-green-500"
+                    status === "success" && "bg-green-500 hover:bg-green-500",
                 )}
             >
                 {status === "verifying" ? (
@@ -283,12 +281,9 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                 type="button"
                 onClick={toggleInputMode}
                 disabled={isDisabled}
-                className="text-xs text-muted-foreground text-center hover:text-foreground transition-colors underline-offset-4 hover:underline disabled:opacity-50"
+                className="text-center text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline disabled:opacity-50"
             >
-                {inputMode === "totp"
-                    ? "Use backup code instead"
-                    : "Use authenticator app"
-                }
+                {inputMode === "totp" ? "Use backup code instead" : "Use authenticator app"}
             </button>
         </form>
     )

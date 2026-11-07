@@ -14,7 +14,7 @@ export function CtaBanner({ title, description, children }: CtaBannerProps) {
                     <div className="absolute inset-0 bg-[url('/noise.svg')] opacity-10 mix-blend-overlay" />
 
                     <div className="relative z-10 mx-auto max-w-3xl space-y-6">
-                        <h2 className="font-serif text-3xl font-medium leading-tight tracking-tight md:text-4xl lg:text-5xl">
+                        <h2 className="font-serif text-3xl leading-tight font-medium tracking-tight md:text-4xl lg:text-5xl">
                             {title}
                         </h2>
                         {description && (

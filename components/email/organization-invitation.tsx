@@ -1,10 +1,10 @@
-import { EmailLayout } from "./layout";
-import { EmailSimpleHeader, EmailCTA, EmailDivider, FooterNote } from "./primitives";
+import { EmailLayout } from "./layout"
+import { EmailSimpleHeader, EmailCTA, EmailDivider, FooterNote } from "./primitives"
 
 interface OrganizationInvitationEmailProps {
-    url: string;
-    organizationName: string;
-    inviterName: string;
+    url: string
+    organizationName: string
+    inviterName: string
 }
 
 export function OrganizationInvitationEmail({ url, organizationName, inviterName }: OrganizationInvitationEmailProps) {
@@ -19,9 +19,7 @@ export function OrganizationInvitationEmail({ url, organizationName, inviterName
             />
             <EmailCTA href={url} text="Accept invitation" />
             <EmailDivider />
-            <FooterNote>
-                If you weren&apos;t expecting this invitation, you can safely ignore this email.
-            </FooterNote>
+            <FooterNote>If you weren&apos;t expecting this invitation, you can safely ignore this email.</FooterNote>
         </EmailLayout>
-    );
+    )
 }

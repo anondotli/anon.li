@@ -11,62 +11,62 @@
  * - Bundle: Best value for users who need both
  */
 
-import { formatStorageCompact } from "@/lib/format";
+import { formatStorageCompact } from "@/lib/format"
 
 // "business" is the unified, per-seat Teams plan: it grants Pro-level
 // entitlements across alias + drop + form (resolved like "bundle"), but is
 // owned by an Organization and billed per seat. See lib/limits.ts /
 // lib/entitlements.ts for how it flows into tier resolution.
-export type Product = "bundle" | "alias" | "drop" | "form" | "business";
-export type PaidTier = "plus" | "pro";
-export type Tier = "guest" | "free" | PaidTier;
+export type Product = "bundle" | "alias" | "drop" | "form" | "business"
+export type PaidTier = "plus" | "pro"
+export type Tier = "guest" | "free" | PaidTier
 
 // ─── Size helpers ──────────────────────────────────────────────────────────
 
-const GB = 1024 * 1024 * 1024;
+const GB = 1024 * 1024 * 1024
 
 // ─── Canonical entitlement definitions ─────────────────────────────────────
 
 export interface AliasEntitlements {
-    random: number;
-    custom: number;
-    domains: number;
-    apiRequests: number;
-    recipients: number;
+    random: number
+    custom: number
+    domains: number
+    apiRequests: number
+    recipients: number
     /** Max recipients per alias (multi-recipient routing) */
-    recipientsPerAlias: number;
+    recipientsPerAlias: number
 }
 
 interface DropEntitlements {
-    maxFileSize: number;   // bytes
-    bandwidth: number;     // bytes
-    maxExpiryDays: number;
-    customKey: boolean;
-    downloadLimits: boolean;
-    noBranding: boolean;
-    downloadNotifications: boolean;
-    filePreview: boolean;
+    maxFileSize: number // bytes
+    bandwidth: number // bytes
+    maxExpiryDays: number
+    customKey: boolean
+    downloadLimits: boolean
+    noBranding: boolean
+    downloadNotifications: boolean
+    filePreview: boolean
     /** Add named recipients to a drop, each with a revocable per-recipient link. */
-    recipientControls: boolean;
+    recipientControls: boolean
     /** View the per-download access log (who accessed a drop, and when). */
-    accessLogs: boolean;
-    apiRequests: number;
+    accessLogs: boolean
+    apiRequests: number
 }
 
 export interface FormEntitlements {
     /** Max active (non-deleted) forms the user may own. -1 = unlimited */
-    forms: number;
+    forms: number
     /** Max submissions accepted per calendar month. -1 = unlimited */
-    submissionsPerMonth: number;
+    submissionsPerMonth: number
     /** Submissions are purged after this many days */
-    retentionDays: number;
+    retentionDays: number
     /** Strip anon.li branding from the public form page */
-    removeBranding: boolean;
+    removeBranding: boolean
     /** Allow password-protecting a form */
-    customKey: boolean;
+    customKey: boolean
     /** Per-upload byte cap for submission attachments (0 = no uploads) */
-    maxSubmissionFileSize: number;
-    apiRequests: number;
+    maxSubmissionFileSize: number
+    apiRequests: number
 }
 
 /**
@@ -184,35 +184,35 @@ export const PLAN_ENTITLEMENTS = {
         },
     },
 } as const satisfies {
-    alias: Record<"free" | PaidTier, AliasEntitlements>;
-    drop: Record<Tier, DropEntitlements>;
-    form: Record<"free" | PaidTier, FormEntitlements>;
-};
+    alias: Record<"free" | PaidTier, AliasEntitlements>
+    drop: Record<Tier, DropEntitlements>
+    form: Record<"free" | PaidTier, FormEntitlements>
+}
 
 // ─── Backward-compatible limit exports (derived from PLAN_ENTITLEMENTS) ────
 
-export const ALIAS_LIMITS = PLAN_ENTITLEMENTS.alias;
+export const ALIAS_LIMITS = PLAN_ENTITLEMENTS.alias
 
 export const DROP_SIZE_LIMITS = {
     guest: PLAN_ENTITLEMENTS.drop.guest.maxFileSize,
     free: PLAN_ENTITLEMENTS.drop.free.maxFileSize,
     plus: PLAN_ENTITLEMENTS.drop.plus.maxFileSize,
     pro: PLAN_ENTITLEMENTS.drop.pro.maxFileSize,
-} as const;
+} as const
 
 export const STORAGE_LIMITS = {
     guest: PLAN_ENTITLEMENTS.drop.guest.bandwidth,
     free: PLAN_ENTITLEMENTS.drop.free.bandwidth,
     plus: PLAN_ENTITLEMENTS.drop.plus.bandwidth,
     pro: PLAN_ENTITLEMENTS.drop.pro.bandwidth,
-} as const;
+} as const
 
 export const EXPIRY_LIMITS = {
     guest: PLAN_ENTITLEMENTS.drop.guest.maxExpiryDays,
     free: PLAN_ENTITLEMENTS.drop.free.maxExpiryDays,
     plus: PLAN_ENTITLEMENTS.drop.plus.maxExpiryDays,
     pro: PLAN_ENTITLEMENTS.drop.pro.maxExpiryDays,
-} as const;
+} as const
 
 export const DROP_FEATURES = {
     guest: {
@@ -251,37 +251,37 @@ export const DROP_FEATURES = {
         recipientControls: PLAN_ENTITLEMENTS.drop.pro.recipientControls,
         accessLogs: PLAN_ENTITLEMENTS.drop.pro.accessLogs,
     },
-} as const;
+} as const
 
 export const DROP_LIMITS = {
     free: { apiRequests: PLAN_ENTITLEMENTS.drop.free.apiRequests },
     plus: { apiRequests: PLAN_ENTITLEMENTS.drop.plus.apiRequests },
     pro: { apiRequests: PLAN_ENTITLEMENTS.drop.pro.apiRequests },
-} as const;
+} as const
 
 export const FORM_LIMITS = {
     free: { apiRequests: PLAN_ENTITLEMENTS.form.free.apiRequests },
     plus: { apiRequests: PLAN_ENTITLEMENTS.form.plus.apiRequests },
     pro: { apiRequests: PLAN_ENTITLEMENTS.form.pro.apiRequests },
-} as const;
+} as const
 
 // Guest (unauthenticated) drop limits.
 // Why: no persisted user row means no storageUsed counter — caps must be
 // self-contained per drop. File count cap prevents fan-out abuse; total byte
 // cap mirrors the single-file cap so a "split into many small files" attack
 // can't exceed it either.
-export const GUEST_MAX_FILES_PER_DROP = 5;
-export const GUEST_MAX_DROP_BYTES = 100 * 1024 * 1024;
+export const GUEST_MAX_FILES_PER_DROP = 5
+export const GUEST_MAX_DROP_BYTES = 100 * 1024 * 1024
 
 // ─── Helpers for generating feature strings from entitlements ──────────────
 
 function formatAliasCount(count: number, noun = "aliases", hideLimit = false): string {
-    return (hideLimit || count === -1) ? `Unlimited ${noun}` : `${count} ${noun}`;
+    return hideLimit || count === -1 ? `Unlimited ${noun}` : `${count} ${noun}`
 }
 
 function aliasFeatureStrings(tier: "free" | PaidTier): { features: string[]; missingFeatures: string[] } {
-    const e = PLAN_ENTITLEMENTS.alias[tier];
-    const hidesRandomLimit = tier === "pro";
+    const e = PLAN_ENTITLEMENTS.alias[tier]
+    const hidesRandomLimit = tier === "pro"
     const features: string[] = [
         formatAliasCount(e.random, "email aliases", hidesRandomLimit),
         `${e.custom} custom alias${e.custom !== 1 ? "es" : ""}`,
@@ -294,18 +294,21 @@ function aliasFeatureStrings(tier: "free" | PaidTier): { features: string[]; mis
         // separators ("1.000" in de-DE) would mismatch the client render and
         // break React hydration for non-English visitors.
         `${e.apiRequests.toLocaleString("en-US")} API requests/month`,
-    ];
-    const missingFeatures: string[] = [];
+    ]
+    const missingFeatures: string[] = []
     if (tier === "free") {
-        missingFeatures.push(`${PLAN_ENTITLEMENTS.alias.plus.random} aliases`, "Custom domains");
+        missingFeatures.push(`${PLAN_ENTITLEMENTS.alias.plus.random} aliases`, "Custom domains")
     } else if (tier === "plus") {
-        missingFeatures.push(formatAliasCount(PLAN_ENTITLEMENTS.alias.pro.random, "aliases", true), `${PLAN_ENTITLEMENTS.alias.pro.domains} custom domains`);
+        missingFeatures.push(
+            formatAliasCount(PLAN_ENTITLEMENTS.alias.pro.random, "aliases", true),
+            `${PLAN_ENTITLEMENTS.alias.pro.domains} custom domains`,
+        )
     }
-    return { features, missingFeatures };
+    return { features, missingFeatures }
 }
 
 function dropFeatureStrings(tier: "free" | PaidTier): { features: string[]; missingFeatures: string[] } {
-    const e = PLAN_ENTITLEMENTS.drop[tier];
+    const e = PLAN_ENTITLEMENTS.drop[tier]
     const features: string[] = [
         `${formatStorageCompact(e.bandwidth)} bandwidth`,
         `${formatStorageCompact(e.maxFileSize)} max file size`,
@@ -315,23 +318,30 @@ function dropFeatureStrings(tier: "free" | PaidTier): { features: string[]; miss
         ...(e.downloadLimits ? ["Download limits"] : []),
         ...(e.downloadNotifications ? ["Download notifications"] : []),
         ...(e.noBranding ? ["Remove branding"] : []),
-    ];
-    const missingFeatures: string[] = [];
+    ]
+    const missingFeatures: string[] = []
     if (tier === "free") {
-        missingFeatures.push("Password protection", `${formatStorageCompact(PLAN_ENTITLEMENTS.drop.plus.bandwidth)} bandwidth`, `${PLAN_ENTITLEMENTS.drop.plus.maxExpiryDays}-day expiry`);
+        missingFeatures.push(
+            "Password protection",
+            `${formatStorageCompact(PLAN_ENTITLEMENTS.drop.plus.bandwidth)} bandwidth`,
+            `${PLAN_ENTITLEMENTS.drop.plus.maxExpiryDays}-day expiry`,
+        )
     } else if (tier === "plus") {
-        missingFeatures.push(`${formatStorageCompact(PLAN_ENTITLEMENTS.drop.pro.bandwidth)} bandwidth`, `${PLAN_ENTITLEMENTS.drop.pro.maxExpiryDays}-day file expiry`);
+        missingFeatures.push(
+            `${formatStorageCompact(PLAN_ENTITLEMENTS.drop.pro.bandwidth)} bandwidth`,
+            `${PLAN_ENTITLEMENTS.drop.pro.maxExpiryDays}-day file expiry`,
+        )
     }
-    return { features, missingFeatures };
+    return { features, missingFeatures }
 }
 
 function formatCount(n: number, noun: string): string {
     // Locale pinned — see the SSR/hydration note in aliasFeatureStrings.
-    return n === -1 ? `Unlimited ${noun}` : `${n.toLocaleString("en-US")} ${noun}`;
+    return n === -1 ? `Unlimited ${noun}` : `${n.toLocaleString("en-US")} ${noun}`
 }
 
 function formFeatureStrings(tier: "free" | PaidTier): { features: string[]; missingFeatures: string[] } {
-    const e = PLAN_ENTITLEMENTS.form[tier];
+    const e = PLAN_ENTITLEMENTS.form[tier]
     const features: string[] = [
         formatCount(e.forms, "forms"),
         `${formatCount(e.submissionsPerMonth, "submissions")}/month`,
@@ -340,47 +350,58 @@ function formFeatureStrings(tier: "free" | PaidTier): { features: string[]; miss
         ...(e.customKey ? ["Password-protected forms"] : []),
         ...(e.maxSubmissionFileSize > 0 ? [`${formatStorageCompact(e.maxSubmissionFileSize)} file attachments`] : []),
         ...(e.removeBranding ? ["Remove branding"] : []),
-    ];
-    const missingFeatures: string[] = [];
+    ]
+    const missingFeatures: string[] = []
     if (tier === "free") {
-        missingFeatures.push("Password-protected forms", "Remove branding", `${PLAN_ENTITLEMENTS.form.plus.submissionsPerMonth.toLocaleString("en-US")} submissions/month`);
+        missingFeatures.push(
+            "Password-protected forms",
+            "Remove branding",
+            `${PLAN_ENTITLEMENTS.form.plus.submissionsPerMonth.toLocaleString("en-US")} submissions/month`,
+        )
     } else if (tier === "plus") {
-        missingFeatures.push("Remove branding", `${PLAN_ENTITLEMENTS.form.pro.submissionsPerMonth.toLocaleString("en-US")} submissions/month`);
+        missingFeatures.push(
+            "Remove branding",
+            `${PLAN_ENTITLEMENTS.form.pro.submissionsPerMonth.toLocaleString("en-US")} submissions/month`,
+        )
     }
-    return { features, missingFeatures };
+    return { features, missingFeatures }
 }
 
 // ─── Plan definitions (pricing + feature display) ──────────────────────────
 
 export interface PlanDefinition {
-    id: string;
-    name: string;
-    description: string;
+    id: string
+    name: string
+    description: string
     price: {
-        monthly: number;
-        yearly: number;
-    };
+        monthly: number
+        yearly: number
+    }
     priceIds?: {
-        monthly: string;
-        yearly: string;
-    };
-    features: string[];
+        monthly: string
+        yearly: string
+    }
+    features: string[]
     featureSections?: {
-        name: string;
-        features: string[];
-        missingFeatures?: string[];
-    }[];
-    missingFeatures: string[];
+        name: string
+        features: string[]
+        missingFeatures?: string[]
+    }[]
+    missingFeatures: string[]
 }
 
-function bundlePlan(tier: "free" | PaidTier, opts: {
-    name: string; description: string;
-    price: { monthly: number; yearly: number };
-    priceIds?: { monthly: string; yearly: string };
-}): PlanDefinition {
-    const alias = aliasFeatureStrings(tier);
-    const drop = dropFeatureStrings(tier);
-    const form = formFeatureStrings(tier);
+function bundlePlan(
+    tier: "free" | PaidTier,
+    opts: {
+        name: string
+        description: string
+        price: { monthly: number; yearly: number }
+        priceIds?: { monthly: string; yearly: string }
+    },
+): PlanDefinition {
+    const alias = aliasFeatureStrings(tier)
+    const drop = dropFeatureStrings(tier)
+    const form = formFeatureStrings(tier)
     return {
         id: `bundle_${tier}`,
         name: opts.name,
@@ -401,7 +422,7 @@ function bundlePlan(tier: "free" | PaidTier, opts: {
             { name: "Form Features", features: form.features, missingFeatures: form.missingFeatures },
         ],
         missingFeatures: [],
-    };
+    }
 }
 
 export const BUNDLE_PLANS: Record<"free" | "plus" | "pro", PlanDefinition> = {
@@ -428,18 +449,24 @@ export const BUNDLE_PLANS: Record<"free" | "plus" | "pro", PlanDefinition> = {
             yearly: process.env.STRIPE_BUNDLE_PRO_YEARLY_PRICE_ID!,
         },
     }),
-};
+}
 
-function productPlan(product: "alias" | "drop" | "form", tier: "free" | PaidTier, opts: {
-    name: string; description: string;
-    price: { monthly: number; yearly: number };
-    priceIds?: { monthly: string; yearly: string };
-}): PlanDefinition {
-    const gen = product === "alias"
-        ? aliasFeatureStrings(tier)
-        : product === "drop"
-            ? dropFeatureStrings(tier)
-            : formFeatureStrings(tier);
+function productPlan(
+    product: "alias" | "drop" | "form",
+    tier: "free" | PaidTier,
+    opts: {
+        name: string
+        description: string
+        price: { monthly: number; yearly: number }
+        priceIds?: { monthly: string; yearly: string }
+    },
+): PlanDefinition {
+    const gen =
+        product === "alias"
+            ? aliasFeatureStrings(tier)
+            : product === "drop"
+              ? dropFeatureStrings(tier)
+              : formFeatureStrings(tier)
     return {
         id: `${product}_${tier}`,
         name: opts.name,
@@ -448,16 +475,18 @@ function productPlan(product: "alias" | "drop" | "form", tier: "free" | PaidTier
         priceIds: opts.priceIds,
         features: gen.features,
         missingFeatures: gen.missingFeatures,
-    };
+    }
 }
 
 export const ALIAS_PLANS: Record<"free" | "plus" | "pro", PlanDefinition> = {
     free: productPlan("alias", "free", {
-        name: "Free", description: "Basic email aliasing",
+        name: "Free",
+        description: "Basic email aliasing",
         price: { monthly: 0, yearly: 0 },
     }),
     plus: productPlan("alias", "plus", {
-        name: "Plus", description: "Email privacy powerhouse",
+        name: "Plus",
+        description: "Email privacy powerhouse",
         price: { monthly: 2.49, yearly: 23.89 },
         priceIds: {
             monthly: process.env.STRIPE_ALIAS_PLUS_MONTHLY_PRICE_ID!,
@@ -465,22 +494,25 @@ export const ALIAS_PLANS: Record<"free" | "plus" | "pro", PlanDefinition> = {
         },
     }),
     pro: productPlan("alias", "pro", {
-        name: "Pro", description: "Ultimate email privacy",
+        name: "Pro",
+        description: "Ultimate email privacy",
         price: { monthly: 3.49, yearly: 35.89 },
         priceIds: {
             monthly: process.env.STRIPE_ALIAS_PRO_MONTHLY_PRICE_ID!,
             yearly: process.env.STRIPE_ALIAS_PRO_YEARLY_PRICE_ID!,
         },
     }),
-};
+}
 
 export const DROP_PLANS: Record<"free" | "plus" | "pro", PlanDefinition> = {
     free: productPlan("drop", "free", {
-        name: "Free", description: "Basic drop sharing",
+        name: "Free",
+        description: "Basic drop sharing",
         price: { monthly: 0, yearly: 0 },
     }),
     plus: productPlan("drop", "plus", {
-        name: "Plus", description: "More storage & features",
+        name: "Plus",
+        description: "More storage & features",
         price: { monthly: 2.99, yearly: 29.89 },
         priceIds: {
             monthly: process.env.STRIPE_DROP_PLUS_MONTHLY_PRICE_ID!,
@@ -488,22 +520,25 @@ export const DROP_PLANS: Record<"free" | "plus" | "pro", PlanDefinition> = {
         },
     }),
     pro: productPlan("drop", "pro", {
-        name: "Pro", description: "Maximum storage & privacy",
+        name: "Pro",
+        description: "Maximum storage & privacy",
         price: { monthly: 4.49, yearly: 45.49 },
         priceIds: {
             monthly: process.env.STRIPE_DROP_PRO_MONTHLY_PRICE_ID!,
             yearly: process.env.STRIPE_DROP_PRO_YEARLY_PRICE_ID!,
         },
     }),
-};
+}
 
 export const FORM_PLANS: Record<"free" | "plus" | "pro", PlanDefinition> = {
     free: productPlan("form", "free", {
-        name: "Free", description: "Private forms for small teams",
+        name: "Free",
+        description: "Private forms for small teams",
         price: { monthly: 0, yearly: 0 },
     }),
     plus: productPlan("form", "plus", {
-        name: "Plus", description: "More submissions & retention",
+        name: "Plus",
+        description: "More submissions & retention",
         price: { monthly: 3.99, yearly: 39.49 },
         priceIds: {
             monthly: process.env.STRIPE_FORM_PLUS_MONTHLY_PRICE_ID!,
@@ -511,21 +546,22 @@ export const FORM_PLANS: Record<"free" | "plus" | "pro", PlanDefinition> = {
         },
     }),
     pro: productPlan("form", "pro", {
-        name: "Pro", description: "Serious intake workflows",
+        name: "Pro",
+        description: "Serious intake workflows",
         price: { monthly: 5.99, yearly: 53.89 },
         priceIds: {
             monthly: process.env.STRIPE_FORM_PRO_MONTHLY_PRICE_ID!,
             yearly: process.env.STRIPE_FORM_PRO_YEARLY_PRICE_ID!,
         },
     }),
-};
+}
 
 // ─── Business (Teams) — unified, per-seat ──────────────────────────────────
 // Per-seat price. Adjust to taste; the org is billed price × seats.
-export const BUSINESS_SEAT_PRICE = { monthly: 11.99, yearly: 119.89 } as const;
+export const BUSINESS_SEAT_PRICE = { monthly: 11.99, yearly: 119.89 } as const
 
 // Business always resolves to Pro-level entitlements across every product.
-const BUSINESS_TIER: PaidTier = "pro";
+const BUSINESS_TIER: PaidTier = "pro"
 
 export const BUSINESS_PLAN: PlanDefinition = {
     id: "business",
@@ -544,7 +580,7 @@ export const BUSINESS_PLAN: PlanDefinition = {
         "Centralized, per-seat billing",
     ],
     missingFeatures: [],
-};
+}
 
 // Enterprise is sales-led (manual provider / custom contract) — no fixed Stripe
 // price. Surfaced on the pricing page as a "Contact sales" tier.
@@ -561,7 +597,7 @@ export const ENTERPRISE_PLAN: Pick<PlanDefinition, "id" | "name" | "description"
         "Priority support",
     ],
     missingFeatures: [],
-};
+}
 
 // ─── Price ID → plan resolution ────────────────────────────────────────────
 
@@ -573,15 +609,15 @@ const ALL_PLAN_DEFS: { plans: Record<string, PlanDefinition>; product: Product }
     // Business is a single plan; expose it under its resolved tier so a Stripe
     // business price id maps to { product: "business", tier: "pro" }.
     { plans: { [BUSINESS_TIER]: BUSINESS_PLAN }, product: "business" },
-];
+]
 
 export function getPlanFromPriceId(priceId: string): { product: Product; tier: Tier } | null {
     for (const { plans, product } of ALL_PLAN_DEFS) {
         for (const [tier, plan] of Object.entries(plans)) {
             if (plan.priceIds?.monthly === priceId || plan.priceIds?.yearly === priceId) {
-                return { product, tier: tier as Tier };
+                return { product, tier: tier as Tier }
             }
         }
     }
-    return null;
+    return null
 }

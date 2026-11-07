@@ -1,5 +1,5 @@
-import type { NextConfig } from "next";
-import { HOMEPAGE_LINK_HEADER } from "./config/agent-discovery";
+import type { NextConfig } from "next"
+import { HOMEPAGE_LINK_HEADER } from "./config/agent-discovery"
 
 const securityHeaders = [
   {
@@ -20,13 +20,14 @@ const securityHeaders = [
   },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()",
+    value:
+      "camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()",
   },
   {
     key: "X-Permitted-Cross-Domain-Policies",
     value: "none",
   },
-];
+]
 
 // X-Frame-Options DENY blocks iframe embedding. Public form pages (/f/*) need
 // to be embeddable from any origin, so this header is applied only to non-form
@@ -35,7 +36,7 @@ const securityHeaders = [
 const xFrameOptionsHeader = {
   key: "X-Frame-Options",
   value: "DENY",
-};
+}
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -66,9 +67,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: [
-      '@radix-ui/react-navigation-menu',
-      '@radix-ui/react-dialog',
-      '@radix-ui/react-dropdown-menu',
+      "@radix-ui/react-navigation-menu",
+      "@radix-ui/react-dialog",
+      "@radix-ui/react-dropdown-menu",
     ],
   },
   async headers() {
@@ -92,8 +93,8 @@ const nextConfig: NextConfig = {
         source: "/:path((?!f(?:$|/)|embed/f).*)",
         headers: [xFrameOptionsHeader],
       },
-    ];
+    ]
   },
-};
+}
 
-export default nextConfig;
+export default nextConfig

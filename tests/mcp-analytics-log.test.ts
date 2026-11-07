@@ -15,7 +15,7 @@ describe("isMcpAnalyticsProblem", () => {
 
     it.each([
         "Warning: Failed to instrument server - boom",
-        "WARN: Tool \"x\" has complex schema (oneOf/allOf/anyOf/$ref). Skipping injection.",
+        'WARN: Tool "x" has complex schema (oneOf/allOf/anyOf/$ref). Skipping injection.',
         "Error: User supplied identify function threw an error while identifying session s",
         "eventProperties callback error: boom",
         "intentFallback callback error: boom",

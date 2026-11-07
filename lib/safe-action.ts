@@ -10,28 +10,28 @@ import { requiresTwoFactorChallenge, orgRequiresTwoFactorSetup } from "@/lib/acc
 import { z } from "zod"
 
 export type ActionState<D = unknown> = {
-  error?: string
-  success?: boolean
-  data?: D
-  code?: string
-  upgrade?: UpgradeRequiredDetails
+    error?: string
+    success?: boolean
+    data?: D
+    code?: string
+    upgrade?: UpgradeRequiredDetails
 }
 
 /** Extra request context passed to secure/scoped action handlers. */
 export type ActionContext = {
-  /** The verified session (2FA gate, ban check, and rate limit already passed). */
-  session: AppSession
+    /** The verified session (2FA gate, ban check, and rate limit already passed). */
+    session: AppSession
 }
 
 type SecureActionOptions<T> = {
-  schema?: z.ZodSchema<T>
-  data?: unknown
-  rateLimitKey?: keyof typeof rateLimiters
+    schema?: z.ZodSchema<T>
+    data?: unknown
+    rateLimitKey?: keyof typeof rateLimiters
 }
 
 type AdminActionOptions<T> = {
-  schema?: z.ZodSchema<T>
-  data?: unknown
+    schema?: z.ZodSchema<T>
+    data?: unknown
 }
 
 /**
@@ -41,129 +41,129 @@ type AdminActionOptions<T> = {
  * Prisma races map to generic text; anything else is logged and hidden.
  */
 function actionErrorState(scope: string, error: unknown): ActionState<never> {
-  if (error instanceof UpgradeRequiredError) {
-    return {
-      error: error.message,
-      code: error.code,
-      upgrade: error.details,
+    if (error instanceof UpgradeRequiredError) {
+        return {
+            error: error.message,
+            code: error.code,
+            upgrade: error.details,
+        }
     }
-  }
-  if (error instanceof ApiError) {
-    if (error.statusCode >= 500) {
-      logError(scope, "Operation failed", error)
+    if (error instanceof ApiError) {
+        if (error.statusCode >= 500) {
+            logError(scope, "Operation failed", error)
+        }
+        return error.code ? { error: error.message, code: error.code } : { error: error.message }
     }
-    return error.code ? { error: error.message, code: error.code } : { error: error.message }
-  }
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    if (error.code === "P2002") {
-      return { error: "That already exists" }
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === "P2002") {
+            return { error: "That already exists" }
+        }
+        if (error.code === "P2034") {
+            return { error: "Please try again" }
+        }
     }
-    if (error.code === "P2034") {
-      return { error: "Please try again" }
-    }
-  }
-  logError(scope, "Operation failed", error)
-  return { error: "Operation failed" }
+    logError(scope, "Operation failed", error)
+    return { error: "Operation failed" }
 }
 
 function rateLimitedActionMessage(limited: Response): string {
-  return isRateLimitOutage(limited)
-    ? "This is temporarily unavailable. Please try again shortly."
-    : "Too many requests. Please try again later."
+    return isRateLimitOutage(limited)
+        ? "This is temporarily unavailable. Please try again shortly."
+        : "Too many requests. Please try again later."
 }
 
 function parseActionData<T>(schema: z.ZodSchema<T> | undefined, data: unknown): { data: T } | { error: string } {
-  if (schema) {
-    const result = schema.safeParse(data)
-    if (!result.success) {
-      return { error: result.error.issues[0]?.message || "Validation failed" }
+    if (schema) {
+        const result = schema.safeParse(data)
+        if (!result.success) {
+            return { error: result.error.issues[0]?.message || "Validation failed" }
+        }
+        return { data: result.data }
     }
-    return { data: result.data }
-  }
-  return { data: data as T }
+    return { data: data as T }
 }
 
 export async function runAdminAction<T = void, R = unknown>(
-  options: AdminActionOptions<T>,
-  handler: (validatedData: T, adminId: string) => Promise<R>
+    options: AdminActionOptions<T>,
+    handler: (validatedData: T, adminId: string) => Promise<R>,
 ): Promise<ActionState<R>> {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return { error: "Not authenticated" }
-  }
+    const session = await auth()
+    if (!session?.user?.id) {
+        return { error: "Not authenticated" }
+    }
 
-  // Admin is 2FA-enforced: an admin must have 2FA enrolled AND verified for
-  // this session, not merely "not mid-challenge".
-  if (!session.user.twoFactorEnabled || requiresTwoFactorChallenge(session)) {
-    return { error: "Two-factor authentication required" }
-  }
+    // Admin is 2FA-enforced: an admin must have 2FA enrolled AND verified for
+    // this session, not merely "not mid-challenge".
+    if (!session.user.twoFactorEnabled || requiresTwoFactorChallenge(session)) {
+        return { error: "Two-factor authentication required" }
+    }
 
-  const user = await getAuthUserState(session.user.id)
+    const user = await getAuthUserState(session.user.id)
 
-  if (!user?.isAdmin || user.banned) {
-    return { error: "Unauthorized" }
-  }
+    if (!user?.isAdmin || user.banned) {
+        return { error: "Unauthorized" }
+    }
 
-  const parsed = parseActionData(options.schema, options.data)
-  if ("error" in parsed) return { error: parsed.error }
-  const validatedData = parsed.data
+    const parsed = parseActionData(options.schema, options.data)
+    if ("error" in parsed) return { error: parsed.error }
+    const validatedData = parsed.data
 
-  try {
-    const result = await handler(validatedData, user.id)
-    return { success: true, data: result }
-  } catch (error) {
-    return actionErrorState("AdminAction", error)
-  }
+    try {
+        const result = await handler(validatedData, user.id)
+        return { success: true, data: result }
+    } catch (error) {
+        return actionErrorState("AdminAction", error)
+    }
 }
 
 export async function runSecureAction<T = void, R = unknown>(
-  options: SecureActionOptions<T>,
-  handler: (validatedData: T, userId: string, context: ActionContext) => Promise<R>
+    options: SecureActionOptions<T>,
+    handler: (validatedData: T, userId: string, context: ActionContext) => Promise<R>,
 ): Promise<ActionState<R>> {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return { error: "Not authenticated" }
-  }
-
-  if (requiresTwoFactorChallenge(session)) {
-    return { error: "Two-factor authentication required" }
-  }
-
-  const userId = session.user.id
-
-  const user = await getAuthUserState(userId)
-
-  if (user?.banned) {
-    return { error: "Account suspended" }
-  }
-
-  if (options.rateLimitKey) {
-    const limited = await rateLimit(options.rateLimitKey, userId)
-    if (limited) {
-      return { error: rateLimitedActionMessage(limited) }
+    const session = await auth()
+    if (!session?.user?.id) {
+        return { error: "Not authenticated" }
     }
-  }
 
-  const parsed = parseActionData(options.schema, options.data)
-  if ("error" in parsed) return { error: parsed.error }
-  const validatedData = parsed.data
+    if (requiresTwoFactorChallenge(session)) {
+        return { error: "Two-factor authentication required" }
+    }
 
-  try {
-    const result = await handler(validatedData, userId, { session })
-    return { success: true, data: result ?? undefined }
-  } catch (error) {
-    return actionErrorState("SecureAction", error)
-  }
+    const userId = session.user.id
+
+    const user = await getAuthUserState(userId)
+
+    if (user?.banned) {
+        return { error: "Account suspended" }
+    }
+
+    if (options.rateLimitKey) {
+        const limited = await rateLimit(options.rateLimitKey, userId)
+        if (limited) {
+            return { error: rateLimitedActionMessage(limited) }
+        }
+    }
+
+    const parsed = parseActionData(options.schema, options.data)
+    if ("error" in parsed) return { error: parsed.error }
+    const validatedData = parsed.data
+
+    try {
+        const result = await handler(validatedData, userId, { session })
+        return { success: true, data: result ?? undefined }
+    } catch (error) {
+        return actionErrorState("SecureAction", error)
+    }
 }
 
 type ScopedActionOptions<T> = {
-  schema?: z.ZodSchema<T>
-  data?: unknown
-  rateLimitKey?: keyof typeof rateLimiters
-  /** Require an active organization context (reject personal-context calls). */
-  requireOrg?: boolean
-  /** Minimum org role required (implies requireOrg). */
-  minRole?: OrgRole
+    schema?: z.ZodSchema<T>
+    data?: unknown
+    rateLimitKey?: keyof typeof rateLimiters
+    /** Require an active organization context (reject personal-context calls). */
+    requireOrg?: boolean
+    /** Minimum org role required (implies requireOrg). */
+    minRole?: OrgRole
 }
 
 /**
@@ -176,68 +176,70 @@ type ScopedActionOptions<T> = {
  * resources are org-scoped (see lib/ownership.ts).
  */
 export async function runScopedAction<T = void, R = unknown>(
-  options: ScopedActionOptions<T>,
-  handler: (validatedData: T, scope: OwnerScope, context: ActionContext) => Promise<R>
+    options: ScopedActionOptions<T>,
+    handler: (validatedData: T, scope: OwnerScope, context: ActionContext) => Promise<R>,
 ): Promise<ActionState<R>> {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return { error: "Not authenticated" }
-  }
-
-  if (requiresTwoFactorChallenge(session)) {
-    return { error: "Two-factor authentication required" }
-  }
-
-  const userId = session.user.id
-
-  const user = await getAuthUserState(userId)
-  if (user?.banned) {
-    return { error: "Account suspended" }
-  }
-
-  // Org-wide 2FA enforcement: if the active org requires 2FA and the user hasn't
-  // enrolled it at all, block here (the enrolled-but-unverified case is already
-  // covered by requiresTwoFactorChallenge above).
-  if (orgRequiresTwoFactorSetup(session)) {
-    return { error: "Your team requires two-factor authentication. Enable it in your security settings to continue." }
-  }
-
-  // Build the owner scope from the active organization context on the session.
-  const scope: OwnerScope =
-    session.activeOrganizationId && session.activeOrgRole
-      ? orgScope(userId, session.activeOrganizationId, session.activeOrgRole)
-      : personalScope(userId)
-
-  if ((options.requireOrg || options.minRole) && scope.organizationId === null) {
-    return { error: "No active organization" }
-  }
-  if (options.minRole && !meetsMinRole(scope.role, options.minRole)) {
-    return { error: "Insufficient organization role" }
-  }
-
-  // Staff suspension: a frozen org cannot perform org-scoped writes.
-  if (scope.organizationId) {
-    const { suspended } = await getOrganizationSuspension(scope.organizationId)
-    if (suspended) {
-      return { error: "This organization has been suspended. Please contact support." }
+    const session = await auth()
+    if (!session?.user?.id) {
+        return { error: "Not authenticated" }
     }
-  }
 
-  if (options.rateLimitKey) {
-    const limited = await rateLimit(options.rateLimitKey, userId)
-    if (limited) {
-      return { error: rateLimitedActionMessage(limited) }
+    if (requiresTwoFactorChallenge(session)) {
+        return { error: "Two-factor authentication required" }
     }
-  }
 
-  const parsed = parseActionData(options.schema, options.data)
-  if ("error" in parsed) return { error: parsed.error }
-  const validatedData = parsed.data
+    const userId = session.user.id
 
-  try {
-    const result = await handler(validatedData, scope, { session })
-    return { success: true, data: result ?? undefined }
-  } catch (error) {
-    return actionErrorState("ScopedAction", error)
-  }
+    const user = await getAuthUserState(userId)
+    if (user?.banned) {
+        return { error: "Account suspended" }
+    }
+
+    // Org-wide 2FA enforcement: if the active org requires 2FA and the user hasn't
+    // enrolled it at all, block here (the enrolled-but-unverified case is already
+    // covered by requiresTwoFactorChallenge above).
+    if (orgRequiresTwoFactorSetup(session)) {
+        return {
+            error: "Your team requires two-factor authentication. Enable it in your security settings to continue.",
+        }
+    }
+
+    // Build the owner scope from the active organization context on the session.
+    const scope: OwnerScope =
+        session.activeOrganizationId && session.activeOrgRole
+            ? orgScope(userId, session.activeOrganizationId, session.activeOrgRole)
+            : personalScope(userId)
+
+    if ((options.requireOrg || options.minRole) && scope.organizationId === null) {
+        return { error: "No active organization" }
+    }
+    if (options.minRole && !meetsMinRole(scope.role, options.minRole)) {
+        return { error: "Insufficient organization role" }
+    }
+
+    // Staff suspension: a frozen org cannot perform org-scoped writes.
+    if (scope.organizationId) {
+        const { suspended } = await getOrganizationSuspension(scope.organizationId)
+        if (suspended) {
+            return { error: "This organization has been suspended. Please contact support." }
+        }
+    }
+
+    if (options.rateLimitKey) {
+        const limited = await rateLimit(options.rateLimitKey, userId)
+        if (limited) {
+            return { error: rateLimitedActionMessage(limited) }
+        }
+    }
+
+    const parsed = parseActionData(options.schema, options.data)
+    if ("error" in parsed) return { error: parsed.error }
+    const validatedData = parsed.data
+
+    try {
+        const result = await handler(validatedData, scope, { session })
+        return { success: true, data: result ?? undefined }
+    } catch (error) {
+        return actionErrorState("ScopedAction", error)
+    }
 }

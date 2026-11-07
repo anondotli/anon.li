@@ -32,7 +32,7 @@ export function ConfirmDialog({
     cancelLabel = "Cancel",
     variant = "destructive",
     onConfirm,
-    loading = false
+    loading = false,
 }: ConfirmDialogProps) {
     const handleConfirm = async () => {
         await onConfirm()
@@ -48,11 +48,7 @@ export function ConfirmDialog({
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={loading}>{cancelLabel}</AlertDialogCancel>
-                    <Button
-                        variant={variant}
-                        onClick={handleConfirm}
-                        disabled={loading}
-                    >
+                    <Button variant={variant} onClick={handleConfirm} disabled={loading}>
                         {loading ? "Loading..." : confirmLabel}
                     </Button>
                 </AlertDialogFooter>

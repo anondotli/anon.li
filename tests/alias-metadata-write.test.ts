@@ -41,13 +41,21 @@ describe("saveAliasMetadata", () => {
         mocks.updateAliasEncryptedMetadataAction.mockResolvedValue({ success: true })
         const vault = await makeVault([4])
 
-        await saveAliasMetadata(vault, { id: "a1", organizationId: "org-1" }, { label: "Billing" }, { clearLegacyLabel: true })
+        await saveAliasMetadata(
+            vault,
+            { id: "a1", organizationId: "org-1" },
+            { label: "Billing" },
+            { clearLegacyLabel: true },
+        )
 
-        expect(mocks.updateAliasEncryptedMetadataAction).toHaveBeenCalledWith("a1", expect.objectContaining({
-            encryptedLabel: expect.any(String),
-            clearLegacyLabel: true,
-            orgKeyGeneration: 4,
-        }))
+        expect(mocks.updateAliasEncryptedMetadataAction).toHaveBeenCalledWith(
+            "a1",
+            expect.objectContaining({
+                encryptedLabel: expect.any(String),
+                clearLegacyLabel: true,
+                orgKeyGeneration: 4,
+            }),
+        )
     })
 
     it("re-fetches the team key and retries once on a generation mismatch", async () => {

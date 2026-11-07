@@ -32,13 +32,15 @@ describe("reverifyActiveDomains revocation", () => {
     beforeEach(() => {
         vi.clearAllMocks()
         domainCount.mockResolvedValue(1)
-        domainFindMany.mockResolvedValue([{
-            id: "d1",
-            domain: "example.com",
-            verificationToken: "tok",
-            organizationId: null,
-            user: { email: "owner@example.com" },
-        }])
+        domainFindMany.mockResolvedValue([
+            {
+                id: "d1",
+                domain: "example.com",
+                verificationToken: "tok",
+                organizationId: null,
+                user: { email: "owner@example.com" },
+            },
+        ])
         // Node-style callback: TXT record no longer present.
         resolveTxt.mockImplementation((_domain: string, cb: (err: Error | null, records?: string[][]) => void) => {
             cb(null, [["something-else"]])

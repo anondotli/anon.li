@@ -94,12 +94,7 @@ const storageSupport = {
 async function submitSetup(hasCredentialPassword: boolean) {
     const { SetupPasswordPageContent } = await import("@/app/(auth)/setup/setup-password-content")
 
-    render(
-        <SetupPasswordPageContent
-            callbackUrl="/dashboard"
-            hasCredentialPassword={hasCredentialPassword}
-        />,
-    )
+    render(<SetupPasswordPageContent callbackUrl="/dashboard" hasCredentialPassword={hasCredentialPassword} />)
 
     if (hasCredentialPassword) {
         fireEvent.change(screen.getByLabelText("Current password"), {
@@ -147,14 +142,14 @@ describe("vault password setup", () => {
         mocks.accountFindFirst.mockResolvedValueOnce({ password: "stored-hash" })
         const { default: SetupPasswordPage } = await import("@/app/(auth)/setup/page")
 
-        const withPassword = await SetupPasswordPage({
+        const withPassword = (await SetupPasswordPage({
             searchParams: Promise.resolve({ callbackUrl: "/dashboard" }),
-        }) as React.ReactElement<{ hasCredentialPassword: boolean }>
+        })) as React.ReactElement<{ hasCredentialPassword: boolean }>
 
         mocks.accountFindFirst.mockResolvedValueOnce({ password: null })
-        const withoutPassword = await SetupPasswordPage({
+        const withoutPassword = (await SetupPasswordPage({
             searchParams: Promise.resolve({ callbackUrl: "/dashboard" }),
-        }) as React.ReactElement<{ hasCredentialPassword: boolean }>
+        })) as React.ReactElement<{ hasCredentialPassword: boolean }>
 
         expect(mocks.accountFindFirst).toHaveBeenCalledWith({
             where: {
@@ -170,18 +165,15 @@ describe("vault password setup", () => {
     it("collects and submits the current password for an existing credential", async () => {
         const body = await submitSetup(true)
 
-        expect(screen.getByLabelText("Current password").getAttribute("autocomplete"))
-            .toBe("current-password")
+        expect(screen.getByLabelText("Current password").getAttribute("autocomplete")).toBe("current-password")
         expect(body.currentPassword).toBe("legacy-1")
     })
 
     it("offers a way out to anyone who doesn't know the current password", async () => {
         await submitSetup(true)
 
-        expect(screen.getByLabelText("Current password").getAttribute("aria-describedby"))
-            .toBe("currentPasswordHint")
-        expect(screen.getByRole("link", { name: "Forgot your password?" }).getAttribute("href"))
-            .toBe("/reset")
+        expect(screen.getByLabelText("Current password").getAttribute("aria-describedby")).toBe("currentPasswordHint")
+        expect(screen.getByRole("link", { name: "Forgot your password?" }).getAttribute("href")).toBe("/reset")
     })
 
     it("preserves passwordless setup without requesting or submitting a current password", async () => {
@@ -194,25 +186,23 @@ describe("vault password setup", () => {
     it("flags a stale session from the setup page up front", async () => {
         const { default: SetupPasswordPage } = await import("@/app/(auth)/setup/page")
 
-        const fresh = await SetupPasswordPage({
+        const fresh = (await SetupPasswordPage({
             searchParams: Promise.resolve({ callbackUrl: "/dashboard" }),
-        }) as React.ReactElement<{ sessionFresh: boolean }>
+        })) as React.ReactElement<{ sessionFresh: boolean }>
         expect(fresh.props.sessionFresh).toBe(true)
 
         mocks.getVaultSession.mockResolvedValueOnce({
             session: { createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000) },
         })
-        const stale = await SetupPasswordPage({
+        const stale = (await SetupPasswordPage({
             searchParams: Promise.resolve({ callbackUrl: "/dashboard" }),
-        }) as React.ReactElement<{ sessionFresh: boolean }>
+        })) as React.ReactElement<{ sessionFresh: boolean }>
         expect(stale.props.sessionFresh).toBe(false)
     })
 
     it("offers sign-in-again instead of the form for a stale session", async () => {
         const { SetupPasswordPageContent } = await import("@/app/(auth)/setup/setup-password-content")
-        render(
-            <SetupPasswordPageContent callbackUrl="/dashboard" hasCredentialPassword={false} sessionFresh={false} />,
-        )
+        render(<SetupPasswordPageContent callbackUrl="/dashboard" hasCredentialPassword={false} sessionFresh={false} />)
 
         expect(screen.queryByLabelText("Vault password")).toBeNull()
         fireEvent.click(screen.getByRole("button", { name: "Sign in again" }))

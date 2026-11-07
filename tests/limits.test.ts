@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import {
-    ALIAS_LIMITS,
-    EXPIRY_LIMITS,
-    STORAGE_LIMITS,
-} from "@/config/plans"
+import { ALIAS_LIMITS, EXPIRY_LIMITS, STORAGE_LIMITS } from "@/config/plans"
 import {
     getDisplayPlanLimits,
     getDropLimits,
@@ -42,25 +38,33 @@ describe("getPlanLimits", () => {
     })
 
     it("returns paid alias limits for active bundle subscriptions", () => {
-        expect(getPlanLimits({
-            subscriptions: [sub("bundle", "plus", futureDate())],
-        })).toEqual(ALIAS_LIMITS.plus)
+        expect(
+            getPlanLimits({
+                subscriptions: [sub("bundle", "plus", futureDate())],
+            }),
+        ).toEqual(ALIAS_LIMITS.plus)
 
-        expect(getPlanLimits({
-            subscriptions: [sub("bundle", "pro", futureDate())],
-        })).toEqual(ALIAS_LIMITS.pro)
+        expect(
+            getPlanLimits({
+                subscriptions: [sub("bundle", "pro", futureDate())],
+            }),
+        ).toEqual(ALIAS_LIMITS.pro)
     })
 
     it("falls back to free limits for expired subscriptions", () => {
-        expect(getPlanLimits({
-            subscriptions: [sub("bundle", "pro", expiredDate())],
-        })).toEqual(ALIAS_LIMITS.free)
+        expect(
+            getPlanLimits({
+                subscriptions: [sub("bundle", "pro", expiredDate())],
+            }),
+        ).toEqual(ALIAS_LIMITS.free)
     })
 
     it("returns free alias limits for drop-only subscriptions", () => {
-        expect(getPlanLimits({
-            subscriptions: [sub("drop", "plus", futureDate())],
-        })).toEqual(ALIAS_LIMITS.free)
+        expect(
+            getPlanLimits({
+                subscriptions: [sub("drop", "plus", futureDate())],
+            }),
+        ).toEqual(ALIAS_LIMITS.free)
     })
 })
 
@@ -73,9 +77,11 @@ describe("getDropLimits", () => {
     })
 
     it("returns paid drop limits for active drop subscriptions", () => {
-        expect(getDropLimits({
-            subscriptions: [sub("drop", "plus", futureDate())],
-        }).maxStorage).toBe(STORAGE_LIMITS.plus)
+        expect(
+            getDropLimits({
+                subscriptions: [sub("drop", "plus", futureDate())],
+            }).maxStorage,
+        ).toBe(STORAGE_LIMITS.plus)
     })
 
     it("returns free drop limits for alias-only subscriptions", () => {
@@ -90,53 +96,69 @@ describe("getDropLimits", () => {
 
 describe("getDisplayPlanLimits", () => {
     it("keeps the public pro alias display unlimited", () => {
-        expect(getDisplayPlanLimits({
-            subscriptions: [sub("bundle", "pro", futureDate())],
-        })).toEqual(ALIAS_LIMITS.pro)
+        expect(
+            getDisplayPlanLimits({
+                subscriptions: [sub("bundle", "pro", futureDate())],
+            }),
+        ).toEqual(ALIAS_LIMITS.pro)
     })
 
     it("keeps visible limits unchanged for non-pro users", () => {
-        expect(getDisplayPlanLimits({
-            subscriptions: [sub("bundle", "plus", futureDate())],
-        })).toEqual(ALIAS_LIMITS.plus)
+        expect(
+            getDisplayPlanLimits({
+                subscriptions: [sub("bundle", "plus", futureDate())],
+            }),
+        ).toEqual(ALIAS_LIMITS.plus)
     })
 })
 
 describe("getEffectiveTier", () => {
     it("returns the highest active tier and honors the grace period", () => {
-        expect(getEffectiveTier({
-            subscriptions: [sub("bundle", "plus", futureDate())],
-        })).toBe("plus")
+        expect(
+            getEffectiveTier({
+                subscriptions: [sub("bundle", "plus", futureDate())],
+            }),
+        ).toBe("plus")
 
         // Within grace period (DAY_MS) the recently-expired subscription still counts.
-        expect(getEffectiveTier({
-            subscriptions: [sub("bundle", "pro", recentlyExpiredDate())],
-        })).toBe("pro")
+        expect(
+            getEffectiveTier({
+                subscriptions: [sub("bundle", "pro", recentlyExpiredDate())],
+            }),
+        ).toBe("pro")
     })
 
     it("falls back to free outside the grace period or without a renewal date", () => {
-        expect(getEffectiveTier({
-            subscriptions: [sub("bundle", "pro", expiredDate())],
-        })).toBe("free")
+        expect(
+            getEffectiveTier({
+                subscriptions: [sub("bundle", "pro", expiredDate())],
+            }),
+        ).toBe("free")
         // No active subscriptions at all.
         expect(getEffectiveTier({ subscriptions: [] })).toBe("free")
     })
 
     it("ignores canceled subscriptions even if currentPeriodEnd is in the future", () => {
-        expect(getEffectiveTier({
-            subscriptions: [sub("bundle", "pro", futureDate(), "canceled")],
-        })).toBe("free")
+        expect(
+            getEffectiveTier({
+                subscriptions: [sub("bundle", "pro", futureDate(), "canceled")],
+            }),
+        ).toBe("free")
     })
 })
 
 describe("getRecipientLimit", () => {
     it("uses alias entitlements for active plans", () => {
         expect(getRecipientLimit(undefined)).toBe(ALIAS_LIMITS.free.recipients)
-        expect(getRecipientLimit({
-            subscriptions: [sub("bundle", "plus", futureDate())],
-        })).toBe(ALIAS_LIMITS.plus.recipients)
-        expect(getRecipientLimit({
-            subscriptions: [sub("alias", "pro", futureDate())],
-        })).toBe(ALIAS_LIMITS.pro.recipients)
+        expect(
+            getRecipientLimit({
+                subscriptions: [sub("bundle", "plus", futureDate())],
+            }),
+        ).toBe(ALIAS_LIMITS.plus.recipients)
+        expect(
+            getRecipientLimit({
+                subscriptions: [sub("alias", "pro", futureDate())],
+            }),
+        ).toBe(ALIAS_LIMITS.pro.recipients)
     })
 })

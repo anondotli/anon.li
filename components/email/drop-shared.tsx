@@ -1,10 +1,10 @@
-import { EmailLayout } from "./layout";
-import { EmailSimpleHeader, EmailCTA, EmailDivider, FooterNote } from "./primitives";
+import { EmailLayout } from "./layout"
+import { EmailSimpleHeader, EmailCTA, EmailDivider, FooterNote } from "./primitives"
 
 interface DropSharedEmailProps {
-    url: string;
-    senderName: string;
-    passwordProtected: boolean;
+    url: string
+    senderName: string
+    passwordProtected: boolean
 }
 
 /**
@@ -30,5 +30,5 @@ export function DropSharedEmail({ url, senderName, passwordProtected }: DropShar
                     : "You'll need the decryption key the sender shared with you to open these files. anon.li never sees the key or the file contents."}
             </FooterNote>
         </EmailLayout>
-    );
+    )
 }

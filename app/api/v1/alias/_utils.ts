@@ -47,11 +47,13 @@ export function toAddyFormat(alias: {
 export function hasAliasMetadataFields(body: unknown) {
     if (!body || typeof body !== "object") return false
     const fields = body as Record<string, unknown>
-    return "description" in fields
-        || "label" in fields
-        || "note" in fields
-        || "encrypted_label" in fields
-        || "encrypted_note" in fields
+    return (
+        "description" in fields ||
+        "label" in fields ||
+        "note" in fields ||
+        "encrypted_label" in fields ||
+        "encrypted_note" in fields
+    )
 }
 
 export function hasPlaintextAliasMetadataFields(body: unknown) {

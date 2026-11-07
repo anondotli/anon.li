@@ -71,9 +71,10 @@ describe("logger redaction", () => {
     it("redacts embedded credentials from error messages and stacks", () => {
         const error = new Error(
             "Request failed for user@example.com with Bearer bearer-secret " +
-            "at postgresql://db-user:db-password@db.example.com/app?token=query-secret",
+                "at postgresql://db-user:db-password@db.example.com/app?token=query-secret",
         )
-        error.stack = `${error.name}: ${error.message}\n` +
+        error.stack =
+            `${error.name}: ${error.message}\n` +
             "    at request (https://api.example.com/run?access_token=stack-secret)"
 
         const sanitized = sanitizeError(error, true)

@@ -32,7 +32,10 @@ type PlanSet = Record<PlanTier, PlanDefinition>
 // headline offer because the billing system only allows one active subscription
 // per user (see actions/create-checkout-session.ts) — mixing per-product subs
 // isn't actually possible, so leading with the bundle matches how billing works.
-const INDIVIDUAL_CONFIG: Record<IndividualProduct, { name: string; description: string; icon: typeof Mail; plans: PlanSet }> = {
+const INDIVIDUAL_CONFIG: Record<
+    IndividualProduct,
+    { name: string; description: string; icon: typeof Mail; plans: PlanSet }
+> = {
     alias: {
         name: "Alias",
         description: "Anonymous email aliases to protect your inbox",
@@ -88,7 +91,7 @@ export function PricingGrid({ user, currentPlanId, promotion }: PricingGridProps
     const wantsIndividual = initial.product !== "bundle"
     const [showIndividual, setShowIndividual] = useState(wantsIndividual)
     const [individualProduct, setIndividualProduct] = useState<IndividualProduct>(
-        wantsIndividual ? (initial.product as IndividualProduct) : "alias"
+        wantsIndividual ? (initial.product as IndividualProduct) : "alias",
     )
     const [highlightedTier, setHighlightedTier] = useState<PlanTier | null>(initial.tier)
 
@@ -124,7 +127,7 @@ export function PricingGrid({ user, currentPlanId, promotion }: PricingGridProps
     const renderRow = (plans: PlanSet, product: ProductType) => {
         const tierForRow = highlightProduct === product ? highlightedTier : null
         return (
-            <div className="grid md:grid-cols-3 gap-8 items-start max-w-7xl mx-auto">
+            <div className="mx-auto grid max-w-7xl items-start gap-8 md:grid-cols-3">
                 {TIER_ROW.map(({ id, isPopular, isDark }) => (
                     <div key={id} ref={tierForRow === id ? highlightRef : null}>
                         <PricingPlanCard
@@ -146,48 +149,53 @@ export function PricingGrid({ user, currentPlanId, promotion }: PricingGridProps
     }
 
     return (
-        <div className="py-24 md:py-32 bg-background">
-            <div className="container mx-auto px-6 max-w-6xl">
-                <div className="text-center space-y-6 mb-12">
-                    <h1 className="text-5xl md:text-6xl font-serif font-medium tracking-tight text-primary">
-                        Start free.<br />
+        <div className="bg-background py-24 md:py-32">
+            <div className="container mx-auto max-w-6xl px-6">
+                <div className="mb-12 space-y-6 text-center">
+                    <h1 className="font-serif text-5xl font-medium tracking-tight text-primary md:text-6xl">
+                        Start free.
+                        <br />
                         <span className="italic">Upgrade when you outgrow it.</span>
                     </h1>
-                    <p className="text-lg text-muted-foreground max-w-2xl mx-auto font-light leading-relaxed">
-                        One plan for everything: email aliases, end-to-end encrypted file drops, and confidential forms. No trials, no upsell popups — Free is designed to be usable forever.
+                    <p className="mx-auto max-w-2xl text-lg leading-relaxed font-light text-muted-foreground">
+                        One plan for everything: email aliases, end-to-end encrypted file drops, and confidential forms.
+                        No trials, no upsell popups — Free is designed to be usable forever.
                     </p>
                 </div>
 
                 {promotion && <PricingPromoBanner promotion={promotion} />}
 
                 {/* Billing Toggle */}
-                <div className="flex justify-center mb-12">
+                <div className="mb-12 flex justify-center">
                     <PricingToggle isYearly={isYearly} onToggle={setIsYearly} />
                 </div>
 
                 {/* Bundle — the headline offer */}
-                <div className="mb-10">
-                    {renderRow(BUNDLE_PLANS, "bundle")}
-                </div>
+                <div className="mb-10">{renderRow(BUNDLE_PLANS, "bundle")}</div>
 
                 {/* Individual products — quiet secondary path */}
-                <div ref={individualRef} className="mb-24 max-w-7xl mx-auto">
+                <div ref={individualRef} className="mx-auto mb-24 max-w-7xl">
                     <div className="flex justify-center">
                         <button
                             type="button"
                             onClick={() => setShowIndividual((v) => !v)}
                             aria-expanded={showIndividual}
-                            className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-secondary/30 px-5 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hover:border-primary/20"
+                            className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-secondary/30 px-5 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/20 hover:text-foreground"
                         >
                             Only need one product? Compare Alias, Drop &amp; Form plans
-                            <ChevronDown className={`h-4 w-4 transition-transform ${showIndividual ? "rotate-180" : ""}`} />
+                            <ChevronDown
+                                className={`h-4 w-4 transition-transform ${showIndividual ? "rotate-180" : ""}`}
+                            />
                         </button>
                     </div>
 
                     {showIndividual && (
                         <div className="mt-10 space-y-8">
-                            <Tabs value={individualProduct} onValueChange={(v) => handleIndividualChange(v as IndividualProduct)}>
-                                <TabsList className="grid w-full max-w-md mx-auto grid-cols-3 h-auto p-1.5 bg-secondary/50 rounded-2xl">
+                            <Tabs
+                                value={individualProduct}
+                                onValueChange={(v) => handleIndividualChange(v as IndividualProduct)}
+                            >
+                                <TabsList className="mx-auto grid h-auto w-full max-w-md grid-cols-3 rounded-2xl bg-secondary/50 p-1.5">
                                     {(Object.keys(INDIVIDUAL_CONFIG) as IndividualProduct[]).map((key) => {
                                         const config = INDIVIDUAL_CONFIG[key]
                                         const Icon = config.icon
@@ -195,7 +203,7 @@ export function PricingGrid({ user, currentPlanId, promotion }: PricingGridProps
                                             <TabsTrigger
                                                 key={key}
                                                 value={key}
-                                                className="flex items-center gap-2 py-3 px-4 rounded-xl data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+                                                className="flex items-center gap-2 rounded-xl px-4 py-3 transition-all data-[state=active]:bg-background data-[state=active]:shadow-sm"
                                             >
                                                 <Icon className="h-4 w-4" />
                                                 <span className="font-medium">{config.name}</span>
@@ -205,7 +213,7 @@ export function PricingGrid({ user, currentPlanId, promotion }: PricingGridProps
                                 </TabsList>
                             </Tabs>
 
-                            <p className="text-center text-muted-foreground font-light">
+                            <p className="text-center font-light text-muted-foreground">
                                 {INDIVIDUAL_CONFIG[individualProduct].description}
                             </p>
 

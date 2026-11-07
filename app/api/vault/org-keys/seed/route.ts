@@ -39,7 +39,13 @@ export async function POST(request: Request) {
             return withNoStore(apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401))
         }
 
-        const blocked = await enforceVaultRequestGuards({ request, requestId, identifier: session.user.id, route: ROUTE_NAME, csrf: true })
+        const blocked = await enforceVaultRequestGuards({
+            request,
+            requestId,
+            identifier: session.user.id,
+            route: ROUTE_NAME,
+            csrf: true,
+        })
         if (blocked) return blocked
 
         const body = await request.json().catch(() => null)

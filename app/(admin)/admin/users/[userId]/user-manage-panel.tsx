@@ -20,13 +20,7 @@ import {
 import { ConfirmDialog } from "@/components/admin/confirm-dialog"
 import { ShieldAlert } from "lucide-react"
 import { toast } from "sonner"
-import {
-    setUserAdmin,
-    setUserStorageLimit,
-    resetUser2FA,
-    setUserStrikes,
-    warnUser,
-} from "@/actions/admin"
+import { setUserAdmin, setUserStorageLimit, resetUser2FA, setUserStrikes, warnUser } from "@/actions/admin"
 
 const GB = 1024 * 1024 * 1024
 
@@ -85,7 +79,10 @@ export function UserManagePanel({ user }: UserManagePanelProps) {
             toast.error("Enter a valid strike count")
             return
         }
-        void run(() => setUserStrikes(user.id, value), value >= 3 ? "Strikes updated — account banned" : "Strikes updated")
+        void run(
+            () => setUserStrikes(user.id, value),
+            value >= 3 ? "Strikes updated — account banned" : "Strikes updated",
+        )
     }
 
     const handleWarn = async () => {
@@ -124,7 +121,9 @@ export function UserManagePanel({ user }: UserManagePanelProps) {
 
                 {/* Storage grant */}
                 <div className="space-y-2">
-                    <Label htmlFor="storage-grant" className="font-medium">Storage grant (GB)</Label>
+                    <Label htmlFor="storage-grant" className="font-medium">
+                        Storage grant (GB)
+                    </Label>
                     <p className="text-sm text-muted-foreground">
                         Effective storage is the greater of the plan limit and this grant.
                     </p>
@@ -148,9 +147,12 @@ export function UserManagePanel({ user }: UserManagePanelProps) {
 
                 {/* Strikes */}
                 <div className="space-y-2">
-                    <Label htmlFor="strikes" className="font-medium">ToS strikes</Label>
+                    <Label htmlFor="strikes" className="font-medium">
+                        ToS strikes
+                    </Label>
                     <p className="text-sm text-muted-foreground">
-                        Setting 3 or more strikes applies a full ban, like an automatic strike would. Lowering strikes does not lift an existing ban.
+                        Setting 3 or more strikes applies a full ban, like an automatic strike would. Lowering strikes
+                        does not lift an existing ban.
                     </p>
                     <div className="flex gap-2">
                         <Input
@@ -185,11 +187,15 @@ export function UserManagePanel({ user }: UserManagePanelProps) {
 
             <ConfirmDialog
                 open={pendingAdmin !== null}
-                onOpenChange={(open) => { if (!open) setPendingAdmin(null) }}
+                onOpenChange={(open) => {
+                    if (!open) setPendingAdmin(null)
+                }}
                 title={pendingAdmin ? "Grant admin access" : "Revoke admin access"}
-                description={pendingAdmin
-                    ? `Give ${user.email} full access to this admin panel, including bans, deletions and billing actions.`
-                    : `Remove ${user.email}'s access to this admin panel.`}
+                description={
+                    pendingAdmin
+                        ? `Give ${user.email} full access to this admin panel, including bans, deletions and billing actions.`
+                        : `Remove ${user.email}'s access to this admin panel.`
+                }
                 confirmLabel={pendingAdmin ? "Grant admin" : "Revoke admin"}
                 variant={pendingAdmin ? "destructive" : "default"}
                 onConfirm={async () => {

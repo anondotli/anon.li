@@ -26,14 +26,24 @@ vi.mock("@/lib/vault/server", () => ({ getVaultSession }))
 vi.mock("@/lib/vault/http", () => ({ enforceVaultRequestGuards }))
 vi.mock("@/lib/vault/api", () => ({ logVaultError: vi.fn(), logVaultWarn: vi.fn() }))
 vi.mock("@/lib/services/audit", () => ({ audit }))
-vi.mock("@prisma/client", () => ({ Prisma: { PrismaClientKnownRequestError: class extends Error { code = "" } } }))
+vi.mock("@prisma/client", () => ({
+    Prisma: {
+        PrismaClientKnownRequestError: class extends Error {
+            code = ""
+        },
+    },
+}))
 
 import { POST } from "@/app/api/vault/org-keys/seed/route"
 
 const ORG = "org-1"
 const body = { organizationId: ORG, wrappedOrgVaultKey: "sealed-blob" }
 const postReq = (b: unknown) =>
-    new Request("https://x/api/vault/org-keys/seed", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) })
+    new Request("https://x/api/vault/org-keys/seed", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(b),
+    })
 
 // Run the transaction callback against a tx that proxies to the mocked prisma.
 function runTx(impl: (tx: typeof prisma) => Promise<unknown>) {

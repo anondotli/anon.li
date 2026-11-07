@@ -12,12 +12,20 @@ const mocks = vi.hoisted(() => ({
     audit: vi.fn(),
 }))
 
-vi.mock("resend", () => ({ Resend: class { emails = { send: vi.fn() } } }))
+vi.mock("resend", () => ({
+    Resend: class {
+        emails = { send: vi.fn() }
+    },
+}))
 vi.mock("@/lib/prisma", () => ({ prisma: { cryptoPayment: { findUnique: mocks.cryptoPaymentFindUnique } } }))
 vi.mock("@/lib/services/drop-storage", () => ({ deleteDropFilesAndReleaseQuota: vi.fn() }))
 vi.mock("@/lib/storage", () => ({ abortMultipartUpload: vi.fn() }))
 vi.mock("@/lib/services/crypto-activation", () => ({ activateCryptoPayment: mocks.activateCryptoPayment }))
-vi.mock("@/lib/posthog.server", () => ({ flushPostHog: vi.fn(), trackServerEvent: vi.fn(), captureServerEvent: vi.fn() }))
+vi.mock("@/lib/posthog.server", () => ({
+    flushPostHog: vi.fn(),
+    trackServerEvent: vi.fn(),
+    captureServerEvent: vi.fn(),
+}))
 vi.mock("@/lib/services/audit", () => ({ audit: mocks.audit }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 vi.mock("@/lib/safe-action", () => ({
@@ -47,14 +55,22 @@ const heldPayment = {
 beforeEach(() => {
     vi.clearAllMocks()
     mocks.cryptoPaymentFindUnique.mockResolvedValue(heldPayment)
-    mocks.activateCryptoPayment.mockResolvedValue({ kind: "activated", periodEnd: new Date("2026-11-10T00:00:00Z"), interval: "monthly" })
+    mocks.activateCryptoPayment.mockResolvedValue({
+        kind: "activated",
+        periodEnd: new Date("2026-11-10T00:00:00Z"),
+        interval: "monthly",
+    })
 })
 
 describe("AdminService.activateHeldCryptoPayment", () => {
     it("activates a held payment without the Stripe conflict check", async () => {
         await AdminService.activateHeldCryptoPayment("cp_1")
 
-        expect(mocks.activateCryptoPayment).toHaveBeenCalledWith(heldPayment, { status: "finished" }, { ignoreConflict: true })
+        expect(mocks.activateCryptoPayment).toHaveBeenCalledWith(
+            heldPayment,
+            { status: "finished" },
+            { ignoreConflict: true },
+        )
     })
 
     it("refuses payments that are not held for review", async () => {

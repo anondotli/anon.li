@@ -41,9 +41,7 @@ describe("FormService.getSubmissionStats", () => {
     })
 
     it("rejects access from a non-owner scope", async () => {
-        await expect(
-            FormService.getSubmissionStats("form-1", personalScope("intruder")),
-        ).rejects.toThrow()
+        await expect(FormService.getSubmissionStats("form-1", personalScope("intruder"))).rejects.toThrow()
         expect(submissionCount).not.toHaveBeenCalled()
     })
 

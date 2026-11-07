@@ -30,29 +30,23 @@ const filterOptions = [
     { value: "alias", label: "Aliases" },
 ]
 
-export function TakedownsTable({
-    takedowns,
-    total,
-    page,
-    totalPages,
-    search,
-    type
-}: TakedownsTableProps) {
+export function TakedownsTable({ takedowns, total, page, totalPages, search, type }: TakedownsTableProps) {
     const columns: Column<AdminTakedownRow>[] = [
         {
             header: "Type",
-            accessor: (row) => <Badge variant="outline" className="capitalize">{row.type}</Badge>
+            accessor: (row) => (
+                <Badge variant="outline" className="capitalize">
+                    {row.type}
+                </Badge>
+            ),
         },
         {
             header: "Resource",
             accessor: (row) => (
-                <Link
-                    href={`${TYPE_PATHS[row.type]}/${row.id}`}
-                    className="text-sm font-mono hover:underline"
-                >
+                <Link href={`${TYPE_PATHS[row.type]}/${row.id}`} className="font-mono text-sm hover:underline">
                     {row.type === "drop" ? `${row.label.slice(0, 12)}...` : row.label}
                 </Link>
-            )
+            ),
         },
         {
             header: "Reason",
@@ -60,27 +54,25 @@ export function TakedownsTable({
                 <span className="text-sm">
                     {row.reason || <span className="text-muted-foreground">No reason</span>}
                 </span>
-            )
+            ),
         },
         {
             header: "Details",
-            accessor: (row) => <span className="text-sm text-muted-foreground">{row.detail}</span>
+            accessor: (row) => <span className="text-sm text-muted-foreground">{row.detail}</span>,
         },
         {
             header: "Owner",
-            accessor: (row) => <UserLink user={row.user} />
+            accessor: (row) => <UserLink user={row.user} />,
         },
         {
             header: "Taken Down",
-            accessor: (row) => row.takenDownAt ? (
-                formatRelativeTime(row.takenDownAt)
-            ) : "-"
+            accessor: (row) => (row.takenDownAt ? formatRelativeTime(row.takenDownAt) : "-"),
         },
         {
             header: "Actions",
             accessor: (row) => <TakedownActions item={row} />,
-            className: "w-32"
-        }
+            className: "w-32",
+        },
     ]
 
     return (

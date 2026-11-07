@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import crypto from "crypto"
 
 /**
  * One-click email unsubscribe tokens.
@@ -12,15 +12,15 @@ import crypto from "crypto";
  * forgeable links with a public fallback secret.
  */
 
-const HMAC_SCOPE = "unsub";
-const HMAC_LENGTH = 32;
+const HMAC_SCOPE = "unsub"
+const HMAC_LENGTH = 32
 
 function getSecret(): string {
-    const secret = process.env.AUTH_SECRET;
+    const secret = process.env.AUTH_SECRET
     if (!secret) {
-        throw new Error("AUTH_SECRET is required for unsubscribe tokens");
+        throw new Error("AUTH_SECRET is required for unsubscribe tokens")
     }
-    return secret;
+    return secret
 }
 
 function hmac(userId: string): string {
@@ -28,32 +28,32 @@ function hmac(userId: string): string {
         .createHmac("sha256", getSecret())
         .update(`${HMAC_SCOPE}:${userId}`)
         .digest("base64url")
-        .slice(0, HMAC_LENGTH);
+        .slice(0, HMAC_LENGTH)
 }
 
 function signUnsubscribeToken(userId: string): string {
-    return `${userId}.${hmac(userId)}`;
+    return `${userId}.${hmac(userId)}`
 }
 
 export function verifyUnsubscribeToken(token: string): string | null {
-    const dot = token.lastIndexOf(".");
-    if (dot <= 0 || dot === token.length - 1) return null;
+    const dot = token.lastIndexOf(".")
+    if (dot <= 0 || dot === token.length - 1) return null
 
-    const userId = token.slice(0, dot);
-    const providedMac = token.slice(dot + 1);
-    const expectedMac = hmac(userId);
+    const userId = token.slice(0, dot)
+    const providedMac = token.slice(dot + 1)
+    const expectedMac = hmac(userId)
 
-    if (providedMac.length !== expectedMac.length) return null;
+    if (providedMac.length !== expectedMac.length) return null
 
-    const provided = Buffer.from(providedMac);
-    const expected = Buffer.from(expectedMac);
-    if (!crypto.timingSafeEqual(provided, expected)) return null;
+    const provided = Buffer.from(providedMac)
+    const expected = Buffer.from(expectedMac)
+    if (!crypto.timingSafeEqual(provided, expected)) return null
 
-    return userId;
+    return userId
 }
 
 export function unsubscribeUrl(userId: string): string {
-    const base = process.env.NEXT_PUBLIC_APP_URL;
-    const token = signUnsubscribeToken(userId);
-    return `${base}/api/email/unsubscribe?token=${encodeURIComponent(token)}`;
+    const base = process.env.NEXT_PUBLIC_APP_URL
+    const token = signUnsubscribeToken(userId)
+    return `${base}/api/email/unsubscribe?token=${encodeURIComponent(token)}`
 }

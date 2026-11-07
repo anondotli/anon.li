@@ -50,19 +50,19 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         <div className="min-h-screen">
             {/* Back link header */}
             <div className="border-b border-border/40 bg-secondary/20">
-                <div className="container mx-auto px-6 md:px-8 max-w-3xl py-4">
+                <div className="container mx-auto max-w-3xl px-6 py-4 md:px-8">
                     <Link
                         href="/blog"
-                        className="inline-flex items-center text-sm text-muted-foreground hover:text-primary transition-colors group"
+                        className="group inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-primary"
                     >
-                        <ArrowLeft className="w-4 h-4 mr-2 transition-transform group-hover:-translate-x-1" />
+                        <ArrowLeft className="mr-2 h-4 w-4 transition-transform group-hover:-translate-x-1" />
                         Back to Blog
                     </Link>
                 </div>
             </div>
 
             {/* Article */}
-            <article className="container mx-auto px-6 md:px-8 max-w-3xl py-12 md:py-16">
+            <article className="container mx-auto max-w-3xl px-6 py-12 md:px-8 md:py-16">
                 <BlogHeader
                     title={file.metadata.title as string}
                     publishedAt={file.metadata.publishedAt as string}
@@ -76,8 +76,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 </div>
 
                 {/* Article footer */}
-                <footer className="mt-16 pt-8 border-t border-border/40">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <footer className="mt-16 border-t border-border/40 pt-8">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="text-sm text-muted-foreground">
                             Published on{" "}
                             {new Date(file.metadata.publishedAt as string).toLocaleDateString("en-US", {

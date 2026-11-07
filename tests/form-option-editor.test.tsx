@@ -42,16 +42,24 @@ describe("FormBlocksEditor choice editing", () => {
         fireEvent.click(screen.getByRole("button", { name: "Expand Pick" }))
         fireEvent.click(screen.getByRole("button", { name: /add option/i }))
 
-        expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({
-            fields: [expect.objectContaining({ options: ["Option 2", "Option 3", "Option 4"] })],
-        }))
+        expect(onChange).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                fields: [expect.objectContaining({ options: ["Option 2", "Option 3", "Option 4"] })],
+            }),
+        )
     })
 
     it("does not let a ranking question drop below two choices", async () => {
         const { FormBlocksEditor } = await import("@/components/form/dashboard/blocks-editor")
         render(
             <FormBlocksEditor
-                schema={schemaWith({ id: "rank", type: "ranking", label: "Rank", required: false, options: ["A", "B"] })}
+                schema={schemaWith({
+                    id: "rank",
+                    type: "ranking",
+                    label: "Rank",
+                    required: false,
+                    options: ["A", "B"],
+                })}
                 onChange={vi.fn()}
             />,
         )

@@ -29,12 +29,18 @@ export default async function RecipientsPage() {
                 <div className="flex flex-col gap-4 border-b border-border/40 pb-6">
                     <div className="space-y-1">
                         <div className="flex items-center gap-3">
-                            <Button variant="ghost" size="icon" asChild className="h-8 w-8" aria-label="Back to aliases">
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                asChild
+                                className="h-8 w-8"
+                                aria-label="Back to aliases"
+                            >
                                 <Link href="/dashboard/alias">
                                     <ArrowLeft className="h-4 w-4" />
                                 </Link>
                             </Button>
-                            <h1 className="text-2xl font-medium tracking-tight font-serif sm:text-3xl">Recipients</h1>
+                            <h1 className="font-serif text-2xl font-medium tracking-tight sm:text-3xl">Recipients</h1>
                         </div>
                     </div>
                 </div>
@@ -48,9 +54,7 @@ export default async function RecipientsPage() {
 
     // Fetch recipients
     const recipients = await RecipientService.getRecipients(scope)
-    const limitContext = scope.organizationId
-        ? await getOrgLimitContext(scope.organizationId)
-        : user
+    const limitContext = scope.organizationId ? await getOrgLimitContext(scope.organizationId) : user
     const recipientLimit = getRecipientLimit(limitContext)
     const recipientCount = recipients.length
     const recipientPercent = recipientLimit === -1 ? 0 : Math.min((recipientCount / recipientLimit) * 100, 100)
@@ -65,7 +69,7 @@ export default async function RecipientsPage() {
                                 <ArrowLeft className="h-4 w-4" />
                             </Link>
                         </Button>
-                        <h1 className="text-2xl font-medium tracking-tight font-serif sm:text-3xl">Recipients</h1>
+                        <h1 className="font-serif text-2xl font-medium tracking-tight sm:text-3xl">Recipients</h1>
                     </div>
                     <p className="pl-11 text-sm font-light text-muted-foreground sm:text-base">
                         Manage email addresses where your aliases forward to.
@@ -81,7 +85,7 @@ export default async function RecipientsPage() {
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
-                <div className="border rounded-xl p-4 space-y-3">
+                <div className="space-y-3 rounded-xl border p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm font-medium">Recipients</span>
                         <span className="text-sm text-muted-foreground">
@@ -90,30 +94,34 @@ export default async function RecipientsPage() {
                     </div>
                     <Progress value={recipientPercent} className="h-2" />
                 </div>
-                <div className="border rounded-xl p-4 space-y-3">
+                <div className="space-y-3 rounded-xl border p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm font-medium">Verified</span>
                         <span className="text-sm text-muted-foreground">
-                            {recipients.filter(r => r.verified).length} of {recipientCount}
+                            {recipients.filter((r) => r.verified).length} of {recipientCount}
                         </span>
                     </div>
-                    <Progress 
-                        value={recipientCount > 0 ? (recipients.filter(r => r.verified).length / recipientCount) * 100 : 0} 
-                        className="h-2" 
+                    <Progress
+                        value={
+                            recipientCount > 0
+                                ? (recipients.filter((r) => r.verified).length / recipientCount) * 100
+                                : 0
+                        }
+                        className="h-2"
                     />
                 </div>
             </div>
 
             {/* Downgrade Warning */}
             {!scope.organizationId && user.downgradedAt && (
-                <div className="flex items-start gap-3 px-4 py-3 rounded-lg text-sm bg-destructive/10 text-destructive border border-destructive/20">
-                    <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+                <div className="flex items-start gap-3 rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     <div>
                         <p className="font-medium">Your account has been downgraded to the free tier.</p>
-                        <p className="text-destructive/80 mt-1">
-                            Excess recipients will be scheduled for removal {DOWNGRADE_SCHEDULING_DELAY_DAYS} days after downgrade
-                            and permanently deleted {DOWNGRADE_DELETION_DELAY_DAYS} days later.{" "}
-                            <Link href="/dashboard/billing" className="underline font-medium text-destructive">
+                        <p className="mt-1 text-destructive/80">
+                            Excess recipients will be scheduled for removal {DOWNGRADE_SCHEDULING_DELAY_DAYS} days after
+                            downgrade and permanently deleted {DOWNGRADE_DELETION_DELAY_DAYS} days later.{" "}
+                            <Link href="/dashboard/billing" className="font-medium text-destructive underline">
                                 Renew your subscription
                             </Link>{" "}
                             to keep all your recipients.
@@ -124,20 +132,18 @@ export default async function RecipientsPage() {
 
             {/* Usage Warning */}
             {recipientLimit !== -1 && recipientCount >= recipientLimit && (
-                <div className="flex items-start gap-2 px-3 py-2 rounded-lg text-sm bg-destructive/10 text-destructive border border-destructive/20">
-                    <span>
-                        You&apos;ve reached your recipient limit. Upgrade to add more forwarding addresses.
-                    </span>
+                <div className="flex items-start gap-2 rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                    <span>You&apos;ve reached your recipient limit. Upgrade to add more forwarding addresses.</span>
                 </div>
             )}
 
             {recipients.length === 0 ? (
                 <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border/60 bg-secondary/20 p-8 text-center animate-in fade-in-50 sm:p-12">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 mb-4">
+                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
                         <Mail className="h-6 w-6 text-primary" />
                     </div>
-                    <h3 className="text-xl font-medium font-serif mb-2">No recipients yet</h3>
-                    <p className="mb-6 text-muted-foreground font-light max-w-sm mx-auto">
+                    <h3 className="mb-2 font-serif text-xl font-medium">No recipients yet</h3>
+                    <p className="mx-auto mb-6 max-w-sm font-light text-muted-foreground">
                         Add an email address to forward your alias emails to.
                     </p>
                     <div className="w-full sm:w-auto sm:scale-110">

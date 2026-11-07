@@ -64,12 +64,14 @@ vi.mock("@/lib/vault/drop-owner-keys", () => ({
     DropOwnerKeyConflictError,
 }))
 
-function makeSession(overrides?: Partial<{
-    userId: string
-    twoFactorEnabled: boolean
-    twoFactorVerified: boolean
-    sessionId: string
-}>) {
+function makeSession(
+    overrides?: Partial<{
+        userId: string
+        twoFactorEnabled: boolean
+        twoFactorVerified: boolean
+        sessionId: string
+    }>,
+) {
     return {
         user: {
             id: overrides?.userId ?? "user-123",
@@ -163,10 +165,12 @@ describe("vault routes", () => {
     it("returns deterministic bootstrap data for a known user", async () => {
         const { POST } = await import("@/app/api/vault/bootstrap/route")
 
-        const response = await POST(new Request("http://localhost/api/vault/bootstrap", {
-            method: "POST",
-            body: JSON.stringify({ email: "User@example.com" }),
-        }))
+        const response = await POST(
+            new Request("http://localhost/api/vault/bootstrap", {
+                method: "POST",
+                body: JSON.stringify({ email: "User@example.com" }),
+            }),
+        )
 
         const payload = await readJson(response)
         expect(response.status).toBe(200)
@@ -178,10 +182,12 @@ describe("vault routes", () => {
         rateLimit.mockResolvedValueOnce(apiError("Too many requests", ErrorCodes.RATE_LIMITED, "req-bootstrap", 429))
         const { POST } = await import("@/app/api/vault/bootstrap/route")
 
-        const response = await POST(new Request("http://localhost/api/vault/bootstrap", {
-            method: "POST",
-            body: JSON.stringify({ email: "user@example.com" }),
-        }))
+        const response = await POST(
+            new Request("http://localhost/api/vault/bootstrap", {
+                method: "POST",
+                body: JSON.stringify({ email: "user@example.com" }),
+            }),
+        )
 
         const payload = await readJson(response)
         expect(response.status).toBe(429)
@@ -193,15 +199,17 @@ describe("vault routes", () => {
         getVaultSession.mockResolvedValueOnce(null)
         const { POST } = await import("@/app/api/vault/setup/route")
 
-        const response = await POST(new Request("http://localhost/api/vault/setup", {
-            method: "POST",
-            body: JSON.stringify({
-                authSecret: "a".repeat(32),
-                authSalt: "b".repeat(43),
-                vaultSalt: "c".repeat(43),
-                passwordWrappedVaultKey: "d".repeat(64),
+        const response = await POST(
+            new Request("http://localhost/api/vault/setup", {
+                method: "POST",
+                body: JSON.stringify({
+                    authSecret: "a".repeat(32),
+                    authSalt: "b".repeat(43),
+                    vaultSalt: "c".repeat(43),
+                    passwordWrappedVaultKey: "d".repeat(64),
+                }),
             }),
-        }))
+        )
 
         const payload = await readJson(response)
         expect(response.status).toBe(401)
@@ -213,10 +221,12 @@ describe("vault routes", () => {
     })
 
     it("rejects vault setup until 2FA is verified", async () => {
-        getVaultSession.mockResolvedValueOnce(makeSession({
-            twoFactorEnabled: true,
-            twoFactorVerified: false,
-        }))
+        getVaultSession.mockResolvedValueOnce(
+            makeSession({
+                twoFactorEnabled: true,
+                twoFactorVerified: false,
+            }),
+        )
         const { POST } = await import("@/app/api/vault/setup/route")
 
         const response = await POST(new Request("http://localhost/api/vault/setup", { method: "POST" }))
@@ -257,15 +267,17 @@ describe("vault routes", () => {
         prisma.userSecurity.findUnique.mockResolvedValueOnce(null)
         const { POST } = await import("@/app/api/vault/setup/route")
 
-        const response = await POST(new Request("http://localhost/api/vault/setup", {
-            method: "POST",
-            body: JSON.stringify({
-                authSecret: "a".repeat(32),
-                authSalt: "b".repeat(43),
-                vaultSalt: "c".repeat(43),
-                passwordWrappedVaultKey: "d".repeat(64),
+        const response = await POST(
+            new Request("http://localhost/api/vault/setup", {
+                method: "POST",
+                body: JSON.stringify({
+                    authSecret: "a".repeat(32),
+                    authSalt: "b".repeat(43),
+                    vaultSalt: "c".repeat(43),
+                    passwordWrappedVaultKey: "d".repeat(64),
+                }),
             }),
-        }))
+        )
 
         const payload = await readJson(response)
         expect(response.status).toBe(200)
@@ -295,15 +307,17 @@ describe("vault routes", () => {
         })
         const { POST } = await import("@/app/api/vault/setup/route")
 
-        const response = await POST(new Request("http://localhost/api/vault/setup", {
-            method: "POST",
-            body: JSON.stringify({
-                authSecret: "a".repeat(32),
-                authSalt: "b".repeat(43),
-                vaultSalt: "c".repeat(43),
-                passwordWrappedVaultKey: "d".repeat(64),
+        const response = await POST(
+            new Request("http://localhost/api/vault/setup", {
+                method: "POST",
+                body: JSON.stringify({
+                    authSecret: "a".repeat(32),
+                    authSalt: "b".repeat(43),
+                    vaultSalt: "c".repeat(43),
+                    passwordWrappedVaultKey: "d".repeat(64),
+                }),
             }),
-        }))
+        )
 
         expect(response.status).toBe(200)
         expect(verifyCredentialSecret).not.toHaveBeenCalled()
@@ -317,15 +331,17 @@ describe("vault routes", () => {
         prisma.userSecurity.findUnique.mockResolvedValueOnce(null)
         const { POST } = await import("@/app/api/vault/setup/route")
 
-        const response = await POST(new Request("http://localhost/api/vault/setup", {
-            method: "POST",
-            body: JSON.stringify({
-                authSecret: "a".repeat(32),
-                authSalt: "b".repeat(43),
-                vaultSalt: "c".repeat(43),
-                passwordWrappedVaultKey: "d".repeat(64),
+        const response = await POST(
+            new Request("http://localhost/api/vault/setup", {
+                method: "POST",
+                body: JSON.stringify({
+                    authSecret: "a".repeat(32),
+                    authSalt: "b".repeat(43),
+                    vaultSalt: "c".repeat(43),
+                    passwordWrappedVaultKey: "d".repeat(64),
+                }),
             }),
-        }))
+        )
 
         const payload = await readJson(response)
         expect(response.status).toBe(401)
@@ -340,16 +356,18 @@ describe("vault routes", () => {
         verifyCredentialSecret.mockResolvedValueOnce(false)
         const { POST } = await import("@/app/api/vault/setup/route")
 
-        const response = await POST(new Request("http://localhost/api/vault/setup", {
-            method: "POST",
-            body: JSON.stringify({
-                currentPassword: "wrong-password-value",
-                authSecret: "a".repeat(32),
-                authSalt: "b".repeat(43),
-                vaultSalt: "c".repeat(43),
-                passwordWrappedVaultKey: "d".repeat(64),
+        const response = await POST(
+            new Request("http://localhost/api/vault/setup", {
+                method: "POST",
+                body: JSON.stringify({
+                    currentPassword: "wrong-password-value",
+                    authSecret: "a".repeat(32),
+                    authSalt: "b".repeat(43),
+                    vaultSalt: "c".repeat(43),
+                    passwordWrappedVaultKey: "d".repeat(64),
+                }),
             }),
-        }))
+        )
 
         const payload = await readJson(response)
         expect(response.status).toBe(401)
@@ -379,16 +397,18 @@ describe("vault routes", () => {
         })
         const { POST } = await import("@/app/api/vault/setup/route")
 
-        const response = await POST(new Request("http://localhost/api/vault/setup", {
-            method: "POST",
-            body: JSON.stringify({
-                currentPassword: "legacy-1",
-                authSecret: "a".repeat(32),
-                authSalt: "b".repeat(43),
-                vaultSalt: "c".repeat(43),
-                passwordWrappedVaultKey: "d".repeat(64),
+        const response = await POST(
+            new Request("http://localhost/api/vault/setup", {
+                method: "POST",
+                body: JSON.stringify({
+                    currentPassword: "legacy-1",
+                    authSecret: "a".repeat(32),
+                    authSalt: "b".repeat(43),
+                    vaultSalt: "c".repeat(43),
+                    passwordWrappedVaultKey: "d".repeat(64),
+                }),
             }),
-        }))
+        )
 
         const payload = await readJson(response)
         expect(response.status).toBe(200)
@@ -475,16 +495,18 @@ describe("vault routes", () => {
     it("changes the vault password and rotates vault generation", async () => {
         const { POST } = await import("@/app/api/vault/change-password/route")
 
-        const response = await POST(new Request("http://localhost/api/vault/change-password", {
-            method: "POST",
-            body: JSON.stringify({
-                currentAuthSecret: "a".repeat(32),
-                newAuthSecret: "b".repeat(32),
-                newAuthSalt: "c".repeat(43),
-                newVaultSalt: "d".repeat(43),
-                newPasswordWrappedVaultKey: "e".repeat(64),
+        const response = await POST(
+            new Request("http://localhost/api/vault/change-password", {
+                method: "POST",
+                body: JSON.stringify({
+                    currentAuthSecret: "a".repeat(32),
+                    newAuthSecret: "b".repeat(32),
+                    newAuthSalt: "c".repeat(43),
+                    newVaultSalt: "d".repeat(43),
+                    newPasswordWrappedVaultKey: "e".repeat(64),
+                }),
             }),
-        }))
+        )
 
         const payload = await readJson(response)
         expect(response.status).toBe(200)
@@ -523,26 +545,22 @@ describe("vault routes", () => {
         prisma.drop.findFirst.mockResolvedValueOnce({ id: "drop-123" })
         const { POST } = await import("@/app/api/vault/drop-keys/route")
 
-        const response = await POST(new Request("http://localhost/api/vault/drop-keys", {
-            method: "POST",
-            body: JSON.stringify({
-                dropId: "drop-123",
-                wrappedKey: "e".repeat(32),
-                vaultId: "cmau000000000000000000001",
-                vaultGeneration: 1,
+        const response = await POST(
+            new Request("http://localhost/api/vault/drop-keys", {
+                method: "POST",
+                body: JSON.stringify({
+                    dropId: "drop-123",
+                    wrappedKey: "e".repeat(32),
+                    vaultId: "cmau000000000000000000001",
+                    vaultGeneration: 1,
+                }),
             }),
-        }))
+        )
 
         const payload = await readJson(response)
         expect(response.status).toBe(200)
         expect(payload.data?.dropId).toBe("drop-123")
-        expect(persistOwnedDropKey).toHaveBeenCalledWith(
-            prisma,
-            "user-123",
-            "drop-123",
-            "e".repeat(32),
-            1,
-        )
+        expect(persistOwnedDropKey).toHaveBeenCalledWith(prisma, "user-123", "drop-123", "e".repeat(32), 1)
         expect(prisma.drop.findFirst).toHaveBeenCalledWith({
             where: {
                 id: "drop-123",
@@ -557,15 +575,17 @@ describe("vault routes", () => {
         prisma.drop.findFirst.mockResolvedValueOnce(null)
         const { POST } = await import("@/app/api/vault/drop-keys/route")
 
-        const response = await POST(new Request("http://localhost/api/vault/drop-keys", {
-            method: "POST",
-            body: JSON.stringify({
-                dropId: "org-drop",
-                wrappedKey: "e".repeat(32),
-                vaultId: "cmau000000000000000000001",
-                vaultGeneration: 1,
+        const response = await POST(
+            new Request("http://localhost/api/vault/drop-keys", {
+                method: "POST",
+                body: JSON.stringify({
+                    dropId: "org-drop",
+                    wrappedKey: "e".repeat(32),
+                    vaultId: "cmau000000000000000000001",
+                    vaultGeneration: 1,
+                }),
             }),
-        }))
+        )
 
         expect(response.status).toBe(404)
         expect(prisma.drop.findFirst).toHaveBeenCalledWith({

@@ -57,48 +57,23 @@ const HOME_PRIMARY_FEATURE_IDS = [
 const HOME_ADVANCED_GROUPS = [
     {
         label: "Alias",
-        ids: [
-            "alias_custom_domains",
-            "alias_recipients",
-            "alias_pgp_forwarding",
-            "alias_encrypted_metadata",
-        ],
+        ids: ["alias_custom_domains", "alias_recipients", "alias_pgp_forwarding", "alias_encrypted_metadata"],
     },
     {
         label: "Drop",
-        ids: [
-            "drop_password_protection",
-            "drop_expiry_download_limits",
-            "drop_link_controls",
-            "drop_qr_sharing",
-        ],
+        ids: ["drop_password_protection", "drop_expiry_download_limits", "drop_link_controls", "drop_qr_sharing"],
     },
     {
         label: "Form",
-        ids: [
-            "form_password_protection",
-            "form_attachments",
-            "form_submission_caps",
-            "form_iframe_embed",
-        ],
+        ids: ["form_password_protection", "form_attachments", "form_submission_caps", "form_iframe_embed"],
     },
     {
         label: "Trust & safety",
-        ids: [
-            "trust_open_source",
-            "trust_no_logs",
-            "trust_two_factor",
-            "trust_warrant_canary",
-        ],
+        ids: ["trust_open_source", "trust_no_logs", "trust_two_factor", "trust_warrant_canary"],
     },
 ] as const
 
-const HOME_TOOL_FEATURE_IDS = [
-    "developer_mcp",
-    "developer_rest_api",
-    "developer_cli",
-    "developer_extension",
-] as const
+const HOME_TOOL_FEATURE_IDS = ["developer_mcp", "developer_rest_api", "developer_cli", "developer_extension"] as const
 
 const FEATURE_ICONS: Record<string, LucideIcon> = {
     alias_private_aliases: Mail,
@@ -158,12 +133,15 @@ if (process.env.NODE_ENV === "development") {
 
 export function FeaturesSection() {
     return (
-        <section id="features" className="w-full py-12 md:py-20 bg-background">
+        <section id="features" className="w-full bg-background py-12 md:py-20">
             <div className="container mx-auto px-6">
-                <div className="mb-8 md:mb-14 space-y-4 max-w-2xl">
-                    <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">What anon.li protects</h2>
-                    <p className="text-base md:text-lg text-muted-foreground font-light">
-                        The main flows stay simple, while deeper privacy, security, and automation controls are ready when you need them.
+                <div className="mb-8 max-w-2xl space-y-4 md:mb-14">
+                    <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
+                        What anon.li protects
+                    </h2>
+                    <p className="text-base font-light text-muted-foreground md:text-lg">
+                        The main flows stay simple, while deeper privacy, security, and automation controls are ready
+                        when you need them.
                     </p>
                 </div>
 
@@ -211,12 +189,11 @@ function FeatureLinkCard({ feature }: { feature: FeaturePresentation }) {
     const Icon = FEATURE_ICONS[feature.id] ?? Shield
 
     return (
-        <Link href={feature.href} className="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-xl">
-            <FeatureCard
-                icon={<Icon className="h-6 w-6" />}
-                title={feature.title}
-                description={feature.description}
-            />
+        <Link
+            href={feature.href}
+            className="block h-full rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+        >
+            <FeatureCard icon={<Icon className="h-6 w-6" />} title={feature.title} description={feature.description} />
         </Link>
     )
 }
@@ -224,7 +201,7 @@ function FeatureLinkCard({ feature }: { feature: FeaturePresentation }) {
 function AdvancedGroup({ label, features }: { label: string; features: FeaturePresentation[] }) {
     return (
         <div>
-            <h4 className="text-xs font-medium uppercase tracking-wider text-muted-foreground/70">{label}</h4>
+            <h4 className="text-xs font-medium tracking-wider text-muted-foreground/70 uppercase">{label}</h4>
             <ul className="mt-3 space-y-1">
                 {features.map((feature) => {
                     const Icon = FEATURE_ICONS[feature.id] ?? Shield
@@ -256,7 +233,7 @@ function ToolCard({ feature }: { feature: FeaturePresentation }) {
             href={feature.href}
             className={cn(
                 "group flex items-start gap-3 rounded-xl border border-border/40 bg-background/60 p-3.5",
-                "transition-colors hover:border-primary/30 hover:bg-background"
+                "transition-colors hover:border-primary/30 hover:bg-background",
             )}
         >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
@@ -264,7 +241,9 @@ function ToolCard({ feature }: { feature: FeaturePresentation }) {
             </span>
             <span className="min-w-0">
                 <span className="block text-sm font-medium group-hover:text-primary">{feature.shortTitle}</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{feature.description}</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+                    {feature.description}
+                </span>
             </span>
         </Link>
     )

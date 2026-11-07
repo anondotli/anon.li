@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic"
 
-const InteractiveDotGrid = dynamic(() => import("./dot-grid").then(m => m.InteractiveDotGrid), {
+const InteractiveDotGrid = dynamic(() => import("./dot-grid").then((m) => m.InteractiveDotGrid), {
     ssr: false,
     loading: () => null,
 })

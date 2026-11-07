@@ -18,7 +18,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/vault/client", () => ({
     readVaultApiData: mocks.readVaultApiData,
     VaultApiError: class VaultApiError extends Error {
-        constructor(message: string, readonly code: string) {
+        constructor(
+            message: string,
+            readonly code: string,
+        ) {
             super(message)
         }
     },
@@ -63,7 +66,11 @@ function routeApi() {
         }
         if (input.startsWith("/api/vault/org-keys?")) return { memberKey: memberKeyRow, currentGeneration }
         if (input === "/api/vault/identity") {
-            return { identityPublicKey: "P".repeat(88), wrappedIdentityPrivateKey: "W".repeat(120), identityKeyGeneration: 1 }
+            return {
+                identityPublicKey: "P".repeat(88),
+                wrappedIdentityPrivateKey: "W".repeat(120),
+                identityKeyGeneration: 1,
+            }
         }
         throw new Error(`unexpected ${input}`)
     })
@@ -99,8 +106,10 @@ describe("org vault grant self-heal", () => {
 
         // Afterwards the server reports no grant; the state stays explained.
         expect(await getOrgKeyAccessState("org-a", vaultKey)).toBe("regrant-required")
-        expect(await bootstrapOrgVault({ orgId: "org-a", vaultKey, canManage: false }))
-            .toEqual({ status: "regrant-required", grantedCount: 0 })
+        expect(await bootstrapOrgVault({ orgId: "org-a", vaultKey, canManage: false })).toEqual({
+            status: "regrant-required",
+            grantedCount: 0,
+        })
         expect(releaseCalls()).toHaveLength(1)
     })
 
@@ -141,15 +150,15 @@ describe("org vault grant self-heal", () => {
         expect(await getOrgKeyAccessState("org-f", vaultKey)).toBe("key-unrecoverable")
         expect(await getOrgKeyAccessState("org-f", vaultKey)).toBe("key-unrecoverable")
         expect(releaseCalls()).toHaveLength(1)
-        expect(await bootstrapOrgVault({ orgId: "org-f", vaultKey, canManage: false }))
-            .toEqual({ status: "key-unrecoverable", grantedCount: 0 })
+        expect(await bootstrapOrgVault({ orgId: "org-f", vaultKey, canManage: false })).toEqual({
+            status: "key-unrecoverable",
+            grantedCount: 0,
+        })
     })
 
     it("re-resolves once when the grant changed before the release (org-g)", async () => {
         const orgKey = {} as CryptoKey
-        mocks.unwrapOrgVaultKeyForMember
-            .mockRejectedValueOnce(operationError())
-            .mockResolvedValueOnce(orgKey)
+        mocks.unwrapOrgVaultKeyForMember.mockRejectedValueOnce(operationError()).mockResolvedValueOnce(orgKey)
         releaseResponse = () => {
             // An admin re-granted in the meantime: server keeps the row.
             memberKeyRow = { wrappedOrgVaultKey: sealed, orgKeyGeneration: 1 }
@@ -193,7 +202,9 @@ describe("cached org key invalidation", () => {
         const result = await withOrgKeyGenerationRetry("org-s", async () => {
             const handle = await getOrgVaultKey("org-s", vaultKey)
             usedKeys.push(handle!.key)
-            return usedKeys.length === 1 ? { error: "Team encryption key changed", code: "ORG_KEY_GENERATION_MISMATCH" } : { success: true }
+            return usedKeys.length === 1
+                ? { error: "Team encryption key changed", code: "ORG_KEY_GENERATION_MISMATCH" }
+                : { success: true }
         })
 
         expect(result).toEqual({ success: true })

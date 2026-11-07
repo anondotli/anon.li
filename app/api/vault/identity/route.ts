@@ -23,12 +23,14 @@ import {
  * the grant flow.
  */
 
-const publishIdentitySchema = z.object({
-    identityPublicKey: identityPublicKeySchema,
-    wrappedIdentityPrivateKey: wrappedIdentityPrivateKeySchema,
-    vaultId: vaultIdSchema,
-    vaultGeneration: vaultGenerationSchema,
-}).strict()
+const publishIdentitySchema = z
+    .object({
+        identityPublicKey: identityPublicKeySchema,
+        wrappedIdentityPrivateKey: wrappedIdentityPrivateKeySchema,
+        vaultId: vaultIdSchema,
+        vaultGeneration: vaultGenerationSchema,
+    })
+    .strict()
 const ROUTE_NAME = "vault-identity"
 
 export async function GET(request: Request) {
@@ -138,10 +140,15 @@ export async function POST(request: Request) {
             ])
         }
 
-        return withNoStore(apiSuccess({
-            identityPublicKey: validation.data.identityPublicKey,
-            identityKeyGeneration: validation.data.vaultGeneration,
-        }, requestId))
+        return withNoStore(
+            apiSuccess(
+                {
+                    identityPublicKey: validation.data.identityPublicKey,
+                    identityKeyGeneration: validation.data.vaultGeneration,
+                },
+                requestId,
+            ),
+        )
     } catch (error) {
         logVaultError(ROUTE_NAME, "Identity key publish failed", error, { requestId })
         return withNoStore(apiError("Internal server error", ErrorCodes.INTERNAL_ERROR, requestId, 500))

@@ -66,7 +66,8 @@ interface RoutePolicy {
     /** Rate limit key (applied after auth) */
     rateLimit?: keyof typeof rateLimiters
     /** Override the identifier used for route-level rate limiting */
-    rateLimitIdentifier?: string | ((ctx: PolicyContext, routeContext?: unknown) => string | null | Promise<string | null>)
+    rateLimitIdentifier?:
+        string | ((ctx: PolicyContext, routeContext?: unknown) => string | null | Promise<string | null>)
     /**
      * Check a feature ban: "upload" = banFileUpload, "alias" = banAliasCreation.
      * A full account ban is already enforced by every authenticated mode.
@@ -150,7 +151,10 @@ function toPolicyRateLimitResponse(limited: Response, requestId: string): Respon
     let response: Response
     if (limited.status === 429) {
         const resetMs = Number(limited.headers.get("X-RateLimit-Reset"))
-        response = apiRateLimitError(requestId, new Date(Number.isFinite(resetMs) && resetMs > 0 ? resetMs : Date.now()))
+        response = apiRateLimitError(
+            requestId,
+            new Date(Number.isFinite(resetMs) && resetMs > 0 ? resetMs : Date.now()),
+        )
     } else {
         // Fail-closed limiter could not reach Redis (503).
         response = apiError(
@@ -174,7 +178,10 @@ function toPolicyRateLimitResponse(limited: Response, requestId: string): Respon
  * Returns a standard Next.js route handler function.
  */
 export function withPolicy(policy: RoutePolicy, handler: PolicyHandler<void>): (request: Request) => Promise<Response>
-export function withPolicy<TRouteContext>(policy: RoutePolicy, handler: PolicyHandler<TRouteContext>): (request: Request, routeContext: TRouteContext) => Promise<Response>
+export function withPolicy<TRouteContext>(
+    policy: RoutePolicy,
+    handler: PolicyHandler<TRouteContext>,
+): (request: Request, routeContext: TRouteContext) => Promise<Response>
 export function withPolicy<TRouteContext = void>(policy: RoutePolicy, handler: PolicyHandler<TRouteContext>) {
     return async (request: Request, routeContext: TRouteContext): Promise<Response> => {
         const requestId = generateRequestId()
@@ -196,62 +203,147 @@ async function runPolicy<TRouteContext>(
     routeContext: TRouteContext,
     requestId: string,
 ): Promise<Response> {
-        const require2FA = policy.require2FA ?? true
+    const require2FA = policy.require2FA ?? true
 
-        try {
-            // Defense-in-depth: an API-key-capable route with neither a monthly
-            // apiQuota nor a per-request rateLimit would be unthrottled. Today every
-            // such route sets one or both; warn loudly on any future regression
-            // instead of silently shipping unmetered API access.
-            if (
-                (policy.auth === "api_key" || policy.auth === "api_key_or_session" || policy.auth === "optional_api_key_or_session") &&
-                !policy.apiQuota &&
-                !policy.rateLimit
-            ) {
-                logger.warn("API-key route has neither apiQuota nor rateLimit; request is unthrottled", {
-                    path: new URL(request.url).pathname,
-                })
+    try {
+        // Defense-in-depth: an API-key-capable route with neither a monthly
+        // apiQuota nor a per-request rateLimit would be unthrottled. Today every
+        // such route sets one or both; warn loudly on any future regression
+        // instead of silently shipping unmetered API access.
+        if (
+            (policy.auth === "api_key" ||
+                policy.auth === "api_key_or_session" ||
+                policy.auth === "optional_api_key_or_session") &&
+            !policy.apiQuota &&
+            !policy.rateLimit
+        ) {
+            logger.warn("API-key route has neither apiQuota nor rateLimit; request is unthrottled", {
+                path: new URL(request.url).pathname,
+            })
+        }
+
+        let userId: string | null = null
+        let user: PolicyContext["user"] = null
+        let apiKeyId: string | undefined
+        let organizationId: string | null = null
+        let orgRole: OrgRole | null = null
+        let rateLimitHeaders: Headers | null = null
+
+        // ── Authentication ──────────────────────────────────────────
+
+        if (policy.auth === "api_key") {
+            const result = await validateApiKey(request, policy.apiQuota)
+            if (!result) {
+                return apiError("Unauthorized - API key required", ErrorCodes.UNAUTHORIZED, requestId, 401)
             }
-
-            let userId: string | null = null
-            let user: PolicyContext["user"] = null
-            let apiKeyId: string | undefined
-            let organizationId: string | null = null
-            let orgRole: OrgRole | null = null
-            let rateLimitHeaders: Headers | null = null
-
-            // ── Authentication ──────────────────────────────────────────
-
-            if (policy.auth === "api_key") {
-                const result = await validateApiKey(request, policy.apiQuota)
-                if (!result) {
-                    return apiError("Unauthorized - API key required", ErrorCodes.UNAUTHORIZED, requestId, 401)
-                }
-                if (!result.rateLimit.success) {
+            if (!result.rateLimit.success) {
+                return withApiHeaders(
+                    apiRateLimitError(requestId, result.rateLimit.reset, true),
+                    requestId,
+                    createRateLimitHeaders(result.rateLimit),
+                )
+            }
+            userId = result.user.id
+            user = result.user
+            apiKeyId = result.apiKeyId
+            rateLimitHeaders = createRateLimitHeaders(result.rateLimit)
+            if (result.organizationId) {
+                organizationId = result.organizationId
+                orgRole = ORG_API_KEY_ROLE
+            }
+        } else if (policy.auth === "session") {
+            const session = await auth()
+            if (!session?.user?.id) {
+                return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401)
+            }
+            if (require2FA && requiresTwoFactorChallenge(session)) {
+                return apiError("Two-factor authentication required", ErrorCodes.UNAUTHORIZED, requestId, 401)
+            }
+            if (orgRequiresTwoFactorSetup(session)) {
+                return apiError(
+                    "Your team requires two-factor authentication. Enable it in your security settings.",
+                    ErrorCodes.FORBIDDEN,
+                    requestId,
+                    403,
+                )
+            }
+            if (policy.requireCsrf) {
+                validateCsrf(request)
+            }
+            const dbUser = await getAuthUserState(session.user.id)
+            if (!dbUser || dbUser.banned) {
+                return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401)
+            }
+            userId = session.user.id
+            user = dbUser
+            organizationId = session.activeOrganizationId
+            orgRole = session.activeOrgRole
+        } else if (policy.auth === "api_key_or_session" || policy.auth === "optional_api_key_or_session") {
+            // Try API key first
+            const apiKeyResult = await validateApiKey(request, policy.apiQuota)
+            if (apiKeyResult) {
+                if (!apiKeyResult.rateLimit.success) {
                     return withApiHeaders(
-                        apiRateLimitError(requestId, result.rateLimit.reset, true),
+                        apiRateLimitError(requestId, apiKeyResult.rateLimit.reset, true),
                         requestId,
-                        createRateLimitHeaders(result.rateLimit),
+                        createRateLimitHeaders(apiKeyResult.rateLimit),
                     )
                 }
-                userId = result.user.id
-                user = result.user
-                apiKeyId = result.apiKeyId
-                rateLimitHeaders = createRateLimitHeaders(result.rateLimit)
-                if (result.organizationId) {
-                    organizationId = result.organizationId
+                userId = apiKeyResult.user.id
+                user = apiKeyResult.user
+                apiKeyId = apiKeyResult.apiKeyId
+                rateLimitHeaders = createRateLimitHeaders(apiKeyResult.rateLimit)
+                if (apiKeyResult.organizationId) {
+                    organizationId = apiKeyResult.organizationId
                     orgRole = ORG_API_KEY_ROLE
                 }
-            } else if (policy.auth === "session") {
+            } else if (hasExplicitApiKey(request)) {
+                return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401)
+            } else {
+                // Fall back to session
                 const session = await auth()
-                if (!session?.user?.id) {
+                // In optional mode, a session that can't pass the 2FA gates
+                // (mid-challenge, or org requires 2FA it hasn't enrolled) is
+                // treated as anonymous rather than rejected, so it can still
+                // use the public flow (form submit / upload token) like any
+                // signed-out visitor. It never gains authenticated identity.
+                const sessionFailsTwoFactorGate =
+                    !!session?.user?.id &&
+                    ((require2FA && requiresTwoFactorChallenge(session)) || orgRequiresTwoFactorSetup(session))
+                if (
+                    !session?.user?.id ||
+                    (policy.auth === "optional_api_key_or_session" && sessionFailsTwoFactorGate)
+                ) {
+                    if (policy.auth === "optional_api_key_or_session") {
+                        const ctx: PolicyContext = {
+                            requestId,
+                            request,
+                            userId,
+                            user,
+                            apiKeyId,
+                            organizationId,
+                            orgRole,
+                            rateLimitHeaders,
+                        }
+
+                        const rateLimited = await applyPolicyRateLimit(policy, ctx, routeContext)
+                        if (rateLimited) return rateLimited
+
+                        const response = await handler(ctx, routeContext)
+                        return withApiHeaders(response, requestId, rateLimitHeaders)
+                    }
                     return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401)
                 }
                 if (require2FA && requiresTwoFactorChallenge(session)) {
                     return apiError("Two-factor authentication required", ErrorCodes.UNAUTHORIZED, requestId, 401)
                 }
                 if (orgRequiresTwoFactorSetup(session)) {
-                    return apiError("Your team requires two-factor authentication. Enable it in your security settings.", ErrorCodes.FORBIDDEN, requestId, 403)
+                    return apiError(
+                        "Your team requires two-factor authentication. Enable it in your security settings.",
+                        ErrorCodes.FORBIDDEN,
+                        requestId,
+                        403,
+                    )
                 }
                 if (policy.requireCsrf) {
                     validateCsrf(request)
@@ -264,168 +356,101 @@ async function runPolicy<TRouteContext>(
                 user = dbUser
                 organizationId = session.activeOrganizationId
                 orgRole = session.activeOrgRole
-            } else if (policy.auth === "api_key_or_session" || policy.auth === "optional_api_key_or_session") {
-                // Try API key first
-                const apiKeyResult = await validateApiKey(request, policy.apiQuota)
-                if (apiKeyResult) {
-                    if (!apiKeyResult.rateLimit.success) {
-                        return withApiHeaders(
-                            apiRateLimitError(requestId, apiKeyResult.rateLimit.reset, true),
-                            requestId,
-                            createRateLimitHeaders(apiKeyResult.rateLimit),
-                        )
-                    }
-                    userId = apiKeyResult.user.id
-                    user = apiKeyResult.user
-                    apiKeyId = apiKeyResult.apiKeyId
-                    rateLimitHeaders = createRateLimitHeaders(apiKeyResult.rateLimit)
-                    if (apiKeyResult.organizationId) {
-                        organizationId = apiKeyResult.organizationId
-                        orgRole = ORG_API_KEY_ROLE
-                    }
-                } else if (hasExplicitApiKey(request)) {
-                    return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401)
-                } else {
-                    // Fall back to session
-                    const session = await auth()
-                    // In optional mode, a session that can't pass the 2FA gates
-                    // (mid-challenge, or org requires 2FA it hasn't enrolled) is
-                    // treated as anonymous rather than rejected, so it can still
-                    // use the public flow (form submit / upload token) like any
-                    // signed-out visitor. It never gains authenticated identity.
-                    const sessionFailsTwoFactorGate = !!session?.user?.id && (
-                        (require2FA && requiresTwoFactorChallenge(session)) ||
-                        orgRequiresTwoFactorSetup(session)
-                    )
-                    if (!session?.user?.id || (policy.auth === "optional_api_key_or_session" && sessionFailsTwoFactorGate)) {
-                        if (policy.auth === "optional_api_key_or_session") {
-                            const ctx: PolicyContext = {
-                                requestId,
-                                request,
-                                userId,
-                                user,
-                                apiKeyId,
-                                organizationId,
-                                orgRole,
-                                rateLimitHeaders,
-                            }
-
-                            const rateLimited = await applyPolicyRateLimit(policy, ctx, routeContext)
-                            if (rateLimited) return rateLimited
-
-                            const response = await handler(ctx, routeContext)
-                            return withApiHeaders(response, requestId, rateLimitHeaders)
-                        }
-                        return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401)
-                    }
-                    if (require2FA && requiresTwoFactorChallenge(session)) {
-                        return apiError("Two-factor authentication required", ErrorCodes.UNAUTHORIZED, requestId, 401)
-                    }
-                    if (orgRequiresTwoFactorSetup(session)) {
-                        return apiError("Your team requires two-factor authentication. Enable it in your security settings.", ErrorCodes.FORBIDDEN, requestId, 403)
-                    }
-                    if (policy.requireCsrf) {
-                        validateCsrf(request)
-                    }
-                    const dbUser = await getAuthUserState(session.user.id)
-                    if (!dbUser || dbUser.banned) {
-                        return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401)
-                    }
-                    userId = session.user.id
-                    user = dbUser
-                    organizationId = session.activeOrganizationId
-                    orgRole = session.activeOrgRole
-                }
             }
-            // auth === "none": userId remains null
-
-            // ── Organization context enforcement ────────────────────────
-
-            if (policy.organization === "required" && !organizationId) {
-                return apiError("No active organization", ErrorCodes.FORBIDDEN, requestId, 403)
-            }
-            if (policy.minOrgRole && !meetsMinRole(orgRole, policy.minOrgRole)) {
-                return apiError("Insufficient organization role", ErrorCodes.FORBIDDEN, requestId, 403)
-            }
-
-            if (policy.organizationAccess && organizationId) {
-                const organization = await getOrganizationAccessState(organizationId)
-                if (!organization.exists) {
-                    return apiError("Organization is no longer available", ErrorCodes.FORBIDDEN, requestId, 403)
-                }
-                if (organization.suspended) {
-                    return apiError(
-                        "This organization has been suspended. Please contact support.",
-                        ErrorCodes.FORBIDDEN,
-                        requestId,
-                        403,
-                    )
-                }
-                if (policy.organizationAccess === "subscribed" && !organization.subscribed) {
-                    return apiError(
-                        "An active Business subscription is required for this organization.",
-                        ErrorCodes.PAYMENT_REQUIRED,
-                        requestId,
-                        402,
-                    )
-                }
-            }
-
-            // ── Ban checks ──────────────────────────────────────────────
-
-            if (policy.checkBan && userId) {
-                const banState = await prisma.user.findUnique({
-                    where: { id: userId },
-                    select: { banFileUpload: true, banAliasCreation: true },
-                })
-                if (banState) {
-                    const ban = evaluateBan(banState, policy.checkBan)
-                    if (ban) {
-                        return apiError(ban.reason, ErrorCodes.FORBIDDEN, requestId, 403)
-                    }
-                }
-            }
-
-            // ── Rate limiting ───────────────────────────────────────────
-
-            const rateLimited = await applyPolicyRateLimit(policy, {
-                requestId,
-                request,
-                userId,
-                user,
-                apiKeyId,
-                organizationId,
-                orgRole,
-                rateLimitHeaders,
-            }, routeContext)
-            if (rateLimited) {
-                return rateLimited
-            }
-
-            // ── Execute handler ─────────────────────────────────────────
-
-            const ctx: PolicyContext = {
-                requestId,
-                request,
-                userId,
-                user,
-                apiKeyId,
-                organizationId,
-                orgRole,
-                rateLimitHeaders,
-            }
-
-            const response = await handler(ctx, routeContext)
-            return withApiHeaders(response, requestId, rateLimitHeaders)
-        } catch (error) {
-            // Typed client errors (4xx) are expected outcomes, not incidents.
-            // Server-side typed errors are logged here; unknown errors are
-            // logged by apiErrorFromUnknown. Either way: exactly once.
-            if (error instanceof ApiError && error.statusCode >= 500) {
-                logger.error("Route handler error", error, { path: new URL(request.url).pathname })
-            }
-            return apiErrorFromUnknown(error, requestId)
         }
+        // auth === "none": userId remains null
+
+        // ── Organization context enforcement ────────────────────────
+
+        if (policy.organization === "required" && !organizationId) {
+            return apiError("No active organization", ErrorCodes.FORBIDDEN, requestId, 403)
+        }
+        if (policy.minOrgRole && !meetsMinRole(orgRole, policy.minOrgRole)) {
+            return apiError("Insufficient organization role", ErrorCodes.FORBIDDEN, requestId, 403)
+        }
+
+        if (policy.organizationAccess && organizationId) {
+            const organization = await getOrganizationAccessState(organizationId)
+            if (!organization.exists) {
+                return apiError("Organization is no longer available", ErrorCodes.FORBIDDEN, requestId, 403)
+            }
+            if (organization.suspended) {
+                return apiError(
+                    "This organization has been suspended. Please contact support.",
+                    ErrorCodes.FORBIDDEN,
+                    requestId,
+                    403,
+                )
+            }
+            if (policy.organizationAccess === "subscribed" && !organization.subscribed) {
+                return apiError(
+                    "An active Business subscription is required for this organization.",
+                    ErrorCodes.PAYMENT_REQUIRED,
+                    requestId,
+                    402,
+                )
+            }
+        }
+
+        // ── Ban checks ──────────────────────────────────────────────
+
+        if (policy.checkBan && userId) {
+            const banState = await prisma.user.findUnique({
+                where: { id: userId },
+                select: { banFileUpload: true, banAliasCreation: true },
+            })
+            if (banState) {
+                const ban = evaluateBan(banState, policy.checkBan)
+                if (ban) {
+                    return apiError(ban.reason, ErrorCodes.FORBIDDEN, requestId, 403)
+                }
+            }
+        }
+
+        // ── Rate limiting ───────────────────────────────────────────
+
+        const rateLimited = await applyPolicyRateLimit(
+            policy,
+            {
+                requestId,
+                request,
+                userId,
+                user,
+                apiKeyId,
+                organizationId,
+                orgRole,
+                rateLimitHeaders,
+            },
+            routeContext,
+        )
+        if (rateLimited) {
+            return rateLimited
+        }
+
+        // ── Execute handler ─────────────────────────────────────────
+
+        const ctx: PolicyContext = {
+            requestId,
+            request,
+            userId,
+            user,
+            apiKeyId,
+            organizationId,
+            orgRole,
+            rateLimitHeaders,
+        }
+
+        const response = await handler(ctx, routeContext)
+        return withApiHeaders(response, requestId, rateLimitHeaders)
+    } catch (error) {
+        // Typed client errors (4xx) are expected outcomes, not incidents.
+        // Server-side typed errors are logged here; unknown errors are
+        // logged by apiErrorFromUnknown. Either way: exactly once.
+        if (error instanceof ApiError && error.statusCode >= 500) {
+            logger.error("Route handler error", error, { path: new URL(request.url).pathname })
+        }
+        return apiErrorFromUnknown(error, requestId)
+    }
 }
 
 /**

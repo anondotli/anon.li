@@ -7,24 +7,19 @@
 
 import { z } from "zod"
 
-import {
-    apiError,
-    apiList,
-    apiSuccessWithStatus,
-    ErrorCodes,
-    withNoStore,
-    zodErrorToDetails,
-} from "@/lib/api-response"
+import { apiError, apiList, apiSuccessWithStatus, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api-response"
 import { getApiKeys } from "@/lib/data/api-key"
 import { withPolicy, scopeFromContext } from "@/lib/route-policy"
 import { ApiKeyService } from "@/lib/services/api-key"
 
 export const dynamic = "force-dynamic"
 
-const createApiKeySchema = z.object({
-    label: z.string().trim().min(1).max(100).optional(),
-    expires_in_days: z.number().int().min(1).max(365).optional(),
-}).strict()
+const createApiKeySchema = z
+    .object({
+        label: z.string().trim().min(1).max(100).optional(),
+        expires_in_days: z.number().int().min(1).max(365).optional(),
+    })
+    .strict()
 
 export const GET = withPolicy(
     {
@@ -37,18 +32,22 @@ export const GET = withPolicy(
         }
 
         const apiKeys = await getApiKeys(scopeFromContext(ctx))
-        return apiList(apiKeys.map((key) => ({
-            id: key.id,
-            key_prefix: key.keyPrefix,
-            label: key.label,
-            created_at: key.createdAt.toISOString(),
-            last_used_at: key.lastUsedAt?.toISOString() ?? null,
-            expires_at: key.expiresAt?.toISOString() ?? null,
-        })), ctx.requestId, {
-            total: apiKeys.length,
-            limit: apiKeys.length,
-            offset: 0,
-        })
+        return apiList(
+            apiKeys.map((key) => ({
+                id: key.id,
+                key_prefix: key.keyPrefix,
+                label: key.label,
+                created_at: key.createdAt.toISOString(),
+                last_used_at: key.lastUsedAt?.toISOString() ?? null,
+                expires_at: key.expiresAt?.toISOString() ?? null,
+            })),
+            ctx.requestId,
+            {
+                total: apiKeys.length,
+                limit: apiKeys.length,
+                offset: 0,
+            },
+        )
     },
 )
 
@@ -86,13 +85,19 @@ export const POST = withPolicy(
             expiresAt,
         )
 
-        return withNoStore(apiSuccessWithStatus({
-            id: apiKey.id,
-            key: apiKey.key,
-            key_prefix: apiKey.keyPrefix,
-            label: apiKey.label,
-            created_at: apiKey.createdAt.toISOString(),
-            expires_at: apiKey.expiresAt?.toISOString() ?? null,
-        }, ctx.requestId, 201))
+        return withNoStore(
+            apiSuccessWithStatus(
+                {
+                    id: apiKey.id,
+                    key: apiKey.key,
+                    key_prefix: apiKey.keyPrefix,
+                    label: apiKey.label,
+                    created_at: apiKey.createdAt.toISOString(),
+                    expires_at: apiKey.expiresAt?.toISOString() ?? null,
+                },
+                ctx.requestId,
+                201,
+            ),
+        )
     },
 )

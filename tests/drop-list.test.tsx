@@ -46,23 +46,14 @@ vi.mock("@/lib/vault/crypto", () => ({
 vi.mock("@/lib/crypto.client", () => ({
     cryptoService: {
         base64UrlToArrayBuffer: (value: string) => callBase64UrlToArrayBuffer(value),
-        decryptFilename: (encryptedFilename: string, key: CryptoKey, iv: Uint8Array) => decryptFilename(encryptedFilename, key, iv),
+        decryptFilename: (encryptedFilename: string, key: CryptoKey, iv: Uint8Array) =>
+            decryptFilename(encryptedFilename, key, iv),
     },
 }))
 
 vi.mock("@/components/drop/qr-code-share", () => ({
-    QRCodeShare: ({
-        encryptionKey,
-        url,
-    }: {
-        encryptionKey?: string | null
-        url: string
-    }) => (
-        <div
-            data-key={encryptionKey ?? ""}
-            data-testid={`qr-share:${url.split("/").pop() ?? "drop"}`}
-            data-url={url}
-        />
+    QRCodeShare: ({ encryptionKey, url }: { encryptionKey?: string | null; url: string }) => (
+        <div data-key={encryptionKey ?? ""} data-testid={`qr-share:${url.split("/").pop() ?? "drop"}`} data-url={url} />
     ),
 }))
 
@@ -177,11 +168,7 @@ describe("DropList", () => {
         expect(writeText).toHaveBeenCalledWith(`${origin}/d/drop-link#${LINK_KEY}`)
 
         fireEvent.click(screen.getByLabelText("Open / Download"))
-        expect(windowOpen).toHaveBeenCalledWith(
-            `${origin}/d/drop-link#${LINK_KEY}`,
-            "_blank",
-            "noopener,noreferrer",
-        )
+        expect(windowOpen).toHaveBeenCalledWith(`${origin}/d/drop-link#${LINK_KEY}`, "_blank", "noopener,noreferrer")
     })
 
     it("keeps the current list on screen while a refresh re-decrypts", async () => {
@@ -191,7 +178,15 @@ describe("DropList", () => {
         ])
         const linkDrop = createDrop({
             id: "drop-link",
-            files: [{ id: "file-link", encryptedName: "enc-link-name", size: "1", mimeType: "text/plain", iv: "ponmlkjihgfedcba" }],
+            files: [
+                {
+                    id: "file-link",
+                    encryptedName: "enc-link-name",
+                    size: "1",
+                    mimeType: "text/plain",
+                    iv: "ponmlkjihgfedcba",
+                },
+            ],
         })
 
         const { DropList } = await import("@/components/drop/drop-list")
@@ -200,12 +195,23 @@ describe("DropList", () => {
 
         // Simulate router.refresh(): new server props whose key fetch is slow.
         let releaseRefresh!: (value: unknown) => void
-        fetchWrappedDropKeys.mockImplementationOnce(() => new Promise((resolve) => {
-            releaseRefresh = resolve
-        }))
+        fetchWrappedDropKeys.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    releaseRefresh = resolve
+                }),
+        )
         const goodDrop = createDrop({
             id: "drop-good",
-            files: [{ id: "file-good", encryptedName: "enc-good-name", size: "1", mimeType: "text/plain", iv: "ponmlkjihgfedcba" }],
+            files: [
+                {
+                    id: "file-good",
+                    encryptedName: "enc-good-name",
+                    size: "1",
+                    mimeType: "text/plain",
+                    iv: "ponmlkjihgfedcba",
+                },
+            ],
         })
         rerender(<DropList initialDrops={[linkDrop, goodDrop]} storage={storage} />)
         await new Promise((resolve) => setTimeout(resolve, 10))
@@ -259,11 +265,7 @@ describe("DropList", () => {
         expect(writeText).toHaveBeenCalledWith(`${origin}/d/drop-password`)
 
         fireEvent.click(screen.getByLabelText("Open / Download"))
-        expect(windowOpen).toHaveBeenCalledWith(
-            `${origin}/d/drop-password`,
-            "_blank",
-            "noopener,noreferrer",
-        )
+        expect(windowOpen).toHaveBeenCalledWith(`${origin}/d/drop-password`, "_blank", "noopener,noreferrer")
     })
 
     it("isolates key failures to the affected row", async () => {
@@ -312,8 +314,12 @@ describe("DropList", () => {
         const unavailableRow = screen.getByText("Drop drop-bad...").closest("tr")
         expect(unavailableRow).toBeTruthy()
 
-        const unavailableCopyButton = within(unavailableRow as HTMLElement).getByLabelText("Copy Link") as HTMLButtonElement
-        const unavailableToggleButton = within(unavailableRow as HTMLElement).getByLabelText("Disable Link") as HTMLButtonElement
+        const unavailableCopyButton = within(unavailableRow as HTMLElement).getByLabelText(
+            "Copy Link",
+        ) as HTMLButtonElement
+        const unavailableToggleButton = within(unavailableRow as HTMLElement).getByLabelText(
+            "Disable Link",
+        ) as HTMLButtonElement
 
         expect(unavailableCopyButton.disabled).toBe(true)
         expect(unavailableToggleButton.disabled).toBe(false)

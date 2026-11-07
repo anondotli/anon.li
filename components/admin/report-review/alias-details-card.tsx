@@ -18,7 +18,7 @@ export function AliasDetailsCard({ alias, loading }: AliasDetailsCardProps) {
     return (
         <Card>
             <CardHeader className="py-3">
-                <CardTitle className="text-sm font-medium flex items-center justify-between">
+                <CardTitle className="flex items-center justify-between text-sm font-medium">
                     <span className="flex items-center gap-2">
                         <Mail className="h-4 w-4" />
                         Alias Details
@@ -27,7 +27,7 @@ export function AliasDetailsCard({ alias, loading }: AliasDetailsCardProps) {
                         <Link href={`/admin/aliases/${alias.id}`}>
                             <Button variant="ghost" size="sm">
                                 View in Admin
-                                <ExternalLink className="h-3 w-3 ml-1" />
+                                <ExternalLink className="ml-1 h-3 w-3" />
                             </Button>
                         </Link>
                     )}
@@ -39,10 +39,10 @@ export function AliasDetailsCard({ alias, loading }: AliasDetailsCardProps) {
                         <Loader2 className="h-4 w-4 animate-spin" />
                     </div>
                 ) : alias ? (
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                    <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
                         <div>
                             <Label className="text-xs text-muted-foreground">Alias</Label>
-                            <p className="mt-1 font-mono text-sm truncate">{alias.email}</p>
+                            <p className="mt-1 truncate font-mono text-sm">{alias.email}</p>
                         </div>
                         <div>
                             <Label className="text-xs text-muted-foreground">Status</Label>

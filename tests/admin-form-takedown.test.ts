@@ -121,8 +121,7 @@ describe("AdminService — form takedown / restore", () => {
             userId: "user_1",
         })
 
-        await expect(AdminService.restoreForm("form_1"))
-            .rejects.toMatchObject({ name: "ValidationError" })
+        await expect(AdminService.restoreForm("form_1")).rejects.toMatchObject({ name: "ValidationError" })
         expect(db.form.updateMany).not.toHaveBeenCalled()
     })
 
@@ -134,8 +133,7 @@ describe("AdminService — form takedown / restore", () => {
         })
         db.form.updateMany.mockResolvedValue({ count: 0 })
 
-        await expect(AdminService.restoreForm("form_1"))
-            .rejects.toMatchObject({ name: "ValidationError" })
+        await expect(AdminService.restoreForm("form_1")).rejects.toMatchObject({ name: "ValidationError" })
         expect(db.$executeRaw).not.toHaveBeenCalled()
     })
 

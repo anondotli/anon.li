@@ -41,7 +41,11 @@ describe("ensureIdentityKeypair", () => {
 
     it("provisions + publishes when no keypair exists yet", async () => {
         readVaultApiData
-            .mockResolvedValueOnce({ identityPublicKey: null, wrappedIdentityPrivateKey: null, identityKeyGeneration: null })
+            .mockResolvedValueOnce({
+                identityPublicKey: null,
+                wrappedIdentityPrivateKey: null,
+                identityKeyGeneration: null,
+            })
             .mockResolvedValueOnce({ identityPublicKey: "NEW_PUB" })
         provisionIdentityKeypair.mockResolvedValue({
             identityPublicKey: "NEW_PUB",
@@ -65,7 +69,11 @@ describe("ensureIdentityKeypair", () => {
 
     it("re-publishes the SAME keypair when only the generation moved (vault password change)", async () => {
         readVaultApiData
-            .mockResolvedValueOnce({ identityPublicKey: "KEPT_PUB", wrappedIdentityPrivateKey: "KEPT_WRAPPED", identityKeyGeneration: 2 })
+            .mockResolvedValueOnce({
+                identityPublicKey: "KEPT_PUB",
+                wrappedIdentityPrivateKey: "KEPT_WRAPPED",
+                identityKeyGeneration: 2,
+            })
             .mockResolvedValueOnce({ identityPublicKey: "KEPT_PUB" })
         recoverIdentityPrivateKey.mockResolvedValue("private-key")
 
@@ -87,7 +95,11 @@ describe("ensureIdentityKeypair", () => {
     it("re-provisions when the stored keypair no longer unwraps under the vault key", async () => {
         recoverIdentityPrivateKey.mockRejectedValue(new Error("OperationError"))
         readVaultApiData
-            .mockResolvedValueOnce({ identityPublicKey: "OLD_PUB", wrappedIdentityPrivateKey: "old", identityKeyGeneration: 2 })
+            .mockResolvedValueOnce({
+                identityPublicKey: "OLD_PUB",
+                wrappedIdentityPrivateKey: "old",
+                identityKeyGeneration: 2,
+            })
             .mockResolvedValueOnce({ identityPublicKey: "ROTATED_PUB" })
         provisionIdentityKeypair.mockResolvedValue({
             identityPublicKey: "ROTATED_PUB",

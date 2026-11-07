@@ -25,13 +25,15 @@ const mocks = vi.hoisted(() => ({
     extractStoredKeyMaterial: vi.fn(),
     upsertCachedWrappedDropKey: vi.fn(),
     fetch: vi.fn(),
-    vault: { current: null as null | {
-        status: "unlocked";
-        vaultGeneration: number;
-        vaultId: string;
-        wrapDropKey: ReturnType<typeof vi.fn>;
-        wrapDropKeyForOrg: ReturnType<typeof vi.fn>;
-    } },
+    vault: {
+        current: null as null | {
+            status: "unlocked"
+            vaultGeneration: number
+            vaultId: string
+            wrapDropKey: ReturnType<typeof vi.fn>
+            wrapDropKeyForOrg: ReturnType<typeof vi.fn>
+        },
+    },
     onComplete: vi.fn(),
     toastError: vi.fn(),
     toastSuccess: vi.fn(),
@@ -155,10 +157,12 @@ describe("useDropUpload finalization retry", () => {
     })
 
     it("retries the same guest drop and ETag manifest without aborting or re-uploading", async () => {
-        const { result } = renderHook(() => useDropUpload({
-            guest: true,
-            onComplete: mocks.onComplete,
-        }))
+        const { result } = renderHook(() =>
+            useDropUpload({
+                guest: true,
+                onComplete: mocks.onComplete,
+            }),
+        )
         const file = new File(["hello"], "hello.txt", { type: "text/plain" })
 
         act(() => result.current.setFiles([file]))
@@ -173,9 +177,7 @@ describe("useDropUpload finalization retry", () => {
 
         const firstFinishCall = mocks.finishGuestDrop.mock.calls[0]!
         expect(firstFinishCall[0]).toBe("drop-1")
-        expect(firstFinishCall[1]).toEqual([
-            { fileId: "file-1", chunks: [{ chunkIndex: 0, etag: "etag-1" }] },
-        ])
+        expect(firstFinishCall[1]).toEqual([{ fileId: "file-1", chunks: [{ chunkIndex: 0, etag: "etag-1" }] }])
         expect(firstFinishCall[2]).toBe("upload-token-1")
 
         await act(async () => {
@@ -216,14 +218,14 @@ describe("useDropUpload finalization retry", () => {
             s3UploadId: "auth-multipart-1",
             uploadUrls: { 1: "https://r2.example/auth-part-1" },
         })
-        mocks.finishDrop
-            .mockRejectedValueOnce(new Error("Finalization response lost"))
-            .mockResolvedValueOnce(undefined)
+        mocks.finishDrop.mockRejectedValueOnce(new Error("Finalization response lost")).mockResolvedValueOnce(undefined)
 
-        const { result } = renderHook(() => useDropUpload({
-            guest: false,
-            onComplete: mocks.onComplete,
-        }))
+        const { result } = renderHook(() =>
+            useDropUpload({
+                guest: false,
+                onComplete: mocks.onComplete,
+            }),
+        )
         const file = new File(["hello"], "hello.txt", { type: "text/plain" })
 
         act(() => result.current.setFiles([file]))

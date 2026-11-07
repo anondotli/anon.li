@@ -20,8 +20,8 @@ export function PageHero({ badge, title, subtitle, actions, children, background
         <section className="relative flex min-h-[80vh] w-full items-center justify-center overflow-hidden py-12 md:py-20 lg:py-24">
             <GlowBackground variant={background} />
 
-            <div className="container relative z-10 mx-auto w-full px-6">
-                <div className="flex animate-in flex-col items-center space-y-5 text-center duration-700 fade-in">
+            <div className="relative z-10 container mx-auto w-full px-6">
+                <div className="flex flex-col items-center space-y-5 text-center duration-700 animate-in fade-in">
                     {badge}
 
                     <div className="mx-auto w-full max-w-5xl space-y-6">
@@ -29,7 +29,7 @@ export function PageHero({ badge, title, subtitle, actions, children, background
                             {title}
                         </h1>
                         {subtitle && (
-                            <p className="mx-auto max-w-2xl font-light leading-relaxed text-muted-foreground md:text-lg lg:text-xl">
+                            <p className="mx-auto max-w-2xl leading-relaxed font-light text-muted-foreground md:text-lg lg:text-xl">
                                 {subtitle}
                             </p>
                         )}

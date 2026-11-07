@@ -23,13 +23,7 @@ export function EntityLink({ type, id, label, className }: EntityLinkProps) {
     const displayLabel = label || id
 
     return (
-        <Link
-            href={href}
-            className={cn(
-                "text-primary hover:underline font-medium",
-                className
-            )}
-        >
+        <Link href={href} className={cn("font-medium text-primary hover:underline", className)}>
             {displayLabel}
         </Link>
     )
@@ -49,12 +43,5 @@ export function UserLink({ user, className }: UserLinkProps) {
         return <span className="text-muted-foreground">-</span>
     }
 
-    return (
-        <EntityLink
-            type="user"
-            id={user.id}
-            label={user.email || user.name || user.id}
-            className={className}
-        />
-    )
+    return <EntityLink type="user" id={user.id} label={user.email || user.name || user.id} className={className} />
 }

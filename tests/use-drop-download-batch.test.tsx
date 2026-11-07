@@ -38,11 +38,14 @@ vi.mock("@/lib/crypto.client", () => ({
         decryptMessage: vi.fn(),
         decryptChunk: mocks.decryptChunk,
         decryptKeyWithPassword: mocks.decryptKeyWithPassword,
-        createDecryptionStream: vi.fn().mockImplementation(() => new TransformStream({
-            transform(chunk, controller) {
-                controller.enqueue(chunk)
-            },
-        })),
+        createDecryptionStream: vi.fn().mockImplementation(
+            () =>
+                new TransformStream({
+                    transform(chunk, controller) {
+                        controller.enqueue(chunk)
+                    },
+                }),
+        ),
     },
 }))
 
@@ -88,9 +91,12 @@ function destination(kind: "memory" | "opfs" | "file-system" = "memory") {
 /** fetch() stub whose responses stay pending until released. */
 function deferredFetch(bodyFor: (url: string) => Uint8Array<ArrayBuffer>) {
     const releases: (() => void)[] = []
-    mocks.fetch.mockImplementation((url: string) => new Promise<Response>((resolve) => {
-        releases.push(() => resolve(new Response(bodyFor(url), { status: 200 })))
-    }))
+    mocks.fetch.mockImplementation(
+        (url: string) =>
+            new Promise<Response>((resolve) => {
+                releases.push(() => resolve(new Response(bodyFor(url), { status: 200 })))
+            }),
+    )
     return () => releases.forEach((release) => release())
 }
 
@@ -252,14 +258,15 @@ describe("useDropDownload whole-drop downloads", () => {
                 }
                 existing.add(name)
                 return {
-                    createWritable: async () => new WritableStream<Uint8Array>({
-                        write(chunk) {
-                            written.set(name, [...(written.get(name) ?? []), ...chunk])
-                        },
-                        close() {
-                            closed.push(name)
-                        },
-                    }),
+                    createWritable: async () =>
+                        new WritableStream<Uint8Array>({
+                            write(chunk) {
+                                written.set(name, [...(written.get(name) ?? []), ...chunk])
+                            },
+                            close() {
+                                closed.push(name)
+                            },
+                        }),
                 }
             }),
             removeEntry: vi.fn().mockResolvedValue(undefined),
@@ -334,10 +341,13 @@ describe("useDropDownload whole-drop downloads", () => {
 
     it("does not offer the batch path for unlimited drops", async () => {
         const MB = 1024 * 1024
-        const initialDrop = dropWith([
-            { id: "a", size: String(60 * MB + 16) },
-            { id: "b", size: String(60 * MB + 16) },
-        ], { maxDownloads: null })
+        const initialDrop = dropWith(
+            [
+                { id: "a", size: String(60 * MB + 16) },
+                { id: "b", size: String(60 * MB + 16) },
+            ],
+            { maxDownloads: null },
+        )
 
         const { result } = renderHook(() => useDropDownload({ dropId: "drop-1", initialDrop }))
         await waitFor(() => expect(result.current.drop?.files).toHaveLength(2))
@@ -357,9 +367,12 @@ describe("useDropDownload password submission", () => {
             customKeyIv: "iv",
         })
         let finish!: (key: string) => void
-        mocks.decryptKeyWithPassword.mockImplementation(() => new Promise<string>((resolve) => {
-            finish = resolve
-        }))
+        mocks.decryptKeyWithPassword.mockImplementation(
+            () =>
+                new Promise<string>((resolve) => {
+                    finish = resolve
+                }),
+        )
 
         const { result } = renderHook(() => useDropDownload({ dropId: "drop-1", initialDrop }))
         await waitFor(() => expect(result.current.needsPassword).toBe(true))

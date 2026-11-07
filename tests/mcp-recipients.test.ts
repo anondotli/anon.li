@@ -16,11 +16,11 @@ vi.mock("@/lib/services/recipient", () => ({
 
 vi.mock("@/lib/mcp/invoke", () => ({
     invokeTool,
-    toolResult: <T,>(data: T) => ({
+    toolResult: <T>(data: T) => ({
         content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }],
         structuredContent: data as Record<string, unknown>,
     }),
-    toolError: (details: { code: string, message: string }) => ({
+    toolError: (details: { code: string; message: string }) => ({
         content: [{ type: "text" as const, text: details.message }],
         isError: true,
         _meta: { "anon.li/error": details },
@@ -28,7 +28,7 @@ vi.mock("@/lib/mcp/invoke", () => ({
 }))
 
 interface RegisteredTool {
-    meta: { annotations?: Record<string, unknown>, outputSchema?: unknown }
+    meta: { annotations?: Record<string, unknown>; outputSchema?: unknown }
     handler: (args: Record<string, unknown>) => Promise<unknown>
 }
 
@@ -83,7 +83,7 @@ describe("MCP recipient tools", () => {
         expect(tool.meta.annotations).toMatchObject({ readOnlyHint: true })
 
         const out = (await tool.handler({})) as {
-            structuredContent: { total: number, recipients: Array<Record<string, unknown>> }
+            structuredContent: { total: number; recipients: Array<Record<string, unknown>> }
         }
         expect(invokeTool).toHaveBeenCalledWith(
             session,
@@ -103,7 +103,7 @@ describe("MCP recipient tools", () => {
         registerRecipientTools(server as never, session)
 
         const out = (await server.tools.get("add_recipient")!.handler({ email: "new@example.com" })) as {
-            structuredContent: { verification_sent: boolean, verified: boolean }
+            structuredContent: { verification_sent: boolean; verified: boolean }
         }
         expect(invokeTool).toHaveBeenCalledWith(
             session,

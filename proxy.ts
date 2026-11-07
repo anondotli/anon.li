@@ -1,14 +1,14 @@
-import { NextResponse, type NextRequest } from "next/server";
-import crypto from "crypto";
-import { getSessionCookie } from "better-auth/cookies";
-import { nanoid } from "nanoid";
+import { NextResponse, type NextRequest } from "next/server"
+import crypto from "crypto"
+import { getSessionCookie } from "better-auth/cookies"
+import { nanoid } from "nanoid"
 import {
     appendVaryHeader,
     createMarkdownRewriteUrl,
     MARKDOWN_REWRITE_HEADER,
     shouldRewriteToMarkdown,
-} from "@/lib/markdown-negotiation";
-import { THEME_INIT_SCRIPT_SHA256 } from "@/lib/theme-init";
+} from "@/lib/markdown-negotiation"
+import { THEME_INIT_SCRIPT_SHA256 } from "@/lib/theme-init"
 
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com"
 const TWO_FACTOR_COOKIE_NAMES = ["better-auth.two_factor", "__Secure-better-auth.two_factor"] as const
@@ -47,9 +47,7 @@ const STRICT_CSP_PATH_PREFIXES = [
 ] as const
 
 function pathNeedsStrictCsp(pathname: string): boolean {
-    return STRICT_CSP_PATH_PREFIXES.some(
-        (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-    )
+    return STRICT_CSP_PATH_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
 }
 
 function extractOrigin(url: string | undefined): string | null {
@@ -62,11 +60,7 @@ function extractOrigin(url: string | undefined): string | null {
     }
 }
 
-function buildCsp(
-    nonce: string | null,
-    allowEmbed: boolean,
-    strict: boolean,
-) {
+function buildCsp(nonce: string | null, allowEmbed: boolean, strict: boolean) {
     const isDev = process.env.NODE_ENV === "development"
     const r2DirectOrigin = extractOrigin(process.env.R2_ENDPOINT)
 
@@ -86,24 +80,24 @@ function buildCsp(
     // disable 'unsafe-inline' and break the dev bootstrap.
     const scriptSrc = [
         "'self'",
-        isDev ? null : (strict && nonce ? `'nonce-${nonce}'` : null),
-        isDev ? null : (strict ? "'strict-dynamic'" : null),
-        (!isDev && strict) ? `'sha256-${THEME_INIT_SCRIPT_SHA256}'` : null,
-        (!isDev && strict) ? `'sha256-${NEXT_THEMES_SCRIPT_SHA256}'` : null,
-        (isDev || !strict) ? "'unsafe-inline'" : null,
+        isDev ? null : strict && nonce ? `'nonce-${nonce}'` : null,
+        isDev ? null : strict ? "'strict-dynamic'" : null,
+        !isDev && strict ? `'sha256-${THEME_INIT_SCRIPT_SHA256}'` : null,
+        !isDev && strict ? `'sha256-${NEXT_THEMES_SCRIPT_SHA256}'` : null,
+        isDev || !strict ? "'unsafe-inline'" : null,
         isDev ? "'unsafe-eval'" : null,
         "'wasm-unsafe-eval'",
         TURNSTILE_ORIGIN,
-    ].filter((value): value is string => Boolean(value)).join(" ")
+    ]
+        .filter((value): value is string => Boolean(value))
+        .join(" ")
 
     // PostHog ingestion is first-party via the /ingest reverse proxy (see
     // next.config.ts), so analytics needs no external script-src/connect-src
     // origin — 'self' covers it, and posthog-js is bundled (not a remote script).
-    const connectSrc = [
-        "'self'",
-        TURNSTILE_ORIGIN,
-        r2DirectOrigin,
-    ].filter((value): value is string => Boolean(value)).join(" ")
+    const connectSrc = ["'self'", TURNSTILE_ORIGIN, r2DirectOrigin]
+        .filter((value): value is string => Boolean(value))
+        .join(" ")
 
     // Forms can be embedded from pages served by this app (for example, an
     // internal preview) as well as loading a Turnstile challenge iframe.
@@ -156,19 +150,17 @@ export default async function proxy(req: NextRequest) {
     // Generate unique request ID for tracing
     const requestId = nanoid(21)
 
-    const needsAuth = pathname.startsWith('/dashboard')
-        || pathname.startsWith('/admin')
-        || pathname === '/2fa'
+    const needsAuth = pathname.startsWith("/dashboard") || pathname.startsWith("/admin") || pathname === "/2fa"
 
     // Better Auth removes the normal session cookie while 2FA is pending.
     // The 2FA page/action validates the signed temporary cookie.
     const canAccessPendingTwoFactor = pathname === "/2fa" && hasPendingTwoFactorCookie(req)
     if (needsAuth && !getSessionCookie(req) && !canAccessPendingTwoFactor) {
-        const loginUrl = new URL('/login', nextUrl)
+        const loginUrl = new URL("/login", nextUrl)
         // Resume dashboard deep links after sign-in (sanitized again by /login).
         // Admin paths are deliberately not echoed back.
-        if (pathname.startsWith('/dashboard')) {
-            loginUrl.searchParams.set('callbackUrl', `${pathname}${nextUrl.search}`)
+        if (pathname.startsWith("/dashboard")) {
+            loginUrl.searchParams.set("callbackUrl", `${pathname}${nextUrl.search}`)
         }
         return NextResponse.redirect(loginUrl)
     }
@@ -210,7 +202,7 @@ export default async function proxy(req: NextRequest) {
         request: {
             headers: requestHeaders,
         },
-    });
+    })
 
     // Attach request ID for downstream logging and client debugging
     response.headers.set("X-Request-Id", requestId)
@@ -222,7 +214,10 @@ export default async function proxy(req: NextRequest) {
     // inlined to keep middleware free of server-only (Prisma) imports.
     const refParam = nextUrl.searchParams.get("ref")
     if (refParam && !req.cookies.get("anonli_ref")) {
-        const cleaned = refParam.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 16)
+        const cleaned = refParam
+            .replace(/[^a-zA-Z0-9]/g, "")
+            .toUpperCase()
+            .slice(0, 16)
         if (cleaned.length >= 6) {
             response.cookies.set("anonli_ref", cleaned, {
                 httpOnly: true,
@@ -268,7 +263,7 @@ export default async function proxy(req: NextRequest) {
         }
     }
 
-    return response;
+    return response
 }
 
 // Skip middleware on Next internals, /public static files, .well-known/*, and
@@ -280,6 +275,6 @@ export default async function proxy(req: NextRequest) {
 // Vary, markdown negotiation and ?ref= capture.
 export const config = {
     matcher: [
-        '/((?!_next/static|_next/image|_next/data|favicon\\.ico|favicon-\\d+x\\d+\\.png|apple-touch-icon\\.png|android-chrome-\\d+x\\d+\\.png|icon-\\d+\\.png|og-image\\.png|noise\\.svg|(?:black|white)-square\\.svg|anonli\\.lottie|site\\.webmanifest|canary\\.json|robots\\.txt|llms\\.txt|sitemap\\.xml|sitemap-\\d+\\.xml|fonts/.*|videos/.*|cli/install\\.(?:sh|ps1)|docs/context7\\.json|\\.well-known/.*|ingest/.*|api/health).*)',
+        "/((?!_next/static|_next/image|_next/data|favicon\\.ico|favicon-\\d+x\\d+\\.png|apple-touch-icon\\.png|android-chrome-\\d+x\\d+\\.png|icon-\\d+\\.png|og-image\\.png|noise\\.svg|(?:black|white)-square\\.svg|anonli\\.lottie|site\\.webmanifest|canary\\.json|robots\\.txt|llms\\.txt|sitemap\\.xml|sitemap-\\d+\\.xml|fonts/.*|videos/.*|cli/install\\.(?:sh|ps1)|docs/context7\\.json|\\.well-known/.*|ingest/.*|api/health).*)",
     ],
-};
+}

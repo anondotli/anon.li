@@ -16,12 +16,12 @@ import { User } from "@/types/auth"
 type PlanTone = "default" | "popular" | "dark"
 
 const planCard = cva(
-    "rounded-[2rem] p-8 flex flex-col gap-6 transition-all duration-300 hover:shadow-xl hover:shadow-primary/5 relative overflow-hidden",
+    "relative flex flex-col gap-6 overflow-hidden rounded-[2rem] p-8 transition-all duration-300 hover:shadow-xl hover:shadow-primary/5",
     {
         variants: {
             tone: {
-                default: "bg-card border border-border/50",
-                popular: "bg-card border border-primary/20",
+                default: "border border-border/50 bg-card",
+                popular: "border border-primary/20 bg-card",
                 dark: "bg-secondary",
             },
             highlighted: {
@@ -33,12 +33,12 @@ const planCard = cva(
     },
 )
 
-const planButton = cva("w-full rounded-full h-10 text-sm font-medium", {
+const planButton = cva("h-10 w-full rounded-full text-sm font-medium", {
     variants: {
         tone: {
             default: "",
-            popular: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md shadow-primary/10",
-            dark: "bg-secondary-foreground/10 hover:bg-secondary-foreground/20 text-secondary-foreground transition-all relative z-10",
+            popular: "bg-primary text-primary-foreground shadow-md shadow-primary/10 hover:bg-primary/90",
+            dark: "relative z-10 bg-secondary-foreground/10 text-secondary-foreground transition-all hover:bg-secondary-foreground/20",
         },
     },
     defaultVariants: { tone: "default" },
@@ -85,16 +85,13 @@ export function PricingPlanCard({
     const isFree = planId === "free"
     const monthlyEquivalent = isYearly ? plan.price.yearly / 12 : plan.price.monthly
     const price = isFree ? "0" : formatPrice(monthlyEquivalent)
-    const promoPrice = promotion && !isFree
-        ? formatPrice(monthlyEquivalent * (1 - promotion.percentOff / 100))
-        : null
+    const promoPrice = promotion && !isFree ? formatPrice(monthlyEquivalent * (1 - promotion.percentOff / 100)) : null
     const yearlyPrice = formatPrice(plan.price.yearly)
     const fullPlanId = `${product}_${planId}`
     // Real annual savings vs. paying monthly for a year — derived, never hardcoded,
     // so the displayed discount always matches the actual prices in config/plans.ts.
-    const yearlySavingsPct = !isFree && plan.price.monthly > 0
-        ? Math.round((1 - plan.price.yearly / (plan.price.monthly * 12)) * 100)
-        : 0
+    const yearlySavingsPct =
+        !isFree && plan.price.monthly > 0 ? Math.round((1 - plan.price.yearly / (plan.price.monthly * 12)) * 100) : 0
 
     // Card and button resolve tone with different precedence: a dark card still
     // wants the popular CTA styling when both apply.
@@ -102,22 +99,20 @@ export function PricingPlanCard({
     const buttonTone: PlanTone = isPopular ? "popular" : isDark ? "dark" : "default"
     const cardClassName = planCard({ tone: cardTone, highlighted: isHighlighted })
     const buttonClassName = planButton({ tone: buttonTone })
-    const dividerClassName = cn("h-px w-full my-2", isPopular ? "bg-primary/10" : "bg-border/50")
+    const dividerClassName = cn("my-2 h-px w-full", isPopular ? "bg-primary/10" : "bg-border/50")
 
     return (
         <div className={cardClassName}>
             {isPopular && <CardRibbon label="Popular" />}
             <div className={`space-y-4 ${isDark ? "relative z-10" : ""}`}>
-                <h3 className="text-xl font-medium font-serif">{plan.name}</h3>
+                <h3 className="font-serif text-xl font-medium">{plan.name}</h3>
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <div className="flex items-baseline gap-1">
-                        <span className="text-4xl font-serif font-normal">${price}</span>
-                        {!isFree && (
-                            <span className="text-muted-foreground font-light text-sm">/mo</span>
-                        )}
+                        <span className="font-serif text-4xl font-normal">${price}</span>
+                        {!isFree && <span className="text-sm font-light text-muted-foreground">/mo</span>}
                     </div>
                     {!isFree && isYearly && (
-                        <span className="rounded-full mt-3 bg-secondary/70 px-3 py-1 text-xs font-medium text-muted-foreground">
+                        <span className="mt-3 rounded-full bg-secondary/70 px-3 py-1 text-xs font-medium text-muted-foreground">
                             Billed ${yearlyPrice}/year
                             {yearlySavingsPct > 0 && (
                                 <span className="ml-1 text-success">· save {yearlySavingsPct}%</span>
@@ -137,20 +132,13 @@ export function PricingPlanCard({
             {onSubscribe ? (
                 // Product-specific pages use custom subscribe handler
                 isFree ? (
-                    <Button
-                        asChild
-                        variant="outline"
-                        className="w-full rounded-full h-10 text-sm font-medium"
-                    >
+                    <Button asChild variant="outline" className="h-10 w-full rounded-full text-sm font-medium">
                         <Link href={user ? dashboardLink : "/register"}>
                             {user ? "Go to Dashboard" : "Get Started Free"}
                         </Link>
                     </Button>
                 ) : (
-                    <Button
-                        onClick={() => onSubscribe(fullPlanId)}
-                        className={buttonClassName}
-                    >
+                    <Button onClick={() => onSubscribe(fullPlanId)} className={buttonClassName}>
                         {user ? `Upgrade to ${plan.name}` : "Get Started"}
                     </Button>
                 )
@@ -208,11 +196,12 @@ function normalizeSections(plan: PlanDefinition, planId: string): NormalizedSect
         }))
     }
 
-    const labelText = planId === "free"
-        ? "Included"
-        : planId === "plus"
-            ? "Everything in Free, plus..."
-            : "Everything in Plus, plus..."
+    const labelText =
+        planId === "free"
+            ? "Included"
+            : planId === "plus"
+              ? "Everything in Free, plus..."
+              : "Everything in Plus, plus..."
 
     return [
         {
@@ -231,7 +220,10 @@ function PlanFeatures({ plan, planId, isDark }: PlanFeaturesProps) {
     const sections = useMemo(() => normalizeSections(plan, planId), [plan, planId])
     const totalItems = sections.reduce((count, section) => count + section.items.length, 0)
     const previewPerSection = sections.length > 1 ? PREVIEW_PER_SECTION_MULTI : PREVIEW_PER_SECTION_SINGLE
-    const previewCount = sections.reduce((count, section) => count + Math.min(section.items.length, previewPerSection), 0)
+    const previewCount = sections.reduce(
+        (count, section) => count + Math.min(section.items.length, previewPerSection),
+        0,
+    )
     const hiddenCount = totalItems - previewCount
     // Only collapse when it meaningfully shortens the card (at least 2 rows hidden).
     const collapsible = hiddenCount >= 2
@@ -245,7 +237,7 @@ function PlanFeatures({ plan, planId, isDark }: PlanFeaturesProps) {
                 const rest = section.items.slice(perSection)
                 return (
                     <div key={idx} className="space-y-3">
-                        <p className="font-medium text-xs uppercase tracking-wider text-muted-foreground">
+                        <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
                             {section.name}
                         </p>
                         <ul className="space-y-3 text-sm text-muted-foreground">

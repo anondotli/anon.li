@@ -61,12 +61,13 @@ const filterOptions = [
     { value: "active", label: "Active" },
     { value: "banned", label: "Banned" },
     { value: "admin", label: "Admins" },
-    { value: "deleting", label: "Deleting" }
+    { value: "deleting", label: "Deleting" },
 ]
 
 function getSubscriptionLabel(user: User) {
     if (user.primarySubscription) {
-        const product = user.primarySubscription.product.charAt(0).toUpperCase() + user.primarySubscription.product.slice(1)
+        const product =
+            user.primarySubscription.product.charAt(0).toUpperCase() + user.primarySubscription.product.slice(1)
         const tier = user.primarySubscription.tier.charAt(0).toUpperCase() + user.primarySubscription.tier.slice(1)
         return `${product} ${tier}`
     }
@@ -85,7 +86,7 @@ export function UserTable({ users, total, page, totalPages, search, filter }: Us
                         {user.name || "No name"} · {user.id.slice(0, 8)}...
                     </div>
                 </div>
-            )
+            ),
         },
         {
             header: "Status",
@@ -102,12 +103,12 @@ export function UserTable({ users, total, page, totalPages, search, filter }: Us
                     {user.deletionRequest && <Badge variant="destructive">Deleting</Badge>}
                     {user.twoFactorEnabled && <Badge variant="outline">2FA</Badge>}
                     {user.tosViolations > 0 && (
-                        <Badge variant="outline" className="text-orange-500 border-orange-500">
+                        <Badge variant="outline" className="border-orange-500 text-orange-500">
                             {user.tosViolations} strike{user.tosViolations !== 1 ? "s" : ""}
                         </Badge>
                     )}
                 </div>
-            )
+            ),
         },
         {
             header: "Plan",
@@ -119,7 +120,7 @@ export function UserTable({ users, total, page, totalPages, search, filter }: Us
                         {user.primarySubscription?.status ? ` · ${user.primarySubscription.status}` : ""}
                     </span>
                 </div>
-            )
+            ),
         },
         {
             header: "Storage",
@@ -127,7 +128,7 @@ export function UserTable({ users, total, page, totalPages, search, filter }: Us
                 <div className="text-sm">
                     {formatBytes(user.storageUsed)} / {formatBytes(user.storageLimit)}
                 </div>
-            )
+            ),
         },
         {
             header: "Resources",
@@ -135,7 +136,7 @@ export function UserTable({ users, total, page, totalPages, search, filter }: Us
                 <div className="text-sm text-muted-foreground">
                     {user._count.aliases} aliases · {user._count.drops} drops
                 </div>
-            )
+            ),
         },
         {
             header: "Vault",
@@ -147,16 +148,12 @@ export function UserTable({ users, total, page, totalPages, search, filter }: Us
                         <span className="text-muted-foreground">Not set</span>
                     )}
                 </div>
-            )
+            ),
         },
         {
             header: "Joined",
-            accessor: (user) => (
-                <div className="text-sm text-muted-foreground">
-                    {formatDate(user.createdAt)}
-                </div>
-            )
-        }
+            accessor: (user) => <div className="text-sm text-muted-foreground">{formatDate(user.createdAt)}</div>,
+        },
     ]
 
     return (

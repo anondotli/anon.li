@@ -33,7 +33,7 @@ function SidebarContent({ sections, currentPath, onMobileClose }: SidebarContent
         <nav className="space-y-8">
             {sections.map((section) => (
                 <div key={section.title}>
-                    <h3 className="font-medium text-sm uppercase tracking-wider text-muted-foreground mb-3 px-3">
+                    <h3 className="mb-3 px-3 text-sm font-medium tracking-wider text-muted-foreground uppercase">
                         {section.title}
                     </h3>
                     <ul className="space-y-1">
@@ -43,18 +43,16 @@ function SidebarContent({ sections, currentPath, onMobileClose }: SidebarContent
                                     href={item.href}
                                     onClick={onMobileClose}
                                     className={cn(
-                                        "flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200",
+                                        "flex items-center rounded-lg px-3 py-2 text-sm transition-all duration-200",
                                         isActive(item.href)
-                                            ? "bg-primary/10 text-primary font-medium"
-                                            : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                                            ? "bg-primary/10 font-medium text-primary"
+                                            : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
                                     )}
                                 >
                                     {isActive(item.href) && (
-                                        <ChevronRight className="h-3.5 w-3.5 mr-1.5 text-primary" />
+                                        <ChevronRight className="mr-1.5 h-3.5 w-3.5 text-primary" />
                                     )}
-                                    <span className={cn(!isActive(item.href) && "ml-5")}>
-                                        {item.title}
-                                    </span>
+                                    <span className={cn(!isActive(item.href) && "ml-5")}>{item.title}</span>
                                 </Link>
                             </li>
                         ))}
@@ -62,10 +60,10 @@ function SidebarContent({ sections, currentPath, onMobileClose }: SidebarContent
                 </div>
             ))}
 
-            <div className="pt-4 border-t border-border/40">
+            <div className="border-t border-border/40 pt-4">
                 <Link
                     href="/docs"
-                    className="flex items-center px-3 py-2 text-sm text-muted-foreground hover:bg-secondary/60 hover:text-foreground rounded-lg transition-colors"
+                    className="flex items-center rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
                 >
                     ← All Documentation
                 </Link>
@@ -80,7 +78,7 @@ export function DocsSidebar({ sections, currentPath }: DocsSidebarProps) {
     return (
         <>
             {/* Mobile toggle */}
-            <div className="md:hidden mb-4">
+            <div className="mb-4 md:hidden">
                 <Button
                     variant="outline"
                     size="sm"
@@ -94,7 +92,7 @@ export function DocsSidebar({ sections, currentPath }: DocsSidebarProps) {
 
             {/* Mobile sidebar */}
             {mobileOpen && (
-                <div className="md:hidden mb-6 p-4 rounded-xl border border-border/40 bg-card/50 backdrop-blur-sm">
+                <div className="mb-6 rounded-xl border border-border/40 bg-card/50 p-4 backdrop-blur-sm md:hidden">
                     <SidebarContent
                         sections={sections}
                         currentPath={currentPath}
@@ -104,12 +102,9 @@ export function DocsSidebar({ sections, currentPath }: DocsSidebarProps) {
             )}
 
             {/* Desktop sidebar */}
-            <aside className="hidden md:block w-64 shrink-0">
+            <aside className="hidden w-64 shrink-0 md:block">
                 <div className="sticky top-24 pr-4">
-                    <SidebarContent
-                        sections={sections}
-                        currentPath={currentPath}
-                    />
+                    <SidebarContent sections={sections} currentPath={currentPath} />
                 </div>
             </aside>
         </>

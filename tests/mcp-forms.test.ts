@@ -18,11 +18,11 @@ vi.mock("@/lib/services/form", () => ({
 
 vi.mock("@/lib/mcp/invoke", () => ({
     invokeTool,
-    toolResult: <T,>(data: T) => ({
+    toolResult: <T>(data: T) => ({
         content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }],
         structuredContent: data as Record<string, unknown>,
     }),
-    toolError: (details: { code: string, message: string }) => ({
+    toolError: (details: { code: string; message: string }) => ({
         content: [{ type: "text" as const, text: details.message }],
         isError: true,
         _meta: { "anon.li/error": details },
@@ -30,7 +30,7 @@ vi.mock("@/lib/mcp/invoke", () => ({
 }))
 
 interface RegisteredTool {
-    meta: { annotations?: Record<string, unknown>, outputSchema?: unknown }
+    meta: { annotations?: Record<string, unknown>; outputSchema?: unknown }
     handler: (args: Record<string, unknown>) => Promise<unknown>
 }
 
@@ -60,22 +60,24 @@ describe("MCP form tools", () => {
     it("list_forms gates on anon.li:forms and exposes metadata only", async () => {
         listForms.mockResolvedValueOnce({
             total: 1,
-            forms: [{
-                id: "f1",
-                title: "Contact",
-                description: null,
-                active: true,
-                disabledByUser: false,
-                takenDown: false,
-                allowFileUploads: true,
-                submissionsCount: 4,
-                maxSubmissions: null,
-                closesAt: new Date("2026-06-01T00:00:00Z"),
-                hideBranding: false,
-                notifyOnSubmission: true,
-                createdAt: new Date("2026-04-01T00:00:00Z"),
-                updatedAt: new Date("2026-04-02T00:00:00Z"),
-            }],
+            forms: [
+                {
+                    id: "f1",
+                    title: "Contact",
+                    description: null,
+                    active: true,
+                    disabledByUser: false,
+                    takenDown: false,
+                    allowFileUploads: true,
+                    submissionsCount: 4,
+                    maxSubmissions: null,
+                    closesAt: new Date("2026-06-01T00:00:00Z"),
+                    hideBranding: false,
+                    notifyOnSubmission: true,
+                    createdAt: new Date("2026-04-01T00:00:00Z"),
+                    updatedAt: new Date("2026-04-02T00:00:00Z"),
+                },
+            ],
         })
 
         const server = makeServer()
@@ -114,7 +116,7 @@ describe("MCP form tools", () => {
         expect(tool.meta.annotations).toMatchObject({ idempotentHint: true, destructiveHint: false })
         for (let i = 0; i < 2; i++) {
             const out = (await tool.handler({ id: "f2", disabled: true })) as {
-                structuredContent: { id: string, disabled: boolean }
+                structuredContent: { id: string; disabled: boolean }
             }
             expect(out.structuredContent).toEqual({ id: "f2", disabled: true })
         }
@@ -135,7 +137,8 @@ describe("MCP form tools", () => {
         registerFormTools(server as never, session)
 
         const out = (await server.tools.get("toggle_form")!.handler({ id: "f2" })) as {
-            isError: boolean, _meta: Record<string, { code: string }>
+            isError: boolean
+            _meta: Record<string, { code: string }>
         }
         expect(out.isError).toBe(true)
         expect(out._meta["anon.li/error"]!.code).toBe("VALIDATION_ERROR")

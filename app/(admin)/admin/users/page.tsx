@@ -13,10 +13,7 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
 
     return (
         <div className="space-y-6">
-            <PageHeader
-                title="Users"
-                description="Manage user accounts, bans, and subscriptions."
-            />
+            <PageHeader title="Users" description="Manage user accounts, bans, and subscriptions." />
 
             <Suspense>
                 <UserTable

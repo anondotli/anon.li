@@ -79,11 +79,16 @@ export function PromoBar({ promotion }: { promotion: Promotion }) {
         <div role="region" aria-label={`${promotion.name} offer`} className="border-b border-primary/15 bg-primary/5">
             <div className="container flex items-center gap-3 px-4 py-2 sm:px-6">
                 <p className="flex-1 text-center text-sm leading-relaxed text-foreground">
-                    <span className="font-medium">{promotion.name}:</span>{" "}
-                    {promotion.percentOff}% off all plans for {promotion.durationMonths} months with code{" "}
-                    <PromoCodeButton code={promotion.code} />
-                    <span className="hidden text-muted-foreground sm:inline"> · Ends {formatPromotionEnd(promotion)}</span>{" "}
-                    <Link href="/pricing" className="whitespace-nowrap font-medium underline underline-offset-4 hover:text-primary">
+                    <span className="font-medium">{promotion.name}:</span> {promotion.percentOff}% off all plans for{" "}
+                    {promotion.durationMonths} months with code <PromoCodeButton code={promotion.code} />
+                    <span className="hidden text-muted-foreground sm:inline">
+                        {" "}
+                        · Ends {formatPromotionEnd(promotion)}
+                    </span>{" "}
+                    <Link
+                        href="/pricing"
+                        className="font-medium whitespace-nowrap underline underline-offset-4 hover:text-primary"
+                    >
                         See plans
                     </Link>
                 </p>

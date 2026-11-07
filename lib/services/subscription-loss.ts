@@ -61,7 +61,7 @@ export async function handleLostSubscription(
     // Org subscription: downgrade the ORG (grace on org drops, notify all org
     // admins), not the billing user's personal account.
     if (context.organizationId) {
-        const notify = opts.notify ?? await claimSubscriptionLossNotification(subscriptionId)
+        const notify = opts.notify ?? (await claimSubscriptionLossNotification(subscriptionId))
         const expiryDate = new Date(Date.now() + SUBSCRIPTION_GRACE_PERIOD_DAYS * DAY_MS)
         const { handleOrgSubscriptionLoss } = await import("@/lib/services/org-billing")
         await handleOrgSubscriptionLoss(context.organizationId, expiryDate, { notify })
@@ -83,7 +83,7 @@ export async function handleLostSubscription(
         return
     }
 
-    const notify = opts.notify ?? await claimSubscriptionLossNotification(subscriptionId)
+    const notify = opts.notify ?? (await claimSubscriptionLossNotification(subscriptionId))
     const { BillingDowngradeService } = await import("@/lib/services/billing-downgrade")
     await BillingDowngradeService.handlePersonalSubscriptionLoss(context.user.id, context.user.email, { notify })
 }

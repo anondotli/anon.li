@@ -46,21 +46,22 @@ export function AuditTable({ logs, actions, total, page, totalPages, search, act
     const columns: Column<AuditLogRow>[] = [
         {
             header: "Action",
-            accessor: (row) => <Badge variant="outline">{row.action}</Badge>
+            accessor: (row) => <Badge variant="outline">{row.action}</Badge>,
         },
         {
             header: "Actor",
-            accessor: (row) => row.actor ? (
-                <Link
-                    href={`/admin/users/${row.actor.id}`}
-                    className="text-sm hover:underline"
-                    onClick={(event) => event.stopPropagation()}
-                >
-                    {row.actor.email}
-                </Link>
-            ) : (
-                <code className="text-xs text-muted-foreground">{row.actorId}</code>
-            )
+            accessor: (row) =>
+                row.actor ? (
+                    <Link
+                        href={`/admin/users/${row.actor.id}`}
+                        className="text-sm hover:underline"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        {row.actor.email}
+                    </Link>
+                ) : (
+                    <code className="text-xs text-muted-foreground">{row.actorId}</code>
+                ),
         },
         {
             header: "Target",
@@ -78,20 +79,21 @@ export function AuditTable({ logs, actions, total, page, totalPages, search, act
                 ) : (
                     <code className="text-xs">{row.targetId}</code>
                 )
-            }
+            },
         },
         {
             header: "Metadata",
-            accessor: (row) => <code className="text-xs text-muted-foreground">{shortMetadata(row.metadata)}</code>
+            accessor: (row) => <code className="text-xs text-muted-foreground">{shortMetadata(row.metadata)}</code>,
         },
         {
             header: "IP",
-            accessor: (row) => row.ip ? <code className="text-xs">{row.ip}</code> : <span className="text-muted-foreground">-</span>
+            accessor: (row) =>
+                row.ip ? <code className="text-xs">{row.ip}</code> : <span className="text-muted-foreground">-</span>,
         },
         {
             header: "Created",
-            accessor: (row) => formatRelativeTime(row.createdAt)
-        }
+            accessor: (row) => formatRelativeTime(row.createdAt),
+        },
     ]
 
     return (

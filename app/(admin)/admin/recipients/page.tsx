@@ -4,7 +4,7 @@ import { RecipientsTable } from "./recipients-table"
 import { getAdminRecipients } from "@/lib/data/admin"
 
 export default async function RecipientsPage({
-    searchParams
+    searchParams,
 }: {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
@@ -13,10 +13,7 @@ export default async function RecipientsPage({
 
     return (
         <div className="space-y-8">
-            <PageHeader
-                title="Recipients"
-                description="Manage email forwarding recipients."
-            />
+            <PageHeader title="Recipients" description="Manage email forwarding recipients." />
 
             <Suspense>
                 <RecipientsTable

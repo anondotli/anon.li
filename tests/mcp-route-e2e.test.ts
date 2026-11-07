@@ -28,16 +28,26 @@ const authOptions = vi.hoisted(() => ({ value: undefined as unknown }))
 vi.mock("@/lib/auth", () => ({ auth: {} }))
 
 vi.mock("@better-auth/mcp", () => ({
-    requireMcpAuth: (_auth: unknown, handler: (req: Request, claims: Record<string, unknown>) => Promise<Response>, opts: unknown) => {
+    requireMcpAuth: (
+        _auth: unknown,
+        handler: (req: Request, claims: Record<string, unknown>) => Promise<Response>,
+        opts: unknown,
+    ) => {
         authOptions.value = opts
         return async (req: Request) => {
             const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "")
             const claims = token ? verifyToken(token) : null
             if (!claims) {
-                return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: -32000, message: "no token payload" }, id: null }), {
-                    status: 401,
-                    headers: { "WWW-Authenticate": 'Bearer resource_metadata="https://anon.li/.well-known/oauth-protected-resource/api/mcp"' },
-                })
+                return new Response(
+                    JSON.stringify({ jsonrpc: "2.0", error: { code: -32000, message: "no token payload" }, id: null }),
+                    {
+                        status: 401,
+                        headers: {
+                            "WWW-Authenticate":
+                                'Bearer resource_metadata="https://anon.li/.well-known/oauth-protected-resource/api/mcp"',
+                        },
+                    },
+                )
             }
             return handler(req, claims)
         }
@@ -115,19 +125,22 @@ const AliasService = {
 vi.mock("@/lib/services/alias", () => ({ AliasService }))
 
 const resolveAlias = vi.fn(async (identifier: string) =>
-    identifier === aliasRow.id || identifier === aliasRow.email ? aliasRow : null)
+    identifier === aliasRow.id || identifier === aliasRow.email ? aliasRow : null,
+)
 vi.mock("@/app/api/v1/alias/_utils", () => ({ resolveAlias }))
 
 const RecipientService = {
-    getRecipients: vi.fn(async () => [{
-        id: "rcpt-1",
-        email: "me@example.com",
-        verified: true,
-        isDefault: true,
-        pgpFingerprint: null,
-        pgpPublicKey: null,
-        createdAt: new Date("2026-08-01T00:00:00.000Z"),
-    }]),
+    getRecipients: vi.fn(async () => [
+        {
+            id: "rcpt-1",
+            email: "me@example.com",
+            verified: true,
+            isDefault: true,
+            pgpFingerprint: null,
+            pgpPublicKey: null,
+            createdAt: new Date("2026-08-01T00:00:00.000Z"),
+        },
+    ]),
     addRecipient: vi.fn(async () => ({
         id: "rcpt-2",
         email: "new@example.com",
@@ -141,24 +154,26 @@ vi.mock("@/lib/services/recipient", () => ({ RecipientService }))
 const DropService = {
     listDrops: vi.fn(async () => ({
         total: 1,
-        drops: [{
-            id: "drop1234",
-            encryptedTitle: "ciphertext",
-            iv: "iv",
-            downloads: 2,
-            maxDownloads: null,
-            expiresAt: null,
-            customKey: false,
-            hideBranding: false,
-            disabled: false,
-            takenDown: false,
-            takedownReason: null,
-            uploadComplete: true,
-            createdAt: new Date("2026-09-01T00:00:00.000Z"),
-            files: [],
-            fileCount: 1,
-            totalSize: "1024",
-        }],
+        drops: [
+            {
+                id: "drop1234",
+                encryptedTitle: "ciphertext",
+                iv: "iv",
+                downloads: 2,
+                maxDownloads: null,
+                expiresAt: null,
+                customKey: false,
+                hideBranding: false,
+                disabled: false,
+                takenDown: false,
+                takedownReason: null,
+                uploadComplete: true,
+                createdAt: new Date("2026-09-01T00:00:00.000Z"),
+                files: [],
+                fileCount: 1,
+                totalSize: "1024",
+            },
+        ],
     })),
     toggleDrop: vi.fn(async () => true),
     setDropDisabled: vi.fn(async () => true),
@@ -169,22 +184,24 @@ vi.mock("@/lib/services/drop", () => ({ DropService }))
 const FormService = {
     listForms: vi.fn(async () => ({
         total: 1,
-        forms: [{
-            id: "form1234",
-            title: "Contact",
-            description: null,
-            active: true,
-            disabledByUser: false,
-            takenDown: false,
-            allowFileUploads: false,
-            submissionsCount: 4,
-            maxSubmissions: null,
-            closesAt: null,
-            hideBranding: false,
-            notifyOnSubmission: true,
-            createdAt: new Date("2026-09-01T00:00:00.000Z"),
-            updatedAt: new Date("2026-09-02T00:00:00.000Z"),
-        }],
+        forms: [
+            {
+                id: "form1234",
+                title: "Contact",
+                description: null,
+                active: true,
+                disabledByUser: false,
+                takenDown: false,
+                allowFileUploads: false,
+                submissionsCount: 4,
+                maxSubmissions: null,
+                closesAt: null,
+                hideBranding: false,
+                notifyOnSubmission: true,
+                createdAt: new Date("2026-09-01T00:00:00.000Z"),
+                updatedAt: new Date("2026-09-02T00:00:00.000Z"),
+            },
+        ],
     })),
     toggleForm: vi.fn(async () => true),
     setFormDisabled: vi.fn(async () => true),
@@ -201,7 +218,7 @@ async function route() {
 }
 
 /** Status, challenge and content type of every response the route produced (newest last). */
-const seenResponses: Array<{ status: number, wwwAuthenticate: string | null, contentType: string | null }> = []
+const seenResponses: Array<{ status: number; wwwAuthenticate: string | null; contentType: string | null }> = []
 
 /** fetch() that dispatches straight into the Next.js route handlers. */
 async function routeFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
@@ -209,11 +226,20 @@ async function routeFetch(input: string | URL | Request, init?: RequestInit): Pr
     const handlers = await route()
     let response: Response
     switch (request.method) {
-        case "POST": response = await handlers.POST(request); break
-        case "GET": response = handlers.GET(request); break
-        case "DELETE": response = handlers.DELETE(request); break
-        case "OPTIONS": response = handlers.OPTIONS(request); break
-        default: response = new Response(null, { status: 405 })
+        case "POST":
+            response = await handlers.POST(request)
+            break
+        case "GET":
+            response = handlers.GET(request)
+            break
+        case "DELETE":
+            response = handlers.DELETE(request)
+            break
+        case "OPTIONS":
+            response = handlers.OPTIONS(request)
+            break
+        default:
+            response = new Response(null, { status: 405 })
     }
     seenResponses.push({
         status: response.status,
@@ -227,14 +253,16 @@ interface E2eClient {
     getServerVersion(): { name: string; version: string } | undefined
     getServerCapabilities(): { tools?: unknown } | undefined
     getInstructions(): string | undefined
-    listTools(): Promise<{ tools: Array<{
-        name: string
-        title?: string
-        description?: string
-        annotations?: Record<string, unknown>
-        inputSchema: { type: string; properties?: unknown }
-        outputSchema?: { type: string }
-    }> }>
+    listTools(): Promise<{
+        tools: Array<{
+            name: string
+            title?: string
+            description?: string
+            annotations?: Record<string, unknown>
+            inputSchema: { type: string; properties?: unknown }
+            outputSchema?: { type: string }
+        }>
+    }>
     callTool(params: { name: string; arguments?: Record<string, unknown> }): Promise<{
         isError?: boolean
         content: unknown
@@ -245,33 +273,45 @@ interface E2eClient {
 }
 
 const CLIENT_ERAS: Array<[string, () => Promise<E2eClient>]> = [
-    ["2025-era client (SDK v1, legacy leg)", async () => {
-        const client = new LegacyClient({ name: "e2e-client", version: "0.0.0" })
-        await client.connect(new LegacyTransport(new URL(MCP_URL), {
-            fetch: routeFetch,
-            requestInit: { headers: { Authorization: "Bearer test-token" } },
-        }))
-        return client as unknown as E2eClient
-    }],
-    ["2026-07-28 client (SDK v2, modern leg)", async () => {
-        const client = new ModernClient(
-            { name: "e2e-client", version: "0.0.0" },
-            { versionNegotiation: { mode: { pin: "2026-07-28" } } },
-        )
-        await client.connect(new ModernTransport(new URL(MCP_URL), {
-            fetch: routeFetch,
-            requestInit: { headers: { Authorization: "Bearer test-token" } },
-        }))
-        return client as unknown as E2eClient
-    }],
+    [
+        "2025-era client (SDK v1, legacy leg)",
+        async () => {
+            const client = new LegacyClient({ name: "e2e-client", version: "0.0.0" })
+            await client.connect(
+                new LegacyTransport(new URL(MCP_URL), {
+                    fetch: routeFetch,
+                    requestInit: { headers: { Authorization: "Bearer test-token" } },
+                }),
+            )
+            return client as unknown as E2eClient
+        },
+    ],
+    [
+        "2026-07-28 client (SDK v2, modern leg)",
+        async () => {
+            const client = new ModernClient(
+                { name: "e2e-client", version: "0.0.0" },
+                { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+            )
+            await client.connect(
+                new ModernTransport(new URL(MCP_URL), {
+                    fetch: routeFetch,
+                    requestInit: { headers: { Authorization: "Bearer test-token" } },
+                }),
+            )
+            return client as unknown as E2eClient
+        },
+    ],
 ]
 
 let connectClient: () => Promise<E2eClient> = CLIENT_ERAS[0]![1]
 
 function grantClaims(scope = ALL_SCOPES) {
-    verifyToken.mockImplementation((token) => token === "test-token"
-        ? { sub: "user-1", azp: "client-1", client_id: "client-1", scope, aud: MCP_URL, iat: TOKEN_IAT }
-        : null)
+    verifyToken.mockImplementation((token) =>
+        token === "test-token"
+            ? { sub: "user-1", azp: "client-1", client_id: "client-1", scope, aud: MCP_URL, iat: TOKEN_IAT }
+            : null,
+    )
 }
 
 function rpc(body: unknown, headers: Record<string, string> = {}) {
@@ -289,18 +329,18 @@ function rpc(body: unknown, headers: Record<string, string> = {}) {
 }
 
 function resetMocks() {
-        vi.clearAllMocks()
-        seenResponses.length = 0
-        posthogState.client = null
-        grantClaims()
-        findOauthClient.mockResolvedValue({ disabled: false, consents: [{ id: "consent-1" }] })
-        getAuthUserState.mockResolvedValue({
-            banned: false,
-            banReason: null,
-            banAliasCreation: false,
-            banFileUpload: false,
-            subscriptions: [],
-        })
+    vi.clearAllMocks()
+    seenResponses.length = 0
+    posthogState.client = null
+    grantClaims()
+    findOauthClient.mockResolvedValue({ disabled: false, consents: [{ id: "consent-1" }] })
+    getAuthUserState.mockResolvedValue({
+        banned: false,
+        banReason: null,
+        banAliasCreation: false,
+        banFileUpload: false,
+        subscriptions: [],
+    })
 }
 
 describe.each(CLIENT_ERAS)("/api/mcp end to end — %s", (_label, connect) => {
@@ -352,8 +392,9 @@ describe.each(CLIENT_ERAS)("/api/mcp end to end — %s", (_label, connect) => {
                 expect(typeof tool.annotations?.destructiveHint, tool.name).toBe("boolean")
                 expect(typeof tool.annotations?.idempotentHint, tool.name).toBe("boolean")
                 // Deletes, plus toggle_alias (disabling an alias drops its mail).
-                expect(tool.annotations?.destructiveHint, tool.name)
-                    .toBe(tool.name.startsWith("delete_") || tool.name === "toggle_alias")
+                expect(tool.annotations?.destructiveHint, tool.name).toBe(
+                    tool.name.startsWith("delete_") || tool.name === "toggle_alias",
+                )
                 // Toggles take a target state, so repeating one is safe.
                 if (tool.name.startsWith("toggle_")) {
                     expect(tool.annotations?.idempotentHint, tool.name).toBe(true)
@@ -392,7 +433,7 @@ describe.each(CLIENT_ERAS)("/api/mcp end to end — %s", (_label, connect) => {
             const result = await client.callTool({ name, arguments: args })
             expect(result.isError, `${name}: ${JSON.stringify(result.content)}`).toBeFalsy()
             expect(result.structuredContent, name).toBeDefined()
-            const text = (result.content as Array<{ type: string, text: string }>)[0]!.text
+            const text = (result.content as Array<{ type: string; text: string }>)[0]!.text
             expect(JSON.parse(text), name).toEqual(result.structuredContent)
         }
         await client.close()
@@ -418,7 +459,10 @@ describe.each(CLIENT_ERAS)("/api/mcp end to end — %s", (_label, connect) => {
 
     it("resolves alias email addresses case-insensitively", async () => {
         const client = await connectClient()
-        const result = await client.callTool({ name: "toggle_alias", arguments: { id: "  Jane.Doe@Anon.LI ", active: true } })
+        const result = await client.callTool({
+            name: "toggle_alias",
+            arguments: { id: "  Jane.Doe@Anon.LI ", active: true },
+        })
         expect(result.isError).toBeFalsy()
         expect(resolveAlias).toHaveBeenCalledWith("jane.doe@anon.li", expect.anything())
         await client.close()
@@ -461,7 +505,6 @@ describe.each(CLIENT_ERAS)("/api/mcp end to end — %s", (_label, connect) => {
         expect(DropService.listDrops).not.toHaveBeenCalled()
         await client.close()
     })
-
 })
 
 describe("/api/mcp with PostHog analytics configured", () => {
@@ -520,10 +563,12 @@ describe("/api/mcp HTTP behaviour", () => {
 
     it("verifies tokens for the canonical MCP resource and origin issuer", async () => {
         await (await connectClient()).close()
-        expect(authOptions.value).toEqual(expect.objectContaining({
-            resource: "https://anon.li/api/mcp",
-            issuer: "https://anon.li",
-        }))
+        expect(authOptions.value).toEqual(
+            expect.objectContaining({
+                resource: "https://anon.li/api/mcp",
+                issuer: "https://anon.li",
+            }),
+        )
     })
 
     it("accepts tools/call with arguments omitted or null", async () => {
@@ -531,13 +576,13 @@ describe("/api/mcp HTTP behaviour", () => {
         for (const params of [{ name: "list_recipients" }, { name: "list_recipients", arguments: null }]) {
             const response = await rpc({ jsonrpc: "2.0", id: 7, method: "tools/call", params })
             expect(response.status).toBe(200)
-            const body = await response.json() as { result?: { isError?: boolean } }
+            const body = (await response.json()) as { result?: { isError?: boolean } }
             expect(body.result?.isError).toBeFalsy()
         }
     })
 
     it("answers the 2026-07-28 leg with single JSON bodies and ends listen streams after the ack", async () => {
-        const client = await CLIENT_ERAS[1]![1]() as unknown as ModernClient
+        const client = (await CLIENT_ERAS[1]![1]()) as unknown as ModernClient
         seenResponses.length = 0
         await client.listTools()
         await client.callTool({ name: "list_recipients" })
@@ -564,7 +609,7 @@ describe("/api/mcp HTTP behaviour", () => {
         expect(challenge).not.toContain("/api/auth/.well-known")
         expect(response.headers.get("access-control-allow-origin")).toBe("https://claude.ai")
         expect(response.headers.get("access-control-expose-headers")).toContain("WWW-Authenticate")
-        const body = await response.json() as { error: Record<string, unknown> }
+        const body = (await response.json()) as { error: Record<string, unknown> }
         expect(body.error).toEqual({ code: -32000, message: "Unauthorized: Authentication required" })
     })
 
@@ -646,7 +691,7 @@ describe("/api/mcp HTTP behaviour", () => {
     it("rejects malformed JSON with a JSON-RPC parse error", async () => {
         const response = await rpc("{not json")
         expect(response.status).toBe(400)
-        const body = await response.json() as { error: { code: number } }
+        const body = (await response.json()) as { error: { code: number } }
         expect(body.error.code).toBe(-32700)
     })
 })

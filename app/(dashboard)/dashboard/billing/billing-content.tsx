@@ -38,18 +38,16 @@ export function BillingContent({
     paymentMethod,
     product,
     referral,
-    renewalInterval
+    renewalInterval,
 }: BillingContentProps) {
     const referralPlusActive = referral?.plusActive ?? false
-    const referralPlusLabel = referral?.plusUntil
-        ? referralDateFmt.format(new Date(referral.plusUntil))
-        : null
+    const referralPlusLabel = referral?.plusUntil ? referralDateFmt.format(new Date(referral.plusUntil)) : null
     return (
-        <div className="space-y-10 max-w-5xl">
+        <div className="max-w-5xl space-y-10">
             <div className="space-y-6">
                 <div>
-                    <h1 className="text-3xl font-medium tracking-tight font-serif mb-2">Billing</h1>
-                    <p className="text-muted-foreground font-light">
+                    <h1 className="mb-2 font-serif text-3xl font-medium tracking-tight">Billing</h1>
+                    <p className="font-light text-muted-foreground">
                         Manage your subscription and billing information.
                     </p>
                 </div>
@@ -66,7 +64,7 @@ export function BillingContent({
 
             {referral && (
                 <div className="space-y-6">
-                    <h3 className="text-xl font-medium font-serif">Referral Plus</h3>
+                    <h3 className="font-serif text-xl font-medium">Referral Plus</h3>
 
                     <Card>
                         <CardContent className="space-y-4 p-6">
@@ -81,15 +79,17 @@ export function BillingContent({
                                             <p className="text-sm text-muted-foreground">
                                                 Earned through referrals — active until{" "}
                                                 <span className="text-foreground">{referralPlusLabel}</span>. Each
-                                                successful referral adds {referral.rewardDays} more days and stacks on top.
+                                                successful referral adds {referral.rewardDays} more days and stacks on
+                                                top.
                                             </p>
                                         </>
                                     ) : (
                                         <>
                                             <p className="font-medium">Get Plus free by inviting friends</p>
                                             <p className="text-sm text-muted-foreground">
-                                                When a friend signs up with your link, you both get {referral.rewardDays}{" "}
-                                                days of Plus for free, and it stacks with every referral.
+                                                When a friend signs up with your link, you both get{" "}
+                                                {referral.rewardDays} days of Plus for free, and it stacks with every
+                                                referral.
                                             </p>
                                         </>
                                     )}
@@ -101,7 +101,7 @@ export function BillingContent({
             )}
 
             <div className="space-y-6">
-                <h3 className="text-xl font-medium font-serif">Available Plans</h3>
+                <h3 className="font-serif text-xl font-medium">Available Plans</h3>
 
                 <Link href="/pricing" className="group block">
                     <Card className="transition-colors hover:bg-accent/50">

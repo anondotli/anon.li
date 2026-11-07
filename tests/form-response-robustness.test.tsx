@@ -145,9 +145,7 @@ describe("decrypted form response payloads", () => {
             ),
         )
 
-        const { result } = renderHook(() =>
-            useResponses("form_1", [], { total: 1, unread: 1, withAttachments: 1 }),
-        )
+        const { result } = renderHook(() => useResponses("form_1", [], { total: 1, unread: 1, withAttachments: 1 }))
 
         await waitFor(() => {
             expect(result.current.decoded.malicious00001).toEqual({
@@ -160,9 +158,7 @@ describe("decrypted form response payloads", () => {
 })
 
 describe("form response history and CSV safety", () => {
-    const fields: FormFieldMeta[] = [
-        { id: "current", label: "Current question", type: "short_text" },
-    ]
+    const fields: FormFieldMeta[] = [{ id: "current", label: "Current question", type: "short_text" }]
 
     it("renders answer keys that are no longer present in the current form schema", () => {
         render(

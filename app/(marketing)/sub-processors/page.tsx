@@ -115,15 +115,17 @@ const SUBPROCESSORS: SubProcessor[] = [
 
 export default function SubProcessorsPage() {
     return (
-        <div className="container max-w-4xl py-16 md:py-24 space-y-16">
+        <div className="container max-w-4xl space-y-16 py-16 md:py-24">
             {/* Hero */}
-            <section className="text-center space-y-6">
+            <section className="space-y-6 text-center">
                 <div className="inline-flex items-center rounded-full border border-primary/10 bg-primary/5 px-4 py-1.5 text-sm">
                     <ShieldCheck className="mr-2 h-4 w-4 text-primary" />
                     <span className="text-primary/80">Trust &amp; transparency</span>
                 </div>
-                <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-medium tracking-tight">Sub-processors</h1>
-                <p className="mx-auto max-w-2xl text-lg leading-relaxed text-muted-foreground font-light">
+                <h1 className="font-serif text-4xl font-medium tracking-tight md:text-5xl lg:text-6xl">
+                    Sub-processors
+                </h1>
+                <p className="mx-auto max-w-2xl text-lg leading-relaxed font-light text-muted-foreground">
                     To run anon.li we rely on a small set of vetted providers. Here&apos;s exactly who they are and what
                     each one processes. By design, the services that touch your files and form responses see only
                     ciphertext — never your content.
@@ -134,11 +136,11 @@ export default function SubProcessorsPage() {
             </section>
 
             {/* Zero-knowledge boundary callout */}
-            <section className="rounded-[2rem] border border-primary/15 bg-card p-6 md:p-8 flex gap-4 items-start">
-                <Lock className="h-6 w-6 text-primary shrink-0 mt-0.5" />
+            <section className="flex items-start gap-4 rounded-[2rem] border border-primary/15 bg-card p-6 md:p-8">
+                <Lock className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
                 <div className="space-y-1.5">
-                    <h2 className="text-lg font-serif font-medium">What our sub-processors cannot see</h2>
-                    <p className="text-sm text-muted-foreground font-light leading-relaxed">
+                    <h2 className="font-serif text-lg font-medium">What our sub-processors cannot see</h2>
+                    <p className="text-sm leading-relaxed font-light text-muted-foreground">
                         Drop files and Form submissions are end-to-end encrypted in your browser. Storage and
                         infrastructure providers receive only encrypted blobs; encryption keys never leave your device
                         unencrypted. Account data lives in anon.li&apos;s own PostgreSQL database, where vault-protected
@@ -149,7 +151,7 @@ export default function SubProcessorsPage() {
 
             {/* Table */}
             <section className="space-y-4">
-                <div className="rounded-2xl border border-border/50 overflow-hidden">
+                <div className="overflow-hidden rounded-2xl border border-border/50">
                     <Table>
                         <TableHeader className="bg-secondary/40">
                             <TableRow className="hover:bg-transparent">
@@ -167,11 +169,14 @@ export default function SubProcessorsPage() {
                                                 href={sp.href}
                                                 target={sp.href.startsWith("http") ? "_blank" : undefined}
                                                 rel={sp.href.startsWith("http") ? "noopener noreferrer" : undefined}
-                                                className="font-medium text-foreground hover:text-primary transition-colors"
+                                                className="font-medium text-foreground transition-colors hover:text-primary"
                                             >
                                                 {sp.name}
                                             </a>
-                                            <Badge variant="secondary" className="w-fit rounded-full text-xs font-normal">
+                                            <Badge
+                                                variant="secondary"
+                                                className="w-fit rounded-full text-xs font-normal"
+                                            >
                                                 {sp.category}
                                             </Badge>
                                             {sp.zeroKnowledge && (
@@ -181,14 +186,18 @@ export default function SubProcessorsPage() {
                                             )}
                                         </div>
                                     </TableCell>
-                                    <TableCell className="px-5 py-4 align-top text-muted-foreground">{sp.purpose}</TableCell>
-                                    <TableCell className="px-5 py-4 align-top text-muted-foreground font-light">{sp.data}</TableCell>
+                                    <TableCell className="px-5 py-4 align-top text-muted-foreground">
+                                        {sp.purpose}
+                                    </TableCell>
+                                    <TableCell className="px-5 py-4 align-top font-light text-muted-foreground">
+                                        {sp.data}
+                                    </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
                     </Table>
                 </div>
-                <p className="text-xs text-muted-foreground font-light">
+                <p className="text-xs font-light text-muted-foreground">
                     Data residency follows each provider&apos;s configuration and DPA. Contact us for region-specific
                     details or a signed data processing agreement.
                 </p>
@@ -196,8 +205,8 @@ export default function SubProcessorsPage() {
 
             {/* Changes & contact */}
             <section className="space-y-4">
-                <h2 className="text-2xl font-serif font-medium">Changes to this list</h2>
-                <p className="text-muted-foreground font-light leading-relaxed">
+                <h2 className="font-serif text-2xl font-medium">Changes to this list</h2>
+                <p className="leading-relaxed font-light text-muted-foreground">
                     We update this page when we add or remove a sub-processor. For a data processing agreement (DPA),
                     sub-processor change notifications, or a security review, reach our team — Enterprise plans include
                     a contractual DPA.

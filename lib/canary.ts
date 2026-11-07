@@ -14,8 +14,8 @@ interface CanaryStatement {
 
 interface CanaryData {
     version: number
-    lastUpdated: string   // ISO date
-    nextUpdate: string    // ISO date
+    lastUpdated: string // ISO date
+    nextUpdate: string // ISO date
     statements: CanaryStatement[]
     /** A detached signature file is published next to canary.json (not verified server-side). */
     signaturePresent: boolean

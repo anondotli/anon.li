@@ -1,15 +1,15 @@
-import { EmailLayout } from "./layout";
-import { emailUrl } from "./styles";
-import { EmailHeader, ContentRow, EmailCTA, emailColors } from "./primitives";
+import { EmailLayout } from "./layout"
+import { emailUrl } from "./styles"
+import { EmailHeader, ContentRow, EmailCTA, emailColors } from "./primitives"
 
 interface AbuseReportNotificationEmailProps {
-    serviceType: string;
+    serviceType: string
     /** Display-safe (already sanitized) resource identifier. */
-    resourceId: string;
+    resourceId: string
     /** Raw resource identifier, used only URL-encoded in the admin link. */
-    searchId: string;
-    reason: string;
-    priority: string;
+    searchId: string
+    reason: string
+    priority: string
 }
 
 export function AbuseReportNotificationEmail({
@@ -19,16 +19,16 @@ export function AbuseReportNotificationEmail({
     reason,
     priority,
 }: AbuseReportNotificationEmailProps) {
-    const isUrgent = priority === "urgent" || priority === "high";
+    const isUrgent = priority === "urgent" || priority === "high"
     const rows: Array<[string, string]> = [
         ["Service", serviceType],
         ["Resource", resourceId],
         ["Reason", reason],
         ["Priority", priority],
-    ];
+    ]
     const reviewUrl = emailUrl(
         `/admin/reports?type=${encodeURIComponent(serviceType)}&search=${encodeURIComponent(searchId)}`,
-    );
+    )
 
     return (
         <EmailLayout title="New Abuse Report" preheader={`New ${priority} priority ${serviceType} report: ${reason}`}>
@@ -39,18 +39,39 @@ export function AbuseReportNotificationEmail({
                 subtitle="A report was submitted and is waiting for review."
             />
             <ContentRow>
-                <table role="presentation" width="100%" cellSpacing="0" cellPadding="0" style={{
-                    backgroundColor: emailColors.cardBg,
-                    border: `1px solid ${emailColors.border}`,
-                    borderRadius: "8px",
-                }}>
+                <table
+                    role="presentation"
+                    width="100%"
+                    cellSpacing="0"
+                    cellPadding="0"
+                    style={{
+                        backgroundColor: emailColors.cardBg,
+                        border: `1px solid ${emailColors.border}`,
+                        borderRadius: "8px",
+                    }}
+                >
                     <tbody>
                         {rows.map(([label, value]) => (
                             <tr key={label}>
-                                <td style={{ padding: "10px 16px", fontSize: "13px", color: emailColors.textLighter, width: "35%" }}>
+                                <td
+                                    style={{
+                                        padding: "10px 16px",
+                                        fontSize: "13px",
+                                        color: emailColors.textLighter,
+                                        width: "35%",
+                                    }}
+                                >
                                     {label}
                                 </td>
-                                <td style={{ padding: "10px 16px", fontSize: "14px", color: emailColors.text, fontFamily: "monospace", wordBreak: "break-all" as const }}>
+                                <td
+                                    style={{
+                                        padding: "10px 16px",
+                                        fontSize: "14px",
+                                        color: emailColors.text,
+                                        fontFamily: "monospace",
+                                        wordBreak: "break-all" as const,
+                                    }}
+                                >
                                     {value}
                                 </td>
                             </tr>
@@ -63,5 +84,5 @@ export function AbuseReportNotificationEmail({
             </ContentRow>
             <EmailCTA href={reviewUrl} text="Review Report" />
         </EmailLayout>
-    );
+    )
 }

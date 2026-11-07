@@ -41,7 +41,7 @@ export async function fetchAuthorizedDropFile(
         throw new Error(await readDownloadError(authorization))
     }
 
-    const payload = await authorization.json() as { url?: unknown }
+    const payload = (await authorization.json()) as { url?: unknown }
     if (typeof payload.url !== "string" || !/^https:\/\//i.test(payload.url)) {
         throw new Error("Invalid download authorization response")
     }

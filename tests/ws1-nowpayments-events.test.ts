@@ -45,15 +45,17 @@ vi.mock("@/lib/prisma", () => ({
         cryptoPayment: { findUnique: cryptoPaymentFindUnique, updateMany: cryptoPaymentUpdateMany, update: vi.fn() },
         subscription: { updateMany: subscriptionUpdateMany, findFirst: vi.fn().mockResolvedValue(null) },
         user: { update: userUpdate },
-        $transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) => cb({
-            cryptoPayment: { updateMany: cryptoPaymentUpdateMany, update: vi.fn().mockResolvedValue({}) },
-            subscription: {
-                updateMany: subscriptionUpdateMany,
-                count: vi.fn().mockResolvedValue(0),
-                findFirst: vi.fn().mockResolvedValue(null),
-            },
-            user: { update: userUpdate },
-        })),
+        $transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
+            cb({
+                cryptoPayment: { updateMany: cryptoPaymentUpdateMany, update: vi.fn().mockResolvedValue({}) },
+                subscription: {
+                    updateMany: subscriptionUpdateMany,
+                    count: vi.fn().mockResolvedValue(0),
+                    findFirst: vi.fn().mockResolvedValue(null),
+                },
+                user: { update: userUpdate },
+            }),
+        ),
     },
 }))
 vi.mock("@/lib/crypto-prices", () => ({
@@ -61,9 +63,11 @@ vi.mock("@/lib/crypto-prices", () => ({
     isValidCryptoTier: () => true,
     getCryptoPrice: () => ({ usdAmount: 39.49, stripePriceId: "price_bundle_plus_yearly", label: "Bundle Plus" }),
     getCryptoIntervalForStripePriceId: (priceId: string) =>
-        priceId === "price_bundle_plus_monthly" ? "monthly" as const
-            : priceId === "price_bundle_plus_yearly" ? "yearly" as const
-                : null,
+        priceId === "price_bundle_plus_monthly"
+            ? ("monthly" as const)
+            : priceId === "price_bundle_plus_yearly"
+              ? ("yearly" as const)
+              : null,
 }))
 vi.mock("@/lib/services/subscription-sync", () => ({
     createCryptoSubscription,
@@ -132,30 +136,34 @@ describe("nowpayments webhook revenue events", () => {
         const res = await deliver({ payment_id: "p1", payment_status: "expired", order_id: "crypto_ord_1" })
 
         expect(res.status).toBe(200)
-        expect(captured("crypto_invoice_expired")).toEqual([expect.objectContaining({
-            distinctId: "user-1",
-            properties: expect.objectContaining({
-                product: "bundle",
-                tier: "plus",
-                amount: 39.49,
-                order_id: "crypto_ord_1",
-                source: "webhook",
+        expect(captured("crypto_invoice_expired")).toEqual([
+            expect.objectContaining({
+                distinctId: "user-1",
+                properties: expect.objectContaining({
+                    product: "bundle",
+                    tier: "plus",
+                    amount: 39.49,
+                    order_id: "crypto_ord_1",
+                    source: "webhook",
+                }),
             }),
-        })])
+        ])
         expect(captured("purchase_failed")).toHaveLength(0)
     })
 
     it("emits purchase_failed for the failed status", async () => {
         await deliver({ payment_id: "p2", payment_status: "failed", order_id: "crypto_ord_1" })
 
-        expect(captured("purchase_failed")).toEqual([expect.objectContaining({
-            distinctId: "user-1",
-            properties: expect.objectContaining({
-                provider: "crypto",
-                failure_reason: "failed",
-                order_id: "crypto_ord_1",
+        expect(captured("purchase_failed")).toEqual([
+            expect.objectContaining({
+                distinctId: "user-1",
+                properties: expect.objectContaining({
+                    provider: "crypto",
+                    failure_reason: "failed",
+                    order_id: "crypto_ord_1",
+                }),
             }),
-        })])
+        ])
     })
 
     it("emits purchase_failed on price mismatch and blocks activation", async () => {
@@ -169,9 +177,11 @@ describe("nowpayments webhook revenue events", () => {
             pay_amount: "0.001",
         })
 
-        expect(captured("purchase_failed")).toEqual([expect.objectContaining({
-            properties: expect.objectContaining({ provider: "crypto", failure_reason: "price_mismatch" }),
-        })])
+        expect(captured("purchase_failed")).toEqual([
+            expect.objectContaining({
+                properties: expect.objectContaining({ provider: "crypto", failure_reason: "price_mismatch" }),
+            }),
+        ])
         expect(captured("subscription_activated")).toHaveLength(0)
         expect(createCryptoSubscription).not.toHaveBeenCalled()
     })
@@ -180,14 +190,16 @@ describe("nowpayments webhook revenue events", () => {
         const res = await deliver({ payment_id: "p4", payment_status: "refunded", order_id: "crypto_ord_1" })
 
         expect(res.status).toBe(200)
-        expect(captured("subscription_canceled")).toEqual([expect.objectContaining({
-            distinctId: "user-1",
-            properties: expect.objectContaining({
-                provider: "crypto",
-                cancel_reason: "refunded",
-                order_id: "crypto_ord_1",
+        expect(captured("subscription_canceled")).toEqual([
+            expect.objectContaining({
+                distinctId: "user-1",
+                properties: expect.objectContaining({
+                    provider: "crypto",
+                    cancel_reason: "refunded",
+                    order_id: "crypto_ord_1",
+                }),
             }),
-        })])
+        ])
     })
 
     it("emits crypto_invoice_paid and an enriched subscription_activated on success", async () => {
@@ -201,24 +213,28 @@ describe("nowpayments webhook revenue events", () => {
 
         expect(res.status).toBe(200)
         expect(createCryptoSubscription).toHaveBeenCalled()
-        expect(captured("crypto_invoice_paid")).toEqual([expect.objectContaining({
-            distinctId: "user-1",
-            properties: expect.objectContaining({
-                product: "bundle",
-                tier: "plus",
-                amount: 39.49,
-                order_id: "crypto_ord_1",
+        expect(captured("crypto_invoice_paid")).toEqual([
+            expect.objectContaining({
+                distinctId: "user-1",
+                properties: expect.objectContaining({
+                    product: "bundle",
+                    tier: "plus",
+                    amount: 39.49,
+                    order_id: "crypto_ord_1",
+                }),
             }),
-        })])
-        expect(captured("subscription_activated")).toEqual([expect.objectContaining({
-            distinctId: "user-1",
-            properties: expect.objectContaining({
-                provider: "crypto",
-                frequency: "yearly",
-                billing_reason: "new",
-                order_id: "crypto_ord_1",
+        ])
+        expect(captured("subscription_activated")).toEqual([
+            expect.objectContaining({
+                distinctId: "user-1",
+                properties: expect.objectContaining({
+                    provider: "crypto",
+                    frequency: "yearly",
+                    billing_reason: "new",
+                    order_id: "crypto_ord_1",
+                }),
             }),
-        })])
+        ])
     })
 
     it("emits subscription_activated with frequency monthly for a monthly invoice", async () => {
@@ -238,13 +254,15 @@ describe("nowpayments webhook revenue events", () => {
         })
 
         expect(res.status).toBe(200)
-        expect(captured("subscription_activated")).toEqual([expect.objectContaining({
-            distinctId: "user-1",
-            properties: expect.objectContaining({
-                provider: "crypto",
-                frequency: "monthly",
-                order_id: "crypto_ord_1",
+        expect(captured("subscription_activated")).toEqual([
+            expect.objectContaining({
+                distinctId: "user-1",
+                properties: expect.objectContaining({
+                    provider: "crypto",
+                    frequency: "monthly",
+                    order_id: "crypto_ord_1",
+                }),
             }),
-        })])
+        ])
     })
 })

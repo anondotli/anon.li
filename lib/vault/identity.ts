@@ -34,7 +34,7 @@ function vaultIdentityMessage(reason: VaultIdentityReason): string {
 /** Pure comparison of a fetched security record against the claimed vault identity. */
 export function checkVaultIdentity(
     security: { id: string; vaultGeneration: number } | null | undefined,
-    expected: { vaultId: string; vaultGeneration: number }
+    expected: { vaultId: string; vaultGeneration: number },
 ): VaultIdentityCheck {
     if (!security) return { ok: false, reason: "missing" }
     if (security.id !== expected.vaultId) return { ok: false, reason: "identity" }
@@ -47,11 +47,7 @@ export function checkVaultIdentity(
  * Throws `NotFoundError` (no vault) or `ConflictError` (stale/foreign vault) —
  * for use inside server actions, where the message reaches the user.
  */
-export async function assertVaultIdentity(
-    userId: string,
-    vaultId: string,
-    vaultGeneration: number
-): Promise<void> {
+export async function assertVaultIdentity(userId: string, vaultId: string, vaultGeneration: number): Promise<void> {
     const security = await prisma.userSecurity.findUnique({
         where: { userId },
         select: { id: true, vaultGeneration: true },
@@ -68,16 +64,13 @@ export async function assertVaultIdentity(
  * `missing` → 404; identity/generation mismatch → 409. Callers wrap the returned
  * response with `withNoStore` where the route requires it.
  */
-export function vaultIdentityErrorResponse(
-    check: VaultIdentityCheck,
-    requestId: string
-): NextResponse | null {
+export function vaultIdentityErrorResponse(check: VaultIdentityCheck, requestId: string): NextResponse | null {
     if (check.ok) return null
     const isMissing = check.reason === "missing"
     return apiError(
         vaultIdentityMessage(check.reason),
         isMissing ? ErrorCodes.NOT_FOUND : ErrorCodes.CONFLICT,
         requestId,
-        isMissing ? 404 : 409
+        isMissing ? 404 : 409,
     )
 }

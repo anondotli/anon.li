@@ -16,14 +16,17 @@ export function useTransientState<T>(initialValue: T) {
 
     useEffect(() => clear, [clear])
 
-    const setTransientValue = useCallback((nextValue: T, durationMs: number) => {
-        clear()
-        setValue(nextValue)
-        timeoutRef.current = setTimeout(() => {
-            timeoutRef.current = null
-            setValue(initialValueRef.current)
-        }, durationMs)
-    }, [clear])
+    const setTransientValue = useCallback(
+        (nextValue: T, durationMs: number) => {
+            clear()
+            setValue(nextValue)
+            timeoutRef.current = setTimeout(() => {
+                timeoutRef.current = null
+                setValue(initialValueRef.current)
+            }, durationMs)
+        },
+        [clear],
+    )
 
     const reset = useCallback(() => {
         clear()

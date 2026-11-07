@@ -4,7 +4,7 @@ import { TakedownsTable } from "./takedowns-table"
 import { getAdminTakedowns } from "@/lib/data/admin"
 
 export default async function TakedownsPage({
-    searchParams
+    searchParams,
 }: {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
@@ -13,10 +13,7 @@ export default async function TakedownsPage({
 
     return (
         <div className="space-y-8">
-            <PageHeader
-                title="Takedowns"
-                description="View and manage taken down drops, forms, and aliases."
-            />
+            <PageHeader title="Takedowns" description="View and manage taken down drops, forms, and aliases." />
 
             <Suspense>
                 <TakedownsTable

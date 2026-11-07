@@ -30,11 +30,7 @@ export function MarketingBadge({ href, children, className }: MarketingBadgeProp
 
     const isExternal = href.startsWith("http")
     return (
-        <Link
-            href={href}
-            className={classes}
-            {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-        >
+        <Link href={href} className={classes} {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
             {inner}
         </Link>
     )

@@ -35,33 +35,31 @@ export default async function BlogPage() {
     return (
         <div className="min-h-screen">
             {/* Hero Section */}
-            <section className="relative py-20 md:py-28 overflow-hidden">
+            <section className="relative overflow-hidden py-20 md:py-28">
                 <div className="absolute inset-0 bg-gradient-to-b from-secondary/30 to-transparent" />
-                <div className="container mx-auto px-6 md:px-8 max-w-5xl relative z-10">
-                    <div className="flex items-center gap-3 mb-6">
-                        <div className="p-2 rounded-xl bg-primary/10">
+                <div className="relative z-10 container mx-auto max-w-5xl px-6 md:px-8">
+                    <div className="mb-6 flex items-center gap-3">
+                        <div className="rounded-xl bg-primary/10 p-2">
                             <Newspaper className="h-5 w-5 text-primary" />
                         </div>
-                        <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-                            Blog
-                        </span>
+                        <span className="text-sm font-medium tracking-wider text-muted-foreground uppercase">Blog</span>
                     </div>
 
-                    <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl font-medium tracking-tight mb-6">
+                    <h1 className="mb-6 font-serif text-4xl font-medium tracking-tight md:text-5xl lg:text-6xl">
                         News & Updates
                     </h1>
 
-                    <p className="text-xl text-muted-foreground font-light max-w-2xl leading-relaxed">
+                    <p className="max-w-2xl text-xl leading-relaxed font-light text-muted-foreground">
                         Product announcements, privacy insights, and tips to keep your digital identity secure.
                     </p>
                 </div>
             </section>
 
             {/* Posts Grid */}
-            <section className="container mx-auto px-6 md:px-8 max-w-5xl pb-24">
+            <section className="container mx-auto max-w-5xl px-6 pb-24 md:px-8">
                 {sortedPosts.length === 0 ? (
-                    <div className="text-center py-20">
-                        <p className="text-muted-foreground text-lg">No posts yet. Check back soon!</p>
+                    <div className="py-20 text-center">
+                        <p className="text-lg text-muted-foreground">No posts yet. Check back soon!</p>
                     </div>
                 ) : (
                     <div className="space-y-8">

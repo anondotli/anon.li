@@ -23,9 +23,7 @@ describe("Turnstile", () => {
         render(<Turnstile siteKey="site-key" onVerify={vi.fn()} />)
 
         await waitFor(() => {
-            const turnstileScript = document.querySelector<HTMLScriptElement>(
-                `script[src="${TURNSTILE_SCRIPT_SRC}"]`,
-            )
+            const turnstileScript = document.querySelector<HTMLScriptElement>(`script[src="${TURNSTILE_SCRIPT_SRC}"]`)
 
             expect(turnstileScript?.nonce).toBe("test-nonce")
         })

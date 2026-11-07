@@ -42,9 +42,8 @@ export function rewriteLegacyMcpOAuthPath(url: URL): URL {
 /** Collapse `resource` parameters onto the canonical MCP resource (injecting it when absent). */
 function normalizeResourceParams(params: URLSearchParams): void {
     const values = params.getAll("resource")
-    const canonical = values.length === 0
-        ? [canonicalizeMcpResource(null)]
-        : values.map((value) => canonicalizeMcpResource(value))
+    const canonical =
+        values.length === 0 ? [canonicalizeMcpResource(null)] : values.map((value) => canonicalizeMcpResource(value))
     params.delete("resource")
     for (const value of new Set(canonical)) {
         if (value) params.append("resource", value)
@@ -87,10 +86,10 @@ export function normalizeMcpTokenParams(input: URLSearchParams): URLSearchParams
 
 function isImportedLegacyClient(metadata: unknown): boolean {
     return Boolean(
-        metadata
-        && typeof metadata === "object"
-        && !Array.isArray(metadata)
-        && (metadata as Record<string, unknown>).anonli_legacy_import,
+        metadata &&
+        typeof metadata === "object" &&
+        !Array.isArray(metadata) &&
+        (metadata as Record<string, unknown>).anonli_legacy_import,
     )
 }
 
@@ -113,7 +112,11 @@ export async function adaptImportedClientAuthentication(
         where: { clientId },
         select: { tokenEndpointAuthMethod: true, metadata: true },
     })
-    if (!client || client.tokenEndpointAuthMethod !== "client_secret_basic" || !isImportedLegacyClient(client.metadata)) {
+    if (
+        !client ||
+        client.tokenEndpointAuthMethod !== "client_secret_basic" ||
+        !isImportedLegacyClient(client.metadata)
+    ) {
         return { params, headers }
     }
 

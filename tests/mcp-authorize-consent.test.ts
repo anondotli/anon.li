@@ -23,7 +23,7 @@ import { GET } from "@/app/api/auth/[...all]/route"
 
 async function delegatedAuthorizeUrl(query: string): Promise<URL> {
     const response = await GET(new Request(`https://anon.li/api/auth/mcp/authorize?${query}`))
-    const body = await response.json() as { delegatedUrl: string }
+    const body = (await response.json()) as { delegatedUrl: string }
     return new URL(body.delegatedUrl)
 }
 
@@ -56,7 +56,7 @@ describe("/api/auth/mcp/authorize consent enforcement", () => {
     it("leaves non-authorize auth requests untouched", async () => {
         handlers.GET.mockImplementation(async (request: Request) => Response.json({ delegatedUrl: request.url }))
         const response = await GET(new Request("https://anon.li/api/auth/get-session?prompt=none"))
-        const body = await response.json() as { delegatedUrl: string }
+        const body = (await response.json()) as { delegatedUrl: string }
         expect(new URL(body.delegatedUrl).searchParams.get("prompt")).toBe("none")
     })
 })

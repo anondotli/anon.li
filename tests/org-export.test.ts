@@ -47,13 +47,9 @@ describe("buildOrgDataExport", () => {
     it("scopes EVERY query to the organizationId", async () => {
         await buildOrgDataExport("org-9")
 
-        expect(prisma.organization.findUnique).toHaveBeenCalledWith(
-            expect.objectContaining({ where: { id: "org-9" } }),
-        )
+        expect(prisma.organization.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "org-9" } }))
         for (const model of [prisma.member, prisma.alias, prisma.domain, prisma.recipient, prisma.form]) {
-            expect(model.findMany).toHaveBeenCalledWith(
-                expect.objectContaining({ where: { organizationId: "org-9" } }),
-            )
+            expect(model.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { organizationId: "org-9" } }))
         }
         expect(prisma.subscription.findMany).toHaveBeenCalledWith(
             expect.objectContaining({ where: { organizationId: "org-9", status: { in: ["active", "trialing"] } } }),
@@ -67,9 +63,7 @@ describe("buildOrgDataExport", () => {
         const result = await buildOrgDataExport("org-9")
 
         expect(result.organization).toMatchObject({ name: "Acme", slug: "acme" })
-        expect(result.members).toEqual([
-            { email: "a@acme.com", name: "A", role: "owner", joinedAt: expect.any(Date) },
-        ])
+        expect(result.members).toEqual([{ email: "a@acme.com", name: "A", role: "owner", joinedAt: expect.any(Date) }])
         expect(result).toHaveProperty("aliases")
         expect(result).toHaveProperty("auditLog")
         expect(typeof result.exportedAt).toBe("string")

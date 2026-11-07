@@ -27,9 +27,13 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock("@/lib/route-policy", () => ({
-    withPolicy: (_policy: unknown, handler: (ctx: unknown) => Promise<Response>) =>
-        (request: Request) => handler({ ...h.ctx, request }),
-    scopeFromContext: (ctx: typeof h.ctx) => ({ userId: ctx.userId, organizationId: ctx.organizationId, role: ctx.orgRole }),
+    withPolicy: (_policy: unknown, handler: (ctx: unknown) => Promise<Response>) => (request: Request) =>
+        handler({ ...h.ctx, request }),
+    scopeFromContext: (ctx: typeof h.ctx) => ({
+        userId: ctx.userId,
+        organizationId: ctx.organizationId,
+        role: ctx.orgRole,
+    }),
 }))
 vi.mock("@/lib/prisma", () => ({ prisma: h.prisma }))
 vi.mock("@/lib/limits", async (importOriginal) => ({
@@ -114,9 +118,13 @@ describe("GET /api/v1/me limits", () => {
         h.ctx.user.subscriptions = []
         const grant = STORAGE_LIMITS.free * 4
         h.prisma.user.findUnique.mockResolvedValueOnce({
-            id: "user-1", email: "u@example.com", name: null,
-            storageUsed: BigInt(0), storageLimit: BigInt(grant),
-            createdAt: new Date(), referralPlusUntil: null,
+            id: "user-1",
+            email: "u@example.com",
+            name: null,
+            storageUsed: BigInt(0),
+            storageLimit: BigInt(grant),
+            createdAt: new Date(),
+            referralPlusUntil: null,
             _count: { aliases: 0, drops: 0, domains: 0, recipients: 0 },
         })
         const me = await getMe()
@@ -130,7 +138,11 @@ describe("GET /api/v1/me limits", () => {
             limit: 3,
             submissions_this_month: { used: 42, limit: 100 },
         })
-        expect(h.countCurrentMonthSubmissions).toHaveBeenCalledWith({ userId: "user-1", organizationId: null, role: null })
+        expect(h.countCurrentMonthSubmissions).toHaveBeenCalledWith({
+            userId: "user-1",
+            organizationId: null,
+            role: null,
+        })
         expect(h.getFormLimitsAsync).toHaveBeenCalledWith("user-1")
     })
 

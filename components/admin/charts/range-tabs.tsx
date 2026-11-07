@@ -31,7 +31,7 @@ export function RangeTabs({ current }: { current: number }) {
                         "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                         current === r.value
                             ? "bg-background text-foreground shadow-sm"
-                            : "text-muted-foreground hover:text-foreground"
+                            : "text-muted-foreground hover:text-foreground",
                     )}
                 >
                     {r.label}

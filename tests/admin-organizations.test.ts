@@ -126,20 +126,42 @@ describe("getAdminOrgDetail", () => {
             keyRotationRecommendedAt: null,
             createdAt: new Date("2026-06-01T00:00:00.000Z"),
             members: [
-                { id: "m1", role: "owner", createdAt: new Date(), user: { id: "u1", email: "owner@acme.test", name: null } },
+                {
+                    id: "m1",
+                    role: "owner",
+                    createdAt: new Date(),
+                    user: { id: "u1", email: "owner@acme.test", name: null },
+                },
             ],
             invitations: [],
             subscriptions: [
-                { id: "s1", provider: "stripe", providerSubscriptionId: "sub_1", product: "business", tier: "pro", status: "active", seats: 8, currentPeriodEnd: null, cancelAtPeriodEnd: false, createdAt: new Date() },
+                {
+                    id: "s1",
+                    provider: "stripe",
+                    providerSubscriptionId: "sub_1",
+                    product: "business",
+                    tier: "pro",
+                    status: "active",
+                    seats: 8,
+                    currentPeriodEnd: null,
+                    cancelAtPeriodEnd: false,
+                    createdAt: new Date(),
+                },
             ],
             _count: { aliases: 2, drops: 1, forms: 0, domains: 1, apiKeys: 3, members: 1, invitations: 0 },
         })
         prismaMock.auditLog.findMany.mockResolvedValue([
-            { id: "log_1", action: "org.member.added", actorId: "u1", targetId: "u2", metadata: null, ip: null, createdAt: new Date() },
+            {
+                id: "log_1",
+                action: "org.member.added",
+                actorId: "u1",
+                targetId: "u2",
+                metadata: null,
+                ip: null,
+                createdAt: new Date(),
+            },
         ])
-        prismaMock.user.findMany.mockResolvedValue([
-            { id: "u1", email: "owner@acme.test", name: null },
-        ])
+        prismaMock.user.findMany.mockResolvedValue([{ id: "u1", email: "owner@acme.test", name: null }])
 
         const { getAdminOrgDetail } = await import("@/lib/data/admin")
         const result = await getAdminOrgDetail("org_1")

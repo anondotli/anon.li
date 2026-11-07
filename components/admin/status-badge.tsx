@@ -22,7 +22,7 @@ const statusBadgeVariants = cva(
         defaultVariants: {
             tone: "neutral",
         },
-    }
+    },
 )
 
 interface StatusBadgeProps extends VariantProps<typeof statusBadgeVariants> {

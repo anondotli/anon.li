@@ -2,10 +2,7 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api-response"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
-import {
-    FormOwnerKeyConflictError,
-    persistOwnedFormKey,
-} from "@/lib/vault/form-owner-keys"
+import { FormOwnerKeyConflictError, persistOwnedFormKey } from "@/lib/vault/form-owner-keys"
 import { getVaultSession } from "@/lib/vault/server"
 import { enforceVaultRequestGuards } from "@/lib/vault/http"
 import { assertOrgVaultAccess, getMemberOrgIds, isOrgMember } from "@/lib/vault/org-access"
@@ -16,12 +13,14 @@ import {
     wrappedFormKeySchema,
 } from "@/lib/vault/validation"
 
-const storeFormKeySchema = z.object({
-    formId: vaultResourceIdSchema,
-    wrappedKey: wrappedFormKeySchema,
-    vaultId: vaultIdSchema,
-    vaultGeneration: vaultGenerationSchema,
-}).strict()
+const storeFormKeySchema = z
+    .object({
+        formId: vaultResourceIdSchema,
+        wrappedKey: wrappedFormKeySchema,
+        vaultId: vaultIdSchema,
+        vaultGeneration: vaultGenerationSchema,
+    })
+    .strict()
 const ROUTE_NAME = "form-keys"
 
 export async function GET(request: Request) {
@@ -88,13 +87,18 @@ export async function GET(request: Request) {
                 if (policyBlocked) return policyBlocked
             }
 
-            return withNoStore(apiSuccess({
-                formId: formKey.formId,
-                wrappedKey: formKey.wrappedKey,
-                vaultGeneration: formKey.vaultGeneration,
-                organizationId: formKey.organizationId,
-                orgKeyGeneration: formKey.orgKeyGeneration,
-            }, requestId))
+            return withNoStore(
+                apiSuccess(
+                    {
+                        formId: formKey.formId,
+                        wrappedKey: formKey.wrappedKey,
+                        vaultGeneration: formKey.vaultGeneration,
+                        organizationId: formKey.organizationId,
+                        orgKeyGeneration: formKey.orgKeyGeneration,
+                    },
+                    requestId,
+                ),
+            )
         }
 
         // List: personal keys plus every org key for orgs the user belongs to.
@@ -209,10 +213,15 @@ export async function POST(request: Request) {
             throw error
         }
 
-        return withNoStore(apiSuccess({
-            formId: validation.data.formId,
-            vaultGeneration: validation.data.vaultGeneration,
-        }, requestId))
+        return withNoStore(
+            apiSuccess(
+                {
+                    formId: validation.data.formId,
+                    vaultGeneration: validation.data.vaultGeneration,
+                },
+                requestId,
+            ),
+        )
     } catch (error) {
         logVaultError(ROUTE_NAME, "Form key store failed", error, { requestId })
         return withNoStore(apiError("Internal server error", ErrorCodes.INTERNAL_ERROR, requestId, 500))

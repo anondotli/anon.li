@@ -32,21 +32,21 @@ export async function saveAliasMetadata(
 
         const payload: Parameters<typeof updateAliasEncryptedMetadataAction>[1] = { ...options }
         if (fields.label !== undefined) {
-            payload.encryptedLabel = fields.label === null
-                ? null
-                : await encryptVaultText(fields.label, key, { aliasId: alias.id, field: "label" })
+            payload.encryptedLabel =
+                fields.label === null
+                    ? null
+                    : await encryptVaultText(fields.label, key, { aliasId: alias.id, field: "label" })
         }
         if (fields.note !== undefined) {
-            payload.encryptedNote = fields.note === null
-                ? null
-                : await encryptVaultText(fields.note, key, { aliasId: alias.id, field: "note" })
+            payload.encryptedNote =
+                fields.note === null
+                    ? null
+                    : await encryptVaultText(fields.note, key, { aliasId: alias.id, field: "note" })
         }
         if (orgKeyGeneration !== undefined) payload.orgKeyGeneration = orgKeyGeneration
 
         return updateAliasEncryptedMetadataAction(alias.id, payload)
     }
 
-    return alias.organizationId
-        ? withOrgKeyGenerationRetry(alias.organizationId, attempt)
-        : attempt()
+    return alias.organizationId ? withOrgKeyGenerationRetry(alias.organizationId, attempt) : attempt()
 }

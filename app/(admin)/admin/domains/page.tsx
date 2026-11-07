@@ -4,7 +4,7 @@ import { DomainsTable } from "./domains-table"
 import { getAdminDomains } from "@/lib/data/admin"
 
 export default async function DomainsPage({
-    searchParams
+    searchParams,
 }: {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
@@ -13,10 +13,7 @@ export default async function DomainsPage({
 
     return (
         <div className="space-y-8">
-            <PageHeader
-                title="Domains"
-                description="Manage custom domains for email forwarding."
-            />
+            <PageHeader title="Domains" description="Manage custom domains for email forwarding." />
 
             <Suspense>
                 <DomainsTable

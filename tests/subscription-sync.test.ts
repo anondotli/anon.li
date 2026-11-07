@@ -8,17 +8,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import type Stripe from "stripe"
 
-const {
-    mockSubscriptionFindUnique,
-    mockSubscriptionUpdateMany,
-    mockOrganizationUpdateMany,
-    mockUserUpdateMany,
-} = vi.hoisted(() => ({
-    mockSubscriptionFindUnique: vi.fn(),
-    mockSubscriptionUpdateMany: vi.fn(),
-    mockOrganizationUpdateMany: vi.fn(),
-    mockUserUpdateMany: vi.fn(),
-}))
+const { mockSubscriptionFindUnique, mockSubscriptionUpdateMany, mockOrganizationUpdateMany, mockUserUpdateMany } =
+    vi.hoisted(() => ({
+        mockSubscriptionFindUnique: vi.fn(),
+        mockSubscriptionUpdateMany: vi.fn(),
+        mockOrganizationUpdateMany: vi.fn(),
+        mockUserUpdateMany: vi.fn(),
+    }))
 
 // Module-level imports pull in the Stripe client + prisma; stub them so importing
 // the unit under test doesn't require live credentials.
@@ -77,10 +73,12 @@ describe("markSubscriptionCanceledLocally", () => {
             where: { providerSubscriptionId: "sub_x" },
             data: { status: "canceled", cancelAtPeriodEnd: false },
         })
-        expect(mockUserUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({ id: "user_1", downgradedAt: null }),
-            data: { downgradedAt: expect.any(Date) },
-        }))
+        expect(mockUserUpdateMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({ id: "user_1", downgradedAt: null }),
+                data: { downgradedAt: expect.any(Date) },
+            }),
+        )
     })
 
     it("cancels the row and establishes the org Form retention grace", async () => {
@@ -96,10 +94,12 @@ describe("markSubscriptionCanceledLocally", () => {
             where: { providerSubscriptionId: "sub_y" },
             data: { status: "canceled", cancelAtPeriodEnd: false },
         })
-        expect(mockOrganizationUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({ id: "org_1" }),
-            data: { formRetentionGraceUntil: expect.any(Date) },
-        }))
+        expect(mockOrganizationUpdateMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({ id: "org_1" }),
+                data: { formRetentionGraceUntil: expect.any(Date) },
+            }),
+        )
         expect(mockUserUpdateMany).not.toHaveBeenCalled()
     })
 

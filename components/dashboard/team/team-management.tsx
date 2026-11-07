@@ -5,7 +5,12 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { authClient } from "@/lib/auth-client"
 import { useOptionalVault } from "@/components/vault/vault-provider"
-import { bootstrapOrgVault, ORG_KEY_REGRANT_REQUIRED_MESSAGE, ORG_KEY_UNRECOVERABLE_MESSAGE, rotateOrgVaultKey } from "@/lib/vault/org-vault-client"
+import {
+    bootstrapOrgVault,
+    ORG_KEY_REGRANT_REQUIRED_MESSAGE,
+    ORG_KEY_UNRECOVERABLE_MESSAGE,
+    rotateOrgVaultKey,
+} from "@/lib/vault/org-vault-client"
 import { createTeamCheckoutSession } from "@/actions/create-team-checkout"
 import { createOrgPortalSession, updateOrgSeats } from "@/actions/manage-org-billing"
 import { BUSINESS_PLAN, BUSINESS_SEAT_PRICE, ENTERPRISE_PLAN } from "@/config/plans"
@@ -19,13 +24,7 @@ import { CardRibbon } from "@/components/marketing/pricing/card-ribbon"
 import { FeatureItem } from "@/components/marketing/feature-item"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
     AlertDialog,
     AlertDialogAction,
@@ -91,7 +90,14 @@ function initials(name?: string | null, email?: string | null): string {
     return source.slice(0, 2).toUpperCase()
 }
 
-export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationRecommended, enforce2FA, keyGeneration }: TeamManagementProps) {
+export function TeamManagement({
+    currentUserId,
+    plan,
+    seatLimit,
+    keyRotationRecommended,
+    enforce2FA,
+    keyGeneration,
+}: TeamManagementProps) {
     const router = useRouter()
     const vault = useOptionalVault()
     const { data: hookOrg, isPending } = authClient.useActiveOrganization()
@@ -133,7 +139,9 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
     // primitives (orgId/status/role) — depending on the whole `vault` context
     // object re-ran the effect on most renders, causing an N-grant POST storm.
     const vaultRef = useRef(vault)
-    useEffect(() => { vaultRef.current = vault })
+    useEffect(() => {
+        vaultRef.current = vault
+    })
     const bootstrappedRef = useRef<string | null>(null)
     useEffect(() => {
         if (!orgId || vaultStatus !== "unlocked") return
@@ -153,14 +161,18 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
                     toast.error(ORG_KEY_UNRECOVERABLE_MESSAGE, { duration: Infinity })
                 }
                 if (!cancelled && res.grantedCount > 0) {
-                    toast.success(`Shared the team key with ${res.grantedCount} member${res.grantedCount === 1 ? "" : "s"}`)
+                    toast.success(
+                        `Shared the team key with ${res.grantedCount} member${res.grantedCount === 1 ? "" : "s"}`,
+                    )
                 }
             })
             .catch(() => {
                 // Allow a retry on the next dependency change if it failed.
                 if (bootstrappedRef.current === runKey) bootstrappedRef.current = null
             })
-        return () => { cancelled = true }
+        return () => {
+            cancelled = true
+        }
     }, [orgId, vaultStatus, canManageForBootstrap])
 
     const refresh = async () => {
@@ -228,9 +240,13 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
     const seatsFull = seatsUsed >= seatLimit
 
     // Per-seat monthly-equivalent price for the upgrade card (depends on the toggle).
-    const seatMonthly = (frequency === "yearly" ? BUSINESS_SEAT_PRICE.yearly / 12 : BUSINESS_SEAT_PRICE.monthly).toFixed(2)
+    const seatMonthly = (
+        frequency === "yearly" ? BUSINESS_SEAT_PRICE.yearly / 12 : BUSINESS_SEAT_PRICE.monthly
+    ).toFixed(2)
     // Total for the chosen seat count, at the selected billing frequency.
-    const seatTotal = (seatCount * (frequency === "yearly" ? BUSINESS_SEAT_PRICE.yearly : BUSINESS_SEAT_PRICE.monthly)).toFixed(2)
+    const seatTotal = (
+        seatCount * (frequency === "yearly" ? BUSINESS_SEAT_PRICE.yearly : BUSINESS_SEAT_PRICE.monthly)
+    ).toFixed(2)
 
     const invite = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -272,7 +288,9 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
         setRotating(true)
         try {
             const res = await rotateOrgVaultKey(org.id, vaultKey)
-            toast.success(`Team key rotated. Re-shared with ${res.members} member${res.members === 1 ? "" : "s"} and re-encrypted ${res.rekeyed} resource${res.rekeyed === 1 ? "" : "s"}.`)
+            toast.success(
+                `Team key rotated. Re-shared with ${res.members} member${res.members === 1 ? "" : "s"} and re-encrypted ${res.rekeyed} resource${res.rekeyed === 1 ? "" : "s"}.`,
+            )
             // Rotation cleared keyRotationRecommendedAt server-side; hide the
             // banner now and refresh so the server value re-syncs.
             setRotationDone(true)
@@ -340,8 +358,7 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
                         <h1 className="font-serif text-3xl font-medium tracking-tight">{org.name}</h1>
                         <p className="text-sm font-light text-muted-foreground">
                             {seatsUsed} {seatsUsed === 1 ? "member" : "members"} ·{" "}
-                            {plan ? "Business plan" : "Free team"} · {seatLimit}{" "}
-                            {seatLimit === 1 ? "seat" : "seats"}
+                            {plan ? "Business plan" : "Free team"} · {seatLimit} {seatLimit === 1 ? "seat" : "seats"}
                         </p>
                     </div>
                 </div>
@@ -368,12 +385,12 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
 
             {/* Rotation-recommended notice after a member is removed (true revocation). */}
             {canManage && showRotateBanner && (
-                <div className="flex flex-col gap-3 rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 sm:flex-row sm:items-center sm:justify-between dark:text-amber-400">
                     <div className="flex items-start gap-2">
                         <KeyRound className="mt-0.5 h-4 w-4 shrink-0" />
                         <span>
-                            A member was removed. Rotate the team key to fully revoke their access to
-                            existing shared Drops and Forms.
+                            A member was removed. Rotate the team key to fully revoke their access to existing shared
+                            Drops and Forms.
                         </span>
                     </div>
                     <Button variant="outline" size="sm" onClick={() => setSettingsOpen(true)} className="shrink-0">
@@ -393,10 +410,7 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
                             <div className="space-y-1">
                                 <div className="flex items-center gap-2">
                                     <p className="font-medium">Business plan</p>
-                                    <Badge
-                                        variant="outline"
-                                        className="border-success/20 bg-success/10 text-success"
-                                    >
+                                    <Badge variant="outline" className="border-success/20 bg-success/10 text-success">
                                         {plan.status === "trialing" ? "Trial" : "Active"}
                                     </Badge>
                                 </div>
@@ -435,7 +449,11 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
                                     </Button>
                                 </div>
                                 <Button variant="outline" size="sm" onClick={manageBilling} disabled={billing}>
-                                    {billing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CreditCard className="mr-2 h-4 w-4" />}
+                                    {billing ? (
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <CreditCard className="mr-2 h-4 w-4" />
+                                    )}
                                     Manage billing
                                 </Button>
                             </div>
@@ -503,13 +521,21 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
                                 <div key={m.id} className="flex items-center justify-between gap-3 py-3">
                                     <div className="flex min-w-0 items-center gap-3">
                                         <Avatar className="h-9 w-9">
-                                            <AvatarImage src={m.user?.image || ""} alt={m.user?.name || ""} referrerPolicy="no-referrer" />
-                                            <AvatarFallback className="text-xs font-medium">{initials(m.user?.name, m.user?.email)}</AvatarFallback>
+                                            <AvatarImage
+                                                src={m.user?.image || ""}
+                                                alt={m.user?.name || ""}
+                                                referrerPolicy="no-referrer"
+                                            />
+                                            <AvatarFallback className="text-xs font-medium">
+                                                {initials(m.user?.name, m.user?.email)}
+                                            </AvatarFallback>
                                         </Avatar>
                                         <div className="min-w-0">
                                             <p className="truncate text-sm font-medium">
                                                 {m.user?.name || m.user?.email || "Member"}
-                                                {isSelf && <span className="font-normal text-muted-foreground"> (you)</span>}
+                                                {isSelf && (
+                                                    <span className="font-normal text-muted-foreground"> (you)</span>
+                                                )}
                                             </p>
                                             <p className="truncate text-xs text-muted-foreground">{m.user?.email}</p>
                                         </div>
@@ -526,7 +552,9 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
                                                 </SelectContent>
                                             </Select>
                                         ) : (
-                                            <Badge variant="secondary" className="capitalize">{m.role}</Badge>
+                                            <Badge variant="secondary" className="capitalize">
+                                                {m.role}
+                                            </Badge>
                                         )}
                                         {editable && (
                                             <ConfirmAction
@@ -552,9 +580,7 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">Pending invitations</CardTitle>
-                        <CardDescription>
-                            {invitations.length} awaiting a response
-                        </CardDescription>
+                        <CardDescription>{invitations.length} awaiting a response</CardDescription>
                     </CardHeader>
                     <CardContent className="divide-y divide-border/60">
                         {invitations.map((inv) => {
@@ -569,8 +595,13 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
                                         </Avatar>
                                         <div className="min-w-0">
                                             <p className="truncate text-sm">{inv.email}</p>
-                                            <p className="text-xs capitalize text-muted-foreground">
-                                                {inv.role} · {expired ? <span className="text-destructive">Expired</span> : "Pending"}
+                                            <p className="text-xs text-muted-foreground capitalize">
+                                                {inv.role} ·{" "}
+                                                {expired ? (
+                                                    <span className="text-destructive">Expired</span>
+                                                ) : (
+                                                    "Pending"
+                                                )}
                                             </p>
                                         </div>
                                     </div>
@@ -582,7 +613,9 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
                                                 disabled={resendingInviteId === inv.id}
                                                 onClick={() => resendInvite(inv, expired)}
                                             >
-                                                {resendingInviteId === inv.id && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+                                                {resendingInviteId === inv.id && (
+                                                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                                                )}
                                                 Resend
                                             </Button>
                                         )}
@@ -645,7 +678,9 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
                                     <span
                                         className={cn(
                                             "rounded-full px-1.5 py-0.5 text-[10px] font-medium",
-                                            frequency === "yearly" ? "bg-primary-foreground/20" : "bg-primary/10 text-primary",
+                                            frequency === "yearly"
+                                                ? "bg-primary-foreground/20"
+                                                : "bg-primary/10 text-primary",
                                         )}
                                     >
                                         Save {YEARLY_SAVINGS_PCT}%
@@ -671,7 +706,9 @@ export function TeamManagement({ currentUserId, plan, seatLimit, keyRotationReco
                             <div className="flex items-center justify-between gap-3 rounded-lg border bg-secondary/30 px-3 py-2.5">
                                 <div className="space-y-0.5">
                                     <p className="text-sm font-medium">Seats</p>
-                                    <p className="text-xs text-muted-foreground">Invite up to {seatCount} {seatCount === 1 ? "member" : "members"} (you included)</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Invite up to {seatCount} {seatCount === 1 ? "member" : "members"} (you included)
+                                    </p>
                                 </div>
                                 <div className="flex items-center gap-1 rounded-md border bg-background px-1">
                                     <Button
@@ -807,10 +844,7 @@ function ConfirmAction({
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Keep</AlertDialogCancel>
-                    <AlertDialogAction
-                        className={cn(buttonVariants({ variant: "destructive" }))}
-                        onClick={onConfirm}
-                    >
+                    <AlertDialogAction className={cn(buttonVariants({ variant: "destructive" }))} onClick={onConfirm}>
                         {confirmLabel}
                     </AlertDialogAction>
                 </AlertDialogFooter>

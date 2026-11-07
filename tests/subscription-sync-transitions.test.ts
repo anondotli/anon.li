@@ -38,7 +38,7 @@ vi.mock("@/lib/prisma", () => ({
 }))
 vi.mock("@/lib/services/audit", () => ({ audit: vi.fn() }))
 vi.mock("@/config/plans", () => ({
-    getPlanFromPriceId: (id: string) => id === "price_alias_plus" ? { product: "alias", tier: "plus" } : null,
+    getPlanFromPriceId: (id: string) => (id === "price_alias_plus" ? { product: "alias", tier: "plus" } : null),
 }))
 vi.mock("@/lib/services/subscription-loss", () => ({
     LOST_STRIPE_STATUSES: new Set(["canceled", "incomplete_expired", "unpaid", "paused"]),
@@ -61,15 +61,18 @@ function stripeSub(status: string) {
         customer: "cus_1",
         cancel_at_period_end: false,
         metadata: {},
-        items: { data: [{ price: { id: "price_alias_plus" }, current_period_end: Math.floor(Date.now() / 1000) + 86400 }] },
+        items: {
+            data: [{ price: { id: "price_alias_plus" }, current_period_end: Math.floor(Date.now() / 1000) + 86400 }],
+        },
     }
 }
 
-const missing = () => new Stripe.errors.StripeInvalidRequestError({
-    type: "invalid_request_error",
-    code: "resource_missing",
-    message: "No such subscription",
-})
+const missing = () =>
+    new Stripe.errors.StripeInvalidRequestError({
+        type: "invalid_request_error",
+        code: "resource_missing",
+        message: "No such subscription",
+    })
 
 beforeEach(() => {
     vi.clearAllMocks()
@@ -129,16 +132,18 @@ describe("reconcileStaleStripeSubscriptions", () => {
         await reconcileStaleStripeSubscriptions()
 
         const where = mocks.subscriptionFindMany.mock.calls[0]![0].where
-        expect(where.OR).toContainEqual(expect.objectContaining({
-            status: "past_due",
-            updatedAt: { lt: expect.any(Date) },
-            NOT: {
-                OR: [
-                    { product: "business", organizationId: null },
-                    { product: { not: "business" }, organizationId: { not: null } },
-                ],
-            },
-        }))
+        expect(where.OR).toContainEqual(
+            expect.objectContaining({
+                status: "past_due",
+                updatedAt: { lt: expect.any(Date) },
+                NOT: {
+                    OR: [
+                        { product: "business", organizationId: null },
+                        { product: { not: "business" }, organizationId: { not: null } },
+                    ],
+                },
+            }),
+        )
         const pastDueCutoff = where.OR[1].updatedAt.lt as Date
         expect(Date.now() - pastDueCutoff.getTime()).toBeGreaterThanOrEqual(3 * 86_400_000 - 1000)
     })
@@ -149,10 +154,15 @@ describe("reconcileStaleStripeSubscriptions", () => {
 
         await reconcileStaleStripeSubscriptions()
 
-        expect(mocks.subscriptionUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
-            data: expect.objectContaining({ status: "canceled" }),
-        }))
-        expect(mocks.handleLostSubscription).toHaveBeenCalledWith("sub_1", expect.objectContaining({ organizationId: null }))
+        expect(mocks.subscriptionUpdateMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({ status: "canceled" }),
+            }),
+        )
+        expect(mocks.handleLostSubscription).toHaveBeenCalledWith(
+            "sub_1",
+            expect.objectContaining({ organizationId: null }),
+        )
     })
 
     it("runs the recovery path when a dunning row is found active again", async () => {
@@ -170,9 +180,11 @@ describe("reconcileStaleStripeSubscriptions", () => {
 
         const result = await reconcileStaleStripeSubscriptions()
 
-        expect(mocks.subscriptionUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
-            data: expect.objectContaining({ status: "active", lossNotifiedAt: null }),
-        }))
+        expect(mocks.subscriptionUpdateMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({ status: "active", lossNotifiedAt: null }),
+            }),
+        )
         expect(mocks.handleLostSubscription).not.toHaveBeenCalled()
         expect(result.refreshed).toBe(1)
     })
@@ -210,7 +222,10 @@ describe("syncSubscriptionFromStripe", () => {
     })
 
     it("does not re-run loss effects for a subscription that already ended", async () => {
-        mocks.subscriptionFindMany.mockResolvedValue([row("canceled"), { ...row("past_due", new Date()), providerSubscriptionId: "sub_2" }])
+        mocks.subscriptionFindMany.mockResolvedValue([
+            row("canceled"),
+            { ...row("past_due", new Date()), providerSubscriptionId: "sub_2" },
+        ])
         mocks.retrieve.mockResolvedValueOnce(stripeSub("canceled")).mockRejectedValueOnce(missing())
 
         await syncSubscriptionFromStripe("user_1")
@@ -224,7 +239,10 @@ describe("syncSubscriptionFromStripe", () => {
 
         await syncSubscriptionFromStripe("user_1")
 
-        expect(mocks.handleLostSubscription).toHaveBeenCalledWith("sub_1", expect.objectContaining({ organizationId: null }))
+        expect(mocks.handleLostSubscription).toHaveBeenCalledWith(
+            "sub_1",
+            expect.objectContaining({ organizationId: null }),
+        )
     })
 })
 
@@ -255,19 +273,26 @@ describe("crypto activation vs. Stripe subscriptions", () => {
     it("detects a live or dunning personal Stripe subscription as a conflict", async () => {
         mocks.subscriptionFindFirst.mockResolvedValue({ id: "row_1", status: "past_due" })
 
-        await expect(findConflictingStripeSubscription(tx, "user_1")).resolves.toEqual({ id: "row_1", status: "past_due" })
-        expect(mocks.subscriptionFindFirst).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({
-                userId: "user_1",
-                organizationId: null,
-                provider: "stripe",
-                OR: expect.arrayContaining([{
+        await expect(findConflictingStripeSubscription(tx, "user_1")).resolves.toEqual({
+            id: "row_1",
+            status: "past_due",
+        })
+        expect(mocks.subscriptionFindFirst).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    userId: "user_1",
+                    organizationId: null,
                     provider: "stripe",
-                    status: "past_due",
-                    lossNotifiedAt: null,
-                    updatedAt: { gt: expect.any(Date) },
-                }]),
+                    OR: expect.arrayContaining([
+                        {
+                            provider: "stripe",
+                            status: "past_due",
+                            lossNotifiedAt: null,
+                            updatedAt: { gt: expect.any(Date) },
+                        },
+                    ]),
+                }),
             }),
-        }))
+        )
     })
 })

@@ -16,7 +16,7 @@ export function BillingToast() {
         if (searchParams.get("success") === "true") {
             analytics.checkoutCompleted("card")
             toast.success("Subscription updated!", {
-                description: "Thank you for your purchase. Your plan has been upgraded."
+                description: "Thank you for your purchase. Your plan has been upgraded.",
             })
             toastShown.current = true
             router.replace("/dashboard/billing")
@@ -25,7 +25,7 @@ export function BillingToast() {
         if (searchParams.get("crypto-success") === "true") {
             analytics.checkoutCompleted("crypto")
             toast.success("Plan activated via crypto payment!", {
-                description: "Your subscription is now active. Thank you!"
+                description: "Your subscription is now active. Thank you!",
             })
             toastShown.current = true
             router.replace("/dashboard/billing")
@@ -33,7 +33,7 @@ export function BillingToast() {
 
         if (searchParams.get("canceled") === "true") {
             toast.error("Checkout canceled", {
-                description: "Your payment was canceled. No charges were made."
+                description: "Your payment was canceled. No charges were made.",
             })
             toastShown.current = true
             router.replace("/dashboard/billing")

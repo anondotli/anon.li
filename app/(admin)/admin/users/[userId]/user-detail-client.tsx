@@ -20,16 +20,7 @@ import {
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import {
-    ArrowLeft,
-    Ban,
-    CheckCircle,
-    Trash2,
-    Mail,
-    FileBox,
-    Shield,
-    CreditCard
-} from "lucide-react"
+import { ArrowLeft, Ban, CheckCircle, Trash2, Mail, FileBox, Shield, CreditCard } from "lucide-react"
 import { formatBytes, formatDateTime } from "@/lib/format"
 import { EntityLink } from "@/components/admin/entity-link"
 import { UserManagePanel } from "./user-manage-panel"
@@ -160,7 +151,7 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                 full: banType === "full",
                 aliasCreation: banType === "alias",
                 fileUpload: banType === "upload",
-                reason: banReason
+                reason: banReason,
             })
             if (result.error) {
                 toast.error(result.error)
@@ -219,7 +210,7 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
             <div className="flex items-center gap-4">
                 <Button variant="ghost" size="sm" asChild>
                     <Link href="/admin/users">
-                        <ArrowLeft className="h-4 w-4 mr-2" />
+                        <ArrowLeft className="mr-2 h-4 w-4" />
                         Back to Users
                     </Link>
                 </Button>
@@ -231,14 +222,24 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                     <p className="text-muted-foreground">
                         {user.name || "No name"} · ID: {user.id}
                     </p>
-                    <div className="flex gap-2 mt-2">
+                    <div className="mt-2 flex gap-2">
                         {user.isAdmin && <Badge>Admin</Badge>}
                         {user.emailVerified && <Badge variant="outline">Email verified</Badge>}
                         {user.twoFactorEnabled && <Badge variant="outline">2FA enabled</Badge>}
                         {user.banned && <Badge variant="destructive">Banned</Badge>}
-                        {user.banAliasCreation && <Badge variant="outline" className="text-orange-500">Alias Ban</Badge>}
-                        {user.banFileUpload && <Badge variant="outline" className="text-orange-500">Upload Ban</Badge>}
-                        {user.deletionRequest && <Badge variant="destructive">Deletion {user.deletionRequest.status}</Badge>}
+                        {user.banAliasCreation && (
+                            <Badge variant="outline" className="text-orange-500">
+                                Alias Ban
+                            </Badge>
+                        )}
+                        {user.banFileUpload && (
+                            <Badge variant="outline" className="text-orange-500">
+                                Upload Ban
+                            </Badge>
+                        )}
+                        {user.deletionRequest && (
+                            <Badge variant="destructive">Deletion {user.deletionRequest.status}</Badge>
+                        )}
                         {user.tosViolations > 0 && (
                             <Badge variant="outline" className="text-orange-500">
                                 {user.tosViolations} strike{user.tosViolations !== 1 ? "s" : ""}
@@ -249,23 +250,15 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
 
                 <div className="flex gap-2">
                     {isBanned && (
-                        <Button
-                            variant="outline"
-                            onClick={handleUnban}
-                            disabled={loading}
-                        >
-                            <CheckCircle className="h-4 w-4 mr-2" />
+                        <Button variant="outline" onClick={handleUnban} disabled={loading}>
+                            <CheckCircle className="mr-2 h-4 w-4" />
                             {loading ? "Processing..." : "Unban"}
                         </Button>
                     )}
                     {/* A partial ban (alias/upload) can be escalated to a full ban. */}
                     {!user.banned && (
-                        <Button
-                            variant="outline"
-                            onClick={() => setShowBanDialog(true)}
-                            disabled={loading}
-                        >
-                            <Ban className="h-4 w-4 mr-2" />
+                        <Button variant="outline" onClick={() => setShowBanDialog(true)} disabled={loading}>
+                            <Ban className="mr-2 h-4 w-4" />
                             {isBanned ? "Escalate ban" : "Ban"}
                         </Button>
                     )}
@@ -274,7 +267,7 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                         onClick={() => setShowDeleteDialog(true)}
                         disabled={loading || !!user.deletionRequest}
                     >
-                        <Trash2 className="h-4 w-4 mr-2" />
+                        <Trash2 className="mr-2 h-4 w-4" />
                         {user.deletionRequest ? "Deletion Pending" : "Delete"}
                     </Button>
                 </div>
@@ -308,9 +301,7 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{formatBytes(user.storageUsed)}</div>
-                        <p className="text-xs text-muted-foreground">
-                            of {formatBytes(user.storageLimit)}
-                        </p>
+                        <p className="text-xs text-muted-foreground">of {formatBytes(user.storageLimit)}</p>
                     </CardContent>
                 </Card>
 
@@ -320,15 +311,13 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                         <CreditCard className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">
-                            {planLabel}
-                        </div>
+                        <div className="text-2xl font-bold">{planLabel}</div>
                         <p className="text-xs text-muted-foreground capitalize">
                             {user.primarySubscription?.provider ?? user.paymentMethod}
                             {user.primarySubscription?.status ? ` · ${user.primarySubscription.status}` : ""}
                         </p>
                         {user.subscriptions[0]?.providerCustomerId && (
-                            <p className="text-xs text-muted-foreground truncate">
+                            <p className="truncate text-xs text-muted-foreground">
                                 {user.subscriptions[0].providerCustomerId}
                             </p>
                         )}
@@ -348,7 +337,10 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                         {user.aliases.length > 0 ? (
                             <div className="space-y-2">
                                 {user.aliases.map((alias) => (
-                                    <div key={alias.id} className="flex items-center justify-between py-2 border-b last:border-0">
+                                    <div
+                                        key={alias.id}
+                                        className="flex items-center justify-between border-b py-2 last:border-0"
+                                    >
                                         <div>
                                             <div className="font-mono text-sm">{alias.email}</div>
                                             <div className="text-xs text-muted-foreground">
@@ -362,7 +354,7 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-muted-foreground text-sm">No aliases created</p>
+                            <p className="text-sm text-muted-foreground">No aliases created</p>
                         )}
                     </CardContent>
                 </Card>
@@ -376,7 +368,10 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                         {user.drops.length > 0 ? (
                             <div className="space-y-2">
                                 {user.drops.map((drop) => (
-                                    <div key={drop.id} className="flex items-center justify-between py-2 border-b last:border-0">
+                                    <div
+                                        key={drop.id}
+                                        className="flex items-center justify-between border-b py-2 last:border-0"
+                                    >
                                         <div>
                                             <Link
                                                 href={`/admin/drops/${drop.id}`}
@@ -390,14 +385,16 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                                         </div>
                                         <div className="flex gap-1">
                                             {drop.takenDown && <Badge variant="destructive">Taken Down</Badge>}
-                                            {drop.disabled && !drop.takenDown && <Badge variant="outline">Disabled</Badge>}
+                                            {drop.disabled && !drop.takenDown && (
+                                                <Badge variant="outline">Disabled</Badge>
+                                            )}
                                             {!drop.uploadComplete && <Badge variant="outline">Incomplete</Badge>}
                                         </div>
                                     </div>
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-muted-foreground text-sm">No drops created</p>
+                            <p className="text-sm text-muted-foreground">No drops created</p>
                         )}
                     </CardContent>
                 </Card>
@@ -462,12 +459,21 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                     <CardContent>
                         <div className="space-y-2">
                             {user.memberships.map((member) => (
-                                <div key={member.organization.id} className="flex items-center justify-between py-2 border-b last:border-0">
+                                <div
+                                    key={member.organization.id}
+                                    className="flex items-center justify-between border-b py-2 last:border-0"
+                                >
                                     <div>
-                                        <EntityLink type="organization" id={member.organization.id} label={member.organization.name} />
+                                        <EntityLink
+                                            type="organization"
+                                            id={member.organization.id}
+                                            label={member.organization.name}
+                                        />
                                         <div className="text-xs text-muted-foreground">{member.organization.slug}</div>
                                     </div>
-                                    <Badge variant="outline" className="capitalize">{member.role}</Badge>
+                                    <Badge variant="outline" className="capitalize">
+                                        {member.role}
+                                    </Badge>
                                 </div>
                             ))}
                         </div>
@@ -490,17 +496,26 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                                             <div className="font-medium capitalize">
                                                 {subscription.product} {subscription.tier}
                                             </div>
-                                            <Badge variant={subscription.status === "active" || subscription.status === "trialing" ? "default" : "outline"}>
+                                            <Badge
+                                                variant={
+                                                    subscription.status === "active" ||
+                                                    subscription.status === "trialing"
+                                                        ? "default"
+                                                        : "outline"
+                                                }
+                                            >
                                                 {subscription.status}
                                             </Badge>
                                         </div>
                                         <div className="mt-1 text-xs text-muted-foreground">
                                             {subscription.provider}
-                                            {subscription.currentPeriodEnd ? ` · ends ${formatDateTime(subscription.currentPeriodEnd)}` : " · no period end"}
+                                            {subscription.currentPeriodEnd
+                                                ? ` · ends ${formatDateTime(subscription.currentPeriodEnd)}`
+                                                : " · no period end"}
                                             {subscription.cancelAtPeriodEnd ? " · canceling" : ""}
                                         </div>
                                         {subscription.providerSubscriptionId && (
-                                            <code className="mt-2 block text-xs text-muted-foreground truncate">
+                                            <code className="mt-2 block truncate text-xs text-muted-foreground">
                                                 {subscription.providerSubscriptionId}
                                             </code>
                                         )}
@@ -529,7 +544,13 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                         </div>
                         <div>
                             <Label className="text-muted-foreground">Two-factor</Label>
-                            <p>{user.twoFactorEnabled ? (user.twoFactor?.verified ? "Enabled and verified" : "Enabled") : "Disabled"}</p>
+                            <p>
+                                {user.twoFactorEnabled
+                                    ? user.twoFactor?.verified
+                                        ? "Enabled and verified"
+                                        : "Enabled"
+                                    : "Disabled"}
+                            </p>
                         </div>
                         {user.deletionRequest ? (
                             <div className="rounded border border-destructive/30 p-3">
@@ -541,10 +562,10 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                                     Requested {formatDateTime(user.deletionRequest.requestedAt)}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
-                                    Sessions {user.deletionRequest.sessionsDeleted ? "deleted" : "pending"} ·
-                                    Aliases {user.deletionRequest.aliasesDeleted ? "deleted" : "pending"} ·
-                                    Drops {user.deletionRequest.dropsDeleted ? "deleted" : "pending"} ·
-                                    Storage {user.deletionRequest.storageDeleted ? "deleted" : "pending"}
+                                    Sessions {user.deletionRequest.sessionsDeleted ? "deleted" : "pending"} · Aliases{" "}
+                                    {user.deletionRequest.aliasesDeleted ? "deleted" : "pending"} · Drops{" "}
+                                    {user.deletionRequest.dropsDeleted ? "deleted" : "pending"} · Storage{" "}
+                                    {user.deletionRequest.storageDeleted ? "deleted" : "pending"}
                                 </p>
                             </div>
                         ) : (
@@ -564,13 +585,17 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                     </CardHeader>
                     <CardContent className="space-y-2">
                         {user.cryptoPayments.map((payment) => (
-                            <div key={payment.id} className="flex items-center justify-between gap-4 rounded border p-3">
+                            <div
+                                key={payment.id}
+                                className="flex items-center justify-between gap-4 rounded border p-3"
+                            >
                                 <div>
                                     <div className="font-medium capitalize">
                                         {payment.product} {payment.tier}
                                     </div>
                                     <div className="text-xs text-muted-foreground">
-                                        {payment.payAmount} {payment.payCurrency.toUpperCase()} · {formatDateTime(payment.createdAt)}
+                                        {payment.payAmount} {payment.payCurrency.toUpperCase()} ·{" "}
+                                        {formatDateTime(payment.createdAt)}
                                     </div>
                                 </div>
                                 <Badge variant={payment.status === "finished" ? "default" : "outline"}>
@@ -587,9 +612,7 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>Ban User</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Select ban options for {user.email}
-                        </AlertDialogDescription>
+                        <AlertDialogDescription>Select ban options for {user.email}</AlertDialogDescription>
                     </AlertDialogHeader>
 
                     <div className="space-y-4 py-4">
@@ -638,7 +661,9 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Delete User</AlertDialogTitle>
                         <AlertDialogDescription>
-                            This immediately deletes {user.email}. Sessions are revoked, active-system data is erased, and the user row is hard-deleted if the deletion succeeds. Failed deletions remain in the retry queue.
+                            This immediately deletes {user.email}. Sessions are revoked, active-system data is erased,
+                            and the user row is hard-deleted if the deletion succeeds. Failed deletions remain in the
+                            retry queue.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

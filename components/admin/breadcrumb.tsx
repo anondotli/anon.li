@@ -19,21 +19,24 @@ interface BreadcrumbProps {
  */
 export function Breadcrumb({ items, className }: BreadcrumbProps) {
     return (
-        <nav aria-label="Breadcrumb" className={cn("flex items-center gap-1.5 text-sm text-muted-foreground", className)}>
+        <nav
+            aria-label="Breadcrumb"
+            className={cn("flex items-center gap-1.5 text-sm text-muted-foreground", className)}
+        >
             {items.map((item, i) => {
                 const isLast = i === items.length - 1
                 return (
                     <Fragment key={`${item.label}-${i}`}>
                         {i > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" />}
                         {item.href && !isLast ? (
-                            <Link
-                                href={item.href}
-                                className="truncate transition-colors hover:text-foreground"
-                            >
+                            <Link href={item.href} className="truncate transition-colors hover:text-foreground">
                                 {item.label}
                             </Link>
                         ) : (
-                            <span className={cn("truncate", isLast && "text-foreground font-medium")} aria-current={isLast ? "page" : undefined}>
+                            <span
+                                className={cn("truncate", isLast && "font-medium text-foreground")}
+                                aria-current={isLast ? "page" : undefined}
+                            >
                                 {item.label}
                             </span>
                         )}

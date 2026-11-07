@@ -11,11 +11,7 @@ import { getAdminRecipientDetail } from "@/lib/data/admin"
 import { RecipientActions } from "./recipient-actions"
 import { ArrowLeft, Key } from "lucide-react"
 
-export default async function RecipientDetailPage({
-    params
-}: {
-    params: Promise<{ recipientId: string }>
-}) {
+export default async function RecipientDetailPage({ params }: { params: Promise<{ recipientId: string }> }) {
     const { recipientId } = await params
     const recipient = await getAdminRecipientDetail(recipientId)
 
@@ -28,7 +24,7 @@ export default async function RecipientDetailPage({
             <div className="flex items-center gap-4">
                 <Button variant="ghost" size="sm" asChild>
                     <Link href="/admin/recipients">
-                        <ArrowLeft className="h-4 w-4 mr-2" />
+                        <ArrowLeft className="mr-2 h-4 w-4" />
                         Back to Recipients
                     </Link>
                 </Button>
@@ -86,29 +82,29 @@ export default async function RecipientDetailPage({
                             <div className="space-y-4">
                                 {recipient.pgpKeyName && (
                                     <div>
-                                        <div className="text-sm text-muted-foreground mb-1">Key Name</div>
+                                        <div className="mb-1 text-sm text-muted-foreground">Key Name</div>
                                         <span className="font-medium">{recipient.pgpKeyName}</span>
                                     </div>
                                 )}
                                 {recipient.pgpFingerprint && (
                                     <div>
-                                        <div className="text-sm text-muted-foreground mb-1">Fingerprint</div>
-                                        <code className="text-xs bg-muted px-2 py-1 rounded">
+                                        <div className="mb-1 text-sm text-muted-foreground">Fingerprint</div>
+                                        <code className="rounded bg-muted px-2 py-1 text-xs">
                                             {recipient.pgpFingerprint}
                                         </code>
                                     </div>
                                 )}
                                 <div>
-                                    <div className="text-sm text-muted-foreground mb-1">Public Key</div>
-                                    <pre className="text-xs bg-muted p-2 rounded overflow-x-auto max-h-32">
+                                    <div className="mb-1 text-sm text-muted-foreground">Public Key</div>
+                                    <pre className="max-h-32 overflow-x-auto rounded bg-muted p-2 text-xs">
                                         {recipient.pgpPublicKey.slice(0, 200)}...
                                     </pre>
                                 </div>
                             </div>
                         ) : (
-                            <p className="text-muted-foreground text-sm">
-                                This recipient does not have PGP encryption configured.
-                                Emails will be forwarded without end-to-end encryption.
+                            <p className="text-sm text-muted-foreground">
+                                This recipient does not have PGP encryption configured. Emails will be forwarded without
+                                end-to-end encryption.
                             </p>
                         )}
                     </CardContent>
@@ -122,39 +118,48 @@ export default async function RecipientDetailPage({
                 </CardHeader>
                 <CardContent>
                     {recipient.aliases.length === 0 ? (
-                        <p className="text-muted-foreground text-sm">No aliases linked to this recipient.</p>
+                        <p className="text-sm text-muted-foreground">No aliases linked to this recipient.</p>
                     ) : (
                         <div className="space-y-2">
-                            {recipient.aliases.map((alias: NonNullable<Awaited<ReturnType<typeof getAdminRecipientDetail>>>['aliases'][number]) => (
-                                <div key={alias.id} className="flex items-center justify-between py-2 border-b last:border-0">
-                                    <div>
-                                        <Link
-                                            href={`/admin/aliases/${alias.id}`}
-                                            className="font-mono text-sm text-primary hover:underline"
-                                        >
-                                            {alias.email}
-                                        </Link>
-                                        {(alias.encryptedLabel || alias.encryptedNote) && (
-                                            <span className="ml-2 text-xs text-muted-foreground">
-                                                (encrypted metadata)
-                                            </span>
-                                        )}
-                                        {(alias.legacyLabel || alias.legacyNote) && (
-                                            <span className="ml-2 text-xs text-muted-foreground">
-                                                (metadata pending migration)
-                                            </span>
-                                        )}
-                                        <div className="text-xs text-muted-foreground">
-                                            {alias.routingSource === "routing"
-                                                ? `${alias.routingPrimary ? "Primary route" : "Route"} #${alias.routingOrdinal + 1}`
-                                                : "Legacy direct recipient"}
+                            {recipient.aliases.map(
+                                (
+                                    alias: NonNullable<
+                                        Awaited<ReturnType<typeof getAdminRecipientDetail>>
+                                    >["aliases"][number],
+                                ) => (
+                                    <div
+                                        key={alias.id}
+                                        className="flex items-center justify-between border-b py-2 last:border-0"
+                                    >
+                                        <div>
+                                            <Link
+                                                href={`/admin/aliases/${alias.id}`}
+                                                className="font-mono text-sm text-primary hover:underline"
+                                            >
+                                                {alias.email}
+                                            </Link>
+                                            {(alias.encryptedLabel || alias.encryptedNote) && (
+                                                <span className="ml-2 text-xs text-muted-foreground">
+                                                    (encrypted metadata)
+                                                </span>
+                                            )}
+                                            {(alias.legacyLabel || alias.legacyNote) && (
+                                                <span className="ml-2 text-xs text-muted-foreground">
+                                                    (metadata pending migration)
+                                                </span>
+                                            )}
+                                            <div className="text-xs text-muted-foreground">
+                                                {alias.routingSource === "routing"
+                                                    ? `${alias.routingPrimary ? "Primary route" : "Route"} #${alias.routingOrdinal + 1}`
+                                                    : "Legacy direct recipient"}
+                                            </div>
                                         </div>
+                                        <Badge variant={alias.active ? "default" : "secondary"}>
+                                            {alias.active ? "Active" : "Inactive"}
+                                        </Badge>
                                     </div>
-                                    <Badge variant={alias.active ? "default" : "secondary"}>
-                                        {alias.active ? "Active" : "Inactive"}
-                                    </Badge>
-                                </div>
-                            ))}
+                                ),
+                            )}
                         </div>
                     )}
                 </CardContent>

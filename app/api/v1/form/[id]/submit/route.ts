@@ -22,7 +22,7 @@ export const POST = withPolicy<RouteParams>(
     {
         auth: "optional_api_key_or_session",
         rateLimit: "formSubmitAuth",
-        rateLimitIdentifier: async (ctx) => ctx.userId ?? await getClientIp(),
+        rateLimitIdentifier: async (ctx) => ctx.userId ?? (await getClientIp()),
     },
     async (ctx, routeContext) => {
         const { id: rawId } = await routeContext.params
@@ -36,7 +36,13 @@ export const POST = withPolicy<RouteParams>(
         const body = await ctx.request.json().catch(() => null)
         const parsed = submitFormSchema.safeParse(body)
         if (!parsed.success) {
-            return apiError("Validation failed", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400, zodErrorToDetails(parsed.error))
+            return apiError(
+                "Validation failed",
+                ErrorCodes.VALIDATION_ERROR,
+                ctx.requestId,
+                400,
+                zodErrorToDetails(parsed.error),
+            )
         }
 
         // A login belongs to the respondent, not the Form owner, so it must not
@@ -61,10 +67,13 @@ export const POST = withPolicy<RouteParams>(
             // Keep the serverless invocation alive for delivery while preserving
             // the successful submission response if email itself fails.
             after(() => notifyFormSubmission(id, submission.id))
-            return apiSuccess({
-                id: submission.id,
-                created_at: submission.createdAt.toISOString(),
-            }, ctx.requestId)
+            return apiSuccess(
+                {
+                    id: submission.id,
+                    created_at: submission.createdAt.toISOString(),
+                },
+                ctx.requestId,
+            )
         } catch (error) {
             if (error instanceof NotFoundError) {
                 return apiError(error.message, ErrorCodes.NOT_FOUND, ctx.requestId, 404)
@@ -76,13 +85,9 @@ export const POST = withPolicy<RouteParams>(
                 return apiError(error.message, ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400)
             }
             if (error instanceof UpgradeRequiredError) {
-                return apiError(
-                    error.message,
-                    ErrorCodes.PAYMENT_REQUIRED,
-                    ctx.requestId,
-                    402,
-                    { upgrade: error.details },
-                )
+                return apiError(error.message, ErrorCodes.PAYMENT_REQUIRED, ctx.requestId, 402, {
+                    upgrade: error.details,
+                })
             }
             throw error
         }

@@ -147,18 +147,22 @@ describe("form id generation", () => {
             tiers: { form: "free" },
             subscribed: false,
         })
-        prismaTransaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) => cb({
-            $queryRaw: vi.fn().mockResolvedValue([]),
-            form: {
-                count: vi.fn().mockResolvedValue(0),
-                create: vi.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({ ...data })),
-            },
-            formOwnerKey: {
-                updateMany: vi.fn().mockResolvedValue({ count: 1 }),
-                create: vi.fn().mockResolvedValue({}),
-                findUnique: vi.fn().mockResolvedValue(null),
-            },
-        }))
+        prismaTransaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) =>
+            cb({
+                $queryRaw: vi.fn().mockResolvedValue([]),
+                form: {
+                    count: vi.fn().mockResolvedValue(0),
+                    create: vi
+                        .fn()
+                        .mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({ ...data })),
+                },
+                formOwnerKey: {
+                    updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+                    create: vi.fn().mockResolvedValue({}),
+                    findUnique: vi.fn().mockResolvedValue(null),
+                },
+            }),
+        )
     })
 
     it("mints an 8-char lowercase-base36 id", async () => {
@@ -173,9 +177,7 @@ describe("form id generation", () => {
     })
 
     it("skips an id that is already taken", async () => {
-        formFindUnique
-            .mockResolvedValueOnce({ id: "taken001" })
-            .mockResolvedValueOnce(null)
+        formFindUnique.mockResolvedValueOnce({ id: "taken001" }).mockResolvedValueOnce(null)
 
         const form = await FormService.createForm(scope, input)
 

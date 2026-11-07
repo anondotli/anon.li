@@ -54,7 +54,11 @@ vi.mock("@/lib/prisma", () => ({
 
 vi.mock("@/lib/turnstile", () => ({ validateTurnstileToken: vi.fn().mockResolvedValue(true) }))
 vi.mock("@/lib/report-crypto", () => ({ encryptReportKey: vi.fn((k: string) => `enc:${k}`) }))
-vi.mock("resend", () => ({ Resend: class { emails = { send: vi.fn() } } }))
+vi.mock("resend", () => ({
+    Resend: class {
+        emails = { send: vi.fn() }
+    },
+}))
 vi.mock("@/components/email/report-confirmation", () => ({ ReportConfirmationEmail: () => null }))
 vi.mock("@/lib/resend", () => ({ sendAbuseReportNotificationEmail }))
 
@@ -73,9 +77,7 @@ describe("GET /api/abuse/status", () => {
     })
 
     it("returns the limiter response when the per-IP limit is exceeded", async () => {
-        checkRateLimit.mockResolvedValue(
-            NextResponse.json({ error: "Too many requests" }, { status: 429 })
-        )
+        checkRateLimit.mockResolvedValue(NextResponse.json({ error: "Too many requests" }, { status: 429 }))
         const { GET } = await import("@/app/api/abuse/status/route")
         const token = "a".repeat(32)
         const res = await GET(new Request(`http://localhost/api/abuse/status?token=${token}`))
@@ -119,7 +121,7 @@ describe("POST /api/abuse", () => {
                 method: "POST",
                 body: JSON.stringify({}),
                 headers: { "content-type": "application/json" },
-            })
+            }),
         )
         expect(res.status).toBe(429)
     })
@@ -130,9 +132,14 @@ describe("POST /api/abuse", () => {
             new Request("http://localhost/api/abuse", {
                 method: "POST",
                 // missing required fields / too-short description
-                body: JSON.stringify({ serviceType: "drop", resourceId: "x", reason: "spam", description: "too short" }),
+                body: JSON.stringify({
+                    serviceType: "drop",
+                    resourceId: "x",
+                    reason: "spam",
+                    description: "too short",
+                }),
                 headers: { "content-type": "application/json" },
-            })
+            }),
         )
         expect(res.status).toBe(400)
     })

@@ -31,7 +31,6 @@ const TERMINAL_STATUSES = new Set<string>(CRYPTO_TERMINAL_STATUSES)
 // Statuses that indicate successful payment
 const SUCCESS_STATUSES = new Set(["finished", "confirmed", "sending"])
 
-
 /**
  * Atomically try to claim an IPN event+status for processing using SET NX.
  * Uses a short TTL (5 minutes) so crashes allow retries.
@@ -92,9 +91,8 @@ export async function POST(req: Request) {
         return new NextResponse("Invalid signature", { status: 400 })
     }
 
-    const paymentId = typeof body.payment_id === "string" || typeof body.payment_id === "number"
-        ? String(body.payment_id)
-        : ""
+    const paymentId =
+        typeof body.payment_id === "string" || typeof body.payment_id === "number" ? String(body.payment_id) : ""
     const paymentStatus = body.payment_status
     const orderId = typeof body.order_id === "string" ? body.order_id : ""
 
@@ -153,8 +151,10 @@ export async function POST(req: Request) {
         }
 
         const previousStatus = payment.status
-        const shouldActivate = SUCCESS_STATUSES.has(paymentStatus) && !SUCCESS_STATUSES.has(previousStatus)
-            && validateCryptoProductTier(payment.product, payment.tier, payment.id)
+        const shouldActivate =
+            SUCCESS_STATUSES.has(paymentStatus) &&
+            !SUCCESS_STATUSES.has(previousStatus) &&
+            validateCryptoProductTier(payment.product, payment.tier, payment.id)
 
         if (isRefund) {
             const refundedAt = new Date()
@@ -163,49 +163,53 @@ export async function POST(req: Request) {
             // transaction. updateMany makes this idempotent for legacy/refund
             // replays where the subscription row may already be absent.
             const syntheticSubId = `crypto_${orderId}`
-            await prisma.$transaction(async (tx) => {
-                const entitling = await tx.subscription.count({
-                    where: {
-                        providerSubscriptionId: syntheticSubId,
-                        status: { in: ["active", "trialing"] },
-                    },
-                })
-                await tx.cryptoPayment.update({
-                    where: { id: payment.id },
-                    data: {
-                        nowPaymentId: paymentId,
-                        status: "refunded",
-                        payCurrency: String(body.pay_currency ?? payment.payCurrency),
-                        payAmount: Number(body.pay_amount ?? payment.payAmount),
-                        actuallyPaid: body.actually_paid != null ? Number(body.actually_paid) : payment.actuallyPaid,
-                    },
-                })
-                if (entitling > 0) {
-                    // Revoking live access: leave lossNotifiedAt null as the
-                    // "loss side effects pending" marker, cleared below.
-                    await tx.subscription.updateMany({
-                        where: { providerSubscriptionId: syntheticSubId },
-                        data: {
-                            status: "canceled",
-                            currentPeriodEnd: refundedAt,
-                            cancelAtPeriodEnd: false,
+            await prisma.$transaction(
+                async (tx) => {
+                    const entitling = await tx.subscription.count({
+                        where: {
+                            providerSubscriptionId: syntheticSubId,
+                            status: { in: ["active", "trialing"] },
                         },
                     })
-                } else {
-                    // Nothing entitling to revoke (already expired/superseded):
-                    // no loss to apply. A row already canceled by an earlier
-                    // delivery of this refund keeps its pending marker.
-                    await tx.subscription.updateMany({
-                        where: { providerSubscriptionId: syntheticSubId, status: { not: "canceled" } },
+                    await tx.cryptoPayment.update({
+                        where: { id: payment.id },
                         data: {
-                            status: "canceled",
-                            currentPeriodEnd: refundedAt,
-                            cancelAtPeriodEnd: false,
-                            lossNotifiedAt: refundedAt,
+                            nowPaymentId: paymentId,
+                            status: "refunded",
+                            payCurrency: String(body.pay_currency ?? payment.payCurrency),
+                            payAmount: Number(body.pay_amount ?? payment.payAmount),
+                            actuallyPaid:
+                                body.actually_paid != null ? Number(body.actually_paid) : payment.actuallyPaid,
                         },
                     })
-                }
-            }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
+                    if (entitling > 0) {
+                        // Revoking live access: leave lossNotifiedAt null as the
+                        // "loss side effects pending" marker, cleared below.
+                        await tx.subscription.updateMany({
+                            where: { providerSubscriptionId: syntheticSubId },
+                            data: {
+                                status: "canceled",
+                                currentPeriodEnd: refundedAt,
+                                cancelAtPeriodEnd: false,
+                            },
+                        })
+                    } else {
+                        // Nothing entitling to revoke (already expired/superseded):
+                        // no loss to apply. A row already canceled by an earlier
+                        // delivery of this refund keeps its pending marker.
+                        await tx.subscription.updateMany({
+                            where: { providerSubscriptionId: syntheticSubId, status: { not: "canceled" } },
+                            data: {
+                                status: "canceled",
+                                currentPeriodEnd: refundedAt,
+                                cancelAtPeriodEnd: false,
+                                lossNotifiedAt: refundedAt,
+                            },
+                        })
+                    }
+                },
+                { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+            )
 
             // A refund that revoked live access is a subscription loss: drop
             // grace, downgrade clock and notification, like a lapsed period.
@@ -242,9 +246,9 @@ export async function POST(req: Request) {
             const incomingPriceAmount = Number(body.price_amount)
             const incomingPriceCurrency = String(body.price_currency ?? "").toLowerCase()
             if (
-                !Number.isFinite(incomingPriceAmount)
-                || Math.abs(payment.priceAmount - incomingPriceAmount) > 0.50
-                || incomingPriceCurrency !== payment.priceCurrency.toLowerCase()
+                !Number.isFinite(incomingPriceAmount) ||
+                Math.abs(payment.priceAmount - incomingPriceAmount) > 0.5 ||
+                incomingPriceCurrency !== payment.priceCurrency.toLowerCase()
             ) {
                 logger.error("Crypto IPN invoice amount does not match checkout — blocking activation", undefined, {
                     paymentId: payment.id,
@@ -278,12 +282,7 @@ export async function POST(req: Request) {
             }
             const actuallyPaid = Number(body.actually_paid)
             const payAmount = Number(body.pay_amount)
-            if (
-                !Number.isFinite(actuallyPaid)
-                || !Number.isFinite(payAmount)
-                || actuallyPaid <= 0
-                || payAmount <= 0
-            ) {
+            if (!Number.isFinite(actuallyPaid) || !Number.isFinite(payAmount) || actuallyPaid <= 0 || payAmount <= 0) {
                 logger.error("Crypto success IPN omitted valid payment amounts — blocking activation", undefined, {
                     paymentId: payment.id,
                     actuallyPaid,
@@ -296,7 +295,9 @@ export async function POST(req: Request) {
             }
             if (actuallyPaid < payAmount * 0.95) {
                 logger.error("Crypto payment underpaid — blocking activation", undefined, {
-                    paymentId: payment.id, actuallyPaid, payAmount,
+                    paymentId: payment.id,
+                    actuallyPaid,
+                    payAmount,
                 })
                 // Underpayment is permanent — update status but don't activate
                 await prisma.cryptoPayment.updateMany({

@@ -47,11 +47,13 @@ describe("assertOrgVaultAccess", () => {
 
     it("allows a 2FA-enrolled member of a 2FA-enforcing org", async () => {
         prisma.organization.findUnique.mockResolvedValue({ enforce2FA: true, suspendedAt: null })
-        expect(await assertOrgVaultAccess({
-            user: { id: "u1", twoFactorEnabled: true },
-            organizationId: "org-1",
-            requestId: "r",
-        })).toBeNull()
+        expect(
+            await assertOrgVaultAccess({
+                user: { id: "u1", twoFactorEnabled: true },
+                organizationId: "org-1",
+                requestId: "r",
+            }),
+        ).toBeNull()
     })
 
     it("allows reads but rejects writes for a suspended org", async () => {
@@ -86,8 +88,12 @@ describe("vault routes apply the org policy", () => {
     it("drop-keys: withholds an org owner key from a member without 2FA in a 2FA-enforcing org", async () => {
         getVaultSession.mockResolvedValue({ user: { id: "u1", twoFactorEnabled: false } })
         prisma.dropOwnerKey.findUnique.mockResolvedValue({
-            userId: "u2", dropId: "d1", wrappedKey: "w", vaultGeneration: 1,
-            organizationId: "org-1", orgKeyGeneration: 1,
+            userId: "u2",
+            dropId: "d1",
+            wrappedKey: "w",
+            vaultGeneration: 1,
+            organizationId: "org-1",
+            orgKeyGeneration: 1,
         })
         prisma.member.findUnique.mockResolvedValue({ id: "m1" })
         prisma.organization.findUnique.mockResolvedValue({ enforce2FA: true, suspendedAt: null })
@@ -110,13 +116,24 @@ describe("vault routes apply the org policy", () => {
     it("org-keys POST: rejects a grant in a suspended org", async () => {
         getVaultSession.mockResolvedValue({ user: { id: "u1", twoFactorEnabled: true } })
         prisma.member.findUnique.mockResolvedValue({ role: "owner" })
-        prisma.organization.findUnique.mockResolvedValue({ enforce2FA: false, suspendedAt: new Date(), orgKeyGeneration: 1 })
+        prisma.organization.findUnique.mockResolvedValue({
+            enforce2FA: false,
+            suspendedAt: new Date(),
+            orgKeyGeneration: 1,
+        })
 
-        const res = await grantOrgKey(new Request("https://x/api/vault/org-keys", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ organizationId: "org-1", targetUserId: "u2", wrappedOrgVaultKey: "sealed", orgKeyGeneration: 1 }),
-        }))
+        const res = await grantOrgKey(
+            new Request("https://x/api/vault/org-keys", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                    organizationId: "org-1",
+                    targetUserId: "u2",
+                    wrappedOrgVaultKey: "sealed",
+                    orgKeyGeneration: 1,
+                }),
+            }),
+        )
         expect(res.status).toBe(403)
         expect(prisma.organizationMemberKey.upsert).not.toHaveBeenCalled()
     })

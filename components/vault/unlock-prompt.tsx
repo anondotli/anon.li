@@ -30,7 +30,7 @@ export function UnlockPrompt() {
         getServerStorageSupport,
     )
 
-    const trustBrowser = trustBrowserOverride ?? (support?.trustedBrowser ?? true)
+    const trustBrowser = trustBrowserOverride ?? support?.trustedBrowser ?? true
     const setTrustBrowser = (next: boolean) => setTrustBrowserOverride(next)
 
     const isUnlocking = status === "unlocking"
@@ -113,8 +113,7 @@ export function UnlockPrompt() {
                     size="lg"
                     className={cn(
                         "h-12 w-full rounded-xl text-sm font-medium transition-colors duration-200",
-                        isUnlocked &&
-                            "bg-success text-success-foreground hover:bg-success",
+                        isUnlocked && "bg-success text-success-foreground hover:bg-success",
                     )}
                     disabled={isUnlocking || isUnlocked || password.length === 0}
                 >

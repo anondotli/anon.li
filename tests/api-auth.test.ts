@@ -67,12 +67,20 @@ describe("api auth", () => {
     it("recognizes only explicit ak_ bearer tokens as API key attempts", async () => {
         const { hasExplicitApiKey } = await import("@/lib/api-auth")
 
-        expect(hasExplicitApiKey(new Request("http://localhost", {
-            headers: { authorization: "Bearer ak_test" },
-        }))).toBe(true)
-        expect(hasExplicitApiKey(new Request("http://localhost", {
-            headers: { authorization: "Bearer not-an-api-key" },
-        }))).toBe(false)
+        expect(
+            hasExplicitApiKey(
+                new Request("http://localhost", {
+                    headers: { authorization: "Bearer ak_test" },
+                }),
+            ),
+        ).toBe(true)
+        expect(
+            hasExplicitApiKey(
+                new Request("http://localhost", {
+                    headers: { authorization: "Bearer not-an-api-key" },
+                }),
+            ),
+        ).toBe(false)
         expect(hasExplicitApiKey(new Request("http://localhost"))).toBe(false)
     })
 

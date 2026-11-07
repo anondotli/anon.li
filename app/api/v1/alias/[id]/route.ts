@@ -29,20 +29,22 @@ interface RouteParams {
     params: Promise<{ id: string }>
 }
 
-const updateAliasSchema = z.object({
-    active: z.boolean().optional(),
-    description: z.string().optional(),
-    label: z.string().max(50).optional().nullable(),
-    note: z.string().max(500).optional().nullable(),
-    encrypted_label: encryptedAliasMetadataSchema.optional().nullable(),
-    encrypted_note: encryptedAliasMetadataSchema.optional().nullable(),
-    recipient_id: z.string().max(50).optional(),
-    recipient_ids: z.array(z.string().max(50)).max(10).optional(),
-    recipient_email: z.string().email().max(254).optional(),
-    // Required with encrypted_label/encrypted_note on team (org) aliases: the
-    // org vault key generation the ciphertext was made with.
-    org_key_generation: z.number().int().positive().optional(),
-}).strict()
+const updateAliasSchema = z
+    .object({
+        active: z.boolean().optional(),
+        description: z.string().optional(),
+        label: z.string().max(50).optional().nullable(),
+        note: z.string().max(500).optional().nullable(),
+        encrypted_label: encryptedAliasMetadataSchema.optional().nullable(),
+        encrypted_note: encryptedAliasMetadataSchema.optional().nullable(),
+        recipient_id: z.string().max(50).optional(),
+        recipient_ids: z.array(z.string().max(50)).max(10).optional(),
+        recipient_email: z.string().email().max(254).optional(),
+        // Required with encrypted_label/encrypted_note on team (org) aliases: the
+        // org vault key generation the ciphertext was made with.
+        org_key_generation: z.number().int().positive().optional(),
+    })
+    .strict()
 
 export const GET = withPolicy<RouteParams>(
     {
@@ -63,15 +65,18 @@ export const GET = withPolicy<RouteParams>(
             return apiError("Alias not found", ErrorCodes.NOT_FOUND, ctx.requestId, 404)
         }
 
-        return apiSuccess(toAddyFormat({
-            id: alias.id,
-            email: alias.email,
-            active: alias.active,
-            encryptedLabel: alias.encryptedLabel,
-            encryptedNote: alias.encryptedNote,
-            createdAt: alias.createdAt,
-            updatedAt: alias.updatedAt,
-        }), ctx.requestId)
+        return apiSuccess(
+            toAddyFormat({
+                id: alias.id,
+                email: alias.email,
+                active: alias.active,
+                encryptedLabel: alias.encryptedLabel,
+                encryptedNote: alias.encryptedNote,
+                createdAt: alias.createdAt,
+                updatedAt: alias.updatedAt,
+            }),
+            ctx.requestId,
+        )
     },
 )
 
@@ -169,15 +174,18 @@ export const PATCH = withPolicy<RouteParams>(
             return apiError("Alias not found", ErrorCodes.NOT_FOUND, ctx.requestId, 404)
         }
 
-        return apiSuccess(toAddyFormat({
-            id: alias.id,
-            email: alias.email,
-            active: alias.active,
-            encryptedLabel: alias.encryptedLabel,
-            encryptedNote: alias.encryptedNote,
-            createdAt: alias.createdAt,
-            updatedAt: alias.updatedAt,
-        }), ctx.requestId)
+        return apiSuccess(
+            toAddyFormat({
+                id: alias.id,
+                email: alias.email,
+                active: alias.active,
+                encryptedLabel: alias.encryptedLabel,
+                encryptedNote: alias.encryptedNote,
+                createdAt: alias.createdAt,
+                updatedAt: alias.updatedAt,
+            }),
+            ctx.requestId,
+        )
     },
 )
 

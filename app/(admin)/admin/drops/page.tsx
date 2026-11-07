@@ -13,10 +13,7 @@ export default async function DropsPage({ searchParams }: DropsPageProps) {
 
     return (
         <div className="space-y-6">
-            <PageHeader
-                title="Drops"
-                description="Manage file drops, takedowns, and deletions."
-            />
+            <PageHeader title="Drops" description="Manage file drops, takedowns, and deletions." />
 
             <Suspense>
                 <DropTable

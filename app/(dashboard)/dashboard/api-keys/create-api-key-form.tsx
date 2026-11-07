@@ -59,12 +59,14 @@ export function CreateApiKeyForm() {
     return (
         <div className="space-y-4">
             {newKey && (
-                <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 mb-6 animate-in fade-in slide-in-from-top-2">
+                <div className="mb-6 rounded-xl border border-primary/20 bg-primary/10 p-4 animate-in fade-in slide-in-from-top-2">
                     <div className="flex flex-col gap-2">
                         <p className="text-sm font-medium text-primary">New API Key generated!</p>
-                        <p className="text-xs text-muted-foreground">Make sure to copy it now. You won&apos;t be able to see it again.</p>
-                        <div className="flex items-center gap-2 mt-2">
-                            <code className="flex-1 bg-background p-2 rounded-lg border border-border font-mono text-sm break-all">
+                        <p className="text-xs text-muted-foreground">
+                            Make sure to copy it now. You won&apos;t be able to see it again.
+                        </p>
+                        <div className="mt-2 flex items-center gap-2">
+                            <code className="flex-1 rounded-lg border border-border bg-background p-2 font-mono text-sm break-all">
                                 {newKey}
                             </code>
                             <Button size="icon" variant="ghost" aria-label="Copy API key" onClick={copyToClipboard}>
@@ -75,13 +77,13 @@ export function CreateApiKeyForm() {
                 </div>
             )}
 
-            <form action={onSubmit} className="flex flex-col sm:flex-row gap-3 items-end">
-                <div className="grid w-full gap-1.5 flex-1">
+            <form action={onSubmit} className="flex flex-col items-end gap-3 sm:flex-row">
+                <div className="grid w-full flex-1 gap-1.5">
                     <Label htmlFor="label">Label</Label>
                     <Input id="label" name="label" placeholder="e.g. Personal Project" required />
                 </div>
                 <Button type="submit" disabled={isLoading}>
-                    {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Plus className="h-4 w-4 mr-2" />}
+                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
                     Create New Key
                 </Button>
             </form>

@@ -29,16 +29,12 @@ describe("checkRateLimit behavior on Redis outage", () => {
         expect(result!.status).toBe(503)
     })
 
-    it.each(["emailResend", "orgInvite"] as const)(
-        "fails CLOSED for the %s auth-email limiter",
-        async (type) => {
-            const limit = vi.spyOn(rateLimiters[type], "limit")
-                .mockRejectedValueOnce(new Error("Redis unreachable"))
+    it.each(["emailResend", "orgInvite"] as const)("fails CLOSED for the %s auth-email limiter", async (type) => {
+        const limit = vi.spyOn(rateLimiters[type], "limit").mockRejectedValueOnce(new Error("Redis unreachable"))
 
-            const result = await rateLimit(type, "opaque-auth-identifier")
+        const result = await rateLimit(type, "opaque-auth-identifier")
 
-            expect(result?.status).toBe(503)
-            limit.mockRestore()
-        },
-    )
+        expect(result?.status).toBe(503)
+        limit.mockRestore()
+    })
 })

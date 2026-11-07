@@ -13,10 +13,7 @@ export default async function AliasesPage({ searchParams }: AliasesPageProps) {
 
     return (
         <div className="space-y-6">
-            <PageHeader
-                title="Aliases"
-                description="Manage email forwarding aliases."
-            />
+            <PageHeader title="Aliases" description="Manage email forwarding aliases." />
 
             <Suspense>
                 <AliasTable

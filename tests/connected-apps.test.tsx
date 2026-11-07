@@ -65,7 +65,11 @@ describe("ConnectedApps", () => {
 
     it("disables the controls while revoking and surfaces failures", async () => {
         let resolve: (value: { error: string }) => void = () => {}
-        revokeConnectedAppAction.mockReturnValue(new Promise((r) => { resolve = r }))
+        revokeConnectedAppAction.mockReturnValue(
+            new Promise((r) => {
+                resolve = r
+            }),
+        )
         render(<ConnectedApps apps={[claude]} />)
 
         fireEvent.click(screen.getByRole("button", { name: "Revoke access for Claude" }))

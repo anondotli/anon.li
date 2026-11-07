@@ -38,8 +38,9 @@ export function VerifyRecipientChallenge({ token, siteKey }: { token: string; si
             resetTurnstile()
 
             if (
-                verification.status === "error"
-                && (verification.message === TURNSTILE_REQUIRED_MESSAGE || verification.message === TURNSTILE_FAILED_MESSAGE)
+                verification.status === "error" &&
+                (verification.message === TURNSTILE_REQUIRED_MESSAGE ||
+                    verification.message === TURNSTILE_FAILED_MESSAGE)
             ) {
                 setError(verification.message)
                 return
@@ -68,9 +69,7 @@ export function VerifyRecipientChallenge({ token, siteKey }: { token: string; si
             <CardHeader className="text-center">
                 <MailCheck className="mx-auto h-12 w-12 text-primary" />
                 <CardTitle className="mt-4">Verify Recipient</CardTitle>
-                <CardDescription>
-                    Complete the challenge to verify this forwarding address.
-                </CardDescription>
+                <CardDescription>Complete the challenge to verify this forwarding address.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                 {turnstileRequested ? (
@@ -84,9 +83,7 @@ export function VerifyRecipientChallenge({ token, siteKey }: { token: string; si
                 ) : null}
 
                 {error && (
-                    <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                        {error}
-                    </div>
+                    <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</div>
                 )}
 
                 <Button

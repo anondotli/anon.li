@@ -5,7 +5,7 @@ export default function ApiKeysLoading() {
     return (
         <div className="space-y-8">
             <div className="border-b border-border/40 pb-6">
-                <Skeleton className="h-9 w-36 mb-2" />
+                <Skeleton className="mb-2 h-9 w-36" />
                 <Skeleton className="h-5 w-72" />
             </div>
 
@@ -29,7 +29,7 @@ export default function ApiKeysLoading() {
                         <Skeleton className="h-10 w-full" />
                         <div className="mt-4 space-y-4">
                             {[1, 2, 3].map((i) => (
-                                <div key={i} className="flex items-center justify-between p-4 border rounded-lg">
+                                <div key={i} className="flex items-center justify-between rounded-lg border p-4">
                                     <div className="space-y-1">
                                         <Skeleton className="h-5 w-40" />
                                         <Skeleton className="h-4 w-56" />

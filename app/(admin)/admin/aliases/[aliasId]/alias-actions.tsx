@@ -59,29 +59,21 @@ export function AliasActions({ alias }: { alias: Alias }) {
     return (
         <>
             <div className="flex gap-2">
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowToggleDialog(true)}
-                >
+                <Button variant="outline" size="sm" onClick={() => setShowToggleDialog(true)}>
                     {alias.active ? (
                         <>
-                            <ToggleRight className="h-4 w-4 mr-2" />
+                            <ToggleRight className="mr-2 h-4 w-4" />
                             Disable
                         </>
                     ) : (
                         <>
-                            <ToggleLeft className="h-4 w-4 mr-2" />
+                            <ToggleLeft className="mr-2 h-4 w-4" />
                             Enable
                         </>
                     )}
                 </Button>
-                <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => setShowDeleteDialog(true)}
-                >
-                    <Trash2 className="h-4 w-4 mr-2" />
+                <Button variant="destructive" size="sm" onClick={() => setShowDeleteDialog(true)}>
+                    <Trash2 className="mr-2 h-4 w-4" />
                     Delete
                 </Button>
             </div>
@@ -94,8 +86,8 @@ export function AliasActions({ alias }: { alias: Alias }) {
                     alias.active
                         ? `This will stop forwarding emails to ${alias.email}. The alias will remain reserved.`
                         : alias.takenDown
-                            ? `This restores ${alias.email} from its abuse takedown: forwarding resumes and the owner's ToS strike for it is removed.`
-                            : `This will resume forwarding emails to ${alias.email}.`
+                          ? `This restores ${alias.email} from its abuse takedown: forwarding resumes and the owner's ToS strike for it is removed.`
+                          : `This will resume forwarding emails to ${alias.email}.`
                 }
                 confirmLabel={alias.active ? "Disable" : "Enable"}
                 variant={alias.active ? "destructive" : "default"}

@@ -49,8 +49,8 @@ function b64UrlToBuf(s: string): ArrayBuffer {
 // ─────────────────────────────── Keypair ───────────────────────────────
 
 export interface KeypairExport {
-    publicKey: string        // base64url raw (65-byte uncompressed P-256)
-    privateKey: string       // base64url PKCS#8
+    publicKey: string // base64url raw (65-byte uncompressed P-256)
+    privateKey: string // base64url PKCS#8
 }
 
 /** Generate a P-256 ECDH keypair, exported as base64url (raw public, PKCS#8 private). */
@@ -89,9 +89,9 @@ async function deriveAesKey(priv: CryptoKey, pub: CryptoKey, info: BufferSource)
 // ───────────────────────────── Sealed box ──────────────────────────────
 
 export interface SealedBox {
-    ephemeralPublicKey: string   // base64url raw P-256
-    iv: string                   // base64url, 12 bytes
-    ciphertext: string           // base64url AES-256-GCM
+    ephemeralPublicKey: string // base64url raw P-256
+    iv: string // base64url, 12 bytes
+    ciphertext: string // base64url AES-256-GCM
 }
 
 /**
@@ -147,10 +147,7 @@ export async function encryptForForm(formPublicKey: string, plaintext: string): 
     return { ephemeralPubKey: box.ephemeralPublicKey, iv: box.iv, encryptedPayload: box.ciphertext }
 }
 
-export async function decryptFromSubmission(
-    formPrivateKey: string,
-    submission: EncryptedSubmission,
-): Promise<string> {
+export async function decryptFromSubmission(formPrivateKey: string, submission: EncryptedSubmission): Promise<string> {
     const plain = await openWithPrivateKey(
         formPrivateKey,
         { ephemeralPublicKey: submission.ephemeralPubKey, iv: submission.iv, ciphertext: submission.encryptedPayload },

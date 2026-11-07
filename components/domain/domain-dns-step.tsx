@@ -28,7 +28,7 @@ export function DomainDnsStep({
     dkimSelector,
     dkimVerified,
     onGenerateDkim,
-    generatingDkim
+    generatingDkim,
 }: DomainDnsStepProps) {
     const { copy } = useClipboard()
     const copyToClipboard = async (text: string, label: string) => {
@@ -39,35 +39,53 @@ export function DomainDnsStep({
         }
     }
 
-    const dkimRecordName = `${dkimSelector || 'default'}._domainkey`
+    const dkimRecordName = `${dkimSelector || "default"}._domainkey`
     const cleanDkimValue = dkimPublicKey
         ?.replace(/-----BEGIN PUBLIC KEY-----/g, "")
         .replace(/-----END PUBLIC KEY-----/g, "")
         .replace(/[\n\r]/g, "")
         .trim()
 
-    const dkimRecordValue = cleanDkimValue
-        ? `v=DKIM1; k=rsa; p=${cleanDkimValue}`
-        : ""
+    const dkimRecordValue = cleanDkimValue ? `v=DKIM1; k=rsa; p=${cleanDkimValue}` : ""
 
     return (
-        <div className={cn("rounded-xl border p-4 transition-all",
-            dnsVerified ? "bg-card/50 border-border/50 opacity-60 hover:opacity-100" : "bg-card shadow-sm"
-        )}>
+        <div
+            className={cn(
+                "rounded-xl border p-4 transition-all",
+                dnsVerified ? "border-border/50 bg-card/50 opacity-60 hover:opacity-100" : "bg-card shadow-sm",
+            )}
+        >
             <div className="flex items-start gap-4">
-                <div className={cn("mt-1 p-2 rounded-lg", dnsVerified ? "bg-green-500/10 text-green-600" : "bg-blue-500/10 text-blue-600")}>
+                <div
+                    className={cn(
+                        "mt-1 rounded-lg p-2",
+                        dnsVerified ? "bg-green-500/10 text-green-600" : "bg-blue-500/10 text-blue-600",
+                    )}
+                >
                     <Globe className="h-5 w-5" />
                 </div>
-                <div className="flex-1 space-y-4 min-w-0">
+                <div className="min-w-0 flex-1 space-y-4">
                     <div className="flex items-center justify-between gap-4">
                         <div>
-                            <span className="font-medium block">2. DNS Configuration</span>
-                            <p className="text-sm text-muted-foreground">Configure these records to enable email sending and receiving.</p>
+                            <span className="block font-medium">2. DNS Configuration</span>
+                            <p className="text-sm text-muted-foreground">
+                                Configure these records to enable email sending and receiving.
+                            </p>
                         </div>
                         {dnsVerified ? (
-                            <Badge variant="outline" className="bg-green-500/5 text-green-600 border-green-500/20 shrink-0">Verified</Badge>
+                            <Badge
+                                variant="outline"
+                                className="shrink-0 border-green-500/20 bg-green-500/5 text-green-600"
+                            >
+                                Verified
+                            </Badge>
                         ) : (
-                            <Badge variant="outline" className="bg-blue-500/5 text-blue-600 border-blue-500/20 shrink-0">Required</Badge>
+                            <Badge
+                                variant="outline"
+                                className="shrink-0 border-blue-500/20 bg-blue-500/5 text-blue-600"
+                            >
+                                Required
+                            </Badge>
                         )}
                     </div>
 
@@ -108,7 +126,7 @@ export function DomainDnsStep({
                                 truncate
                             />
                         ) : (
-                            <div className="flex items-center justify-between p-3 rounded-lg border border-dashed bg-muted/30">
+                            <div className="flex items-center justify-between rounded-lg border border-dashed bg-muted/30 p-3">
                                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                     <Fingerprint className="h-4 w-4" />
                                     <span>DKIM Configuration</span>
@@ -120,7 +138,11 @@ export function DomainDnsStep({
                                     onClick={onGenerateDkim}
                                     disabled={generatingDkim}
                                 >
-                                    {generatingDkim ? <Loader2 className="h-3 w-3 animate-spin mr-2" /> : <KeyRound className="h-3 w-3 mr-2" />}
+                                    {generatingDkim ? (
+                                        <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                                    ) : (
+                                        <KeyRound className="mr-2 h-3 w-3" />
+                                    )}
                                     Generate Keys
                                 </Button>
                             </div>

@@ -38,23 +38,26 @@ export function ClaimCards({ claims, className }: ClaimCardsProps) {
                 const Icon = tone.icon
 
                 return (
-                    <article
-                        key={claim.id}
-                        className={cn("rounded-3xl border p-5 shadow-sm", tone.cardClass)}
-                    >
+                    <article key={claim.id} className={cn("rounded-3xl border p-5 shadow-sm", tone.cardClass)}>
                         <div className="mb-4 flex flex-wrap items-center gap-2">
-                            <Badge variant="outline" className={cn("rounded-full px-3 py-1 text-[11px] font-medium", tone.badgeClass)}>
+                            <Badge
+                                variant="outline"
+                                className={cn("rounded-full px-3 py-1 text-[11px] font-medium", tone.badgeClass)}
+                            >
                                 <Icon className={cn("mr-1.5 h-3.5 w-3.5", tone.iconClass)} />
                                 {VERIFICATION_CLASS_META[claim.class].label}
                             </Badge>
                             {claim.category && (
-                                <Badge variant="outline" className="rounded-full px-3 py-1 text-[11px] font-medium text-muted-foreground">
+                                <Badge
+                                    variant="outline"
+                                    className="rounded-full px-3 py-1 text-[11px] font-medium text-muted-foreground"
+                                >
                                     {claim.category.replace(/_/g, " ")}
                                 </Badge>
                             )}
                         </div>
 
-                        <p className="text-base font-medium leading-relaxed">{claim.statement}</p>
+                        <p className="text-base leading-relaxed font-medium">{claim.statement}</p>
                         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                             {VERIFICATION_CLASS_META[claim.class].description}
                         </p>
@@ -62,13 +65,15 @@ export function ClaimCards({ claims, className }: ClaimCardsProps) {
                         <div className="mt-4 space-y-2 text-sm text-muted-foreground">
                             {claim.lastVerified && (
                                 <p>
-                                    Last verified: <span className="text-foreground">{formatDate(claim.lastVerified)}</span>
+                                    Last verified:{" "}
+                                    <span className="text-foreground">{formatDate(claim.lastVerified)}</span>
                                 </p>
                             )}
 
                             {claim.verificationPath && (
                                 <p>
-                                    Source reference: <span className="font-mono text-xs text-foreground">{claim.verificationPath}</span>
+                                    Source reference:{" "}
+                                    <span className="font-mono text-xs text-foreground">{claim.verificationPath}</span>
                                 </p>
                             )}
 
@@ -87,7 +92,7 @@ export function ClaimCards({ claims, className }: ClaimCardsProps) {
 
                         {claim.caveats && claim.caveats.length > 0 && (
                             <div className="mt-4 rounded-2xl border border-border/50 bg-background/70 p-4">
-                                <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                                <p className="mb-2 text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
                                     Caveats
                                 </p>
                                 <ul className="space-y-2 text-sm text-muted-foreground">

@@ -55,8 +55,12 @@ describe("handleLostSubscription", () => {
         mocks.claim.mockResolvedValueOnce(false)
         await handleLostSubscription("sub_1", { organizationId: null, user })
 
-        expect(mocks.handlePersonalSubscriptionLoss).toHaveBeenNthCalledWith(1, "user_1", "u@example.com", { notify: true })
-        expect(mocks.handlePersonalSubscriptionLoss).toHaveBeenNthCalledWith(2, "user_1", "u@example.com", { notify: false })
+        expect(mocks.handlePersonalSubscriptionLoss).toHaveBeenNthCalledWith(1, "user_1", "u@example.com", {
+            notify: true,
+        })
+        expect(mocks.handlePersonalSubscriptionLoss).toHaveBeenNthCalledWith(2, "user_1", "u@example.com", {
+            notify: false,
+        })
     })
 
     it("leaves a user with another active personal subscription untouched", async () => {

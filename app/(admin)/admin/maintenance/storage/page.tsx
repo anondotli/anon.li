@@ -3,7 +3,7 @@ import { getAdminStorageOps } from "@/lib/data/admin"
 import { StorageTable } from "./storage-table"
 
 export default async function MaintenanceStoragePage({
-    searchParams
+    searchParams,
 }: {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {

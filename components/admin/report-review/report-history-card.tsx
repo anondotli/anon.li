@@ -19,7 +19,7 @@ export function ReportHistoryCard({ previousReports }: ReportHistoryCardProps) {
     return (
         <Card>
             <CardHeader className="py-3">
-                <CardTitle className="text-sm font-medium flex items-center justify-between">
+                <CardTitle className="flex items-center justify-between text-sm font-medium">
                     <span className="flex items-center gap-2">
                         <History className="h-4 w-4" />
                         Report History
@@ -32,18 +32,22 @@ export function ReportHistoryCard({ previousReports }: ReportHistoryCardProps) {
                     {previousReports.recent.map((prev) => {
                         const prevStatus = getReportStatusInfo(prev.status)
                         return (
-                            <div key={prev.id} className="flex items-center justify-between text-sm py-1 border-b last:border-0">
+                            <div
+                                key={prev.id}
+                                className="flex items-center justify-between border-b py-1 text-sm last:border-0"
+                            >
                                 <div className="flex items-center gap-2">
                                     <Badge variant="outline" className="text-xs">
                                         {getReasonLabel(prev.reason)}
                                     </Badge>
-                                    <Badge variant={prevStatus.variant} className={`text-xs ${prevStatus.className || ''}`}>
+                                    <Badge
+                                        variant={prevStatus.variant}
+                                        className={`text-xs ${prevStatus.className || ""}`}
+                                    >
                                         {prevStatus.label}
                                     </Badge>
                                     {prev.actionTaken && prev.actionTaken !== "none" && (
-                                        <span className="text-xs text-muted-foreground">
-                                            ({prev.actionTaken})
-                                        </span>
+                                        <span className="text-xs text-muted-foreground">({prev.actionTaken})</span>
                                     )}
                                 </div>
                                 <span className="text-xs text-muted-foreground">

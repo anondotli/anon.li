@@ -1,37 +1,37 @@
-import dns from "dns";
-import util from "util";
-import { prisma } from "@/lib/prisma";
-import { createLogger } from "@/lib/logger";
-import { sendDomainDeletedEmail, sendDomainUnverifiedEmail } from "@/lib/resend";
-import { getOrgAdminEmails } from "@/lib/data/organization";
-import { REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/constants";
+import dns from "dns"
+import util from "util"
+import { prisma } from "@/lib/prisma"
+import { createLogger } from "@/lib/logger"
+import { sendDomainDeletedEmail, sendDomainUnverifiedEmail } from "@/lib/resend"
+import { getOrgAdminEmails } from "@/lib/data/organization"
+import { REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/constants"
 
-const logger = createLogger("CronDomains");
-const resolveTxt = util.promisify(dns.resolveTxt);
-const DNS_TIMEOUT_MS = 10_000;
-const STALE_CLEANUP_BATCH_SIZE = 100;
-const REVERIFICATION_BATCH_SIZE = 50;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const logger = createLogger("CronDomains")
+const resolveTxt = util.promisify(dns.resolveTxt)
+const DNS_TIMEOUT_MS = 10_000
+const STALE_CLEANUP_BATCH_SIZE = 100
+const REVERIFICATION_BATCH_SIZE = 50
+const DAY_MS = 24 * 60 * 60 * 1000
 /** Never-verified claims are abandoned after this long. */
-const NEVER_VERIFIED_TTL_MS = DAY_MS;
+const NEVER_VERIFIED_TTL_MS = DAY_MS
 // Days a revoked (previously verified) domain survives before cleanup. Lives in
 // lib/constants so the "verification lost" email can state it.
-export { REVOKED_DOMAIN_GRACE_DAYS };
+export { REVOKED_DOMAIN_GRACE_DAYS }
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
     return new Promise<T>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error("DNS lookup timed out")), timeoutMs);
+        const timer = setTimeout(() => reject(new Error("DNS lookup timed out")), timeoutMs)
         promise.then(
             (value) => {
-                clearTimeout(timer);
-                resolve(value);
+                clearTimeout(timer)
+                resolve(value)
             },
             (error: unknown) => {
-                clearTimeout(timer);
-                reject(error);
+                clearTimeout(timer)
+                reject(error)
             },
-        );
-    });
+        )
+    })
 }
 
 /**
@@ -48,40 +48,42 @@ async function notifyDomainOwners(
     const recipients = domain.organizationId
         ? await getOrgAdminEmails(domain.organizationId)
         : domain.user?.email
-            ? [domain.user.email]
-            : [];
+          ? [domain.user.email]
+          : []
 
-    let failures = 0;
+    let failures = 0
     await Promise.allSettled(
         recipients.map(async (email) => {
             try {
-                const result = await send(email, domain.domain);
+                const result = await send(email, domain.domain)
                 // The lib/resend senders swallow errors and report them as
                 // `{ success: false }` rather than throwing — count those too.
                 if (isFailedSend(result)) {
-                    failures++;
-                    logger.warn("Domain notification send failed", { domain: domain.domain });
+                    failures++
+                    logger.warn("Domain notification send failed", { domain: domain.domain })
                 }
             } catch (error) {
-                failures++;
-                logger.error("Error sending domain notification", error, { domain: domain.domain });
+                failures++
+                logger.error("Error sending domain notification", error, { domain: domain.domain })
             }
         }),
-    );
-    return failures;
+    )
+    return failures
 }
 
 function isFailedSend(result: unknown): boolean {
-    return typeof result === "object"
-        && result !== null
-        && "success" in result
-        && (result as { success: unknown }).success === false;
+    return (
+        typeof result === "object" &&
+        result !== null &&
+        "success" in result &&
+        (result as { success: unknown }).success === false
+    )
 }
 
 export async function handleDomainsCron() {
-    const cleanupResults = await cleanupStaleDomains();
-    const reverifyResults = await reverifyActiveDomains();
-    return { cleanup: cleanupResults, reverify: reverifyResults };
+    const cleanupResults = await cleanupStaleDomains()
+    const reverifyResults = await reverifyActiveDomains()
+    return { cleanup: cleanupResults, reverify: reverifyResults }
 }
 
 /**
@@ -96,10 +98,10 @@ export async function handleDomainsCron() {
  * DomainService.deleteDomain.
  */
 export async function cleanupStaleDomains() {
-    const results = { deleted: 0, errors: 0 };
-    const now = Date.now();
-    const neverVerifiedThreshold = new Date(now - NEVER_VERIFIED_TTL_MS);
-    const revokedThreshold = new Date(now - REVOKED_DOMAIN_GRACE_DAYS * DAY_MS);
+    const results = { deleted: 0, errors: 0 }
+    const now = Date.now()
+    const neverVerifiedThreshold = new Date(now - NEVER_VERIFIED_TTL_MS)
+    const revokedThreshold = new Date(now - REVOKED_DOMAIN_GRACE_DAYS * DAY_MS)
 
     const staleDomains = await prisma.domain.findMany({
         where: {
@@ -112,11 +114,11 @@ export async function cleanupStaleDomains() {
         include: { user: true },
         orderBy: { createdAt: "asc" },
         take: STALE_CLEANUP_BATCH_SIZE,
-    });
+    })
 
-    if (staleDomains.length === 0) return results;
+    if (staleDomains.length === 0) return results
 
-    const deletedDomains: typeof staleDomains = [];
+    const deletedDomains: typeof staleDomains = []
     for (const domain of staleDomains) {
         try {
             const removed = await prisma.$transaction(async (tx) => {
@@ -124,23 +126,23 @@ export async function cleanupStaleDomains() {
                 // select above is neither deleted nor stripped of its aliases.
                 const { count } = await tx.domain.deleteMany({
                     where: { id: domain.id, verified: false },
-                });
-                if (count === 0) return false;
+                })
+                if (count === 0) return false
 
                 await tx.alias.deleteMany({
                     where: domain.organizationId
                         ? { domain: domain.domain, organizationId: domain.organizationId }
                         : { domain: domain.domain, userId: domain.userId, organizationId: null },
-                });
-                return true;
-            });
+                })
+                return true
+            })
             if (removed) {
-                results.deleted++;
-                deletedDomains.push(domain);
+                results.deleted++
+                deletedDomains.push(domain)
             }
         } catch (error) {
-            logger.error("Error deleting stale domain", error, { domainId: domain.id });
-            results.errors++;
+            logger.error("Error deleting stale domain", error, { domainId: domain.id })
+            results.errors++
         }
     }
 
@@ -148,23 +150,23 @@ export async function cleanupStaleDomains() {
     // batch at Resend can trip provider rate limits and turn a successful DB
     // cleanup into a wall of failed notifications.
     for (const domain of deletedDomains) {
-        results.errors += await notifyDomainOwners(domain, sendDomainDeletedEmail);
+        results.errors += await notifyDomainOwners(domain, sendDomainDeletedEmail)
     }
 
-    return results;
+    return results
 }
 
 export async function reverifyActiveDomains() {
-    const results = { checked: 0, revoked: 0, errors: 0 };
+    const results = { checked: 0, revoked: 0, errors: 0 }
 
-    const activeDomainCount = await prisma.domain.count({ where: { verified: true } });
-    if (activeDomainCount === 0) return results;
+    const activeDomainCount = await prisma.domain.count({ where: { verified: true } })
+    if (activeDomainCount === 0) return results
 
     // Rotate through deterministic pages so `take: 50` does not re-check the
     // same first 50 rows forever once the project grows beyond one batch.
-    const pageCount = Math.ceil(activeDomainCount / REVERIFICATION_BATCH_SIZE);
-    const epochDay = Math.floor(Date.now() / DAY_MS);
-    const page = epochDay % pageCount;
+    const pageCount = Math.ceil(activeDomainCount / REVERIFICATION_BATCH_SIZE)
+    const epochDay = Math.floor(Date.now() / DAY_MS)
+    const page = epochDay % pageCount
 
     const activeDomains = await prisma.domain.findMany({
         where: { verified: true },
@@ -172,12 +174,12 @@ export async function reverifyActiveDomains() {
         orderBy: { id: "asc" },
         skip: page * REVERIFICATION_BATCH_SIZE,
         take: REVERIFICATION_BATCH_SIZE,
-    });
+    })
 
     for (const domain of activeDomains) {
-        results.checked++;
+        results.checked++
         try {
-            const isVerified = await verifyDomainOwnership(domain.domain, domain.verificationToken);
+            const isVerified = await verifyDomainOwnership(domain.domain, domain.verificationToken)
 
             if (!isVerified) {
                 await prisma.domain.update({
@@ -188,37 +190,37 @@ export async function reverifyActiveDomains() {
                         // Starts the cleanup grace period (see cleanupStaleDomains).
                         unverifiedAt: new Date(),
                     },
-                });
-                results.revoked++;
+                })
+                results.revoked++
 
-                results.errors += await notifyDomainOwners(domain, sendDomainUnverifiedEmail);
+                results.errors += await notifyDomainOwners(domain, sendDomainUnverifiedEmail)
             }
         } catch (error) {
-            logger.error("Error re-verifying domain", error, { domain: domain.domain });
-            results.errors++;
+            logger.error("Error re-verifying domain", error, { domain: domain.domain })
+            results.errors++
         }
     }
 
-    return results;
+    return results
 }
 
 async function verifyDomainOwnership(domain: string, token: string): Promise<boolean> {
-    let txtRecords: string[][];
+    let txtRecords: string[][]
     try {
-        txtRecords = await withTimeout(resolveTxt(domain), DNS_TIMEOUT_MS);
+        txtRecords = await withTimeout(resolveTxt(domain), DNS_TIMEOUT_MS)
     } catch (error) {
-        const code = (error as NodeJS.ErrnoException).code;
+        const code = (error as NodeJS.ErrnoException).code
         if (code === "ENODATA" || code === "ENOTFOUND" || code === "ENODOMAIN") {
-            return false;
+            return false
         }
         // Timeouts and resolver/server failures are inconclusive. Surface them
         // to the per-domain error tally instead of revoking a valid domain.
-        throw error;
+        throw error
     }
-    const expectedOwnershipTxt = `anon.li=${token}`;
+    const expectedOwnershipTxt = `anon.li=${token}`
 
     return txtRecords.some((record) => {
-        const txt = Array.isArray(record) ? record.join("") : record;
-        return txt === expectedOwnershipTxt;
-    });
+        const txt = Array.isArray(record) ? record.join("") : record
+        return txt === expectedOwnershipTxt
+    })
 }

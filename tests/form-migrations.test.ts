@@ -11,7 +11,7 @@ describe("Form production migrations", () => {
     it("covers rolling writers with a database quota trigger before the backfill", async () => {
         const sql = await migration("20260715000000_form_submission_usage_ledger")
         const trigger = sql.indexOf('CREATE TRIGGER "form_submission_usage_event"')
-        const backfill = sql.indexOf('-- Preserve quota use')
+        const backfill = sql.indexOf("-- Preserve quota use")
 
         expect(trigger).toBeGreaterThan(-1)
         expect(backfill).toBeGreaterThan(trigger)

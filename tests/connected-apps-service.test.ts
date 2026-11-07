@@ -18,8 +18,9 @@ function table(rows: GrantRow[]) {
         rows,
         deleteMany: vi.fn(async ({ where }: { where: Where }) => {
             const before = rows.length
-            const kept = rows.filter((row) =>
-                !Object.entries(where).every(([key, value]) => row[key as keyof GrantRow] === value))
+            const kept = rows.filter(
+                (row) => !Object.entries(where).every(([key, value]) => row[key as keyof GrantRow] === value),
+            )
             rows.splice(0, rows.length, ...kept)
             return { count: before - kept.length }
         }),
@@ -91,18 +92,20 @@ describe("revokeConnectedAppAction", () => {
         vi.doMock("next/cache", () => ({ revalidatePath }))
         vi.doMock("@/lib/safe-action", () => {
             // Mirrors runSecureAction's contract: session user id, validated data.
-            runSecureAction.mockImplementation(async (
-                options: { schema: ZodType<unknown>; data: unknown },
-                handler: (data: unknown, userId: string) => Promise<unknown>,
-            ) => {
-                const parsed = options.schema.safeParse(options.data)
-                if (!parsed.success) return { error: parsed.error.issues[0]?.message }
-                try {
-                    return { success: true, data: await handler(parsed.data, "user-me") }
-                } catch (error) {
-                    return { error: (error as Error).message }
-                }
-            })
+            runSecureAction.mockImplementation(
+                async (
+                    options: { schema: ZodType<unknown>; data: unknown },
+                    handler: (data: unknown, userId: string) => Promise<unknown>,
+                ) => {
+                    const parsed = options.schema.safeParse(options.data)
+                    if (!parsed.success) return { error: parsed.error.issues[0]?.message }
+                    try {
+                        return { success: true, data: await handler(parsed.data, "user-me") }
+                    } catch (error) {
+                        return { error: (error as Error).message }
+                    }
+                },
+            )
             return { runSecureAction }
         })
     })
@@ -137,19 +140,22 @@ describe("getConnectedApps", () => {
     })
 
     it("reads only the user's consents and maps scopes, publisher and last activity", async () => {
-        const consentFindMany = vi.fn(async () => [{
-            clientId: "https://claude.ai/oauth/mcp-oauth-client-metadata",
-            scopes: ["anon.li:aliases", "offline_access"],
-            createdAt: new Date("2026-09-01T00:00:00.000Z"),
-            updatedAt: new Date("2026-09-02T00:00:00.000Z"),
-            client: { name: "Claude", clientDiscoveryId: "cimd-1" },
-        }, {
-            clientId: "dcr-client",
-            scopes: ["anon.li:drops"],
-            createdAt: new Date("2026-08-01T00:00:00.000Z"),
-            updatedAt: new Date("2026-08-01T00:00:00.000Z"),
-            client: { name: null, clientDiscoveryId: null },
-        }])
+        const consentFindMany = vi.fn(async () => [
+            {
+                clientId: "https://claude.ai/oauth/mcp-oauth-client-metadata",
+                scopes: ["anon.li:aliases", "offline_access"],
+                createdAt: new Date("2026-09-01T00:00:00.000Z"),
+                updatedAt: new Date("2026-09-02T00:00:00.000Z"),
+                client: { name: "Claude", clientDiscoveryId: "cimd-1" },
+            },
+            {
+                clientId: "dcr-client",
+                scopes: ["anon.li:drops"],
+                createdAt: new Date("2026-08-01T00:00:00.000Z"),
+                updatedAt: new Date("2026-08-01T00:00:00.000Z"),
+                client: { name: null, clientDiscoveryId: null },
+            },
+        ])
         const groupBy = vi.fn(async () => [
             { clientId: "dcr-client", _max: { createdAt: new Date("2026-10-09T00:00:00.000Z") } },
         ])

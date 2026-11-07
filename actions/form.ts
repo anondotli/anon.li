@@ -9,14 +9,8 @@ import { FormService } from "@/lib/services/form"
 import { createFormSchema, updateFormSchema, FormId, SubmissionId } from "@/lib/validations/form"
 import { assertVaultIdentity } from "@/lib/vault/identity"
 import { evaluateBan } from "@/lib/data/user-bans"
-import {
-    FormOwnerKeyConflictError,
-} from "@/lib/vault/form-owner-keys"
-import {
-    vaultGenerationSchema,
-    vaultIdSchema,
-    wrappedFormKeySchema,
-} from "@/lib/vault/validation"
+import { FormOwnerKeyConflictError } from "@/lib/vault/form-owner-keys"
+import { vaultGenerationSchema, vaultIdSchema, wrappedFormKeySchema } from "@/lib/vault/validation"
 import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
 
 const logger = createLogger("FormActions")
@@ -25,14 +19,16 @@ const logger = createLogger("FormActions")
 // Schemas
 // ============================================================================
 
-const createFormActionSchema = createFormSchema.and(z.object({
-    vaultId: vaultIdSchema,
-    vaultGeneration: vaultGenerationSchema,
-    wrappedPrivateKey: wrappedFormKeySchema,
-    // Org-context forms: the wrappedPrivateKey is wrapped to the org vault key at
-    // this generation. The trusted scope (not this field) decides org-ownership.
-    orgKeyGeneration: z.number().int().positive().optional(),
-}))
+const createFormActionSchema = createFormSchema.and(
+    z.object({
+        vaultId: vaultIdSchema,
+        vaultGeneration: vaultGenerationSchema,
+        wrappedPrivateKey: wrappedFormKeySchema,
+        // Org-context forms: the wrappedPrivateKey is wrapped to the org vault key at
+        // this generation. The trusted scope (not this field) decides org-ownership.
+        orgKeyGeneration: z.number().int().positive().optional(),
+    }),
+)
 
 const updateFormActionSchema = updateFormSchema
 
@@ -62,9 +58,7 @@ async function canCreateForm(userId: string): Promise<{ allowed: true } | { allo
     return { allowed: true }
 }
 
-export async function createFormAction(
-    input: z.input<typeof createFormActionSchema>,
-): Promise<CreateFormActionResult> {
+export async function createFormAction(input: z.input<typeof createFormActionSchema>): Promise<CreateFormActionResult> {
     const result = await runScopedAction(
         { schema: createFormActionSchema, data: input, rateLimitKey: "formCreate" },
         async (validated, scope): Promise<CreateFormActionResult> => {

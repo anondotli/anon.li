@@ -293,12 +293,14 @@ type AdminUserDetailRow = {
         createdAt: Date
         files: Array<{ size: bigint }>
     }>
-    subscriptions: Array<AdminSubscriptionSummary & {
-        id: string
-        currentPeriodStart: Date | null
-        updatedAt: Date
-        userId: string
-    }>
+    subscriptions: Array<
+        AdminSubscriptionSummary & {
+            id: string
+            currentPeriodStart: Date | null
+            updatedAt: Date
+            userId: string
+        }
+    >
     cryptoPayments: Array<{
         id: string
         nowPaymentId: string
@@ -457,7 +459,15 @@ type AdminOrgDetailRow = {
         cancelAtPeriodEnd: boolean
         createdAt: Date
     }>
-    _count: { aliases: number; drops: number; forms: number; domains: number; apiKeys: number; members: number; invitations: number }
+    _count: {
+        aliases: number
+        drops: number
+        forms: number
+        domains: number
+        apiKeys: number
+        members: number
+        invitations: number
+    }
 }
 
 type AdminDeletionRequestRow = {
@@ -535,9 +545,12 @@ function getAdminStorageLimit(user: {
         isPaidTier(subscription.tier)
             ? STORAGE_LIMITS[subscription.tier]
             : getDropLimits({
-                  subscriptions: user.subscriptions
-                      .filter(isSubscriptionCurrentlyActive)
-                      .map((s) => ({ status: s.status, product: s.product, tier: s.tier, currentPeriodEnd: s.currentPeriodEnd })),
+                  subscriptions: user.subscriptions.filter(isSubscriptionCurrentlyActive).map((s) => ({
+                      status: s.status,
+                      product: s.product,
+                      tier: s.tier,
+                      currentPeriodEnd: s.currentPeriodEnd,
+                  })),
               }).maxStorage
 
     return effectiveStorageLimit(planLimit, user.storageLimit)
@@ -555,9 +568,7 @@ function mapAliasRecipients(alias: AliasRoutingInput) {
             }))
     }
 
-    return alias.recipient
-        ? [{ ...alias.recipient, ordinal: 0, isPrimary: true, source: "legacy" as const }]
-        : []
+    return alias.recipient ? [{ ...alias.recipient, ordinal: 0, isPrimary: true, source: "legacy" as const }] : []
 }
 
 function parseFailedStorageKeys(value: string | null) {
@@ -600,39 +611,41 @@ export async function getAdminAliases(params: { search?: string; filter?: string
     }
 
     const [aliases, total] = await Promise.all([
-        prismaPayload<Promise<AdminAliasListRow[]>>(prisma.alias.findMany({
-            where,
-            orderBy: { createdAt: "desc" },
-            skip: (page - 1) * ADMIN_PAGE_SIZE,
-            take: ADMIN_PAGE_SIZE,
-            select: {
-                id: true,
-                email: true,
-                active: true,
-                format: true,
-                emailsReceived: true,
-                emailsBlocked: true,
-                lastEmailAt: true,
-                scheduledForRemovalAt: true,
-                createdAt: true,
-                user: {
-                    select: { id: true, email: true },
-                },
-                recipient: {
-                    select: { id: true, email: true, verified: true, pgpFingerprint: true },
-                },
-                aliasRecipients: {
-                    orderBy: { ordinal: "asc" },
-                    select: {
-                        ordinal: true,
-                        isPrimary: true,
-                        recipient: {
-                            select: { id: true, email: true, verified: true, pgpFingerprint: true },
+        prismaPayload<Promise<AdminAliasListRow[]>>(
+            prisma.alias.findMany({
+                where,
+                orderBy: { createdAt: "desc" },
+                skip: (page - 1) * ADMIN_PAGE_SIZE,
+                take: ADMIN_PAGE_SIZE,
+                select: {
+                    id: true,
+                    email: true,
+                    active: true,
+                    format: true,
+                    emailsReceived: true,
+                    emailsBlocked: true,
+                    lastEmailAt: true,
+                    scheduledForRemovalAt: true,
+                    createdAt: true,
+                    user: {
+                        select: { id: true, email: true },
+                    },
+                    recipient: {
+                        select: { id: true, email: true, verified: true, pgpFingerprint: true },
+                    },
+                    aliasRecipients: {
+                        orderBy: { ordinal: "asc" },
+                        select: {
+                            ordinal: true,
+                            isPrimary: true,
+                            recipient: {
+                                select: { id: true, email: true, verified: true, pgpFingerprint: true },
+                            },
                         },
                     },
                 },
-            },
-        })),
+            }),
+        ),
         prisma.alias.count({ where }),
     ])
 
@@ -677,73 +690,75 @@ export async function getAdminUsers(params: { search?: string; filter?: string; 
     }
 
     const [users, total] = await Promise.all([
-        prismaPayload<Promise<AdminUserListRow[]>>(prisma.user.findMany({
-            where,
-            select: {
-                id: true,
-                email: true,
-                name: true,
-                isAdmin: true,
-                banned: true,
-                banAliasCreation: true,
-                banFileUpload: true,
-                banReason: true,
-                tosViolations: true,
-                paymentMethod: true,
-                storageUsed: true,
-                createdAt: true,
-                updatedAt: true,
-                twoFactorEnabled: true,
-                downgradedAt: true,
-                subscriptions: {
-                    orderBy: { createdAt: "desc" },
-                    take: 5,
-                    select: {
-                        provider: true,
-                        providerSubscriptionId: true,
-                        providerCustomerId: true,
-                        providerPriceId: true,
-                        product: true,
-                        tier: true,
-                        status: true,
-                        currentPeriodEnd: true,
-                        cancelAtPeriodEnd: true,
-                        createdAt: true,
+        prismaPayload<Promise<AdminUserListRow[]>>(
+            prisma.user.findMany({
+                where,
+                select: {
+                    id: true,
+                    email: true,
+                    name: true,
+                    isAdmin: true,
+                    banned: true,
+                    banAliasCreation: true,
+                    banFileUpload: true,
+                    banReason: true,
+                    tosViolations: true,
+                    paymentMethod: true,
+                    storageUsed: true,
+                    createdAt: true,
+                    updatedAt: true,
+                    twoFactorEnabled: true,
+                    downgradedAt: true,
+                    subscriptions: {
+                        orderBy: { createdAt: "desc" },
+                        take: 5,
+                        select: {
+                            provider: true,
+                            providerSubscriptionId: true,
+                            providerCustomerId: true,
+                            providerPriceId: true,
+                            product: true,
+                            tier: true,
+                            status: true,
+                            currentPeriodEnd: true,
+                            cancelAtPeriodEnd: true,
+                            createdAt: true,
+                        },
+                    },
+                    cryptoPayments: {
+                        orderBy: { createdAt: "desc" },
+                        take: 1,
+                        select: {
+                            id: true,
+                            status: true,
+                            payAmount: true,
+                            payCurrency: true,
+                            actuallyPaid: true,
+                            periodEnd: true,
+                            createdAt: true,
+                        },
+                    },
+                    deletionRequest: {
+                        select: { id: true, status: true, requestedAt: true, completedAt: true },
+                    },
+                    security: {
+                        select: { vaultGeneration: true, passwordSetAt: true },
+                    },
+                    _count: {
+                        select: {
+                            aliases: true,
+                            drops: true,
+                            recipients: true,
+                            domains: true,
+                            apiKeys: true,
+                        },
                     },
                 },
-                cryptoPayments: {
-                    orderBy: { createdAt: "desc" },
-                    take: 1,
-                    select: {
-                        id: true,
-                        status: true,
-                        payAmount: true,
-                        payCurrency: true,
-                        actuallyPaid: true,
-                        periodEnd: true,
-                        createdAt: true,
-                    },
-                },
-                deletionRequest: {
-                    select: { id: true, status: true, requestedAt: true, completedAt: true },
-                },
-                security: {
-                    select: { vaultGeneration: true, passwordSetAt: true },
-                },
-                _count: {
-                    select: {
-                        aliases: true,
-                        drops: true,
-                        recipients: true,
-                        domains: true,
-                        apiKeys: true,
-                    },
-                },
-            },
-            orderBy: { createdAt: "desc" },
-            skip: (page - 1) * ADMIN_PAGE_SIZE,
-            take: ADMIN_PAGE_SIZE,
-        })),
+                orderBy: { createdAt: "desc" },
+                skip: (page - 1) * ADMIN_PAGE_SIZE,
+                take: ADMIN_PAGE_SIZE,
+            }),
+        ),
         prisma.user.count({ where }),
     ])
 
@@ -769,10 +784,7 @@ export async function getAdminDrops(params: { search?: string; filter?: string; 
     const where: Prisma.DropWhereInput = {
         deletedAt: null,
         ...(search && {
-            OR: [
-                { id: { contains: search } },
-                { user: { email: { contains: search, mode: "insensitive" } } },
-            ],
+            OR: [{ id: { contains: search } }, { user: { email: { contains: search, mode: "insensitive" } } }],
         }),
         ...(filter === "takendown" && { takenDown: true }),
         ...(filter === "disabled" && { disabled: true, takenDown: false }),
@@ -782,34 +794,36 @@ export async function getAdminDrops(params: { search?: string; filter?: string; 
     }
 
     const [drops, total] = await Promise.all([
-        prismaPayload<Promise<AdminDropListRow[]>>(prisma.drop.findMany({
-            where,
-            select: {
-                id: true,
-                uploadComplete: true,
-                disabled: true,
-                takenDown: true,
-                takedownReason: true,
-                downloads: true,
-                maxDownloads: true,
-                customKey: true,
-                expiresAt: true,
-                viewedAt: true,
-                createdAt: true,
-                user: {
-                    select: { id: true, email: true },
+        prismaPayload<Promise<AdminDropListRow[]>>(
+            prisma.drop.findMany({
+                where,
+                select: {
+                    id: true,
+                    uploadComplete: true,
+                    disabled: true,
+                    takenDown: true,
+                    takedownReason: true,
+                    downloads: true,
+                    maxDownloads: true,
+                    customKey: true,
+                    expiresAt: true,
+                    viewedAt: true,
+                    createdAt: true,
+                    user: {
+                        select: { id: true, email: true },
+                    },
+                    ownerKey: {
+                        select: { id: true, vaultGeneration: true, createdAt: true },
+                    },
+                    files: {
+                        select: { size: true },
+                    },
                 },
-                ownerKey: {
-                    select: { id: true, vaultGeneration: true, createdAt: true },
-                },
-                files: {
-                    select: { size: true },
-                },
-            },
-            orderBy: { createdAt: "desc" },
-            skip: (page - 1) * ADMIN_PAGE_SIZE,
-            take: ADMIN_PAGE_SIZE,
-        })),
+                orderBy: { createdAt: "desc" },
+                skip: (page - 1) * ADMIN_PAGE_SIZE,
+                take: ADMIN_PAGE_SIZE,
+            }),
+        ),
         prisma.drop.count({ where }),
     ])
 
@@ -844,39 +858,44 @@ export async function getAdminForms(params: { search?: string; filter?: string; 
         // A form is closed by either the owner (`disabledByUser`) or the
         // `active` flag (owner/admin toggle); FormService treats both as closed.
         // AND-wrapped so this OR can't collide with the search OR above.
-        ...(filter === "disabled" && { takenDown: false, AND: [{ OR: [{ disabledByUser: true }, { active: false }] }] }),
+        ...(filter === "disabled" && {
+            takenDown: false,
+            AND: [{ OR: [{ disabledByUser: true }, { active: false }] }],
+        }),
         ...(filter === "active" && { disabledByUser: false, active: true, takenDown: false }),
         ...(filter === "closed" && { closesAt: { lt: new Date() } }),
     }
 
     const [forms, total] = await Promise.all([
-        prismaPayload<Promise<AdminFormListRow[]>>(prisma.form.findMany({
-            where,
-            select: {
-                id: true,
-                title: true,
-                active: true,
-                disabledByUser: true,
-                takenDown: true,
-                takedownReason: true,
-                customKey: true,
-                allowFileUploads: true,
-                submissionsCount: true,
-                maxSubmissions: true,
-                closesAt: true,
-                deletedAt: true,
-                createdAt: true,
-                user: {
-                    select: { id: true, email: true },
+        prismaPayload<Promise<AdminFormListRow[]>>(
+            prisma.form.findMany({
+                where,
+                select: {
+                    id: true,
+                    title: true,
+                    active: true,
+                    disabledByUser: true,
+                    takenDown: true,
+                    takedownReason: true,
+                    customKey: true,
+                    allowFileUploads: true,
+                    submissionsCount: true,
+                    maxSubmissions: true,
+                    closesAt: true,
+                    deletedAt: true,
+                    createdAt: true,
+                    user: {
+                        select: { id: true, email: true },
+                    },
+                    _count: {
+                        select: { submissions: true },
+                    },
                 },
-                _count: {
-                    select: { submissions: true },
-                },
-            },
-            orderBy: { createdAt: "desc" },
-            skip: (page - 1) * ADMIN_PAGE_SIZE,
-            take: ADMIN_PAGE_SIZE,
-        })),
+                orderBy: { createdAt: "desc" },
+                skip: (page - 1) * ADMIN_PAGE_SIZE,
+                take: ADMIN_PAGE_SIZE,
+            }),
+        ),
         prisma.form.count({ where }),
     ])
 
@@ -890,44 +909,46 @@ export async function getAdminForms(params: { search?: string; filter?: string; 
 }
 
 export async function getAdminFormDetail(formId: string) {
-    const form = prismaPayload<AdminFormDetailRow | null>(await prisma.form.findUnique({
-        where: { id: formId },
-        select: {
-            id: true,
-            title: true,
-            description: true,
-            schemaJson: true,
-            publicKey: true,
-            active: true,
-            disabledByUser: true,
-            customKey: true,
-            salt: true,
-            allowFileUploads: true,
-            maxFileSizeOverride: true,
-            maxSubmissions: true,
-            closesAt: true,
-            hideBranding: true,
-            notifyAliasId: true,
-            notifyEmailFallback: true,
-            submissionsCount: true,
-            takenDown: true,
-            takedownReason: true,
-            takenDownAt: true,
-            deletedAt: true,
-            createdAt: true,
-            updatedAt: true,
-            organizationId: true,
-            user: {
-                select: { id: true, email: true, name: true, tosViolations: true },
+    const form = prismaPayload<AdminFormDetailRow | null>(
+        await prisma.form.findUnique({
+            where: { id: formId },
+            select: {
+                id: true,
+                title: true,
+                description: true,
+                schemaJson: true,
+                publicKey: true,
+                active: true,
+                disabledByUser: true,
+                customKey: true,
+                salt: true,
+                allowFileUploads: true,
+                maxFileSizeOverride: true,
+                maxSubmissions: true,
+                closesAt: true,
+                hideBranding: true,
+                notifyAliasId: true,
+                notifyEmailFallback: true,
+                submissionsCount: true,
+                takenDown: true,
+                takedownReason: true,
+                takenDownAt: true,
+                deletedAt: true,
+                createdAt: true,
+                updatedAt: true,
+                organizationId: true,
+                user: {
+                    select: { id: true, email: true, name: true, tosViolations: true },
+                },
+                ownerKey: {
+                    select: { id: true, vaultGeneration: true, createdAt: true, updatedAt: true },
+                },
+                _count: {
+                    select: { submissions: true },
+                },
             },
-            ownerKey: {
-                select: { id: true, vaultGeneration: true, createdAt: true, updatedAt: true },
-            },
-            _count: {
-                select: { submissions: true },
-            },
-        },
-    }))
+        }),
+    )
 
     if (!form) {
         return null
@@ -958,30 +979,35 @@ export async function getAdminDomains(searchParams: SearchParams) {
     }
 
     const [domains, total] = await Promise.all([
-        prismaPayload<Promise<AdminDomainRow[]>>(prisma.domain.findMany({
-            where,
-            include: {
-                user: { select: { id: true, email: true, name: true } },
-            },
-            orderBy: { createdAt: "desc" },
-            skip: (page - 1) * ADMIN_PAGE_SIZE,
-            take: ADMIN_PAGE_SIZE,
-        })),
+        prismaPayload<Promise<AdminDomainRow[]>>(
+            prisma.domain.findMany({
+                where,
+                include: {
+                    user: { select: { id: true, email: true, name: true } },
+                },
+                orderBy: { createdAt: "desc" },
+                skip: (page - 1) * ADMIN_PAGE_SIZE,
+                take: ADMIN_PAGE_SIZE,
+            }),
+        ),
         prisma.domain.count({ where }),
     ])
 
     const domainNames = domains.map((domain) => domain.domain)
-    const aliasCounts: Array<{ domain: string; _count: { domain: number } }> = domainNames.length > 0
-        ? prismaPayload<Array<{ domain: string; _count: { domain: number } }>>(await prisma.alias.groupBy({
-            by: ["domain"],
-            where: {
-                domain: { in: domainNames },
-            },
-            _count: {
-                domain: true,
-            },
-        }))
-        : []
+    const aliasCounts: Array<{ domain: string; _count: { domain: number } }> =
+        domainNames.length > 0
+            ? prismaPayload<Array<{ domain: string; _count: { domain: number } }>>(
+                  await prisma.alias.groupBy({
+                      by: ["domain"],
+                      where: {
+                          domain: { in: domainNames },
+                      },
+                      _count: {
+                          domain: true,
+                      },
+                  }),
+              )
+            : []
 
     const countsMap = new Map<string, number>()
     aliasCounts.forEach((aliasCount) => {
@@ -1020,23 +1046,26 @@ export async function getAdminRecipients(searchParams: SearchParams) {
     }
 
     const [recipients, total] = await Promise.all([
-        prismaPayload<Promise<AdminRecipientRow[]>>(prisma.recipient.findMany({
-            where,
-            include: {
-                user: { select: { id: true, email: true, name: true } },
-            },
-            orderBy: { createdAt: "desc" },
-            skip: (page - 1) * ADMIN_PAGE_SIZE,
-            take: ADMIN_PAGE_SIZE,
-        })),
+        prismaPayload<Promise<AdminRecipientRow[]>>(
+            prisma.recipient.findMany({
+                where,
+                include: {
+                    user: { select: { id: true, email: true, name: true } },
+                },
+                orderBy: { createdAt: "desc" },
+                skip: (page - 1) * ADMIN_PAGE_SIZE,
+                take: ADMIN_PAGE_SIZE,
+            }),
+        ),
         prisma.recipient.count({ where }),
     ])
 
     // An alias can reference a recipient both via the legacy recipientId and
     // an AliasRecipient routing row — count each alias once.
     const recipientIds = recipients.map((recipient) => recipient.id)
-    const aliasCountRows = recipientIds.length > 0
-        ? await prisma.$queryRaw<Array<{ recipientId: string; count: bigint | number }>>`
+    const aliasCountRows =
+        recipientIds.length > 0
+            ? await prisma.$queryRaw<Array<{ recipientId: string; count: bigint | number }>>`
             SELECT t."recipientId", COUNT(DISTINCT t."aliasId") AS count
             FROM (
                 SELECT "recipientId", "id" AS "aliasId" FROM "aliases"
@@ -1047,7 +1076,7 @@ export async function getAdminRecipients(searchParams: SearchParams) {
             ) t
             GROUP BY t."recipientId"
         `
-        : []
+            : []
     const aliasCounts = new Map(aliasCountRows.map((row) => [row.recipientId, Number(row.count)]))
 
     return {
@@ -1089,21 +1118,23 @@ export async function getAdminApiKeys(searchParams: SearchParams) {
     }
 
     const [apiKeys, total] = await Promise.all([
-        prismaPayload<Promise<AdminApiKeyRow[]>>(prisma.apiKey.findMany({
-            where,
-            select: {
-                id: true,
-                keyPrefix: true,
-                label: true,
-                createdAt: true,
-                lastUsedAt: true,
-                expiresAt: true,
-                user: { select: { id: true, email: true, name: true } },
-            },
-            orderBy: { createdAt: "desc" },
-            skip: (page - 1) * ADMIN_PAGE_SIZE,
-            take: ADMIN_PAGE_SIZE,
-        })),
+        prismaPayload<Promise<AdminApiKeyRow[]>>(
+            prisma.apiKey.findMany({
+                where,
+                select: {
+                    id: true,
+                    keyPrefix: true,
+                    label: true,
+                    createdAt: true,
+                    lastUsedAt: true,
+                    expiresAt: true,
+                    user: { select: { id: true, email: true, name: true } },
+                },
+                orderBy: { createdAt: "desc" },
+                skip: (page - 1) * ADMIN_PAGE_SIZE,
+                take: ADMIN_PAGE_SIZE,
+            }),
+        ),
         prisma.apiKey.count({ where }),
     ])
 
@@ -1135,7 +1166,7 @@ export async function getAdminTakedowns(searchParams: SearchParams) {
     const search = sanitizeSearch(getStringParam(searchParams, "search"))
     const page = parsePage(getStringParam(searchParams, "page"))
     const typeParam = getStringParam(searchParams, "type")
-    const type = TAKEDOWN_TYPES.includes(typeParam as AdminTakedownType) ? typeParam as AdminTakedownType : "all"
+    const type = TAKEDOWN_TYPES.includes(typeParam as AdminTakedownType) ? (typeParam as AdminTakedownType) : "all"
     const types = type === "all" ? TAKEDOWN_TYPES : [type]
 
     // Merging three paginated sources: each contributes its newest
@@ -1177,29 +1208,42 @@ export async function getAdminTakedowns(searchParams: SearchParams) {
     const [drops, dropTotal, forms, formTotal, aliases, aliasTotal] = await Promise.all([
         types.includes("drop")
             ? prisma.drop.findMany({
-                where: dropWhere,
-                select: { id: true, takedownReason: true, takenDownAt: true, user: userSelect, _count: { select: { files: true } } },
-                orderBy: { takenDownAt: "desc" },
-                take,
-            })
+                  where: dropWhere,
+                  select: {
+                      id: true,
+                      takedownReason: true,
+                      takenDownAt: true,
+                      user: userSelect,
+                      _count: { select: { files: true } },
+                  },
+                  orderBy: { takenDownAt: "desc" },
+                  take,
+              })
             : [],
         types.includes("drop") ? prisma.drop.count({ where: dropWhere }) : 0,
         types.includes("form")
             ? prisma.form.findMany({
-                where: formWhere,
-                select: { id: true, title: true, takedownReason: true, takenDownAt: true, submissionsCount: true, user: userSelect },
-                orderBy: { takenDownAt: "desc" },
-                take,
-            })
+                  where: formWhere,
+                  select: {
+                      id: true,
+                      title: true,
+                      takedownReason: true,
+                      takenDownAt: true,
+                      submissionsCount: true,
+                      user: userSelect,
+                  },
+                  orderBy: { takenDownAt: "desc" },
+                  take,
+              })
             : [],
         types.includes("form") ? prisma.form.count({ where: formWhere }) : 0,
         types.includes("alias")
             ? prisma.alias.findMany({
-                where: aliasWhere,
-                select: { id: true, email: true, takenDownAt: true, active: true, user: userSelect },
-                orderBy: { takenDownAt: "desc" },
-                take,
-            })
+                  where: aliasWhere,
+                  select: { id: true, email: true, takenDownAt: true, active: true, user: userSelect },
+                  orderBy: { takenDownAt: "desc" },
+                  take,
+              })
             : [],
         types.includes("alias") ? prisma.alias.count({ where: aliasWhere }) : 0,
     ])
@@ -1272,7 +1316,9 @@ export async function getAdminReports(params: { status?: string; page?: string; 
     if (serviceType && serviceType !== "all") conditions.push(Prisma.sql`"serviceType" = ${serviceType}`)
     if (search) {
         const like = `%${escapeLike(search)}%`
-        conditions.push(Prisma.sql`("resourceId" ILIKE ${like} OR "description" ILIKE ${like} OR "contactEmail" ILIKE ${like})`)
+        conditions.push(
+            Prisma.sql`("resourceId" ILIKE ${like} OR "description" ILIKE ${like} OR "contactEmail" ILIKE ${like})`,
+        )
     }
     const whereSql = conditions.length > 0 ? Prisma.sql`WHERE ${Prisma.join(conditions, " AND ")}` : Prisma.empty
 
@@ -1288,38 +1334,42 @@ export async function getAdminReports(params: { status?: string; page?: string; 
     ])
 
     const ids = idRows.map((row) => row.id)
-    const rows = ids.length > 0
-        ? await prisma.abuseReport.findMany({
-            where: { id: { in: ids } },
-            select: {
-                id: true,
-                serviceType: true,
-                resourceId: true,
-                reason: true,
-                description: true,
-                contactEmail: true,
-                decryptionKey: true,
-                decryptionKeyEncrypted: true,
-                status: true,
-                priority: true,
-                reviewNotes: true,
-                actionTaken: true,
-                reviewedBy: true,
-                reviewedAt: true,
-                createdAt: true,
-            },
-        })
-        : []
+    const rows =
+        ids.length > 0
+            ? await prisma.abuseReport.findMany({
+                  where: { id: { in: ids } },
+                  select: {
+                      id: true,
+                      serviceType: true,
+                      resourceId: true,
+                      reason: true,
+                      description: true,
+                      contactEmail: true,
+                      decryptionKey: true,
+                      decryptionKeyEncrypted: true,
+                      status: true,
+                      priority: true,
+                      reviewNotes: true,
+                      actionTaken: true,
+                      reviewedBy: true,
+                      reviewedAt: true,
+                      createdAt: true,
+                  },
+              })
+            : []
     const byId = new Map(rows.map((row) => [row.id, row]))
     // reporterIp is deliberately not loaded for the list; the detail page has it.
     const reports = ids.flatMap((id) => {
         const row = byId.get(id)
         if (!row) return []
         const { decryptionKeyEncrypted, decryptionKey, ...rest } = row
-        return [{
-            ...rest,
-            decryptionKey: decryptionKey && decryptionKeyEncrypted ? safeDecryptReportKey(decryptionKey) : decryptionKey,
-        }]
+        return [
+            {
+                ...rest,
+                decryptionKey:
+                    decryptionKey && decryptionKeyEncrypted ? safeDecryptReportKey(decryptionKey) : decryptionKey,
+            },
+        ]
     })
 
     return {
@@ -1333,23 +1383,25 @@ export async function getAdminReports(params: { status?: string; page?: string; 
 }
 
 export async function getAdminAliasDetail(aliasId: string) {
-    const alias = prismaPayload<AdminAliasDetailRow | null>(await prisma.alias.findUnique({
-        where: { id: aliasId },
-        include: {
-            user: { select: { id: true, email: true, name: true } },
-            recipient: { select: { id: true, email: true, verified: true, pgpFingerprint: true } },
-            aliasRecipients: {
-                orderBy: { ordinal: "asc" },
-                select: {
-                    ordinal: true,
-                    isPrimary: true,
-                    recipient: {
-                        select: { id: true, email: true, verified: true, pgpFingerprint: true },
+    const alias = prismaPayload<AdminAliasDetailRow | null>(
+        await prisma.alias.findUnique({
+            where: { id: aliasId },
+            include: {
+                user: { select: { id: true, email: true, name: true } },
+                recipient: { select: { id: true, email: true, verified: true, pgpFingerprint: true } },
+                aliasRecipients: {
+                    orderBy: { ordinal: "asc" },
+                    select: {
+                        ordinal: true,
+                        isPrimary: true,
+                        recipient: {
+                            select: { id: true, email: true, verified: true, pgpFingerprint: true },
+                        },
                     },
                 },
             },
-        },
-    }))
+        }),
+    )
 
     if (!alias) {
         return null
@@ -1367,12 +1419,14 @@ export async function getAdminAliasDetail(aliasId: string) {
 }
 
 export async function getAdminDomainDetail(domainId: string) {
-    const domain = prismaPayload<AdminDomainRow | null>(await prisma.domain.findUnique({
-        where: { id: domainId },
-        include: {
-            user: { select: { id: true, email: true, name: true } },
-        },
-    }))
+    const domain = prismaPayload<AdminDomainRow | null>(
+        await prisma.domain.findUnique({
+            where: { id: domainId },
+            include: {
+                user: { select: { id: true, email: true, name: true } },
+            },
+        }),
+    )
 
     if (!domain) {
         return null
@@ -1385,17 +1439,19 @@ export async function getAdminDomainDetail(domainId: string) {
         : { domain: domain.domain, userId: domain.userId, organizationId: null }
 
     const [aliases, catchAllRecipient, ownedAliasCount] = await Promise.all([
-        prismaPayload<Promise<AdminDomainAliasRow[]>>(prisma.alias.findMany({
-            where: { domain: domain.domain },
-            include: { user: { select: { id: true, email: true } } },
-            take: 50,
-            orderBy: { createdAt: "desc" },
-        })),
+        prismaPayload<Promise<AdminDomainAliasRow[]>>(
+            prisma.alias.findMany({
+                where: { domain: domain.domain },
+                include: { user: { select: { id: true, email: true } } },
+                take: 50,
+                orderBy: { createdAt: "desc" },
+            }),
+        ),
         domain.catchAllRecipientId
             ? prisma.recipient.findUnique({
-                where: { id: domain.catchAllRecipientId },
-                select: { id: true, email: true, verified: true },
-            })
+                  where: { id: domain.catchAllRecipientId },
+                  select: { id: true, email: true, verified: true },
+              })
             : Promise.resolve(null),
         prisma.alias.count({ where: ownedAliasWhere }),
     ])
@@ -1408,26 +1464,28 @@ export async function getAdminDomainDetail(domainId: string) {
 }
 
 export async function getAdminRecipientDetail(recipientId: string) {
-    const recipient = prismaPayload<AdminRecipientDetailRow | null>(await prisma.recipient.findUnique({
-        where: { id: recipientId },
-        include: {
-            user: { select: { id: true, email: true, name: true } },
-            aliases: {
-                include: { user: { select: { id: true, email: true } } },
-                orderBy: { createdAt: "desc" },
-                take: 50,
-            },
-            aliasRecipients: {
-                orderBy: { ordinal: "asc" },
-                take: 50,
-                include: {
-                    alias: {
-                        include: { user: { select: { id: true, email: true } } },
+    const recipient = prismaPayload<AdminRecipientDetailRow | null>(
+        await prisma.recipient.findUnique({
+            where: { id: recipientId },
+            include: {
+                user: { select: { id: true, email: true, name: true } },
+                aliases: {
+                    include: { user: { select: { id: true, email: true } } },
+                    orderBy: { createdAt: "desc" },
+                    take: 50,
+                },
+                aliasRecipients: {
+                    orderBy: { ordinal: "asc" },
+                    take: 50,
+                    include: {
+                        alias: {
+                            include: { user: { select: { id: true, email: true } } },
+                        },
                     },
                 },
             },
-        },
-    }))
+        }),
+    )
 
     if (!recipient) return null
 
@@ -1454,75 +1512,77 @@ export async function getAdminRecipientDetail(recipientId: string) {
 }
 
 export async function getAdminUserDetail(userId: string) {
-    const user = prismaPayload<AdminUserDetailRow | null>(await prisma.user.findUnique({
-        where: { id: userId },
-        include: {
-            aliases: {
-                select: {
-                    id: true,
-                    email: true,
-                    active: true,
-                    emailsReceived: true,
-                    scheduledForRemovalAt: true,
-                    createdAt: true,
+    const user = prismaPayload<AdminUserDetailRow | null>(
+        await prisma.user.findUnique({
+            where: { id: userId },
+            include: {
+                aliases: {
+                    select: {
+                        id: true,
+                        email: true,
+                        active: true,
+                        emailsReceived: true,
+                        scheduledForRemovalAt: true,
+                        createdAt: true,
+                    },
+                    orderBy: { createdAt: "desc" },
+                    take: 10,
                 },
-                orderBy: { createdAt: "desc" },
-                take: 10,
-            },
-            drops: {
-                select: {
-                    id: true,
-                    uploadComplete: true,
-                    takenDown: true,
-                    disabled: true,
-                    downloads: true,
-                    deletedAt: true,
-                    createdAt: true,
-                    files: {
-                        select: { size: true },
+                drops: {
+                    select: {
+                        id: true,
+                        uploadComplete: true,
+                        takenDown: true,
+                        disabled: true,
+                        downloads: true,
+                        deletedAt: true,
+                        createdAt: true,
+                        files: {
+                            select: { size: true },
+                        },
+                    },
+                    orderBy: { createdAt: "desc" },
+                    take: 10,
+                },
+                subscriptions: {
+                    orderBy: { createdAt: "desc" },
+                    take: 10,
+                },
+                cryptoPayments: {
+                    orderBy: { createdAt: "desc" },
+                    take: 5,
+                },
+                deletionRequest: true,
+                security: {
+                    select: {
+                        vaultGeneration: true,
+                        passwordSetAt: true,
+                        updatedAt: true,
                     },
                 },
-                orderBy: { createdAt: "desc" },
-                take: 10,
-            },
-            subscriptions: {
-                orderBy: { createdAt: "desc" },
-                take: 10,
-            },
-            cryptoPayments: {
-                orderBy: { createdAt: "desc" },
-                take: 5,
-            },
-            deletionRequest: true,
-            security: {
-                select: {
-                    vaultGeneration: true,
-                    passwordSetAt: true,
-                    updatedAt: true,
+                twoFactor: {
+                    select: { verified: true },
+                },
+                memberships: {
+                    select: {
+                        role: true,
+                        organization: { select: { id: true, name: true, slug: true } },
+                    },
+                    orderBy: { createdAt: "asc" },
+                },
+                _count: {
+                    select: {
+                        aliases: true,
+                        drops: true,
+                        recipients: true,
+                        domains: true,
+                        apiKeys: true,
+                        sessions: true,
+                    },
                 },
             },
-            twoFactor: {
-                select: { verified: true },
-            },
-            memberships: {
-                select: {
-                    role: true,
-                    organization: { select: { id: true, name: true, slug: true } },
-                },
-                orderBy: { createdAt: "asc" },
-            },
-            _count: {
-                select: {
-                    aliases: true,
-                    drops: true,
-                    recipients: true,
-                    domains: true,
-                    apiKeys: true,
-                    sessions: true,
-                },
-            },
-        },
-    }))
+        }),
+    )
 
     if (!user) {
         return null
@@ -1545,29 +1605,31 @@ export async function getAdminUserDetail(userId: string) {
 }
 
 export async function getAdminDropDetail(dropId: string) {
-    const drop = prismaPayload<AdminDropDetailRow | null>(await prisma.drop.findUnique({
-        where: { id: dropId },
-        include: {
-            user: {
-                select: { id: true, email: true, name: true, tosViolations: true },
-            },
-            ownerKey: {
-                select: { id: true, vaultGeneration: true, createdAt: true, updatedAt: true },
-            },
-            files: {
-                select: {
-                    id: true,
-                    encryptedName: true,
-                    size: true,
-                    mimeType: true,
-                    uploadComplete: true,
-                    chunkCount: true,
-                    chunkSize: true,
-                    createdAt: true,
+    const drop = prismaPayload<AdminDropDetailRow | null>(
+        await prisma.drop.findUnique({
+            where: { id: dropId },
+            include: {
+                user: {
+                    select: { id: true, email: true, name: true, tosViolations: true },
+                },
+                ownerKey: {
+                    select: { id: true, vaultGeneration: true, createdAt: true, updatedAt: true },
+                },
+                files: {
+                    select: {
+                        id: true,
+                        encryptedName: true,
+                        size: true,
+                        mimeType: true,
+                        uploadComplete: true,
+                        chunkCount: true,
+                        chunkSize: true,
+                        createdAt: true,
+                    },
                 },
             },
-        },
-    }))
+        }),
+    )
 
     if (!drop) {
         return null
@@ -1672,11 +1734,15 @@ export async function getAdminDashboardStats() {
         prisma.user.count({ where: { ...createdSince(thirtyDaysAgo), isAdmin: false } }),
         prisma.user.count({ where: { ...createdBetween(sixtyDaysAgo, thirtyDaysAgo), isAdmin: false } }),
         prisma.drop.count({ where: { deletedAt: null, ...createdSince(thirtyDaysAgo), ...notAdminOwned } }),
-        prisma.drop.count({ where: { deletedAt: null, ...createdBetween(sixtyDaysAgo, thirtyDaysAgo), ...notAdminOwned } }),
+        prisma.drop.count({
+            where: { deletedAt: null, ...createdBetween(sixtyDaysAgo, thirtyDaysAgo), ...notAdminOwned },
+        }),
         prisma.alias.count({ where: { ...createdSince(thirtyDaysAgo), ...notAdminOwned } }),
         prisma.alias.count({ where: { ...createdBetween(sixtyDaysAgo, thirtyDaysAgo), ...notAdminOwned } }),
         prisma.form.count({ where: { deletedAt: null, ...createdSince(thirtyDaysAgo), ...notAdminOwned } }),
-        prisma.form.count({ where: { deletedAt: null, ...createdBetween(sixtyDaysAgo, thirtyDaysAgo), ...notAdminOwned } }),
+        prisma.form.count({
+            where: { deletedAt: null, ...createdBetween(sixtyDaysAgo, thirtyDaysAgo), ...notAdminOwned },
+        }),
     ])
 
     // Percentage change of this period vs the previous, rounded; null when no
@@ -1737,22 +1803,27 @@ export async function getAdminAuditLogs(searchParams: SearchParams) {
     }
 
     const [logs, total] = await Promise.all([
-        prismaPayload<Promise<AuditLogRow[]>>(prisma.auditLog.findMany({
-            where,
-            orderBy: { createdAt: "desc" },
-            skip: (page - 1) * ADMIN_PAGE_SIZE,
-            take: ADMIN_PAGE_SIZE,
-        })),
+        prismaPayload<Promise<AuditLogRow[]>>(
+            prisma.auditLog.findMany({
+                where,
+                orderBy: { createdAt: "desc" },
+                skip: (page - 1) * ADMIN_PAGE_SIZE,
+                take: ADMIN_PAGE_SIZE,
+            }),
+        ),
         prisma.auditLog.count({ where }),
     ])
 
     const actorIds = [...new Set(logs.map((log) => log.actorId))]
-    const actors = actorIds.length > 0
-        ? prismaPayload<UserRef[]>(await prisma.user.findMany({
-            where: { id: { in: actorIds } },
-            select: { id: true, email: true, name: true },
-        }))
-        : []
+    const actors =
+        actorIds.length > 0
+            ? prismaPayload<UserRef[]>(
+                  await prisma.user.findMany({
+                      where: { id: { in: actorIds } },
+                      select: { id: true, email: true, name: true },
+                  }),
+              )
+            : []
     const actorMap = new Map(actors.map((actor) => [actor.id, actor]))
 
     return {
@@ -1793,39 +1864,45 @@ export async function getAdminBilling(searchParams: SearchParams) {
 
     const cryptoSearch: Prisma.CryptoPaymentWhereInput | undefined = search
         ? {
-            OR: [
-                { orderId: { contains: search, mode: "insensitive" } },
-                { nowPaymentId: { contains: search, mode: "insensitive" } },
-                { user: { email: { contains: search, mode: "insensitive" } } },
-            ],
-        }
+              OR: [
+                  { orderId: { contains: search, mode: "insensitive" } },
+                  { nowPaymentId: { contains: search, mode: "insensitive" } },
+                  { user: { email: { contains: search, mode: "insensitive" } } },
+              ],
+          }
         : undefined
 
     const [subscriptions, total, heldCryptoPayments, recentCryptoPayments] = await Promise.all([
-        prismaPayload<Promise<AdminSubscriptionRow[]>>(prisma.subscription.findMany({
-            where,
-            include: {
-                user: { select: { id: true, email: true, name: true, paymentMethod: true } },
-                organization: { select: { id: true, name: true, slug: true } },
-            },
-            orderBy: { createdAt: "desc" },
-            skip: (page - 1) * ADMIN_PAGE_SIZE,
-            take: ADMIN_PAGE_SIZE,
-        })),
+        prismaPayload<Promise<AdminSubscriptionRow[]>>(
+            prisma.subscription.findMany({
+                where,
+                include: {
+                    user: { select: { id: true, email: true, name: true, paymentMethod: true } },
+                    organization: { select: { id: true, name: true, slug: true } },
+                },
+                orderBy: { createdAt: "desc" },
+                skip: (page - 1) * ADMIN_PAGE_SIZE,
+                take: ADMIN_PAGE_SIZE,
+            }),
+        ),
         prisma.subscription.count({ where }),
         // Payments held for review need an admin decision, so they are always
         // listed (regardless of the recent-payments window), oldest first.
-        prismaPayload<Promise<AdminCryptoPaymentRow[]>>(prisma.cryptoPayment.findMany({
-            where: { status: CRYPTO_NEEDS_REVIEW_STATUS, ...cryptoSearch },
-            include: { user: { select: { id: true, email: true, name: true } } },
-            orderBy: { createdAt: "asc" },
-        })),
-        prismaPayload<Promise<AdminCryptoPaymentRow[]>>(prisma.cryptoPayment.findMany({
-            where: { status: { not: CRYPTO_NEEDS_REVIEW_STATUS }, ...cryptoSearch },
-            include: { user: { select: { id: true, email: true, name: true } } },
-            orderBy: { createdAt: "desc" },
-            take: 10,
-        })),
+        prismaPayload<Promise<AdminCryptoPaymentRow[]>>(
+            prisma.cryptoPayment.findMany({
+                where: { status: CRYPTO_NEEDS_REVIEW_STATUS, ...cryptoSearch },
+                include: { user: { select: { id: true, email: true, name: true } } },
+                orderBy: { createdAt: "asc" },
+            }),
+        ),
+        prismaPayload<Promise<AdminCryptoPaymentRow[]>>(
+            prisma.cryptoPayment.findMany({
+                where: { status: { not: CRYPTO_NEEDS_REVIEW_STATUS }, ...cryptoSearch },
+                include: { user: { select: { id: true, email: true, name: true } } },
+                orderBy: { createdAt: "desc" },
+                take: 10,
+            }),
+        ),
     ])
 
     return {
@@ -1859,21 +1936,23 @@ export async function getAdminReferrals(searchParams: SearchParams) {
     const now = new Date()
 
     const [referrals, total, totalReferrals, activePlus, referrerCountRows] = await Promise.all([
-        prismaPayload<Promise<AdminReferralRow[]>>(prisma.user.findMany({
-            where,
-            select: {
-                id: true,
-                email: true,
-                name: true,
-                referralClaimedAt: true,
-                referralPlusUntil: true,
-                createdAt: true,
-                referredBy: { select: { id: true, email: true, name: true } },
-            },
-            orderBy: { referralClaimedAt: "desc" },
-            skip: (page - 1) * ADMIN_PAGE_SIZE,
-            take: ADMIN_PAGE_SIZE,
-        })),
+        prismaPayload<Promise<AdminReferralRow[]>>(
+            prisma.user.findMany({
+                where,
+                select: {
+                    id: true,
+                    email: true,
+                    name: true,
+                    referralClaimedAt: true,
+                    referralPlusUntil: true,
+                    createdAt: true,
+                    referredBy: { select: { id: true, email: true, name: true } },
+                },
+                orderBy: { referralClaimedAt: "desc" },
+                skip: (page - 1) * ADMIN_PAGE_SIZE,
+                take: ADMIN_PAGE_SIZE,
+            }),
+        ),
         prisma.user.count({ where }),
         prisma.user.count({ where: { referredByUserId: { not: null } } }),
         prisma.user.count({ where: { referralPlusUntil: { gt: now } } }),
@@ -1910,25 +1989,27 @@ export async function getAdminOrganizations(searchParams: SearchParams) {
     }
 
     const [organizations, total, totalOrganizations, totalMembers, activeBusinessSubs] = await Promise.all([
-        prismaPayload<Promise<AdminOrgListRow[]>>(prisma.organization.findMany({
-            where,
-            select: {
-                id: true,
-                name: true,
-                slug: true,
-                createdAt: true,
-                _count: { select: { members: true } },
-                subscriptions: {
-                    where: { status: { in: ["active", "trialing"] } },
-                    orderBy: { seats: "desc" },
-                    select: { seats: true, tier: true, status: true, product: true },
-                    take: 1,
+        prismaPayload<Promise<AdminOrgListRow[]>>(
+            prisma.organization.findMany({
+                where,
+                select: {
+                    id: true,
+                    name: true,
+                    slug: true,
+                    createdAt: true,
+                    _count: { select: { members: true } },
+                    subscriptions: {
+                        where: { status: { in: ["active", "trialing"] } },
+                        orderBy: { seats: "desc" },
+                        select: { seats: true, tier: true, status: true, product: true },
+                        take: 1,
+                    },
                 },
-            },
-            orderBy: { createdAt: "desc" },
-            skip: (page - 1) * ADMIN_PAGE_SIZE,
-            take: ADMIN_PAGE_SIZE,
-        })),
+                orderBy: { createdAt: "desc" },
+                skip: (page - 1) * ADMIN_PAGE_SIZE,
+                take: ADMIN_PAGE_SIZE,
+            }),
+        ),
         prisma.organization.count({ where }),
         prisma.organization.count(),
         prisma.member.count(),
@@ -1960,91 +2041,99 @@ export async function getAdminOrganizations(searchParams: SearchParams) {
 }
 
 export async function getAdminOrgDetail(organizationId: string) {
-    const org = prismaPayload<AdminOrgDetailRow | null>(await prisma.organization.findUnique({
-        where: { id: organizationId },
-        select: {
-            id: true,
-            name: true,
-            slug: true,
-            logo: true,
-            enforce2FA: true,
-            orgKeyGeneration: true,
-            keyRotationRecommendedAt: true,
-            suspendedAt: true,
-            suspendedReason: true,
-            createdAt: true,
-            members: {
-                select: {
-                    id: true,
-                    role: true,
-                    createdAt: true,
-                    user: { select: { id: true, email: true, name: true } },
+    const org = prismaPayload<AdminOrgDetailRow | null>(
+        await prisma.organization.findUnique({
+            where: { id: organizationId },
+            select: {
+                id: true,
+                name: true,
+                slug: true,
+                logo: true,
+                enforce2FA: true,
+                orgKeyGeneration: true,
+                keyRotationRecommendedAt: true,
+                suspendedAt: true,
+                suspendedReason: true,
+                createdAt: true,
+                members: {
+                    select: {
+                        id: true,
+                        role: true,
+                        createdAt: true,
+                        user: { select: { id: true, email: true, name: true } },
+                    },
+                    orderBy: { createdAt: "asc" },
                 },
-                orderBy: { createdAt: "asc" },
-            },
-            invitations: {
-                where: { status: "pending" },
-                select: {
-                    id: true,
-                    email: true,
-                    role: true,
-                    status: true,
-                    expiresAt: true,
-                    createdAt: true,
-                    inviter: { select: { id: true, email: true } },
+                invitations: {
+                    where: { status: "pending" },
+                    select: {
+                        id: true,
+                        email: true,
+                        role: true,
+                        status: true,
+                        expiresAt: true,
+                        createdAt: true,
+                        inviter: { select: { id: true, email: true } },
+                    },
+                    orderBy: { createdAt: "desc" },
                 },
-                orderBy: { createdAt: "desc" },
-            },
-            subscriptions: {
-                select: {
-                    id: true,
-                    provider: true,
-                    providerSubscriptionId: true,
-                    product: true,
-                    tier: true,
-                    status: true,
-                    seats: true,
-                    currentPeriodEnd: true,
-                    cancelAtPeriodEnd: true,
-                    createdAt: true,
+                subscriptions: {
+                    select: {
+                        id: true,
+                        provider: true,
+                        providerSubscriptionId: true,
+                        product: true,
+                        tier: true,
+                        status: true,
+                        seats: true,
+                        currentPeriodEnd: true,
+                        cancelAtPeriodEnd: true,
+                        createdAt: true,
+                    },
+                    orderBy: { createdAt: "desc" },
                 },
-                orderBy: { createdAt: "desc" },
-            },
-            _count: {
-                select: {
-                    aliases: true,
-                    drops: true,
-                    forms: true,
-                    domains: true,
-                    apiKeys: true,
-                    members: true,
-                    invitations: true,
+                _count: {
+                    select: {
+                        aliases: true,
+                        drops: true,
+                        forms: true,
+                        domains: true,
+                        apiKeys: true,
+                        members: true,
+                        invitations: true,
+                    },
                 },
             },
-        },
-    }))
+        }),
+    )
 
     if (!org) {
         return null
     }
 
-    const activeSubscription = org.subscriptions.find(
-        (subscription) => subscription.status === "active" || subscription.status === "trialing"
-    ) ?? null
+    const activeSubscription =
+        org.subscriptions.find(
+            (subscription) => subscription.status === "active" || subscription.status === "trialing",
+        ) ?? null
 
-    const auditLogs = prismaPayload<AuditLogRow[]>(await prisma.auditLog.findMany({
-        where: { organizationId },
-        orderBy: { createdAt: "desc" },
-        take: 25,
-    }))
+    const auditLogs = prismaPayload<AuditLogRow[]>(
+        await prisma.auditLog.findMany({
+            where: { organizationId },
+            orderBy: { createdAt: "desc" },
+            take: 25,
+        }),
+    )
 
     const actorIds = [...new Set(auditLogs.map((log) => log.actorId))]
-    const actors = actorIds.length > 0
-        ? prismaPayload<UserRef[]>(await prisma.user.findMany({
-            where: { id: { in: actorIds } },
-            select: { id: true, email: true, name: true },
-        }))
-        : []
+    const actors =
+        actorIds.length > 0
+            ? prismaPayload<UserRef[]>(
+                  await prisma.user.findMany({
+                      where: { id: { in: actorIds } },
+                      select: { id: true, email: true, name: true },
+                  }),
+              )
+            : []
     const actorMap = new Map(actors.map((actor) => [actor.id, actor]))
 
     return {
@@ -2075,15 +2164,17 @@ export async function getAdminDeletionRequests(searchParams: SearchParams) {
     }
 
     const [requests, total] = await Promise.all([
-        prismaPayload<Promise<AdminDeletionRequestRow[]>>(prisma.deletionRequest.findMany({
-            where,
-            include: {
-                user: { select: { id: true, email: true, name: true, isAdmin: true } },
-            },
-            orderBy: { requestedAt: "desc" },
-            skip: (page - 1) * ADMIN_PAGE_SIZE,
-            take: ADMIN_PAGE_SIZE,
-        })),
+        prismaPayload<Promise<AdminDeletionRequestRow[]>>(
+            prisma.deletionRequest.findMany({
+                where,
+                include: {
+                    user: { select: { id: true, email: true, name: true, isAdmin: true } },
+                },
+                orderBy: { requestedAt: "desc" },
+                skip: (page - 1) * ADMIN_PAGE_SIZE,
+                take: ADMIN_PAGE_SIZE,
+            }),
+        ),
         prisma.deletionRequest.count({ where }),
     ])
 
@@ -2311,11 +2402,21 @@ export async function getAdminGrowthSeries(days: number) {
     const since = new Date(Date.now() - days * DAY_MS)
 
     const [users, drops, aliases, forms, submissions] = await Promise.all([
-        prisma.$queryRaw<DailyCountRow[]>`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "users" WHERE "createdAt" >= ${since} AND "isAdmin" = false GROUP BY bucket`,
-        prisma.$queryRaw<DailyCountRow[]>`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "drops" WHERE "createdAt" >= ${since} AND "deletedAt" IS NULL AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = "drops"."userId" AND u."isAdmin" = true) GROUP BY bucket`,
-        prisma.$queryRaw<DailyCountRow[]>`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "aliases" WHERE "createdAt" >= ${since} AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = "aliases"."userId" AND u."isAdmin" = true) GROUP BY bucket`,
-        prisma.$queryRaw<DailyCountRow[]>`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "forms" WHERE "createdAt" >= ${since} AND "deletedAt" IS NULL AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = "forms"."userId" AND u."isAdmin" = true) GROUP BY bucket`,
-        prisma.$queryRaw<DailyCountRow[]>`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "form_submissions" WHERE "createdAt" >= ${since} AND NOT EXISTS (SELECT 1 FROM forms f JOIN users u ON u.id = f."userId" WHERE f.id = "form_submissions"."formId" AND u."isAdmin" = true) GROUP BY bucket`,
+        prisma.$queryRaw<
+            DailyCountRow[]
+        >`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "users" WHERE "createdAt" >= ${since} AND "isAdmin" = false GROUP BY bucket`,
+        prisma.$queryRaw<
+            DailyCountRow[]
+        >`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "drops" WHERE "createdAt" >= ${since} AND "deletedAt" IS NULL AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = "drops"."userId" AND u."isAdmin" = true) GROUP BY bucket`,
+        prisma.$queryRaw<
+            DailyCountRow[]
+        >`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "aliases" WHERE "createdAt" >= ${since} AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = "aliases"."userId" AND u."isAdmin" = true) GROUP BY bucket`,
+        prisma.$queryRaw<
+            DailyCountRow[]
+        >`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "forms" WHERE "createdAt" >= ${since} AND "deletedAt" IS NULL AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = "forms"."userId" AND u."isAdmin" = true) GROUP BY bucket`,
+        prisma.$queryRaw<
+            DailyCountRow[]
+        >`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "form_submissions" WHERE "createdAt" >= ${since} AND NOT EXISTS (SELECT 1 FROM forms f JOIN users u ON u.id = f."userId" WHERE f.id = "form_submissions"."formId" AND u."isAdmin" = true) GROUP BY bucket`,
     ])
 
     const usersMap = fillDailySeries(users, days)
@@ -2357,17 +2458,20 @@ export async function getAdminGrowthSeries(days: number) {
 function monthlyPriceFor(product: string, tier: string, seats: number, providerPriceId: string | null): number {
     if (product === "business") {
         const yearlyId = BUSINESS_PLAN.priceIds?.yearly
-        const perSeat = yearlyId && providerPriceId === yearlyId
-            ? BUSINESS_SEAT_PRICE.yearly / 12
-            : BUSINESS_SEAT_PRICE.monthly
+        const perSeat =
+            yearlyId && providerPriceId === yearlyId ? BUSINESS_SEAT_PRICE.yearly / 12 : BUSINESS_SEAT_PRICE.monthly
         return perSeat * Math.max(seats, 1)
     }
     const map =
-        product === "bundle" ? BUNDLE_PLANS
-            : product === "alias" ? ALIAS_PLANS
-                : product === "drop" ? DROP_PLANS
-                    : product === "form" ? FORM_PLANS
-                        : null
+        product === "bundle"
+            ? BUNDLE_PLANS
+            : product === "alias"
+              ? ALIAS_PLANS
+              : product === "drop"
+                ? DROP_PLANS
+                : product === "form"
+                  ? FORM_PLANS
+                  : null
     if (!map) return 0
     const def = map[tier as "free" | "plus" | "pro"]
     if (!def) return 0
@@ -2388,18 +2492,19 @@ export async function getAdminRevenueSeries(days: number) {
     const since = new Date(Date.now() - days * DAY_MS)
 
     const [stripeRows, cryptoRows, active, usdToEurRate] = await Promise.all([
-        prisma.$queryRaw<DailyCountRow[]>`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "subscriptions" WHERE "createdAt" >= ${since} AND "provider" = 'stripe' AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = "subscriptions"."userId" AND u."isAdmin" = true) GROUP BY bucket`,
-        prisma.$queryRaw<DailyCountRow[]>`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "subscriptions" WHERE "createdAt" >= ${since} AND "provider" = 'crypto' AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = "subscriptions"."userId" AND u."isAdmin" = true) GROUP BY bucket`,
+        prisma.$queryRaw<
+            DailyCountRow[]
+        >`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "subscriptions" WHERE "createdAt" >= ${since} AND "provider" = 'stripe' AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = "subscriptions"."userId" AND u."isAdmin" = true) GROUP BY bucket`,
+        prisma.$queryRaw<
+            DailyCountRow[]
+        >`SELECT date_trunc('day', "createdAt") AS bucket, count(*) AS count FROM "subscriptions" WHERE "createdAt" >= ${since} AND "provider" = 'crypto' AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = "subscriptions"."userId" AND u."isAdmin" = true) GROUP BY bucket`,
         prisma.subscription.findMany({
             where: {
                 status: { in: ["active", "trialing"] },
                 NOT: { user: { isAdmin: true } },
                 // A prepaid crypto period that lapsed (past the one-day access
                 // grace) is not revenue even before the billing cron expires it.
-                OR: [
-                    { currentPeriodEnd: null },
-                    { currentPeriodEnd: { gt: new Date(Date.now() - DAY_MS) } },
-                ],
+                OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: new Date(Date.now() - DAY_MS) } }],
             },
             select: { provider: true, product: true, tier: true, seats: true, providerPriceId: true },
         }),
@@ -2431,7 +2536,7 @@ export async function getAdminRevenueSeries(days: number) {
     return {
         range: days,
         points,
-        currency: usdToEurRate === null ? "USD" as const : "EUR" as const,
+        currency: usdToEurRate === null ? ("USD" as const) : ("EUR" as const),
         usdToEurRate,
         currentMrr: toReported(currentMrr),
         mrrByProduct: Object.entries(mrrByProduct)

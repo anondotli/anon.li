@@ -1,9 +1,11 @@
 function sanitizePathSegment(segment: string): string {
-    return segment
-        .replace(/\0/g, "")
-        .replace(/[<>:"/\\|?*\x00-\x1f]/g, "_")
-        .replace(/^\.+$/, "_")
-        .slice(0, 200) || "unnamed_file"
+    return (
+        segment
+            .replace(/\0/g, "")
+            .replace(/[<>:"/\\|?*\x00-\x1f]/g, "_")
+            .replace(/^\.+$/, "_")
+            .slice(0, 200) || "unnamed_file"
+    )
 }
 
 export function sanitizeDownloadFilename(path: string): string {

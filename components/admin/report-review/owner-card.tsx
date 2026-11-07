@@ -27,7 +27,7 @@ export function OwnerCard({ user, loading, serviceType }: OwnerCardProps) {
     return (
         <Card>
             <CardHeader className="py-3">
-                <CardTitle className="text-sm font-medium flex items-center justify-between">
+                <CardTitle className="flex items-center justify-between text-sm font-medium">
                     <span className="flex items-center gap-2">
                         <User className="h-4 w-4" />
                         Owner
@@ -36,7 +36,7 @@ export function OwnerCard({ user, loading, serviceType }: OwnerCardProps) {
                         <Link href={`/admin/users/${user.id}`}>
                             <Button variant="ghost" size="sm">
                                 View User
-                                <ExternalLink className="h-3 w-3 ml-1" />
+                                <ExternalLink className="ml-1 h-3 w-3" />
                             </Button>
                         </Link>
                     )}
@@ -50,15 +50,11 @@ export function OwnerCard({ user, loading, serviceType }: OwnerCardProps) {
                 ) : user ? (
                     <div className="space-y-2">
                         <p className="font-mono text-sm">{user.email}</p>
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex flex-wrap items-center gap-2">
                             {user.isAdmin && (
-                                <Badge className="bg-purple-500/10 text-purple-500 border-purple-500/20">
-                                    Admin
-                                </Badge>
+                                <Badge className="border-purple-500/20 bg-purple-500/10 text-purple-500">Admin</Badge>
                             )}
-                            {user.banned && (
-                                <Badge variant="destructive">Banned</Badge>
-                            )}
+                            {user.banned && <Badge variant="destructive">Banned</Badge>}
                             {(serviceType === "drop" || serviceType === "form") && user.banFileUpload && (
                                 <Badge variant="secondary">Upload Banned</Badge>
                             )}
@@ -73,9 +69,7 @@ export function OwnerCard({ user, loading, serviceType }: OwnerCardProps) {
                 ) : (
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <User className="h-4 w-4" />
-                        {serviceType === "drop"
-                            ? "Anonymous Upload — No user action possible"
-                            : "No owner found"}
+                        {serviceType === "drop" ? "Anonymous Upload — No user action possible" : "No owner found"}
                     </div>
                 )}
             </CardContent>

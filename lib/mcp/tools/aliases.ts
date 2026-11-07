@@ -36,16 +36,14 @@ function normalizeAliasIdentifier(identifier: string): string {
     return trimmed.includes("@") ? trimmed.toLowerCase() : trimmed
 }
 
-const aliasIdentifier = z.string().trim().min(1).max(320)
+const aliasIdentifier = z
+    .string()
+    .trim()
+    .min(1)
+    .max(320)
     .describe("Alias ID (from list_aliases) or the full alias email address, e.g. 'jane.doe@anon.li'")
 
-function toAliasFields(alias: {
-    id: string
-    email: string
-    active: boolean
-    createdAt: Date
-    updatedAt: Date
-}) {
+function toAliasFields(alias: { id: string; email: string; active: boolean; createdAt: Date; updatedAt: Date }) {
     return {
         id: alias.id,
         email: alias.email,
@@ -55,33 +53,78 @@ function toAliasFields(alias: {
     }
 }
 
-const createAliasInput = z.object({
-    domain: z.string().trim().toLowerCase().min(1).max(253).default("anon.li")
-        .describe("Domain for the alias: 'anon.li' (default) or one of the user's verified custom domains"),
-    format: z.enum(["random", "custom"]).optional()
-        .describe("'custom' uses `local_part`; 'random' generates the local part. Defaults to 'custom' when `local_part` is given, otherwise 'random'."),
-    local_part: z.string().trim().toLowerCase().max(64)
-        .regex(LOCAL_PART_PATTERN, "lowercase letters, numbers, and single dots only (not at start/end)")
-        .optional()
-        .describe("The address before the @ for a custom alias. Lowercase letters and numbers, with single dots as separators (e.g. 'jane.doe'); no leading, trailing, or consecutive dots. Not allowed with format 'random'."),
-    recipient_ids: z.array(z.string().min(1).max(50)).max(10).optional()
-        .describe("Recipient IDs to forward to. If omitted (and no recipient_email), uses the default recipient. Not allowed together with recipient_email."),
-    recipient_email: z.string().trim().toLowerCase().email().max(254).optional()
-        .describe("Alternative to recipient_ids: an existing verified recipient email address. Not allowed together with recipient_ids."),
-}).superRefine((args, ctx) => {
-    if (args.format === "random" && args.local_part !== undefined) {
-        ctx.addIssue({ code: "custom", path: ["local_part"], message: "local_part cannot be used with format 'random' — omit format or set it to 'custom'" })
-    }
-    if (args.format === "custom" && !args.local_part) {
-        ctx.addIssue({ code: "custom", path: ["local_part"], message: "local_part is required when format is 'custom'" })
-    }
-    if (args.recipient_ids !== undefined && args.recipient_email !== undefined) {
-        ctx.addIssue({ code: "custom", path: ["recipient_email"], message: "Pass either recipient_ids or recipient_email, not both" })
-    }
-})
+const createAliasInput = z
+    .object({
+        domain: z
+            .string()
+            .trim()
+            .toLowerCase()
+            .min(1)
+            .max(253)
+            .default("anon.li")
+            .describe("Domain for the alias: 'anon.li' (default) or one of the user's verified custom domains"),
+        format: z
+            .enum(["random", "custom"])
+            .optional()
+            .describe(
+                "'custom' uses `local_part`; 'random' generates the local part. Defaults to 'custom' when `local_part` is given, otherwise 'random'.",
+            ),
+        local_part: z
+            .string()
+            .trim()
+            .toLowerCase()
+            .max(64)
+            .regex(LOCAL_PART_PATTERN, "lowercase letters, numbers, and single dots only (not at start/end)")
+            .optional()
+            .describe(
+                "The address before the @ for a custom alias. Lowercase letters and numbers, with single dots as separators (e.g. 'jane.doe'); no leading, trailing, or consecutive dots. Not allowed with format 'random'.",
+            ),
+        recipient_ids: z
+            .array(z.string().min(1).max(50))
+            .max(10)
+            .optional()
+            .describe(
+                "Recipient IDs to forward to. If omitted (and no recipient_email), uses the default recipient. Not allowed together with recipient_email.",
+            ),
+        recipient_email: z
+            .string()
+            .trim()
+            .toLowerCase()
+            .email()
+            .max(254)
+            .optional()
+            .describe(
+                "Alternative to recipient_ids: an existing verified recipient email address. Not allowed together with recipient_ids.",
+            ),
+    })
+    .superRefine((args, ctx) => {
+        if (args.format === "random" && args.local_part !== undefined) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["local_part"],
+                message: "local_part cannot be used with format 'random' — omit format or set it to 'custom'",
+            })
+        }
+        if (args.format === "custom" && !args.local_part) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["local_part"],
+                message: "local_part is required when format is 'custom'",
+            })
+        }
+        if (args.recipient_ids !== undefined && args.recipient_email !== undefined) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["recipient_email"],
+                message: "Pass either recipient_ids or recipient_email, not both",
+            })
+        }
+    })
 
 export function registerAliasTools(server: McpServer, session: McpSession) {
-    registerMcpTool(server, session,
+    registerMcpTool(
+        server,
+        session,
         "list_aliases",
         {
             title: "List aliases",
@@ -93,19 +136,30 @@ export function registerAliasTools(server: McpServer, session: McpSession) {
                 openWorldHint: false,
             },
             inputSchema: z.object({
-                limit: z.number().int().min(1).max(100).default(50)
+                limit: z
+                    .number()
+                    .int()
+                    .min(1)
+                    .max(100)
+                    .default(50)
                     .describe("Maximum number of aliases to return (1-100, default 50)"),
-                offset: z.number().int().min(0).default(0)
+                offset: z
+                    .number()
+                    .int()
+                    .min(0)
+                    .default(0)
                     .describe("Number of aliases to skip, for pagination (default 0)"),
             }),
             outputSchema: z.object({
                 total: z.number(),
-                aliases: z.array(z.object({
-                    ...aliasShape,
-                    emails_received: z.number(),
-                    emails_blocked: z.number(),
-                    last_email_at: z.string().nullable(),
-                })),
+                aliases: z.array(
+                    z.object({
+                        ...aliasShape,
+                        emails_received: z.number(),
+                        emails_blocked: z.number(),
+                        last_email_at: z.string().nullable(),
+                    }),
+                ),
             }),
         },
         { scope: "anon.li:aliases", quota: "alias", rateLimit: "api" },
@@ -127,12 +181,14 @@ export function registerAliasTools(server: McpServer, session: McpSession) {
         },
     )
 
-    registerMcpTool(server, session,
+    registerMcpTool(
+        server,
+        session,
         "create_alias",
         {
             title: "Create alias",
             description:
-                "Create a new email alias. Pass `local_part` for a custom address (format defaults to \"custom\" when it is given), or omit it to auto-generate a random local part. Labels and notes cannot be set here (they are vault-encrypted client-side); the user can edit them from the anon.li web UI.",
+                'Create a new email alias. Pass `local_part` for a custom address (format defaults to "custom" when it is given), or omit it to auto-generate a random local part. Labels and notes cannot be set here (they are vault-encrypted client-side); the user can edit them from the anon.li web UI.',
             annotations: {
                 title: "Create alias",
                 readOnlyHint: false,
@@ -162,11 +218,14 @@ export function registerAliasTools(server: McpServer, session: McpSession) {
         },
     )
 
-    registerMcpTool(server, session,
+    registerMcpTool(
+        server,
+        session,
         "toggle_alias",
         {
             title: "Set alias active state",
-            description: "Set whether an alias forwards mail: `active: true` forwards, `active: false` silently discards incoming mail. Sets the given state (it does not flip), so repeating a call is safe. Returns the resulting state. Accepts either the alias ID or the full email address. Re-activating an alias an administrator took down fails with FORBIDDEN.",
+            description:
+                "Set whether an alias forwards mail: `active: true` forwards, `active: false` silently discards incoming mail. Sets the given state (it does not flip), so repeating a call is safe. Returns the resulting state. Accepts either the alias ID or the full email address. Re-activating an alias an administrator took down fails with FORBIDDEN.",
             annotations: {
                 title: "Set alias active state",
                 readOnlyHint: false,
@@ -177,7 +236,8 @@ export function registerAliasTools(server: McpServer, session: McpSession) {
             },
             inputSchema: z.object({
                 id: aliasIdentifier,
-                active: z.boolean()
+                active: z
+                    .boolean()
                     .describe("Target state: true to forward mail, false to stop forwarding (mail is discarded)"),
             }),
             outputSchema: z.object({
@@ -203,11 +263,14 @@ export function registerAliasTools(server: McpServer, session: McpSession) {
         },
     )
 
-    registerMcpTool(server, session,
+    registerMcpTool(
+        server,
+        session,
         "delete_alias",
         {
             title: "Delete alias",
-            description: "Permanently delete an alias. This cannot be undone — future mail to the address is rejected. Accepts either the alias ID or the full email address. This tool is flagged destructive (annotations.destructiveHint): MCP clients request user approval before executing it, and fail the call with 'No approval received' — without contacting this server — if approval is denied or unavailable (e.g. headless sessions). Nothing is deleted in that case; approve the client's permission prompt, or allowlist this tool in the client's permissions for unattended use.",
+            description:
+                "Permanently delete an alias. This cannot be undone — future mail to the address is rejected. Accepts either the alias ID or the full email address. This tool is flagged destructive (annotations.destructiveHint): MCP clients request user approval before executing it, and fail the call with 'No approval received' — without contacting this server — if approval is denied or unavailable (e.g. headless sessions). Nothing is deleted in that case; approve the client's permission prompt, or allowlist this tool in the client's permissions for unattended use.",
             annotations: {
                 title: "Delete alias",
                 readOnlyHint: false,

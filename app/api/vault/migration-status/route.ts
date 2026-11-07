@@ -33,14 +33,19 @@ export async function GET() {
             },
         })
 
-        return withNoStore(apiSuccess({
-            vaultAvailable: true,
-            needsPassword: !security,
-            hasPassword: Boolean(credentialAccount),
-            hasVault: Boolean(security),
-            vaultId: security?.id ?? null,
-            vaultGeneration: security?.vaultGeneration ?? null,
-        }, requestId))
+        return withNoStore(
+            apiSuccess(
+                {
+                    vaultAvailable: true,
+                    needsPassword: !security,
+                    hasPassword: Boolean(credentialAccount),
+                    hasVault: Boolean(security),
+                    vaultId: security?.id ?? null,
+                    vaultGeneration: security?.vaultGeneration ?? null,
+                },
+                requestId,
+            ),
+        )
     } catch (error) {
         logVaultError(ROUTE_NAME, "Vault migration status request failed", error, { requestId })
         return withNoStore(apiError("Internal server error", ErrorCodes.INTERNAL_ERROR, requestId, 500))

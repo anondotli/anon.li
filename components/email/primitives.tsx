@@ -6,7 +6,7 @@
  * All layout uses table/td instead of div for Outlook's Word rendering engine.
  */
 
-import React from "react";
+import React from "react"
 
 // Solid hex palette — rgba values pre-blended on the #121110 body background
 export const emailColors = {
@@ -30,7 +30,7 @@ export const emailColors = {
     secondaryBtnBg: "#292827",
     secondaryBtnBorder: "#403f3e",
     infoBorder: "#292827",
-} as const;
+} as const
 
 // Shared text styles
 export const emailTextStyles = {
@@ -70,18 +70,18 @@ export const emailTextStyles = {
         textTransform: "uppercase" as const,
         letterSpacing: "0.5px",
     },
-} as const;
+} as const
 
 /**
  * Email Header with Icon
  */
 interface EmailHeaderProps {
-    icon: string;
-    iconBgColor?: string;
-    imageSrc?: string;
-    title: string;
-    subtitle?: React.ReactNode;
-    titleSize?: "default" | "large";
+    icon: string
+    iconBgColor?: string
+    imageSrc?: string
+    title: string
+    subtitle?: React.ReactNode
+    titleSize?: "default" | "large"
 }
 
 export function EmailHeader({
@@ -111,7 +111,13 @@ export function EmailHeader({
                             >
                                 {imageSrc ? (
                                     // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={imageSrc} alt="" width="32" height="32" style={{ display: "inline-block", border: 0 }} />
+                                    <img
+                                        src={imageSrc}
+                                        alt=""
+                                        width="32"
+                                        height="32"
+                                        style={{ display: "inline-block", border: 0 }}
+                                    />
                                 ) : (
                                     icon
                                 )}
@@ -130,15 +136,15 @@ export function EmailHeader({
                 {subtitle && <p style={emailTextStyles.body}>{subtitle}</p>}
             </td>
         </tr>
-    );
+    )
 }
 
 /**
  * Simple Header (no icon)
  */
 interface EmailSimpleHeaderProps {
-    title: string;
-    subtitle?: React.ReactNode;
+    title: string
+    subtitle?: React.ReactNode
 }
 
 export function EmailSimpleHeader({ title, subtitle }: EmailSimpleHeaderProps) {
@@ -156,7 +162,7 @@ export function EmailSimpleHeader({ title, subtitle }: EmailSimpleHeaderProps) {
                 {subtitle && <p style={emailTextStyles.body}>{subtitle}</p>}
             </td>
         </tr>
-    );
+    )
 }
 
 /**
@@ -169,7 +175,14 @@ export function EmailDivider() {
                 <table role="presentation" width="100%" cellSpacing="0" cellPadding="0">
                     <tbody>
                         <tr>
-                            <td style={{ height: "1px", backgroundColor: emailColors.border, fontSize: "1px", lineHeight: "1px" }}>
+                            <td
+                                style={{
+                                    height: "1px",
+                                    backgroundColor: emailColors.border,
+                                    fontSize: "1px",
+                                    lineHeight: "1px",
+                                }}
+                            >
                                 &nbsp;
                             </td>
                         </tr>
@@ -177,21 +190,21 @@ export function EmailDivider() {
                 </table>
             </td>
         </tr>
-    );
+    )
 }
 
 /**
  * Call-to-Action Button
  */
 interface EmailCTAProps {
-    href: string;
-    text?: string;
-    children?: React.ReactNode;
-    variant?: "primary" | "secondary";
+    href: string
+    text?: string
+    children?: React.ReactNode
+    variant?: "primary" | "secondary"
 }
 
 export function EmailCTA({ href, text, children, variant = "primary" }: EmailCTAProps) {
-    const isPrimary = variant === "primary";
+    const isPrimary = variant === "primary"
     return (
         <tr>
             <td style={{ padding: "0 48px 48px", textAlign: "center" }}>
@@ -214,20 +227,20 @@ export function EmailCTA({ href, text, children, variant = "primary" }: EmailCTA
                 </a>
             </td>
         </tr>
-    );
+    )
 }
 
 /**
  * CTA with top padding only (for use after content sections)
  */
 interface EmailCTAInlineProps {
-    href: string;
-    text: string;
-    variant?: "primary" | "secondary";
+    href: string
+    text: string
+    variant?: "primary" | "secondary"
 }
 
 export function EmailCTAInline({ href, text, variant = "primary" }: EmailCTAInlineProps) {
-    const isPrimary = variant === "primary";
+    const isPrimary = variant === "primary"
     return (
         <tr>
             <td style={{ padding: "16px 48px 48px", textAlign: "center" }}>
@@ -250,23 +263,30 @@ export function EmailCTAInline({ href, text, variant = "primary" }: EmailCTAInli
                 </a>
             </td>
         </tr>
-    );
+    )
 }
 
 /**
  * File/Item Info Card
  */
 interface FileInfoCardProps {
-    icon: string;
-    iconBgColor?: string;
-    imageSrc?: string;
-    title: string;
-    description?: React.ReactNode;
-    subtitle?: React.ReactNode;
+    icon: string
+    iconBgColor?: string
+    imageSrc?: string
+    title: string
+    description?: React.ReactNode
+    subtitle?: React.ReactNode
 }
 
-export function FileInfoCard({ icon, iconBgColor = emailColors.iconBg, imageSrc, title, description, subtitle }: FileInfoCardProps) {
-    const descriptionContent = description || subtitle;
+export function FileInfoCard({
+    icon,
+    iconBgColor = emailColors.iconBg,
+    imageSrc,
+    title,
+    description,
+    subtitle,
+}: FileInfoCardProps) {
+    const descriptionContent = description || subtitle
     return (
         <tr>
             <td style={{ padding: "0 48px 32px" }}>
@@ -294,7 +314,13 @@ export function FileInfoCard({ icon, iconBgColor = emailColors.iconBg, imageSrc,
                                                             >
                                                                 {imageSrc ? (
                                                                     // eslint-disable-next-line @next/next/no-img-element
-                                                                    <img src={imageSrc} alt="" width="20" height="20" style={{ display: "inline-block", border: 0 }} />
+                                                                    <img
+                                                                        src={imageSrc}
+                                                                        alt=""
+                                                                        width="20"
+                                                                        height="20"
+                                                                        style={{ display: "inline-block", border: 0 }}
+                                                                    />
                                                                 ) : (
                                                                     icon
                                                                 )}
@@ -304,9 +330,24 @@ export function FileInfoCard({ icon, iconBgColor = emailColors.iconBg, imageSrc,
                                                 </table>
                                             </td>
                                             <td style={{ paddingLeft: "16px" }}>
-                                                <strong style={{ color: emailColors.text, fontSize: "15px", fontWeight: 600 }}>{title}</strong>
+                                                <strong
+                                                    style={{
+                                                        color: emailColors.text,
+                                                        fontSize: "15px",
+                                                        fontWeight: 600,
+                                                    }}
+                                                >
+                                                    {title}
+                                                </strong>
                                                 {descriptionContent && (
-                                                    <p style={{ margin: "6px 0 0", fontSize: "14px", color: emailColors.textLight, lineHeight: 1.5 }}>
+                                                    <p
+                                                        style={{
+                                                            margin: "6px 0 0",
+                                                            fontSize: "14px",
+                                                            color: emailColors.textLight,
+                                                            lineHeight: 1.5,
+                                                        }}
+                                                    >
                                                         {descriptionContent}
                                                     </p>
                                                 )}
@@ -320,16 +361,16 @@ export function FileInfoCard({ icon, iconBgColor = emailColors.iconBg, imageSrc,
                 </table>
             </td>
         </tr>
-    );
+    )
 }
 
 /**
  * Info/Alert Box
  */
 interface InfoBoxProps {
-    children: React.ReactNode;
-    variant?: "warning" | "error" | "success" | "info";
-    withBorder?: boolean;
+    children: React.ReactNode
+    variant?: "warning" | "error" | "success" | "info"
+    withBorder?: boolean
 }
 
 export function InfoBox({ children, variant = "info", withBorder = false }: InfoBoxProps) {
@@ -338,8 +379,8 @@ export function InfoBox({ children, variant = "info", withBorder = false }: Info
         error: { bg: emailColors.errorBg, border: emailColors.errorBorder, text: emailColors.error },
         success: { bg: emailColors.successBg, border: emailColors.successBorder, text: emailColors.success },
         info: { bg: emailColors.cardBg, border: emailColors.infoBorder, text: emailColors.text },
-    };
-    const c = colors[variant];
+    }
+    const c = colors[variant]
 
     return (
         <tr>
@@ -363,20 +404,25 @@ export function InfoBox({ children, variant = "info", withBorder = false }: Info
                 </table>
             </td>
         </tr>
-    );
+    )
 }
 
 /**
  * Content Card with left border accent
  */
 interface AccentCardProps {
-    label?: string;
-    children: React.ReactNode;
-    accentColor?: string;
-    bgColor?: string;
+    label?: string
+    children: React.ReactNode
+    accentColor?: string
+    bgColor?: string
 }
 
-export function AccentCard({ label, children, accentColor = "#812b2a", bgColor = emailColors.cardBg }: AccentCardProps) {
+export function AccentCard({
+    label,
+    children,
+    accentColor = "#812b2a",
+    bgColor = emailColors.cardBg,
+}: AccentCardProps) {
     return (
         <tr>
             <td style={{ padding: "0 48px 32px" }}>
@@ -392,22 +438,24 @@ export function AccentCard({ label, children, accentColor = "#812b2a", bgColor =
                                 }}
                             >
                                 {label && <p style={emailTextStyles.label}>{label}</p>}
-                                <p style={{ margin: 0, fontSize: "15px", lineHeight: 1.7, color: emailColors.text }}>{children}</p>
+                                <p style={{ margin: 0, fontSize: "15px", lineHeight: 1.7, color: emailColors.text }}>
+                                    {children}
+                                </p>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </td>
         </tr>
-    );
+    )
 }
 
 /**
  * Centered text content row
  */
 interface ContentRowProps {
-    children: React.ReactNode;
-    padding?: string;
+    children: React.ReactNode
+    padding?: string
 }
 
 export function ContentRow({ children, padding = "0 48px 32px" }: ContentRowProps) {
@@ -415,17 +463,17 @@ export function ContentRow({ children, padding = "0 48px 32px" }: ContentRowProp
         <tr>
             <td style={{ padding, textAlign: "center" }}>{children}</td>
         </tr>
-    );
+    )
 }
 
 /**
  * Stat/Metric display box
  */
 interface StatBoxProps {
-    value: string | number;
-    label: string;
-    color?: string;
-    bgColor?: string;
+    value: string | number
+    label: string
+    color?: string
+    bgColor?: string
 }
 
 export function StatBox({ value, label, color = emailColors.success, bgColor = emailColors.successBg }: StatBoxProps) {
@@ -435,49 +483,66 @@ export function StatBox({ value, label, color = emailColors.success, bgColor = e
                 <table role="presentation" width="100%" cellSpacing="0" cellPadding="0">
                     <tbody>
                         <tr>
-                            <td style={{ padding: "16px 20px", backgroundColor: bgColor, borderRadius: "12px", textAlign: "center" }}>
+                            <td
+                                style={{
+                                    padding: "16px 20px",
+                                    backgroundColor: bgColor,
+                                    borderRadius: "12px",
+                                    textAlign: "center",
+                                }}
+                            >
                                 <span style={{ fontSize: "24px", fontWeight: 600, color }}>{value}</span>
-                                <span style={{ fontSize: "14px", color: emailColors.textMuted, marginLeft: "8px" }}>{label}</span>
+                                <span style={{ fontSize: "14px", color: emailColors.textMuted, marginLeft: "8px" }}>
+                                    {label}
+                                </span>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </td>
         </tr>
-    );
+    )
 }
 
 /**
  * Footer note text
  */
 interface FooterNoteProps {
-    children: React.ReactNode;
+    children: React.ReactNode
 }
 
 export function FooterNote({ children }: FooterNoteProps) {
     return (
         <tr>
             <td style={{ padding: "32px 48px 32px", textAlign: "center" }}>
-                <p style={{ margin: 0, fontSize: "13px", color: emailColors.textLighter, lineHeight: 1.6 }}>{children}</p>
+                <p style={{ margin: 0, fontSize: "13px", color: emailColors.textLighter, lineHeight: 1.6 }}>
+                    {children}
+                </p>
             </td>
         </tr>
-    );
+    )
 }
 
 /**
  * Feature row with icon
  */
 interface FeatureRowProps {
-    icon: string;
-    imageSrc?: string;
-    title: string;
-    description: string;
-    isLast?: boolean;
+    icon: string
+    imageSrc?: string
+    title: string
+    description: string
+    isLast?: boolean
 }
 
 export function FeatureRow({ icon, imageSrc, title, description, isLast = false }: FeatureRowProps) {
     return (
-        <table role="presentation" width="100%" cellSpacing="0" cellPadding="0" style={{ marginBottom: isLast ? 0 : "12px" }}>
+        <table
+            role="presentation"
+            width="100%"
+            cellSpacing="0"
+            cellPadding="0"
+            style={{ marginBottom: isLast ? 0 : "12px" }}
+        >
             <tbody>
                 <tr>
                     <td style={{ padding: "20px", backgroundColor: emailColors.cardBg, borderRadius: "16px" }}>
@@ -501,7 +566,13 @@ export function FeatureRow({ icon, imageSrc, title, description, isLast = false 
                                                     >
                                                         {imageSrc ? (
                                                             // eslint-disable-next-line @next/next/no-img-element
-                                                            <img src={imageSrc} alt="" width="20" height="20" style={{ display: "inline-block", border: 0 }} />
+                                                            <img
+                                                                src={imageSrc}
+                                                                alt=""
+                                                                width="20"
+                                                                height="20"
+                                                                style={{ display: "inline-block", border: 0 }}
+                                                            />
                                                         ) : (
                                                             icon
                                                         )}
@@ -511,8 +582,19 @@ export function FeatureRow({ icon, imageSrc, title, description, isLast = false 
                                         </table>
                                     </td>
                                     <td style={{ paddingLeft: "16px" }}>
-                                        <strong style={{ color: emailColors.text, fontSize: "15px", fontWeight: 600 }}>{title}</strong>
-                                        <p style={{ margin: "6px 0 0", fontSize: "14px", color: emailColors.textLight, lineHeight: 1.5 }}>{description}</p>
+                                        <strong style={{ color: emailColors.text, fontSize: "15px", fontWeight: 600 }}>
+                                            {title}
+                                        </strong>
+                                        <p
+                                            style={{
+                                                margin: "6px 0 0",
+                                                fontSize: "14px",
+                                                color: emailColors.textLight,
+                                                lineHeight: 1.5,
+                                            }}
+                                        >
+                                            {description}
+                                        </p>
                                     </td>
                                 </tr>
                             </tbody>
@@ -521,15 +603,15 @@ export function FeatureRow({ icon, imageSrc, title, description, isLast = false 
                 </tr>
             </tbody>
         </table>
-    );
+    )
 }
 
 /**
  * Section with header
  */
 interface SectionProps {
-    title: string;
-    children: React.ReactNode;
+    title: string
+    children: React.ReactNode
 }
 
 export function Section({ title, children }: SectionProps) {
@@ -551,5 +633,5 @@ export function Section({ title, children }: SectionProps) {
                 {children}
             </td>
         </tr>
-    );
+    )
 }

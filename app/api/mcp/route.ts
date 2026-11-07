@@ -105,7 +105,12 @@ const modernHandler = createMcpHandler(({ authInfo }) => buildServer(sessionFrom
  * JSON mode also lets @posthog/mcp mint its `Mcp-Session-Id` token at
  * `initialize`, which the SDK's own stateless fallback cannot.
  */
-async function serveLegacy(req: Request, session: McpSession, parsedBody: unknown, authInfo: AuthInfo): Promise<Response> {
+async function serveLegacy(
+    req: Request,
+    session: McpSession,
+    parsedBody: unknown,
+    authInfo: AuthInfo,
+): Promise<Response> {
     const server = buildServer(session)
     const transport = new WebStandardStreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
@@ -132,36 +137,40 @@ function authInfoFor(req: Request, session: McpSession): AuthInfo {
     }
 }
 
-const handler = requireMcpAuth(auth, async (req, claims) => {
-    const session = mcpSessionFromClaims(claims)
-    // JWTs verify statelessly; a disabled or deleted client, or a grant the
-    // user revoked in Settings → Connected apps, is cut off here.
-    if (!session || !(await isMcpGrantActive(session, tokenIssuedAt(claims)))) return mcpUnauthorizedResponse(req)
+const handler = requireMcpAuth(
+    auth,
+    async (req, claims) => {
+        const session = mcpSessionFromClaims(claims)
+        // JWTs verify statelessly; a disabled or deleted client, or a grant the
+        // user revoked in Settings → Connected apps, is cut off here.
+        if (!session || !(await isMcpGrantActive(session, tokenIssuedAt(claims)))) return mcpUnauthorizedResponse(req)
 
-    if (!isJsonContentType(req.headers.get("content-type"))) return mcpUnsupportedMediaType()
+        if (!isJsonContentType(req.headers.get("content-type"))) return mcpUnsupportedMediaType()
 
-    // `parsedBody` is the JSON-RPC body with `tools/call` arguments normalized
-    // (`arguments` is optional per spec) and the transport's size/batch bounds
-    // applied. Both legs skip their own body read when it is supplied.
-    const body = await readJsonRpcBody(req)
-    if (!body.ok) return body.response
+        // `parsedBody` is the JSON-RPC body with `tools/call` arguments normalized
+        // (`arguments` is optional per spec) and the transport's size/batch bounds
+        // applied. Both legs skip their own body read when it is supplied.
+        const body = await readJsonRpcBody(req)
+        if (!body.ok) return body.response
 
-    // Serverless can freeze before batched events send — flush after the response.
-    if (getPostHogClient()) after(() => flushPostHog())
+        // Serverless can freeze before batched events send — flush after the response.
+        if (getPostHogClient()) after(() => flushPostHog())
 
-    const authInfo = authInfoFor(req, session)
-    if (await isLegacyRequest(req, body.body)) {
-        return serveLegacy(req, session, body.body, authInfo)
-    }
+        const authInfo = authInfoFor(req, session)
+        if (await isLegacyRequest(req, body.body)) {
+            return serveLegacy(req, session, body.body, authInfo)
+        }
 
-    return modernHandler.fetch(req, { parsedBody: body.body, authInfo })
-}, {
-    // Tokens must be audience-bound to this endpoint and issued by our origin.
-    resource: getMcpResource(),
-    issuer: getMcpIssuer(),
-    jwksUrl: getMcpJwksUrl(),
-    challengeScopes: [...MCP_OAUTH_SCOPES],
-})
+        return modernHandler.fetch(req, { parsedBody: body.body, authInfo })
+    },
+    {
+        // Tokens must be audience-bound to this endpoint and issued by our origin.
+        resource: getMcpResource(),
+        issuer: getMcpIssuer(),
+        jwksUrl: getMcpJwksUrl(),
+        challengeScopes: [...MCP_OAUTH_SCOPES],
+    },
+)
 
 export async function POST(req: Request) {
     const response = await handler(req)

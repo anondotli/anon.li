@@ -69,12 +69,7 @@ export function OrgActions({ org }: OrgActionsProps) {
     return (
         <>
             <div className="flex flex-wrap items-center gap-2">
-                <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={loading}
-                    onClick={() => setShow2FA(true)}
-                >
+                <Button variant="outline" size="sm" disabled={loading} onClick={() => setShow2FA(true)}>
                     {org.enforce2FA ? <ShieldOff className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
                     {org.enforce2FA ? "Disable 2FA" : "Enforce 2FA"}
                 </Button>
@@ -117,7 +112,9 @@ export function OrgActions({ org }: OrgActionsProps) {
                         rows={3}
                     />
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setShowSuspend(false)} disabled={loading}>Cancel</Button>
+                        <Button variant="outline" onClick={() => setShowSuspend(false)} disabled={loading}>
+                            Cancel
+                        </Button>
                         <Button variant="destructive" onClick={handleSuspend} disabled={loading}>
                             {loading ? "Suspending…" : "Suspend"}
                         </Button>
@@ -142,13 +139,18 @@ export function OrgActions({ org }: OrgActionsProps) {
                 open={show2FA}
                 onOpenChange={setShow2FA}
                 title={org.enforce2FA ? "Stop enforcing 2FA" : "Enforce 2FA"}
-                description={org.enforce2FA
-                    ? `Members of “${org.name}” will no longer be required to use two-factor authentication.`
-                    : `Every member of “${org.name}” will be required to use two-factor authentication for org access.`}
+                description={
+                    org.enforce2FA
+                        ? `Members of “${org.name}” will no longer be required to use two-factor authentication.`
+                        : `Every member of “${org.name}” will be required to use two-factor authentication for org access.`
+                }
                 confirmLabel={org.enforce2FA ? "Stop enforcing" : "Enforce 2FA"}
                 variant={org.enforce2FA ? "destructive" : "default"}
                 onConfirm={async () => {
-                    await run(() => setOrgEnforce2FA(org.id, !org.enforce2FA), org.enforce2FA ? "2FA enforcement disabled" : "2FA enforcement enabled")
+                    await run(
+                        () => setOrgEnforce2FA(org.id, !org.enforce2FA),
+                        org.enforce2FA ? "2FA enforcement disabled" : "2FA enforcement enabled",
+                    )
                 }}
                 loading={loading}
             />

@@ -40,9 +40,7 @@ import { generateKeypair } from "@/lib/crypto/asymmetric"
 import { wrapVaultPayload, base64UrlToArrayBuffer } from "@/lib/vault/crypto"
 import { authClient } from "@/lib/auth-client"
 import { FormSchemaDoc, EMPTY_FORM_SCHEMA, serializeSchema, withFormMeta } from "@/lib/form-schema"
-import type {
-    FormSchemaDoc as FormSchemaDocType,
-} from "@/lib/form-schema"
+import type { FormSchemaDoc as FormSchemaDocType } from "@/lib/form-schema"
 import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
 import type { FormEntitlements } from "@/config/plans"
 import { createFormAction, updateFormAction } from "@/actions/form"
@@ -117,9 +115,7 @@ export function FormBuilderPage({
     )
     const [jsonError, setJsonError] = useState<string | null>(null)
     const [editorMode, setEditorMode] = useState<EditorMode>("build")
-    const [hideBranding, setHideBranding] = useState(
-        Boolean(initialForm?.hideBranding && limits.removeBranding),
-    )
+    const [hideBranding, setHideBranding] = useState(Boolean(initialForm?.hideBranding && limits.removeBranding))
     const [maxSubmissions, setMaxSubmissions] = useState(
         initialForm?.maxSubmissions != null ? String(initialForm.maxSubmissions) : "",
     )
@@ -164,23 +160,20 @@ export function FormBuilderPage({
     // buildFormInput/withFormMeta on save, so the placeholder never reaches the
     // database. `suppliedTitle` reports whether the user provided one, so callers
     // can decide whether to update the visible title input.
-    const parseJsonDraft = useCallback(
-        (raw: string): { parsed: FormSchemaDocType; suppliedTitle: string } | null => {
-            try {
-                const obj = JSON.parse(raw) as Record<string, unknown>
-                const suppliedTitle = typeof obj.title === "string" ? obj.title.trim() : ""
-                const parsed = FormSchemaDoc.parse({
-                    ...obj,
-                    title: suppliedTitle || "Untitled form",
-                })
-                return { parsed, suppliedTitle }
-            } catch (err) {
-                setJsonError(err instanceof Error ? err.message : "Invalid JSON")
-                return null
-            }
-        },
-        [],
-    )
+    const parseJsonDraft = useCallback((raw: string): { parsed: FormSchemaDocType; suppliedTitle: string } | null => {
+        try {
+            const obj = JSON.parse(raw) as Record<string, unknown>
+            const suppliedTitle = typeof obj.title === "string" ? obj.title.trim() : ""
+            const parsed = FormSchemaDoc.parse({
+                ...obj,
+                title: suppliedTitle || "Untitled form",
+            })
+            return { parsed, suppliedTitle }
+        } catch (err) {
+            setJsonError(err instanceof Error ? err.message : "Invalid JSON")
+            return null
+        }
+    }, [])
 
     const patchSchema = useCallback(
         (patch: Partial<FormSchemaDocType>) => {
@@ -305,7 +298,9 @@ export function FormBuilderPage({
             if (organizationId) {
                 const handle = await vault.getOrgVaultKeyHandle(organizationId)
                 if (!handle) {
-                    toast.error("You don't have access to this team's encryption key yet. Ask a team admin to grant access.")
+                    toast.error(
+                        "You don't have access to this team's encryption key yet. Ask a team admin to grant access.",
+                    )
                     return
                 }
                 wrappedPrivateKey = await wrapVaultPayload(privateKeyBytes, handle.key)
@@ -369,7 +364,9 @@ export function FormBuilderPage({
             notifyOnSubmission={notifyOnSubmission}
             formActive={formActive}
             passwordEnabled={passwordEnabled}
-            passwordPending={passwordEnabled && !passwordPayload && !(isEdit && initialForm?.customKey && !passwordChanged)}
+            passwordPending={
+                passwordEnabled && !passwordPayload && !(isEdit && initialForm?.customKey && !passwordChanged)
+            }
             onPatchSchema={patchSchema}
             onToggleHideBranding={(checked) => {
                 setHideBranding(checked)
@@ -462,7 +459,7 @@ export function FormBuilderPage({
                         </Link>
                     </Button>
                     <div className="flex items-center gap-3">
-                        <span className="hidden items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground sm:inline-flex">
+                        <span className="hidden items-center gap-1.5 text-[11px] tracking-wider text-muted-foreground uppercase sm:inline-flex">
                             <ShieldCheck className="h-3.5 w-3.5" />
                             End-to-end encrypted
                         </span>
@@ -483,14 +480,15 @@ export function FormBuilderPage({
                             <AlertTriangle className="h-4 w-4" />
                             <AlertTitle>Live form with submissions</AlertTitle>
                             <AlertDescription>
-                                Edits apply to the public form immediately. Existing encrypted submissions keep their original field IDs.
+                                Edits apply to the public form immediately. Existing encrypted submissions keep their
+                                original field IDs.
                             </AlertDescription>
                         </Alert>
                     </div>
                 ) : null}
 
                 <div className="grid gap-0 px-4 pb-24 sm:px-6 lg:gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
-                    <main className="mx-auto w-full min-w-0 max-w-3xl">
+                    <main className="mx-auto w-full max-w-3xl min-w-0">
                         <Tabs value={editorMode} onValueChange={handleEditorModeChange}>
                             <div className="mb-8">
                                 <TabsList className="h-9 bg-secondary/60">
@@ -529,9 +527,7 @@ export function FormBuilderPage({
                                     onChange={updateSchema}
                                     disabled={disabled}
                                     maxFileSizeLimit={
-                                        limits.maxSubmissionFileSize > 0
-                                            ? limits.maxSubmissionFileSize
-                                            : undefined
+                                        limits.maxSubmissionFileSize > 0 ? limits.maxSubmissionFileSize : undefined
                                     }
                                 />
                             </TabsContent>
@@ -558,7 +554,7 @@ export function FormBuilderPage({
                                                 Edit the schema directly. Switching tabs validates first.
                                             </p>
                                         </div>
-                                        <span className="rounded-md border border-border/40 bg-secondary/30 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                                        <span className="rounded-md border border-border/40 bg-secondary/30 px-2 py-1 font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
                                             Advanced
                                         </span>
                                     </div>
@@ -592,9 +588,7 @@ export function FormBuilderPage({
             </div>
 
             <span className="sr-only" aria-live="polite">
-                {fieldCount === 0
-                    ? "No questions yet"
-                    : `${fieldCount} ${fieldCount === 1 ? "question" : "questions"}`}
+                {fieldCount === 0 ? "No questions yet" : `${fieldCount} ${fieldCount === 1 ? "question" : "questions"}`}
             </span>
         </>
     )
@@ -617,9 +611,8 @@ function CanvasIntro({
 }) {
     return (
         <section className="space-y-5 border-b border-border/40 pb-8">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Form intro · {String(fieldCount).padStart(2, "0")}{" "}
-                {fieldCount === 1 ? "question" : "questions"}
+            <span className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+                Form intro · {String(fieldCount).padStart(2, "0")} {fieldCount === 1 ? "question" : "questions"}
             </span>
             <div className="space-y-3">
                 <Label htmlFor="canvas-title" className="sr-only">
@@ -632,7 +625,7 @@ function CanvasIntro({
                     disabled={disabled}
                     placeholder="Untitled form"
                     maxLength={200}
-                    className="font-serif text-4xl font-medium leading-[1.1] tracking-tight sm:text-5xl"
+                    className="font-serif text-4xl leading-[1.1] font-medium tracking-tight sm:text-5xl"
                 />
                 <Label htmlFor="canvas-description" className="sr-only">
                     Description
@@ -644,7 +637,7 @@ function CanvasIntro({
                     placeholder="Write a short intro for respondents (optional)…"
                     disabled={disabled}
                     rows={2}
-                    className="resize-y border-transparent bg-transparent px-0 text-base font-light leading-relaxed text-muted-foreground shadow-none transition-colors hover:text-foreground focus-visible:border-transparent focus-visible:text-foreground focus-visible:ring-0"
+                    className="resize-y border-transparent bg-transparent px-0 text-base leading-relaxed font-light text-muted-foreground shadow-none transition-colors hover:text-foreground focus-visible:border-transparent focus-visible:text-foreground focus-visible:ring-0"
                     maxLength={2000}
                 />
             </div>
@@ -772,7 +765,7 @@ function SettingsPanel({
     return (
         <div className="overflow-hidden rounded-xl border border-border/60 bg-card luxury-shadow-sm">
             <div className="flex items-center justify-between gap-2 border-b border-border/40 px-4 py-3">
-                <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <h2 className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                     Form settings
                 </h2>
                 <Settings2 className="h-3.5 w-3.5 text-muted-foreground" />
@@ -832,15 +825,8 @@ function SettingsPanel({
                                 className="resize-none text-sm"
                             />
                         </div>
-                        <SwitchRow
-                            label="Submission alerts"
-                            description="Notify your account email on each response."
-                        >
-                            <Switch
-                                checked={notifyOnSubmission}
-                                onCheckedChange={onNotifyChange}
-                                disabled={disabled}
-                            />
+                        <SwitchRow label="Submission alerts" description="Notify your account email on each response.">
+                            <Switch checked={notifyOnSubmission} onCheckedChange={onNotifyChange} disabled={disabled} />
                         </SwitchRow>
                     </div>
                 </SettingsSection>
@@ -859,10 +845,7 @@ function SettingsPanel({
                                     <p id="form-password-toggle-label" className="text-xs font-medium">
                                         Password protection
                                     </p>
-                                    <p
-                                        id="form-password-toggle-desc"
-                                        className="text-[11px] text-muted-foreground"
-                                    >
+                                    <p id="form-password-toggle-desc" className="text-[11px] text-muted-foreground">
                                         {customKeyAllowed
                                             ? "Respondents enter a password to open the form."
                                             : passwordEnabled
@@ -960,9 +943,7 @@ function SettingsPanel({
                             <div className="min-w-0 space-y-0.5">
                                 <p className="text-xs font-medium">Hide anon.li</p>
                                 <p className="text-[11px] text-muted-foreground">
-                                    {removeBrandingAllowed
-                                        ? "Removes the public footer."
-                                        : "Requires Pro."}
+                                    {removeBrandingAllowed ? "Removes the public footer." : "Requires Pro."}
                                 </p>
                             </div>
                             <Switch
@@ -1013,16 +994,10 @@ function SettingsPanel({
                         <SwitchRow
                             label="Form is active"
                             description={
-                                formActive
-                                    ? "Public link accepts submissions."
-                                    : "Public link shows a paused notice."
+                                formActive ? "Public link accepts submissions." : "Public link shows a paused notice."
                             }
                         >
-                            <Switch
-                                checked={formActive}
-                                onCheckedChange={onActiveChange}
-                                disabled={disabled}
-                            />
+                            <Switch checked={formActive} onCheckedChange={onActiveChange} disabled={disabled} />
                         </SwitchRow>
                     </SettingsSection>
                 ) : null}
@@ -1067,17 +1042,14 @@ function SettingsSection({
                 className="group flex w-full items-center gap-2 rounded-md px-3 py-3 text-left transition-colors hover:bg-secondary/30"
             >
                 {icon ? <span className="text-muted-foreground">{icon}</span> : null}
-                <h3 className="flex-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <h3 className="flex-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                     {title}
                 </h3>
                 <ChevronDown
-                    className={cn(
-                        "h-3.5 w-3.5 text-muted-foreground transition-transform",
-                        open && "rotate-180",
-                    )}
+                    className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform", open && "rotate-180")}
                 />
             </button>
-            {open ? <div className="px-3 pb-4 pt-1">{children}</div> : null}
+            {open ? <div className="px-3 pt-1 pb-4">{children}</div> : null}
         </section>
     )
 }
@@ -1148,15 +1120,7 @@ function DisplayModeToggle({
     )
 }
 
-function SwitchRow({
-    label,
-    description,
-    children,
-}: {
-    label: string
-    description: string
-    children: ReactNode
-}) {
+function SwitchRow({ label, description, children }: { label: string; description: string; children: ReactNode }) {
     return (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border/50 bg-background px-3 py-2.5">
             <div className="min-w-0 space-y-0.5">
@@ -1263,7 +1227,7 @@ function PreviewPanel({
                         <ChevronLeft className="h-3.5 w-3.5" />
                         Previous
                     </Button>
-                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
                         {String(clampedStep + 1).padStart(2, "0")} / {String(visibleFields.length).padStart(2, "0")}
                     </span>
                     <Button
@@ -1284,14 +1248,12 @@ function PreviewPanel({
 
 function PreviewBadge({ label }: { label: string }) {
     return (
-        <div className="flex items-center justify-between border-b border-border/40 bg-secondary/30 px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="flex items-center justify-between border-b border-border/40 bg-secondary/30 px-4 py-2 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
             <span className="inline-flex items-center gap-1.5">
                 <Eye className="h-3 w-3" />
                 {label}
             </span>
-            <span className="font-mono normal-case tracking-normal text-muted-foreground/70">
-                Read-only
-            </span>
+            <span className="font-mono tracking-normal text-muted-foreground/70 normal-case">Read-only</span>
         </div>
     )
 }

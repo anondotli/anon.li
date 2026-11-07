@@ -63,32 +63,39 @@ describe("domain_added", () => {
         process.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_test"
         userFindUnique.mockResolvedValue({
             id: "user-1",
-            subscriptions: [{
-                status: "active",
-                product: "bundle",
-                tier: "plus",
-                currentPeriodEnd: new Date(Date.now() + 86_400_000),
-            }],
+            subscriptions: [
+                {
+                    status: "active",
+                    product: "bundle",
+                    tier: "plus",
+                    currentPeriodEnd: new Date(Date.now() + 86_400_000),
+                },
+            ],
         })
         domainCount.mockResolvedValue(0)
-        prismaTransaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) => cb({
-            domain: {
-                count: vi.fn().mockResolvedValue(0),
-                findFirst: vi.fn().mockResolvedValue(null),
-                create: vi.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
-                    id: "dom_1", ...data,
-                })),
-            },
-        }))
+        prismaTransaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) =>
+            cb({
+                domain: {
+                    count: vi.fn().mockResolvedValue(0),
+                    findFirst: vi.fn().mockResolvedValue(null),
+                    create: vi.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+                        id: "dom_1",
+                        ...data,
+                    })),
+                },
+            }),
+        )
     })
 
     it("emits domain_added after the domain row is created, without the domain string", async () => {
         await DomainService.createDomain(scope, "example.com")
 
-        expect(captured("domain_added")).toEqual([expect.objectContaining({
-            distinctId: "user-1",
-            properties: { is_org_domain: false },
-        })])
+        expect(captured("domain_added")).toEqual([
+            expect.objectContaining({
+                distinctId: "user-1",
+                properties: { is_org_domain: false },
+            }),
+        ])
         // The event fires after the transaction, never inside it.
         expect(prismaTransaction).toHaveBeenCalledTimes(1)
     })
@@ -125,45 +132,51 @@ describe("form_created", () => {
             tiers: { form: "free" },
             subscribed: false,
         })
-        prismaTransaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) => cb({
-            $queryRaw: vi.fn().mockResolvedValue([]),
-            form: {
-                count: vi.fn().mockResolvedValue(0),
-                create: vi.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
-                    ...data,
-                })),
-            },
-            formOwnerKey: {
-                updateMany: vi.fn().mockResolvedValue({ count: 1 }),
-                create: vi.fn().mockResolvedValue({}),
-                findUnique: vi.fn().mockResolvedValue(null),
-            },
-        }))
+        prismaTransaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) =>
+            cb({
+                $queryRaw: vi.fn().mockResolvedValue([]),
+                form: {
+                    count: vi.fn().mockResolvedValue(0),
+                    create: vi.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+                        ...data,
+                    })),
+                },
+                formOwnerKey: {
+                    updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+                    create: vi.fn().mockResolvedValue({}),
+                    findUnique: vi.fn().mockResolvedValue(null),
+                },
+            }),
+        )
     })
 
     it("emits form_created after the transaction commits (creation = publishing)", async () => {
         await FormService.createForm(scope, minimalInput)
 
         expect(prismaTransaction).toHaveBeenCalledTimes(1)
-        expect(captured("form_created")).toEqual([expect.objectContaining({
-            distinctId: "user-1",
-            properties: expect.objectContaining({
-                form_id: expect.any(String),
-                has_file_uploads: false,
-                is_org_form: false,
+        expect(captured("form_created")).toEqual([
+            expect.objectContaining({
+                distinctId: "user-1",
+                properties: expect.objectContaining({
+                    form_id: expect.any(String),
+                    has_file_uploads: false,
+                    is_org_form: false,
+                }),
             }),
-        })])
+        ])
     })
 
     it("does not emit when the form cap is hit", async () => {
-        prismaTransaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) => cb({
-            $queryRaw: vi.fn().mockResolvedValue([]),
-            form: {
-                count: vi.fn().mockResolvedValue(3),
-                create: vi.fn(),
-            },
-            formOwnerKey: { updateMany: vi.fn(), create: vi.fn(), findUnique: vi.fn() },
-        }))
+        prismaTransaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) =>
+            cb({
+                $queryRaw: vi.fn().mockResolvedValue([]),
+                form: {
+                    count: vi.fn().mockResolvedValue(3),
+                    create: vi.fn(),
+                },
+                formOwnerKey: { updateMany: vi.fn(), create: vi.fn(), findUnique: vi.fn() },
+            }),
+        )
 
         await expect(FormService.createForm(scope, minimalInput)).rejects.toThrow(/plan allows/)
         expect(captured("form_created")).toHaveLength(0)

@@ -56,17 +56,16 @@ export default async function UsagePage() {
     const domainPercent = aliasLimits.domains === -1 ? 0 : Math.min((domainCount / aliasLimits.domains) * 100, 100)
     const storagePercent = storageLimit === 0 ? 0 : Math.min((storageUsed / storageLimit) * 100, 100)
     const formsPercent = formLimits.forms === -1 ? 0 : Math.min((formCount / formLimits.forms) * 100, 100)
-    const submissionsPercent = formLimits.submissionsPerMonth === -1
-        ? 0
-        : Math.min((recentSubmissions / formLimits.submissionsPerMonth) * 100, 100)
+    const submissionsPercent =
+        formLimits.submissionsPerMonth === -1
+            ? 0
+            : Math.min((recentSubmissions / formLimits.submissionsPerMonth) * 100, 100)
 
     return (
         <div className="space-y-8">
             <div className="border-b border-border/40 pb-6">
-                <h1 className="text-3xl font-medium tracking-tight font-serif">Usage</h1>
-                <p className="text-sm text-muted-foreground font-light">
-                    Monitor your usage against your plan limits.
-                </p>
+                <h1 className="font-serif text-3xl font-medium tracking-tight">Usage</h1>
+                <p className="text-sm font-light text-muted-foreground">Monitor your usage against your plan limits.</p>
             </div>
 
             <div className="grid gap-6 md:grid-cols-2">
@@ -74,18 +73,16 @@ export default async function UsagePage() {
                 <Card className="rounded-3xl border-border/40 shadow-sm">
                     <CardHeader className="p-6 pb-3">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-xl bg-primary/10">
+                            <div className="rounded-xl bg-primary/10 p-2">
                                 <Mail className="h-5 w-5 text-primary" />
                             </div>
                             <div>
                                 <CardTitle className="text-lg font-medium">Random Aliases</CardTitle>
-                                <CardDescription className="text-sm">
-                                    Auto-generated alias addresses
-                                </CardDescription>
+                                <CardDescription className="text-sm">Auto-generated alias addresses</CardDescription>
                             </div>
                         </div>
                     </CardHeader>
-                    <CardContent className="p-6 pt-0 space-y-3">
+                    <CardContent className="space-y-3 p-6 pt-0">
                         <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">Used</span>
                             <span className="font-medium">
@@ -94,7 +91,9 @@ export default async function UsagePage() {
                         </div>
                         <Progress value={randomPercent} className="h-2" />
                         {aliasLimits.random !== -1 && randomPercent >= 80 && (
-                            <p className={`text-sm ${randomPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}>
+                            <p
+                                className={`text-sm ${randomPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}
+                            >
                                 {randomPercent >= 100
                                     ? "You've reached your random alias limit. Upgrade for more."
                                     : `You're using ${Math.round(randomPercent)}% of your random aliases.`}
@@ -107,18 +106,16 @@ export default async function UsagePage() {
                 <Card className="rounded-3xl border-border/40 shadow-sm">
                     <CardHeader className="p-6 pb-3">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-xl bg-primary/10">
+                            <div className="rounded-xl bg-primary/10 p-2">
                                 <Mail className="h-5 w-5 text-primary" />
                             </div>
                             <div>
                                 <CardTitle className="text-lg font-medium">Custom Aliases</CardTitle>
-                                <CardDescription className="text-sm">
-                                    Personalized email addresses
-                                </CardDescription>
+                                <CardDescription className="text-sm">Personalized email addresses</CardDescription>
                             </div>
                         </div>
                     </CardHeader>
-                    <CardContent className="p-6 pt-0 space-y-3">
+                    <CardContent className="space-y-3 p-6 pt-0">
                         <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">Used</span>
                             <span className="font-medium">
@@ -127,7 +124,9 @@ export default async function UsagePage() {
                         </div>
                         <Progress value={customPercent} className="h-2" />
                         {aliasLimits.custom !== -1 && customPercent >= 80 && (
-                            <p className={`text-sm ${customPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}>
+                            <p
+                                className={`text-sm ${customPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}
+                            >
                                 {customPercent >= 100
                                     ? "You've reached your custom alias limit. Upgrade for more."
                                     : `You're using ${Math.round(customPercent)}% of your custom aliases.`}
@@ -140,7 +139,7 @@ export default async function UsagePage() {
                 <Card className="rounded-3xl border-border/40 shadow-sm">
                     <CardHeader className="p-6 pb-3">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-xl bg-primary/10">
+                            <div className="rounded-xl bg-primary/10 p-2">
                                 <Globe className="h-5 w-5 text-primary" />
                             </div>
                             <div>
@@ -151,7 +150,7 @@ export default async function UsagePage() {
                             </div>
                         </div>
                     </CardHeader>
-                    <CardContent className="p-6 pt-0 space-y-3">
+                    <CardContent className="space-y-3 p-6 pt-0">
                         <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">Used</span>
                             <span className="font-medium">
@@ -160,12 +159,12 @@ export default async function UsagePage() {
                         </div>
                         <Progress value={domainPercent} className="h-2" />
                         {aliasLimits.domains === 0 && (
-                            <p className="text-xs text-muted-foreground">
-                                Upgrade to Plus to add custom domains.
-                            </p>
+                            <p className="text-xs text-muted-foreground">Upgrade to Plus to add custom domains.</p>
                         )}
                         {aliasLimits.domains > 0 && domainPercent >= 80 && (
-                            <p className={`text-sm ${domainPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}>
+                            <p
+                                className={`text-sm ${domainPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}
+                            >
                                 {domainPercent >= 100
                                     ? "You've reached your domain limit. Upgrade for more."
                                     : `You're using ${Math.round(domainPercent)}% of your custom domains.`}
@@ -178,18 +177,16 @@ export default async function UsagePage() {
                 <Card className="rounded-3xl border-border/40 shadow-sm">
                     <CardHeader className="p-6 pb-3">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-xl bg-primary/10">
+                            <div className="rounded-xl bg-primary/10 p-2">
                                 <HardDrive className="h-5 w-5 text-primary" />
                             </div>
                             <div>
                                 <CardTitle className="text-lg font-medium">Bandwidth</CardTitle>
-                                <CardDescription className="text-sm">
-                                    Cumulative file uploads
-                                </CardDescription>
+                                <CardDescription className="text-sm">Cumulative file uploads</CardDescription>
                             </div>
                         </div>
                     </CardHeader>
-                    <CardContent className="p-6 pt-0 space-y-3">
+                    <CardContent className="space-y-3 p-6 pt-0">
                         <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">Used</span>
                             <span className="font-medium">
@@ -198,7 +195,9 @@ export default async function UsagePage() {
                         </div>
                         <Progress value={storagePercent} className="h-2" />
                         {storageLimit > 0 && storagePercent >= 80 && (
-                            <p className={`text-sm ${storagePercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}>
+                            <p
+                                className={`text-sm ${storagePercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}
+                            >
                                 {storagePercent >= 100
                                     ? "You've reached your storage limit. Upgrade for more."
                                     : `You're using ${Math.round(storagePercent)}% of your storage.`}
@@ -211,18 +210,16 @@ export default async function UsagePage() {
                 <Card className="rounded-3xl border-border/40 shadow-sm">
                     <CardHeader className="p-6 pb-3">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-xl bg-primary/10">
+                            <div className="rounded-xl bg-primary/10 p-2">
                                 <FileText className="h-5 w-5 text-primary" />
                             </div>
                             <div>
                                 <CardTitle className="text-lg font-medium">Forms</CardTitle>
-                                <CardDescription className="text-sm">
-                                    Active end-to-end encrypted forms
-                                </CardDescription>
+                                <CardDescription className="text-sm">Active end-to-end encrypted forms</CardDescription>
                             </div>
                         </div>
                     </CardHeader>
-                    <CardContent className="p-6 pt-0 space-y-3">
+                    <CardContent className="space-y-3 p-6 pt-0">
                         <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">Used</span>
                             <span className="font-medium">
@@ -231,7 +228,9 @@ export default async function UsagePage() {
                         </div>
                         <Progress value={formsPercent} className="h-2" />
                         {formLimits.forms !== -1 && formsPercent >= 80 && (
-                            <p className={`text-sm ${formsPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}>
+                            <p
+                                className={`text-sm ${formsPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}
+                            >
                                 {formsPercent >= 100
                                     ? "You've reached your form limit. Upgrade for more."
                                     : `You're using ${Math.round(formsPercent)}% of your forms.`}
@@ -244,27 +243,30 @@ export default async function UsagePage() {
                 <Card className="rounded-3xl border-border/40 shadow-sm">
                     <CardHeader className="p-6 pb-3">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-xl bg-primary/10">
+                            <div className="rounded-xl bg-primary/10 p-2">
                                 <Inbox className="h-5 w-5 text-primary" />
                             </div>
                             <div>
                                 <CardTitle className="text-lg font-medium">Form Submissions</CardTitle>
-                                <CardDescription className="text-sm">
-                                    This calendar month (UTC)
-                                </CardDescription>
+                                <CardDescription className="text-sm">This calendar month (UTC)</CardDescription>
                             </div>
                         </div>
                     </CardHeader>
-                    <CardContent className="p-6 pt-0 space-y-3">
+                    <CardContent className="space-y-3 p-6 pt-0">
                         <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">Used</span>
                             <span className="font-medium">
-                                {recentSubmissions.toLocaleString()} / {formLimits.submissionsPerMonth === -1 ? "∞" : formLimits.submissionsPerMonth.toLocaleString()}
+                                {recentSubmissions.toLocaleString()} /{" "}
+                                {formLimits.submissionsPerMonth === -1
+                                    ? "∞"
+                                    : formLimits.submissionsPerMonth.toLocaleString()}
                             </span>
                         </div>
                         <Progress value={submissionsPercent} className="h-2" />
                         {formLimits.submissionsPerMonth !== -1 && submissionsPercent >= 80 && (
-                            <p className={`text-sm ${submissionsPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}>
+                            <p
+                                className={`text-sm ${submissionsPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}
+                            >
                                 {submissionsPercent >= 100
                                     ? "You've reached your submissions limit. Upgrade for more."
                                     : `You're using ${Math.round(submissionsPercent)}% of your monthly submissions.`}
@@ -274,15 +276,24 @@ export default async function UsagePage() {
                 </Card>
 
                 {/* API Requests - Dynamic component */}
-                <ApiUsageCard wide={tier === 'pro'} />
+                <ApiUsageCard wide={tier === "pro"} />
 
                 {/* Upgrade Prompt Card — hidden for Pro users */}
-                {tier !== 'pro' && (
+                {tier !== "pro" && (
                     <Card className="rounded-3xl border-primary/20 bg-gradient-to-br from-primary/5 to-primary/10 shadow-sm">
                         <CardHeader className="p-6 pb-3">
                             <div className="flex items-center gap-3">
-                                <div className="p-2 rounded-xl bg-primary/20">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <div className="rounded-xl bg-primary/20 p-2">
+                                    <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        className="h-5 w-5 text-primary"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    >
                                         <path d="m3 16 4 4 4-4" />
                                         <path d="M7 20V4" />
                                         <path d="m21 8-4-4-4 4" />
@@ -297,14 +308,12 @@ export default async function UsagePage() {
                                 </div>
                             </div>
                         </CardHeader>
-                        <CardContent className="p-6 pt-0 space-y-3">
+                        <CardContent className="space-y-3 p-6 pt-0">
                             <p className="text-sm text-muted-foreground">
                                 Get more aliases, storage, and API requests with our Plus and Pro plans.
                             </p>
-                            <Button asChild className="rounded-full w-full">
-                                <Link href="/dashboard/billing">
-                                    View Plans
-                                </Link>
+                            <Button asChild className="w-full rounded-full">
+                                <Link href="/dashboard/billing">View Plans</Link>
                             </Button>
                         </CardContent>
                     </Card>

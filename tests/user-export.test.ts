@@ -90,48 +90,56 @@ describe("GET /api/user/export", () => {
     })
 
     it("serializes BigInt sizes and exposes only API-key prefixes", async () => {
-        mocks.dropFindMany.mockResolvedValue([{
-            id: "drop-1",
-            encryptedTitle: "ciphertext",
-            encryptedMessage: null,
-            downloads: 1,
-            maxDownloads: 2,
-            expiresAt: null,
-            customKey: false,
-            hideBranding: false,
-            deletedAt: null,
-            createdAt,
-            updatedAt,
-            files: [{
-                id: "file-1",
-                encryptedName: "encrypted-name",
-                size: BigInt(128),
-                mimeType: "application/octet-stream",
-            }],
-        }])
-        mocks.apiKeyFindMany.mockResolvedValue([{
-            keyPrefix: "ak_public",
-            label: "CLI",
-            createdAt,
-        }])
-        mocks.formFindMany.mockResolvedValue([{
-            id: "form-1",
-            title: "Intake",
-            description: null,
-            schemaJson: "{}",
-            active: true,
-            disabledByUser: false,
-            customKey: false,
-            maxSubmissions: null,
-            closesAt: null,
-            hideBranding: false,
-            allowFileUploads: false,
-            submissionsCount: 3,
-            takenDown: false,
-            deletedAt: null,
-            createdAt,
-            updatedAt,
-        }])
+        mocks.dropFindMany.mockResolvedValue([
+            {
+                id: "drop-1",
+                encryptedTitle: "ciphertext",
+                encryptedMessage: null,
+                downloads: 1,
+                maxDownloads: 2,
+                expiresAt: null,
+                customKey: false,
+                hideBranding: false,
+                deletedAt: null,
+                createdAt,
+                updatedAt,
+                files: [
+                    {
+                        id: "file-1",
+                        encryptedName: "encrypted-name",
+                        size: BigInt(128),
+                        mimeType: "application/octet-stream",
+                    },
+                ],
+            },
+        ])
+        mocks.apiKeyFindMany.mockResolvedValue([
+            {
+                keyPrefix: "ak_public",
+                label: "CLI",
+                createdAt,
+            },
+        ])
+        mocks.formFindMany.mockResolvedValue([
+            {
+                id: "form-1",
+                title: "Intake",
+                description: null,
+                schemaJson: "{}",
+                active: true,
+                disabledByUser: false,
+                customKey: false,
+                maxSubmissions: null,
+                closesAt: null,
+                hideBranding: false,
+                allowFileUploads: false,
+                submissionsCount: 3,
+                takenDown: false,
+                deletedAt: null,
+                createdAt,
+                updatedAt,
+            },
+        ])
         const { GET } = await import("@/app/api/user/export/route")
 
         const response = await GET()
@@ -147,11 +155,13 @@ describe("GET /api/user/export", () => {
             createdAt: createdAt.toISOString(),
             updatedAt: updatedAt.toISOString(),
         })
-        expect(body.apiKeys).toEqual([{
-            prefix: "ak_public",
-            label: "CLI",
-            createdAt: createdAt.toISOString(),
-        }])
+        expect(body.apiKeys).toEqual([
+            {
+                prefix: "ak_public",
+                label: "CLI",
+                createdAt: createdAt.toISOString(),
+            },
+        ])
         expect(response.headers.get("content-disposition")).toMatch(
             /^attachment; filename="anon-li-export-\d{4}-\d{2}-\d{2}\.json"$/,
         )

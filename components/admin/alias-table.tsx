@@ -54,7 +54,7 @@ const filterOptions = [
     { value: "all", label: "All Aliases" },
     { value: "active", label: "Active" },
     { value: "inactive", label: "Inactive" },
-    { value: "scheduled", label: "Scheduled removal" }
+    { value: "scheduled", label: "Scheduled removal" },
 ]
 
 export function AliasTable({ aliases, total, page, totalPages, search, filter }: AliasTableProps) {
@@ -81,23 +81,22 @@ export function AliasTable({ aliases, total, page, totalPages, search, filter }:
     const columns: Column<Alias>[] = [
         {
             header: "Alias",
-            accessor: (alias) => (
-                <code className="text-sm">{alias.email}</code>
-            )
+            accessor: (alias) => <code className="text-sm">{alias.email}</code>,
         },
         {
             header: "Owner",
-            accessor: (alias) => alias.user ? (
-                <Link
-                    href={`/admin/users/${alias.user.id}`}
-                    className="text-sm hover:underline"
-                    onClick={(e) => e.stopPropagation()}
-                >
-                    {alias.user.email}
-                </Link>
-            ) : (
-                <span className="text-sm text-muted-foreground">Org-owned</span>
-            )
+            accessor: (alias) =>
+                alias.user ? (
+                    <Link
+                        href={`/admin/users/${alias.user.id}`}
+                        className="text-sm hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {alias.user.email}
+                    </Link>
+                ) : (
+                    <span className="text-sm text-muted-foreground">Org-owned</span>
+                ),
         },
         {
             header: "Recipients",
@@ -107,19 +106,19 @@ export function AliasTable({ aliases, total, page, totalPages, search, filter }:
                         <>
                             <span className="font-mono">{alias.recipients[0]?.email}</span>
                             {alias.recipients.length > 1 && (
-                                <span className="text-muted-foreground ml-1">
-                                    +{alias.recipients.length - 1}
-                                </span>
+                                <span className="ml-1 text-muted-foreground">+{alias.recipients.length - 1}</span>
                             )}
                             {alias.recipients.some((recipient) => recipient.source === "legacy") && (
-                                <Badge variant="outline" className="ml-2 text-xs">Legacy</Badge>
+                                <Badge variant="outline" className="ml-2 text-xs">
+                                    Legacy
+                                </Badge>
                             )}
                         </>
                     ) : (
                         <span className="text-muted-foreground">No recipient</span>
                     )}
                 </div>
-            )
+            ),
         },
         {
             header: "Status",
@@ -128,11 +127,9 @@ export function AliasTable({ aliases, total, page, totalPages, search, filter }:
                     <Badge variant={alias.active ? "secondary" : "outline"}>
                         {alias.active ? "Active" : "Inactive"}
                     </Badge>
-                    {alias.scheduledForRemovalAt && (
-                        <Badge variant="destructive">Scheduled</Badge>
-                    )}
+                    {alias.scheduledForRemovalAt && <Badge variant="destructive">Scheduled</Badge>}
                 </div>
-            )
+            ),
         },
         {
             header: "Emails",
@@ -140,12 +137,10 @@ export function AliasTable({ aliases, total, page, totalPages, search, filter }:
                 <div className="text-sm">
                     {alias.emailsReceived} received
                     {alias.emailsBlocked > 0 && (
-                        <span className="text-muted-foreground ml-1">
-                            · {alias.emailsBlocked} blocked
-                        </span>
+                        <span className="ml-1 text-muted-foreground">· {alias.emailsBlocked} blocked</span>
                     )}
                 </div>
-            )
+            ),
         },
         {
             header: "Last Email",
@@ -153,15 +148,11 @@ export function AliasTable({ aliases, total, page, totalPages, search, filter }:
                 <div className="text-sm text-muted-foreground">
                     {alias.lastEmailAt ? formatDate(alias.lastEmailAt) : "Never"}
                 </div>
-            )
+            ),
         },
         {
             header: "Created",
-            accessor: (alias) => (
-                <div className="text-sm text-muted-foreground">
-                    {formatDate(alias.createdAt)}
-                </div>
-            )
+            accessor: (alias) => <div className="text-sm text-muted-foreground">{formatDate(alias.createdAt)}</div>,
         },
         {
             header: "",
@@ -177,8 +168,8 @@ export function AliasTable({ aliases, total, page, totalPages, search, filter }:
                 >
                     <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
                 </Button>
-            )
-        }
+            ),
+        },
     ]
 
     return (
@@ -204,7 +195,8 @@ export function AliasTable({ aliases, total, page, totalPages, search, filter }:
                     <AlertDialogHeader>
                         <AlertDialogTitle>Delete Alias</AlertDialogTitle>
                         <AlertDialogDescription>
-                            This will permanently delete this alias. Emails sent to this address will no longer be forwarded. This action cannot be undone.
+                            This will permanently delete this alias. Emails sent to this address will no longer be
+                            forwarded. This action cannot be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

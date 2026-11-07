@@ -1,19 +1,9 @@
 import { prisma } from "@/lib/prisma"
 import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api-response"
-import {
-    getCredentialAccount,
-    getVaultSession,
-    hashCredentialSecret,
-    verifyCredentialSecret,
-} from "@/lib/vault/server"
+import { getCredentialAccount, getVaultSession, hashCredentialSecret, verifyCredentialSecret } from "@/lib/vault/server"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
 import { enforceVaultRequestGuards } from "@/lib/vault/http"
-import {
-    authSaltSchema,
-    authSecretSchema,
-    vaultSaltSchema,
-    wrappedVaultKeySchema,
-} from "@/lib/vault/validation"
+import { authSaltSchema, authSecretSchema, vaultSaltSchema, wrappedVaultKeySchema } from "@/lib/vault/validation"
 import { z } from "zod"
 
 const ROUTE_NAME = "change-password"
@@ -37,9 +27,16 @@ export async function POST(request: Request) {
             // client can offer a re-sign-in instead of a generic failure.
             const staleSession = await getVaultSession({ require2FA: true })
             logVaultWarn(ROUTE_NAME, "Vault password change requires a fresh session", { requestId })
-            return withNoStore(staleSession
-                ? apiError("Please sign in again to change your password", ErrorCodes.SESSION_NOT_FRESH, requestId, 401)
-                : apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401))
+            return withNoStore(
+                staleSession
+                    ? apiError(
+                          "Please sign in again to change your password",
+                          ErrorCodes.SESSION_NOT_FRESH,
+                          requestId,
+                          401,
+                      )
+                    : apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401),
+            )
         }
 
         const blocked = await enforceVaultRequestGuards({
@@ -123,10 +120,15 @@ export async function POST(request: Request) {
             return updated
         })
 
-        return withNoStore(apiSuccess({
-            vaultId: updatedSecurity.id,
-            vaultGeneration: updatedSecurity.vaultGeneration,
-        }, requestId))
+        return withNoStore(
+            apiSuccess(
+                {
+                    vaultId: updatedSecurity.id,
+                    vaultGeneration: updatedSecurity.vaultGeneration,
+                },
+                requestId,
+            ),
+        )
     } catch (error) {
         logVaultError(ROUTE_NAME, "Vault password change failed", error, { requestId })
         return withNoStore(apiError("Internal server error", ErrorCodes.INTERNAL_ERROR, requestId, 500))

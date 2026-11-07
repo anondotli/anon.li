@@ -33,7 +33,9 @@ vi.mock("@/components/ui/select", () => {
 let tokenCounter = 0
 vi.mock("@/components/ui/turnstile", () => ({
     Turnstile: ({ onVerify }: { onVerify: (token: string) => void }) => (
-        <button type="button" onClick={() => onVerify(`token-${++tokenCounter}`)}>solve-turnstile</button>
+        <button type="button" onClick={() => onVerify(`token-${++tokenCounter}`)}>
+            solve-turnstile
+        </button>
     ),
 }))
 
@@ -62,7 +64,9 @@ describe("ReportAbuseForm Turnstile retry", () => {
 
     it("requests a fresh token after a server error and retries with it", async () => {
         fetchMock
-            .mockResolvedValueOnce(new Response(JSON.stringify({ error: "Turnstile verification failed" }), { status: 400 }))
+            .mockResolvedValueOnce(
+                new Response(JSON.stringify({ error: "Turnstile verification failed" }), { status: 400 }),
+            )
             .mockResolvedValueOnce(new Response(JSON.stringify({ trackingToken: "a".repeat(32) }), { status: 200 }))
 
         render(<ReportAbuseForm />)

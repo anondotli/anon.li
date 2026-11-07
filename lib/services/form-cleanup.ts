@@ -54,10 +54,12 @@ function cleanupScope(owner: CleanupFormOwner): OwnerScope | null {
  * marker): the subscription may recover, so responses must not be purged under
  * free retention in the meantime. Null when the owner is not in dunning.
  */
-function dunningRetentionDays(user: {
-    downgradedAt: Date | null
-    subscriptions: { status: string; provider: string; tier: string; lossNotifiedAt: Date | null }[]
-} | null): number | null {
+function dunningRetentionDays(
+    user: {
+        downgradedAt: Date | null
+        subscriptions: { status: string; provider: string; tier: string; lossNotifiedAt: Date | null }[]
+    } | null,
+): number | null {
     if (!user || !isWithinDunningWindow(user.downgradedAt)) return null
     let best: number | null = null
     for (const subscription of user.subscriptions) {
@@ -185,10 +187,15 @@ export class FormCleanupService {
                 },
             })
             const formById = new Map(forms.map((form) => [form.id, form]))
-            const ownerByFormId = new Map(forms.map((form) => [form.id, {
-                userId: form.userId,
-                organizationId: form.organizationId,
-            }]))
+            const ownerByFormId = new Map(
+                forms.map((form) => [
+                    form.id,
+                    {
+                        userId: form.userId,
+                        organizationId: form.organizationId,
+                    },
+                ]),
+            )
 
             // Resolve retention per OWNER (org or user), deduped. An org-owned
             // form derives retention from the ORG plan — NOT the creator — so it
@@ -207,12 +214,11 @@ export class FormCleanupService {
                     continue
                 }
                 try {
-                    const { limits, subscribed } = await getFormOwnerEntitlements({ userId: form.userId, organizationId: form.organizationId })
-                    if (
-                        form.organizationId
-                        && !subscribed
-                        && !form.organization?.formRetentionGraceUntil
-                    ) {
+                    const { limits, subscribed } = await getFormOwnerEntitlements({
+                        userId: form.userId,
+                        organizationId: form.organizationId,
+                    })
+                    if (form.organizationId && !subscribed && !form.organization?.formRetentionGraceUntil) {
                         logger.warn("Skipping retention cleanup until organization grace is established", {
                             organizationId: form.organizationId,
                         })
@@ -237,19 +243,21 @@ export class FormCleanupService {
             const expired = candidates.filter((c) => {
                 const form = formById.get(c.formId)
                 if (!form) return false
-                if (form?.organization?.formRetentionGraceUntil
-                    && form.organization.formRetentionGraceUntil.getTime() > now
+                if (
+                    form?.organization?.formRetentionGraceUntil &&
+                    form.organization.formRetentionGraceUntil.getTime() > now
                 ) {
                     return false
                 }
                 if (
-                    !form.organizationId
-                    && !form.user?.downgradedAt
-                    && form.user?.subscriptions?.some((subscription) => (
-                        (subscription.status === "active" || subscription.status === "trialing")
-                        && subscription.currentPeriodEnd
-                        && subscription.currentPeriodEnd.getTime() + DAY_MS <= now
-                    ))
+                    !form.organizationId &&
+                    !form.user?.downgradedAt &&
+                    form.user?.subscriptions?.some(
+                        (subscription) =>
+                            (subscription.status === "active" || subscription.status === "trialing") &&
+                            subscription.currentPeriodEnd &&
+                            subscription.currentPeriodEnd.getTime() + DAY_MS <= now,
+                    )
                 ) {
                     // A stale active-status row means billing reconciliation has
                     // not yet established downgradedAt. Never let destructive
@@ -292,11 +300,19 @@ export class FormCleanupService {
                                 try {
                                     await DropService.deleteDrop(sub.attachedDropId, personalScope(owner.userId))
                                 } catch {
-                                    logger.warn("Failed to delete attached drop during submission cleanup", { submissionId: sub.id, dropId: sub.attachedDropId, error: e })
+                                    logger.warn("Failed to delete attached drop during submission cleanup", {
+                                        submissionId: sub.id,
+                                        dropId: sub.attachedDropId,
+                                        error: e,
+                                    })
                                     await markAttachmentDropForReaping(sub.attachedDropId)
                                 }
                             } else {
-                                logger.warn("Failed to delete attached drop during submission cleanup", { submissionId: sub.id, dropId: sub.attachedDropId, error: e })
+                                logger.warn("Failed to delete attached drop during submission cleanup", {
+                                    submissionId: sub.id,
+                                    dropId: sub.attachedDropId,
+                                    error: e,
+                                })
                                 // Deleting the submission unlinks the drop; soft-delete so cleanup reaps it.
                                 await markAttachmentDropForReaping(sub.attachedDropId)
                             }
@@ -384,11 +400,19 @@ export class FormCleanupService {
                                     try {
                                         await DropService.deleteDrop(sub.attachedDropId, personalScope(form.userId))
                                     } catch {
-                                        logger.warn("Failed to delete attached drop during form cleanup", { formId: form.id, dropId: sub.attachedDropId, error: e })
+                                        logger.warn("Failed to delete attached drop during form cleanup", {
+                                            formId: form.id,
+                                            dropId: sub.attachedDropId,
+                                            error: e,
+                                        })
                                         await markAttachmentDropForReaping(sub.attachedDropId)
                                     }
                                 } else {
-                                    logger.warn("Failed to delete attached drop during form cleanup", { formId: form.id, dropId: sub.attachedDropId, error: e })
+                                    logger.warn("Failed to delete attached drop during form cleanup", {
+                                        formId: form.id,
+                                        dropId: sub.attachedDropId,
+                                        error: e,
+                                    })
                                     // The form delete unlinks the drop; soft-delete so cleanup reaps it.
                                     await markAttachmentDropForReaping(sub.attachedDropId)
                                 }

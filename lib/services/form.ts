@@ -32,10 +32,7 @@ import { DAY_MS } from "@/lib/constants"
 import { plaintextSizeFromEncrypted } from "@/lib/drop-size"
 import { FormSchemaDoc, withFormMeta, type FormSchemaDoc as FormSchemaDocType } from "@/lib/form-schema"
 import { hashUploadToken } from "@/lib/services/drop-upload-token"
-import {
-    effectiveFormFileCap,
-    validateAttachmentManifestAgainstSchema,
-} from "@/lib/services/form-upload"
+import { effectiveFormFileCap, validateAttachmentManifestAgainstSchema } from "@/lib/services/form-upload"
 import { persistOwnedFormKey, type OwnerKeyOrgBinding } from "@/lib/vault/form-owner-keys"
 import { getFormOwnerEntitlements } from "@/lib/services/form-entitlements"
 import { markAttachmentDropForReaping } from "@/lib/services/form-attachment-drop"
@@ -207,7 +204,12 @@ function assertOwnerCanAccept(form: FormOwnerPolicyState, requiresFileUpload = f
     }
 }
 
-function assertFormOpen(form: Pick<Form, "deletedAt" | "takenDown" | "active" | "disabledByUser" | "closesAt" | "maxSubmissions" | "submissionsCount">): void {
+function assertFormOpen(
+    form: Pick<
+        Form,
+        "deletedAt" | "takenDown" | "active" | "disabledByUser" | "closesAt" | "maxSubmissions" | "submissionsCount"
+    >,
+): void {
     if (form.deletedAt) throw new NotFoundError("Form not found")
     if (form.takenDown) throw new ForbiddenError("Form unavailable")
     if (!form.active || form.disabledByUser) throw new ForbiddenError("Form is closed")
@@ -288,10 +290,7 @@ function startOfCurrentUtcMonth(now = new Date()): Date {
 }
 
 /** Read-only check of the owner-wide monthly cap (-1 = unlimited). */
-async function ownerUnderMonthlySubmissionCap(
-    owner: FormOwnerIdentity,
-    submissionsPerMonth: number,
-): Promise<boolean> {
+async function ownerUnderMonthlySubmissionCap(owner: FormOwnerIdentity, submissionsPerMonth: number): Promise<boolean> {
     if (submissionsPerMonth === -1) return true
     const used = await countRecentOwnerSubmissions(prisma, owner, startOfCurrentUtcMonth())
     return used < submissionsPerMonth
@@ -349,10 +348,7 @@ export class FormService {
             })
         }
 
-        if (
-            input.maxFileSizeOverride != null &&
-            input.maxFileSizeOverride > limits.maxSubmissionFileSize
-        ) {
+        if (input.maxFileSizeOverride != null && input.maxFileSizeOverride > limits.maxSubmissionFileSize) {
             throw new UpgradeRequiredError("File upload limit exceeds your Form plan.", {
                 scope: "form_file_uploads",
                 currentTier: tiers.form,
@@ -393,16 +389,13 @@ export class FormService {
                 where: { ...ownerWhere(scope), deletedAt: null },
             })
             if (limits.forms !== -1 && existing >= limits.forms) {
-                throw new UpgradeRequiredError(
-                    `Your plan allows ${limits.forms} forms. Upgrade to create more.`,
-                    {
-                        scope: "form_forms",
-                        currentTier: tiers.form,
-                        suggestedTier: nextFormTier(tiers.form),
-                        currentValue: existing,
-                        limitValue: limits.forms,
-                    },
-                )
+                throw new UpgradeRequiredError(`Your plan allows ${limits.forms} forms. Upgrade to create more.`, {
+                    scope: "form_forms",
+                    currentTier: tiers.form,
+                    suggestedTier: nextFormTier(tiers.form),
+                    currentValue: existing,
+                    limitValue: limits.forms,
+                })
             }
 
             const created = await tx.form.create({
@@ -541,15 +534,19 @@ export class FormService {
         // Re-resolve owner entitlements at render so a downgrade (Pro → Plus/Free)
         // forces branding back on, even if Form.hideBranding is still true in DB.
         // Org forms resolve from the org plan, not the (possibly departed) creator.
-        const { limits: ownerLimits, subscribed } = await getFormOwnerEntitlements({ userId: form.userId, organizationId: form.organizationId })
+        const { limits: ownerLimits, subscribed } = await getFormOwnerEntitlements({
+            userId: form.userId,
+            organizationId: form.organizationId,
+        })
         const effectiveHideBranding = form.hideBranding && ownerLimits.removeBranding
         const accepting = ownerCanAccept(form)
         // Mirror assertAcceptingSubmissions so a capped form renders closed
         // instead of failing only after the respondent fills it in.
         const underSubmissionCap = !form.maxSubmissions || form.submissionsCount < form.maxSubmissions
-        const underMonthlyCap = !accepting || !underSubmissionCap || !form.active || form.disabledByUser
-            ? true
-            : await ownerUnderMonthlySubmissionCap(form, ownerLimits.submissionsPerMonth)
+        const underMonthlyCap =
+            !accepting || !underSubmissionCap || !form.active || form.disabledByUser
+                ? true
+                : await ownerUnderMonthlySubmissionCap(form, ownerLimits.submissionsPerMonth)
 
         return {
             id: form.id,
@@ -562,13 +559,14 @@ export class FormService {
             salt: form.salt,
             customKeyData: form.customKeyData,
             customKeyIv: form.customKeyIv,
-            active: form.active
-                && !form.disabledByUser
-                && subscribed
-                && accepting
-                && underSubmissionCap
-                && underMonthlyCap
-                && (!form.customKey || ownerLimits.customKey),
+            active:
+                form.active &&
+                !form.disabledByUser &&
+                subscribed &&
+                accepting &&
+                underSubmissionCap &&
+                underMonthlyCap &&
+                (!form.customKey || ownerLimits.customKey),
             hideBranding: effectiveHideBranding,
             closesAt: form.closesAt,
             allowFileUploads: form.allowFileUploads && ownerCanAcceptFiles(form),
@@ -581,20 +579,22 @@ export class FormService {
         if (!form || form.deletedAt) throw new NotFoundError("Form not found")
         // Closing/capping a shared form or changing who can open it (password)
         // affects the whole team, exactly like toggling it → admin+ in org context.
-        const changesLifecycle = (
-            (input.active !== undefined && input.active !== form.active)
-            || (input.disabledByUser !== undefined && input.disabledByUser !== form.disabledByUser)
-            || (input.closesAt !== undefined && closesAtChanged(form.closesAt, input.closesAt))
-            || (input.maxSubmissions !== undefined && input.maxSubmissions !== form.maxSubmissions)
-            || (input.customKey !== undefined && (input.customKey !== form.customKey || input.customKey))
-        )
+        const changesLifecycle =
+            (input.active !== undefined && input.active !== form.active) ||
+            (input.disabledByUser !== undefined && input.disabledByUser !== form.disabledByUser) ||
+            (input.closesAt !== undefined && closesAtChanged(form.closesAt, input.closesAt)) ||
+            (input.maxSubmissions !== undefined && input.maxSubmissions !== form.maxSubmissions) ||
+            (input.customKey !== undefined && (input.customKey !== form.customKey || input.customKey))
         if (changesLifecycle) {
             assertCanManage(form, scope)
         } else {
             assertCanAccess(form, scope)
         }
 
-        const { limits, tiers } = await getFormOwnerEntitlements({ userId: scope.userId, organizationId: scope.organizationId })
+        const { limits, tiers } = await getFormOwnerEntitlements({
+            userId: scope.userId,
+            organizationId: scope.organizationId,
+        })
 
         if (input.hideBranding === true && !limits.removeBranding) {
             throw new UpgradeRequiredError("Branding removal requires Pro.", {
@@ -618,9 +618,8 @@ export class FormService {
             {
                 title: input.title ?? form.title,
                 description: input.description !== undefined ? input.description : form.description,
-                notifyOnSubmission: input.notifyOnSubmission !== undefined
-                    ? input.notifyOnSubmission
-                    : form.notifyEmailFallback,
+                notifyOnSubmission:
+                    input.notifyOnSubmission !== undefined ? input.notifyOnSubmission : form.notifyEmailFallback,
             },
         )
         const schemaHasFileUploads = nextSchema.fields.some((field) => field.type === "file")
@@ -633,11 +632,7 @@ export class FormService {
             })
         }
 
-
-        if (
-            input.maxFileSizeOverride != null &&
-            input.maxFileSizeOverride > limits.maxSubmissionFileSize
-        ) {
+        if (input.maxFileSizeOverride != null && input.maxFileSizeOverride > limits.maxSubmissionFileSize) {
             throw new UpgradeRequiredError("File upload limit exceeds your Form plan.", {
                 scope: "form_file_uploads",
                 currentTier: tiers.form,
@@ -652,7 +647,10 @@ export class FormService {
             data: {
                 ...(input.title !== undefined && { title: input.title }),
                 ...(input.description !== undefined && { description: input.description }),
-                ...((input.schema !== undefined || input.title !== undefined || input.description !== undefined || input.notifyOnSubmission !== undefined) && { schemaJson: JSON.stringify(nextSchema) }),
+                ...((input.schema !== undefined ||
+                    input.title !== undefined ||
+                    input.description !== undefined ||
+                    input.notifyOnSubmission !== undefined) && { schemaJson: JSON.stringify(nextSchema) }),
                 ...(input.active !== undefined && { active: input.active }),
                 ...(input.disabledByUser !== undefined && { disabledByUser: input.disabledByUser }),
                 allowFileUploads: schemaHasFileUploads,
@@ -670,10 +668,10 @@ export class FormService {
                 }),
                 ...(input.customKey !== undefined && {
                     customKey: input.customKey,
-                    salt: input.customKey ? input.salt ?? null : null,
-                    customKeyData: input.customKey ? input.customKeyData ?? null : null,
-                    customKeyIv: input.customKey ? input.customKeyIv ?? null : null,
-                    customKeyVerifier: input.customKey ? input.customKeyVerifier ?? null : null,
+                    salt: input.customKey ? (input.salt ?? null) : null,
+                    customKeyData: input.customKey ? (input.customKeyData ?? null) : null,
+                    customKeyIv: input.customKey ? (input.customKeyIv ?? null) : null,
+                    customKeyVerifier: input.customKey ? (input.customKeyVerifier ?? null) : null,
                 }),
             },
         })
@@ -770,7 +768,11 @@ export class FormService {
                             // Log the original scoped failure below.
                         }
                     }
-                    logger.warn("Failed to delete attached drop for submission", { submissionId: sub.id, dropId: sub.attachedDropId, error: err })
+                    logger.warn("Failed to delete attached drop for submission", {
+                        submissionId: sub.id,
+                        dropId: sub.attachedDropId,
+                        error: err,
+                    })
                     // The form delete unlinks it; soft-delete so cleanup reaps it.
                     await markAttachmentDropForReaping(sub.attachedDropId)
                 }
@@ -937,11 +939,7 @@ export class FormService {
                 if (!attachedDrop || attachedDrop.deletedAt) {
                     throw new ValidationError("Attached drop not found")
                 }
-                if (
-                    attachedDrop.takenDown
-                    || attachedDrop.disabled
-                    || attachedDrop.formStagingId !== formId
-                ) {
+                if (attachedDrop.takenDown || attachedDrop.disabled || attachedDrop.formStagingId !== formId) {
                     throw new ValidationError("Attached drop is not available")
                 }
                 const ownerMatches = liveForm.organizationId
@@ -960,13 +958,11 @@ export class FormService {
                     payload.attachmentManifest ?? [],
                     attachedDrop.files,
                 )
-                const attachmentLimit = effectiveFormFileCap(
-                    liveForm,
-                    liveLimits.maxSubmissionFileSize,
+                const attachmentLimit = effectiveFormFileCap(liveForm, liveLimits.maxSubmissionFileSize)
+                const plaintextBytes = attachedDrop.files.reduce(
+                    (sum, file) => sum + plaintextSizeFromEncrypted(Number(file.size), file.chunkCount ?? 1),
+                    0,
                 )
-                const plaintextBytes = attachedDrop.files.reduce((sum, file) => (
-                    sum + plaintextSizeFromEncrypted(Number(file.size), file.chunkCount ?? 1)
-                ), 0)
                 if (plaintextBytes > attachmentLimit) {
                     throw new UpgradeRequiredError("Attachment size exceeds this form's file upload limit.", {
                         scope: "form_file_uploads",
@@ -1033,12 +1029,14 @@ export class FormService {
                 },
             })
             await tx.formUsageEvent.createMany({
-                data: [{
-                    id: created.id,
-                    userId: liveForm.organizationId ? null : liveForm.userId,
-                    organizationId: liveForm.organizationId,
-                    createdAt: created.createdAt,
-                }],
+                data: [
+                    {
+                        id: created.id,
+                        userId: liveForm.organizationId ? null : liveForm.userId,
+                        organizationId: liveForm.organizationId,
+                        createdAt: created.createdAt,
+                    },
+                ],
                 skipDuplicates: true,
             })
             return created
@@ -1072,9 +1070,7 @@ export class FormService {
                     createdAt: true,
                     readAt: true,
                     attachedDropId: true,
-                    ...(includePayload
-                        ? { ephemeralPubKey: true, iv: true, encryptedPayload: true }
-                        : {}),
+                    ...(includePayload ? { ephemeralPubKey: true, iv: true, encryptedPayload: true } : {}),
                 },
             }),
             prisma.formSubmission.count({ where }),
@@ -1122,10 +1118,7 @@ export class FormService {
         return { total, unread, withAttachments }
     }
 
-    static async getSubmission(
-        submissionId: string,
-        scope: OwnerScope,
-    ): Promise<SubmissionDetail> {
+    static async getSubmission(submissionId: string, scope: OwnerScope): Promise<SubmissionDetail> {
         const sub = await prisma.formSubmission.findUnique({
             where: { id: submissionId },
             include: { form: { select: { userId: true, organizationId: true, deletedAt: true } } },

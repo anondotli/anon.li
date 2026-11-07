@@ -59,10 +59,7 @@ function authRateLimitIdentifier(kind: "actor" | "target", value: string): strin
     const secret = process.env.AUTH_SECRET
     if (!secret) throw new Error("AUTH_SECRET is required for auth rate limiting")
 
-    const digest = createHmac("sha256", secret)
-        .update(`auth-rate-limit:${kind}:`)
-        .update(value)
-        .digest("hex")
+    const digest = createHmac("sha256", secret).update(`auth-rate-limit:${kind}:`).update(value).digest("hex")
 
     return `${kind}:${digest}`
 }
@@ -225,7 +222,10 @@ export const auth = betterAuth({
                 beforeCreateOrganization: async ({ organization }) => {
                     const result = validateOrganizationName(organization.name)
                     if (result.error || !result.name) {
-                        throw APIError.from("BAD_REQUEST", { message: result.error ?? "Invalid team name", code: "INVALID_ORG_NAME" })
+                        throw APIError.from("BAD_REQUEST", {
+                            message: result.error ?? "Invalid team name",
+                            code: "INVALID_ORG_NAME",
+                        })
                     }
                     return { data: { ...organization, name: result.name } }
                 },
@@ -233,7 +233,10 @@ export const auth = betterAuth({
                     if (organization.name !== undefined) {
                         const result = validateOrganizationName(organization.name)
                         if (result.error || !result.name) {
-                            throw APIError.from("BAD_REQUEST", { message: result.error ?? "Invalid team name", code: "INVALID_ORG_NAME" })
+                            throw APIError.from("BAD_REQUEST", {
+                                message: result.error ?? "Invalid team name",
+                                code: "INVALID_ORG_NAME",
+                            })
                         }
                         return { data: { ...organization, name: result.name } }
                     }
@@ -248,7 +251,12 @@ export const auth = betterAuth({
                 },
                 afterAddMember: async ({ member, organization }) => {
                     const actorId = (await resolveActorId()) ?? member.userId
-                    recordMemberAdded({ actorId, targetUserId: member.userId, organizationId: organization.id, role: member.role })
+                    recordMemberAdded({
+                        actorId,
+                        targetUserId: member.userId,
+                        organizationId: organization.id,
+                        role: member.role,
+                    })
                     // Product analytics: attribute the seat to the joining member so
                     // their activation journey stays trackable.
                     trackServerEvent(member.userId, "seat_added", {
@@ -258,7 +266,12 @@ export const auth = betterAuth({
                 },
                 afterRemoveMember: async ({ member, organization }) => {
                     const actorId = (await resolveActorId()) ?? member.userId
-                    recordMemberRemoved({ actorId, targetUserId: member.userId, organizationId: organization.id, role: member.role })
+                    recordMemberRemoved({
+                        actorId,
+                        targetUserId: member.userId,
+                        organizationId: organization.id,
+                        role: member.role,
+                    })
                     // Revoke the removed member's grant to the org vault key (soft
                     // revocation) and their org API keys, and persistently flag that
                     // a key rotation is recommended (full forward secrecy needs an
@@ -356,10 +369,7 @@ export const auth = betterAuth({
                     }
                     const email = normalizeAuthEmail(user.email)
                     if (email) {
-                        const emailLimit = await rateLimit(
-                            "loginRegister",
-                            authRateLimitIdentifier("target", email),
-                        )
+                        const emailLimit = await rateLimit("loginRegister", authRateLimitIdentifier("target", email))
                         if (emailLimit) {
                             return false
                         }
@@ -397,15 +407,17 @@ export const auth = betterAuth({
                 attempts: ReadonlyArray<readonly [type: Parameters<typeof rateLimit>[0], identifier?: string]>,
                 code: string,
             ) => {
-                const results = await Promise.all(attempts.map(([type, identifier]) =>
-                    identifier === undefined ? rateLimit(type) : rateLimit(type, identifier),
-                ))
+                const results = await Promise.all(
+                    attempts.map(([type, identifier]) =>
+                        identifier === undefined ? rateLimit(type) : rateLimit(type, identifier),
+                    ),
+                )
                 // Prefer reporting an outage: a 503 means the limit could not be checked.
                 const limited = results.find((r) => r && isRateLimitOutage(r)) ?? results.find(Boolean)
                 if (limited) throw rateLimitedAuthError(limited, code)
             }
 
-            const resolveSession = async () => ctx.context.session ?? await getSessionFromCtx(ctx)
+            const resolveSession = async () => ctx.context.session ?? (await getSessionFromCtx(ctx))
             await mcpOAuthBeforeHook(ctx, resolveSession)
             await organizationBeforeHook(ctx, resolveSession)
 
@@ -413,10 +425,7 @@ export const auth = betterAuth({
             // (mirrors the sign-up guard in databaseHooks.user.create).
             if (ctx.path === "/sign-in/email") {
                 const target = targetEmail()
-                await enforce(
-                    target ? [["signIn"], ["signIn", target]] : [["signIn"]],
-                    "SIGN_IN_RATE_LIMITED",
-                )
+                await enforce(target ? [["signIn"], ["signIn", target]] : [["signIn"]], "SIGN_IN_RATE_LIMITED")
                 return
             }
 
@@ -425,10 +434,7 @@ export const auth = betterAuth({
             // additionally bound valid CAPTCHA submissions and mailbox flooding.
             if (ctx.path === "/sign-in/magic-link") {
                 const target = targetEmail()
-                await enforce(
-                    target ? [["signIn"], ["signIn", target]] : [["signIn"]],
-                    "MAGIC_LINK_RATE_LIMITED",
-                )
+                await enforce(target ? [["signIn"], ["signIn", target]] : [["signIn"]], "MAGIC_LINK_RATE_LIMITED")
                 return
             }
 
@@ -437,9 +443,7 @@ export const auth = betterAuth({
             if (ctx.path === "/request-password-reset") {
                 const target = targetEmail()
                 await enforce(
-                    target
-                        ? [["passwordReset"], ["passwordResetEmail", target]]
-                        : [["passwordReset"]],
+                    target ? [["passwordReset"], ["passwordResetEmail", target]] : [["passwordReset"]],
                     "PASSWORD_RESET_RATE_LIMITED",
                 )
                 return
@@ -468,11 +472,9 @@ export const auth = betterAuth({
             // inviter, and recipient mailbox so none can independently send an
             // unbounded number of messages.
             if (ctx.path === "/organization/invite-member") {
-                const session = ctx.context.session ?? await getSessionFromCtx(ctx)
+                const session = ctx.context.session ?? (await getSessionFromCtx(ctx))
                 const target = targetEmail()
-                const actor = session?.user.id
-                    ? authRateLimitIdentifier("actor", session.user.id)
-                    : null
+                const actor = session?.user.id ? authRateLimitIdentifier("actor", session.user.id) : null
                 const attempts: Array<readonly [type: Parameters<typeof rateLimit>[0], identifier?: string]> = [
                     ["orgInvite"],
                 ]

@@ -1,9 +1,9 @@
-import { EmailLayout } from "./layout";
-import { emailUrl } from "./styles";
-import { EmailHeader, InfoBox, AccentCard, ContentRow, EmailCTA, emailColors } from "./primitives";
+import { EmailLayout } from "./layout"
+import { emailUrl } from "./styles"
+import { EmailHeader, InfoBox, AccentCard, ContentRow, EmailCTA, emailColors } from "./primitives"
 
 interface AbuseWarningEmailProps {
-    reason: string;
+    reason: string
 }
 
 export function AbuseWarningEmail({ reason }: AbuseWarningEmailProps) {
@@ -33,5 +33,5 @@ export function AbuseWarningEmail({ reason }: AbuseWarningEmailProps) {
                 </EmailCTA>
             </ContentRow>
         </EmailLayout>
-    );
+    )
 }

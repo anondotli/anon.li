@@ -96,8 +96,9 @@ describe("AliasService.createAlias", () => {
     it("uses the org plan (not the member's free plan) for the pre-check, counted in the DB", async () => {
         const scope = orgScope("user-1", "org-1", "member")
 
-        await expect(AliasService.createAlias(scope, { domain: "anon.li", format: "RANDOM" }))
-            .resolves.toMatchObject({ id: "alias-1" })
+        await expect(AliasService.createAlias(scope, { domain: "anon.li", format: "RANDOM" })).resolves.toMatchObject({
+            id: "alias-1",
+        })
 
         expect(mocks.aliasCount).toHaveBeenCalledWith({ where: { organizationId: "org-1", format: "RANDOM" } })
     })
@@ -166,23 +167,31 @@ describe("AliasService.updateAlias", () => {
     })
 
     it("forbids a member from repointing a shared org alias", async () => {
-        await expect(AliasService.updateAlias(member, "alias-1", { recipientIds: ["rec-b"] }))
-            .rejects.toBeInstanceOf(ForbiddenError)
-        await expect(AliasService.updateAlias(member, "alias-1", { recipientId: "rec-b" }))
-            .rejects.toBeInstanceOf(ForbiddenError)
-        await expect(AliasService.updateAlias(member, "alias-1", { recipientEmail: "b@example.com" }))
-            .rejects.toBeInstanceOf(ForbiddenError)
+        await expect(AliasService.updateAlias(member, "alias-1", { recipientIds: ["rec-b"] })).rejects.toBeInstanceOf(
+            ForbiddenError,
+        )
+        await expect(AliasService.updateAlias(member, "alias-1", { recipientId: "rec-b" })).rejects.toBeInstanceOf(
+            ForbiddenError,
+        )
+        await expect(
+            AliasService.updateAlias(member, "alias-1", { recipientEmail: "b@example.com" }),
+        ).rejects.toBeInstanceOf(ForbiddenError)
         expect(mocks.transaction).not.toHaveBeenCalled()
     })
 
     it("forbids a member from pausing a shared org alias", async () => {
-        await expect(AliasService.updateAlias(member, "alias-1", { active: false }))
-            .rejects.toBeInstanceOf(ForbiddenError)
+        await expect(AliasService.updateAlias(member, "alias-1", { active: false })).rejects.toBeInstanceOf(
+            ForbiddenError,
+        )
         expect(mocks.aliasUpdate).not.toHaveBeenCalled()
     })
 
     it("still lets a member edit encrypted label/note metadata (with the current team key generation)", async () => {
-        await AliasService.updateAlias(member, "alias-1", { encryptedLabel: "ct", clearLegacyLabel: true, orgKeyGeneration: 3 })
+        await AliasService.updateAlias(member, "alias-1", {
+            encryptedLabel: "ct",
+            clearLegacyLabel: true,
+            orgKeyGeneration: 3,
+        })
 
         expect(mocks.tx.alias.update).toHaveBeenCalledWith({
             where: { id: "alias-1" },
@@ -193,16 +202,20 @@ describe("AliasService.updateAlias", () => {
     it("locks the org row and rejects org ciphertext made with a stale team key generation", async () => {
         await expect(
             AliasService.updateAlias(member, "alias-1", { encryptedLabel: "ct", orgKeyGeneration: 2 }),
-        ).rejects.toMatchObject({ statusCode: 409, code: "ORG_KEY_GENERATION_MISMATCH", message: "Team encryption key changed — please retry" })
+        ).rejects.toMatchObject({
+            statusCode: 409,
+            code: "ORG_KEY_GENERATION_MISMATCH",
+            message: "Team encryption key changed — please retry",
+        })
         const sql = (mocks.tx.$queryRaw.mock.calls[0]![0] as TemplateStringsArray).join("?")
         expect(sql).toContain("FOR UPDATE")
         expect(mocks.tx.alias.update).not.toHaveBeenCalled()
     })
 
     it("rejects org ciphertext without a team key generation", async () => {
-        await expect(
-            AliasService.updateAlias(member, "alias-1", { encryptedNote: "ct" }),
-        ).rejects.toMatchObject({ code: "ORG_KEY_GENERATION_MISMATCH" })
+        await expect(AliasService.updateAlias(member, "alias-1", { encryptedNote: "ct" })).rejects.toMatchObject({
+            code: "ORG_KEY_GENERATION_MISMATCH",
+        })
     })
 
     it("does not require a generation to clear org metadata", async () => {
@@ -256,8 +269,9 @@ describe("AliasService.updateAlias", () => {
     it("does not change active when recipient validation fails", async () => {
         mocks.recipientFindMany.mockResolvedValue([])
 
-        await expect(AliasService.updateAlias(admin, "alias-1", { recipientIds: ["missing"], active: false }))
-            .rejects.toMatchObject({ name: "NotFoundError" })
+        await expect(
+            AliasService.updateAlias(admin, "alias-1", { recipientIds: ["missing"], active: false }),
+        ).rejects.toMatchObject({ name: "NotFoundError" })
         expect(mocks.aliasUpdate).not.toHaveBeenCalled()
         expect(mocks.tx.alias.update).not.toHaveBeenCalled()
     })
@@ -322,7 +336,9 @@ describe("AliasService takedown lock", () => {
     it("refuses updateAlias active:true on a taken-down alias", async () => {
         mocks.getAliasById.mockResolvedValue(takenDown)
 
-        await expect(AliasService.updateAlias(owner, "alias-1", { active: true })).rejects.toBeInstanceOf(ForbiddenError)
+        await expect(AliasService.updateAlias(owner, "alias-1", { active: true })).rejects.toBeInstanceOf(
+            ForbiddenError,
+        )
         expect(mocks.aliasUpdate).not.toHaveBeenCalled()
     })
 

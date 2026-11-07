@@ -24,10 +24,12 @@ export default async function BillingPage() {
     const isExpired = Boolean(subscriptionPlan.isExpired)
 
     const subscriptionStatus = isExpired
-        ? "past_due" as const
+        ? ("past_due" as const)
         : subscriptionPlan.isCanceled
-            ? "canceled" as const
-            : (subscriptionPlan.isPaid ? "active" as const : undefined)
+          ? ("canceled" as const)
+          : subscriptionPlan.isPaid
+            ? ("active" as const)
+            : undefined
 
     const currentPeriodEnd = subscriptionPlan.stripeCurrentPeriodEnd
         ? new Date(subscriptionPlan.stripeCurrentPeriodEnd)

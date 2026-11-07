@@ -11,12 +11,7 @@ describe("scrubPostHogEvent", () => {
     })
 
     it("drops every event from public and embedded Form pages", () => {
-        for (const path of [
-            "/f",
-            "/f/abcdefghijkl",
-            "/embed/f",
-            "/embed/f/abcdefghijkl",
-        ]) {
+        for (const path of ["/f", "/f/abcdefghijkl", "/embed/f", "/embed/f/abcdefghijkl"]) {
             expect(
                 scrubPostHogEvent({
                     event: "$autocapture",
@@ -41,9 +36,7 @@ describe("scrubPostHogEvent", () => {
     })
 
     it("does not treat the Form marketing page as a private Form route", () => {
-        expect(
-            scrubPostHogEvent({ event: "$pageview", properties: { $pathname: "/form" } }),
-        ).not.toBeNull()
+        expect(scrubPostHogEvent({ event: "$pageview", properties: { $pathname: "/form" } })).not.toBeNull()
     })
 
     it("drops events from token-bearing / internal routes", () => {
@@ -133,13 +126,10 @@ describe("scrubPostHogEvent", () => {
 
     // The positional rule keys off the parent segment, so a docs page whose last
     // segment is literally "drop"/"form" must not be mistaken for an id.
-    it.each(["/docs/api/drop", "/docs/cli/drop", "/docs/api/form"])(
-        "preserves the docs path %s",
-        (pathname) => {
-            const out = scrubPostHogEvent({ event: "$pageview", properties: { $pathname: pathname } })
-            expect(out!.properties!.$pathname).toBe(pathname)
-        },
-    )
+    it.each(["/docs/api/drop", "/docs/cli/drop", "/docs/api/form"])("preserves the docs path %s", (pathname) => {
+        const out = scrubPostHogEvent({ event: "$pageview", properties: { $pathname: pathname } })
+        expect(out!.properties!.$pathname).toBe(pathname)
+    })
 
     it("drops known third-party noise rejections (Outlook SafeLink / antivirus)", () => {
         const event: PostHogEventLike = {

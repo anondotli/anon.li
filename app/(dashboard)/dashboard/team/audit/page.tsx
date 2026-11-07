@@ -7,14 +7,7 @@ import { meetsMinRole } from "@/lib/ownership"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { EmptyState } from "@/components/ui/empty-state"
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 export const metadata = {
     title: "Audit log",
@@ -85,8 +78,8 @@ export default async function TeamAuditPage() {
     return (
         <div className="flex flex-col gap-8">
             <div className="space-y-1 border-b border-border/40 pb-6">
-                <h1 className="text-3xl font-medium tracking-tight font-serif">Audit log</h1>
-                <p className="text-muted-foreground font-light">
+                <h1 className="font-serif text-3xl font-medium tracking-tight">Audit log</h1>
+                <p className="font-light text-muted-foreground">
                     A record of administrative and security events in your team. Visible to owners and admins.
                 </p>
             </div>
@@ -111,7 +104,7 @@ export default async function TeamAuditPage() {
                         <TableBody>
                             {logs.map((l) => (
                                 <TableRow key={l.id}>
-                                    <TableCell className="text-muted-foreground whitespace-nowrap">
+                                    <TableCell className="whitespace-nowrap text-muted-foreground">
                                         {dateFmt.format(l.createdAt)}
                                     </TableCell>
                                     <TableCell>

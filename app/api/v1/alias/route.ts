@@ -13,11 +13,7 @@ import { z } from "zod"
 import { apiError, apiList, apiSuccessWithStatus, ErrorCodes, zodErrorToDetails } from "@/lib/api-response"
 import { withPolicy, scopeFromContext } from "@/lib/route-policy"
 import { AliasService } from "@/lib/services/alias"
-import {
-    aliasCreateMetadataError,
-    hasAliasMetadataFields,
-    toAddyFormat,
-} from "./_utils"
+import { aliasCreateMetadataError, hasAliasMetadataFields, toAddyFormat } from "./_utils"
 
 export const dynamic = "force-dynamic"
 
@@ -28,19 +24,23 @@ const formatMap: Record<string, "RANDOM" | "CUSTOM"> = {
     custom: "CUSTOM",
 }
 
-const createAliasSchema = z.object({
-    domain: z.string().max(253).optional().default("anon.li"),
-    format: z.enum(["random_characters", "random_words", "uuid", "custom"]).optional().default("random_characters"),
-    local_part: z.string().max(64).optional(),
-    recipient_ids: z.array(z.string().max(50)).max(10).optional(),
-    recipient_email: z.string().email().max(254).optional(),
-}).strict()
+const createAliasSchema = z
+    .object({
+        domain: z.string().max(253).optional().default("anon.li"),
+        format: z.enum(["random_characters", "random_words", "uuid", "custom"]).optional().default("random_characters"),
+        local_part: z.string().max(64).optional(),
+        recipient_ids: z.array(z.string().max(50)).max(10).optional(),
+        recipient_email: z.string().email().max(254).optional(),
+    })
+    .strict()
 
-const generateSchema = z.object({
-    domain: z.string().max(253).optional().default("anon.li"),
-    recipient_ids: z.array(z.string().max(50)).max(10).optional(),
-    recipient_email: z.string().email().max(254).optional(),
-}).strict()
+const generateSchema = z
+    .object({
+        domain: z.string().max(253).optional().default("anon.li"),
+        recipient_ids: z.array(z.string().max(50)).max(10).optional(),
+        recipient_email: z.string().email().max(254).optional(),
+    })
+    .strict()
 
 export const GET = withPolicy(
     {
@@ -64,15 +64,17 @@ export const GET = withPolicy(
             AliasService.countAliases(scope),
         ])
 
-        const data = aliases.map((alias) => toAddyFormat({
-            id: alias.id,
-            email: alias.email,
-            active: alias.active,
-            encryptedLabel: alias.encryptedLabel,
-            encryptedNote: alias.encryptedNote,
-            createdAt: alias.createdAt,
-            updatedAt: alias.updatedAt,
-        }))
+        const data = aliases.map((alias) =>
+            toAddyFormat({
+                id: alias.id,
+                email: alias.email,
+                active: alias.active,
+                encryptedLabel: alias.encryptedLabel,
+                encryptedNote: alias.encryptedNote,
+                createdAt: alias.createdAt,
+                updatedAt: alias.updatedAt,
+            }),
+        )
 
         return apiList(data, ctx.requestId, { total, limit, offset })
     },
@@ -128,15 +130,19 @@ export const POST = withPolicy(
                 recipientIds: validation.data.recipient_ids,
             })
 
-            return apiSuccessWithStatus(toAddyFormat({
-                id: alias.id,
-                email: alias.email,
-                active: alias.active,
-                encryptedLabel: alias.encryptedLabel,
-                encryptedNote: alias.encryptedNote,
-                createdAt: alias.createdAt,
-                updatedAt: alias.updatedAt,
-            }), ctx.requestId, 201)
+            return apiSuccessWithStatus(
+                toAddyFormat({
+                    id: alias.id,
+                    email: alias.email,
+                    active: alias.active,
+                    encryptedLabel: alias.encryptedLabel,
+                    encryptedNote: alias.encryptedNote,
+                    createdAt: alias.createdAt,
+                    updatedAt: alias.updatedAt,
+                }),
+                ctx.requestId,
+                201,
+            )
         }
 
         const validation = createAliasSchema.safeParse(body)
@@ -159,14 +165,18 @@ export const POST = withPolicy(
             recipientIds: validation.data.recipient_ids,
         })
 
-        return apiSuccessWithStatus(toAddyFormat({
-            id: alias.id,
-            email: alias.email,
-            active: alias.active,
-            encryptedLabel: alias.encryptedLabel,
-            encryptedNote: alias.encryptedNote,
-            createdAt: alias.createdAt,
-            updatedAt: alias.updatedAt,
-        }), ctx.requestId, 201)
+        return apiSuccessWithStatus(
+            toAddyFormat({
+                id: alias.id,
+                email: alias.email,
+                active: alias.active,
+                encryptedLabel: alias.encryptedLabel,
+                encryptedNote: alias.encryptedNote,
+                createdAt: alias.createdAt,
+                updatedAt: alias.updatedAt,
+            }),
+            ctx.requestId,
+            201,
+        )
     },
 )

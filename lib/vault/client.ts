@@ -2,11 +2,7 @@
 
 import posthog from "posthog-js"
 import { authClient } from "@/lib/auth-client"
-import {
-    arrayBufferToBase64Url,
-    generateDeviceWrappingKey,
-    wrapVaultKey,
-} from "@/lib/vault/crypto"
+import { arrayBufferToBase64Url, generateDeviceWrappingKey, wrapVaultKey } from "@/lib/vault/crypto"
 import {
     clearTrustedBrowserState,
     getDeviceKey,
@@ -29,7 +25,7 @@ export class VaultApiError extends Error {
 }
 
 function describeVaultApiError(status: number, payload: unknown): { message: string; code: string } {
-    const record = payload && typeof payload === "object" ? payload as Record<string, unknown> : null
+    const record = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : null
     const error = record?.error
 
     // Standard API error: { error: { message, code } }
@@ -61,9 +57,7 @@ function describeVaultApiError(status: number, payload: unknown): { message: str
     }
 
     return {
-        message: status >= 500
-            ? "Something went wrong on our side. Please try again."
-            : `Request failed (${status})`,
+        message: status >= 500 ? "Something went wrong on our side. Please try again." : `Request failed (${status})`,
         code: "UNKNOWN",
     }
 }
@@ -95,7 +89,7 @@ export async function readVaultApiData<T>(
         throw new VaultApiError("Vault API returned an invalid response", "INVALID_RESPONSE")
     }
     const data = (payload as { data?: unknown }).data
-    return parse ? parse(data) : data as T
+    return parse ? parse(data) : (data as T)
 }
 
 export async function persistTrustedBrowser(vaultKey: CryptoKey, vaultGeneration: number, vaultId: string) {
@@ -155,5 +149,11 @@ export function clearVaultForSignOut(source: string): Promise<void> {
 
 export function signOutWithVaultCleanup(source: string, redirectTo = "/") {
     void clearVaultForSignOut(source)
-    authClient.signOut({ fetchOptions: { onSuccess: () => { window.location.replace(redirectTo) } } })
+    authClient.signOut({
+        fetchOptions: {
+            onSuccess: () => {
+                window.location.replace(redirectTo)
+            },
+        },
+    })
 }

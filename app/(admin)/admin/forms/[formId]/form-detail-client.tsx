@@ -139,7 +139,7 @@ export function FormDetailClient({ form }: FormDetailClientProps) {
             <div className="flex items-center gap-4">
                 <Button variant="ghost" size="sm" asChild>
                     <Link href="/admin/forms">
-                        <ArrowLeft className="h-4 w-4 mr-2" />
+                        <ArrowLeft className="mr-2 h-4 w-4" />
                         Back to Forms
                     </Link>
                 </Button>
@@ -147,13 +147,9 @@ export function FormDetailClient({ form }: FormDetailClientProps) {
 
             <div className="flex items-start justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight">
-                        {form.title || "(untitled)"}
-                    </h1>
-                    <p className="text-muted-foreground font-mono text-sm">
-                        ID: {form.id}
-                    </p>
-                    <div className="flex gap-2 mt-2">
+                    <h1 className="text-3xl font-bold tracking-tight">{form.title || "(untitled)"}</h1>
+                    <p className="font-mono text-sm text-muted-foreground">ID: {form.id}</p>
+                    <div className="mt-2 flex gap-2">
                         {form.takenDown ? (
                             <Badge variant="destructive">Taken Down</Badge>
                         ) : form.disabledByUser || !form.active ? (
@@ -170,32 +166,28 @@ export function FormDetailClient({ form }: FormDetailClientProps) {
 
                 <div className="flex flex-wrap gap-2">
                     {form.takenDown ? (
-                        <Button
-                            variant="outline"
-                            onClick={() => setShowRestoreDialog(true)}
-                            disabled={loading}
-                        >
-                            <RotateCcw className="h-4 w-4 mr-2" />
+                        <Button variant="outline" onClick={() => setShowRestoreDialog(true)} disabled={loading}>
+                            <RotateCcw className="mr-2 h-4 w-4" />
                             Restore
                         </Button>
                     ) : (
                         <>
                             <Button variant="outline" onClick={handleToggleActive} disabled={loading}>
-                                {form.active ? <PowerOff className="h-4 w-4 mr-2" /> : <Power className="h-4 w-4 mr-2" />}
+                                {form.active ? (
+                                    <PowerOff className="mr-2 h-4 w-4" />
+                                ) : (
+                                    <Power className="mr-2 h-4 w-4" />
+                                )}
                                 {form.active ? "Disable" : "Enable"}
                             </Button>
-                            <Button
-                                variant="outline"
-                                onClick={() => setShowTakedownDialog(true)}
-                                disabled={loading}
-                            >
-                                <Ban className="h-4 w-4 mr-2" />
+                            <Button variant="outline" onClick={() => setShowTakedownDialog(true)} disabled={loading}>
+                                <Ban className="mr-2 h-4 w-4" />
                                 Takedown
                             </Button>
                         </>
                     )}
                     <Button variant="destructive" onClick={() => setShowDeleteDialog(true)} disabled={loading}>
-                        <Trash2 className="h-4 w-4 mr-2" />
+                        <Trash2 className="mr-2 h-4 w-4" />
                         Delete
                     </Button>
                 </div>
@@ -210,9 +202,7 @@ export function FormDetailClient({ form }: FormDetailClientProps) {
                     <CardContent>
                         <div className="text-2xl font-bold">{form._count.submissions}</div>
                         {form.maxSubmissions && (
-                            <p className="text-xs text-muted-foreground">
-                                of {form.maxSubmissions} max
-                            </p>
+                            <p className="text-xs text-muted-foreground">of {form.maxSubmissions} max</p>
                         )}
                     </CardContent>
                 </Card>
@@ -223,9 +213,7 @@ export function FormDetailClient({ form }: FormDetailClientProps) {
                         <Calendar className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">
-                            {form.closesAt ? formatDate(form.closesAt) : "Never"}
-                        </div>
+                        <div className="text-2xl font-bold">{form.closesAt ? formatDate(form.closesAt) : "Never"}</div>
                     </CardContent>
                 </Card>
 
@@ -234,9 +222,7 @@ export function FormDetailClient({ form }: FormDetailClientProps) {
                         <CardTitle className="text-sm font-medium">File Uploads</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">
-                            {form.allowFileUploads ? "Yes" : "No"}
-                        </div>
+                        <div className="text-2xl font-bold">{form.allowFileUploads ? "Yes" : "No"}</div>
                     </CardContent>
                 </Card>
 
@@ -270,18 +256,14 @@ export function FormDetailClient({ form }: FormDetailClientProps) {
                                 </p>
                             </div>
                             <Button variant="outline" size="sm" asChild>
-                                <Link href={`/admin/users/${form.user.id}`}>
-                                    View User
-                                </Link>
+                                <Link href={`/admin/users/${form.user.id}`}>View User</Link>
                             </Button>
                         </div>
                     ) : form.organizationId ? (
                         <div className="flex items-center justify-between">
                             <p className="text-sm text-muted-foreground">Org-owned (creating user was deleted)</p>
                             <Button variant="outline" size="sm" asChild>
-                                <Link href={`/admin/organizations/${form.organizationId}`}>
-                                    View Organization
-                                </Link>
+                                <Link href={`/admin/organizations/${form.organizationId}`}>View Organization</Link>
                             </Button>
                         </div>
                     ) : (
@@ -296,7 +278,8 @@ export function FormDetailClient({ form }: FormDetailClientProps) {
                 <CardHeader>
                     <CardTitle>Form Content</CardTitle>
                     <CardDescription>
-                        Title and schema are plaintext at rest. Password-protected forms withhold the schema until unlock. Submissions are E2E encrypted.
+                        Title and schema are plaintext at rest. Password-protected forms withhold the schema until
+                        unlock. Submissions are E2E encrypted.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-4">
@@ -312,9 +295,7 @@ export function FormDetailClient({ form }: FormDetailClientProps) {
                     )}
                     <div>
                         <Label className="text-muted-foreground">Schema (JSON)</Label>
-                        <pre className="text-xs bg-muted rounded p-3 overflow-x-auto max-h-80">
-                            {form.schemaJson}
-                        </pre>
+                        <pre className="max-h-80 overflow-x-auto rounded bg-muted p-3 text-xs">{form.schemaJson}</pre>
                     </div>
                 </CardContent>
             </Card>
@@ -364,7 +345,8 @@ export function FormDetailClient({ form }: FormDetailClientProps) {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Takedown Form</AlertDialogTitle>
                         <AlertDialogDescription>
-                            This will disable the form and notify the owner. The owner will receive a ToS violation strike.
+                            This will disable the form and notify the owner. The owner will receive a ToS violation
+                            strike.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 
@@ -403,10 +385,7 @@ export function FormDetailClient({ form }: FormDetailClientProps) {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={handleRestore}
-                            disabled={loading}
-                        >
+                        <AlertDialogAction onClick={handleRestore} disabled={loading}>
                             {loading ? "Processing..." : "Restore Form"}
                         </AlertDialogAction>
                     </AlertDialogFooter>

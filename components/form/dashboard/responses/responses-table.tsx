@@ -31,13 +31,13 @@ export function ResponsesTable({
             <Table>
                 <TableHeader>
                     <TableRow className="border-border/60 bg-secondary/30 hover:bg-secondary/30">
-                        <TableHead className="sticky left-0 z-20 w-[15rem] min-w-[13rem] bg-secondary/30 px-4 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                        <TableHead className="sticky left-0 z-20 w-[15rem] min-w-[13rem] bg-secondary/30 px-4 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
                             Received
                         </TableHead>
                         {fields.map((field) => (
                             <TableHead
                                 key={field.id}
-                                className="min-w-[12rem] max-w-[22rem] px-4 text-[11px] font-medium uppercase tracking-wider text-muted-foreground"
+                                className="max-w-[22rem] min-w-[12rem] px-4 text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
                             >
                                 <span className="block truncate" title={field.label}>
                                     {field.label}
@@ -74,7 +74,7 @@ export function ResponsesTable({
                                             onOpen(meta.id)
                                         }}
                                         aria-label={`Open response received ${received}`}
-                                        className="flex w-full items-center gap-2 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="flex w-full items-center gap-2 rounded text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
                                         <span
                                             className={cn(
@@ -83,7 +83,9 @@ export function ResponsesTable({
                                             )}
                                             aria-hidden
                                         />
-                                        <span className={cn("truncate", unread ? "font-medium" : "text-muted-foreground")}>
+                                        <span
+                                            className={cn("truncate", unread ? "font-medium" : "text-muted-foreground")}
+                                        >
                                             {received}
                                         </span>
                                         {meta.hasAttachedDrop ? (

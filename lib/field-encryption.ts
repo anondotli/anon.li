@@ -26,10 +26,7 @@ export function encryptField(plaintext: string, envVar: string): string {
     const iv = crypto.randomBytes(IV_LENGTH)
     const cipher = crypto.createCipheriv(ALGORITHM, key, iv)
 
-    const encrypted = Buffer.concat([
-        cipher.update(plaintext, "utf8"),
-        cipher.final(),
-    ])
+    const encrypted = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()])
     const authTag = cipher.getAuthTag()
     const combined = Buffer.concat([iv, encrypted, authTag])
 

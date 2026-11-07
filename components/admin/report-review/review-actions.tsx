@@ -3,13 +3,7 @@
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { AlertTriangle } from "lucide-react"
 import { ACTION_DESCRIPTIONS } from "./utils"
 import type { Report, DropDetails, AliasDetails, FormDetails } from "./types"
@@ -43,11 +37,8 @@ export function ReviewActions({
     reviewNotes,
     setReviewNotes,
 }: ReviewActionsProps) {
-    const hasUser = report.serviceType === "drop"
-        ? !!drop?.user
-        : report.serviceType === "alias"
-            ? !!alias?.user
-            : !!form?.user
+    const hasUser =
+        report.serviceType === "drop" ? !!drop?.user : report.serviceType === "alias" ? !!alias?.user : !!form?.user
     const isDropTakenDown = report.serviceType === "drop" && drop?.takenDown
     // An owner-paused alias (active: false) can still be taken down; only the
     // takedown marker means it already was.
@@ -124,9 +115,7 @@ export function ReviewActions({
                                 <div>
                                     <div>User banned</div>
                                     <div className="text-xs text-muted-foreground">
-                                        {!hasUser
-                                            ? "Not available — no user associated"
-                                            : ACTION_DESCRIPTIONS.ban}
+                                        {!hasUser ? "Not available — no user associated" : ACTION_DESCRIPTIONS.ban}
                                     </div>
                                 </div>
                             </SelectItem>
@@ -150,8 +139,8 @@ export function ReviewActions({
 
             {/* Action Consequences Warning */}
             {actionTaken && actionTaken !== "none" && (
-                <div className="flex items-start gap-2 text-sm p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
-                    <AlertTriangle className="h-4 w-4 text-yellow-600 mt-0.5 flex-shrink-0" />
+                <div className="flex items-start gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-3 text-sm">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-yellow-600" />
                     <div className="text-yellow-700 dark:text-yellow-400">
                         {actionTaken === "takedown" && (
                             <>Content will be disabled. Owner will receive email notification and +1 TOS strike.</>
@@ -160,7 +149,15 @@ export function ReviewActions({
                             <>Owner will receive a warning notification about policy concerns.</>
                         )}
                         {actionTaken === "ban" && (
-                            <>User will be restricted from {report.serviceType === "alias" ? "creating aliases" : report.serviceType === "form" ? "uploading files and creating forms" : "uploading"}. Existing content remains accessible.</>
+                            <>
+                                User will be restricted from{" "}
+                                {report.serviceType === "alias"
+                                    ? "creating aliases"
+                                    : report.serviceType === "form"
+                                      ? "uploading files and creating forms"
+                                      : "uploading"}
+                                . Existing content remains accessible.
+                            </>
                         )}
                     </div>
                 </div>
@@ -168,8 +165,8 @@ export function ReviewActions({
 
             {/* Anonymous drop notice for ban action */}
             {actionTaken === "ban" && report.serviceType === "drop" && !drop?.user && (
-                <div className="flex items-start gap-2 text-sm p-3 bg-muted border rounded-lg">
-                    <AlertTriangle className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                <div className="flex items-start gap-2 rounded-lg border bg-muted p-3 text-sm">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-muted-foreground" />
                     <div className="text-muted-foreground">
                         No user associated with this drop. Use takedown instead to disable the content.
                     </div>

@@ -13,9 +13,9 @@ import type { Product, PaidTier } from "@/config/plans"
 import { DAY_MS } from "@/lib/constants"
 
 type EffectiveTiers = {
-    alias: "free" | PaidTier;
-    drop: "free" | PaidTier;
-    form: "free" | PaidTier;
+    alias: "free" | PaidTier
+    drop: "free" | PaidTier
+    form: "free" | PaidTier
 }
 
 const TIER_RANK: Record<string, number> = { free: 0, plus: 1, pro: 2 }
@@ -42,10 +42,7 @@ export async function getEffectiveTiers(userId: string | null): Promise<Effectiv
                 status: { in: ["active", "trialing"] },
                 // Personal subs OR subs owned by any org the user is a member of
                 // (seat-based inheritance): a member inherits the org's plan.
-                OR: [
-                    { userId, organizationId: null },
-                    { organization: { members: { some: { userId } } } },
-                ],
+                OR: [{ userId, organizationId: null }, { organization: { members: { some: { userId } } } }],
             },
             select: {
                 product: true,
@@ -61,7 +58,7 @@ export async function getEffectiveTiers(userId: string | null): Promise<Effectiv
 
     const now = Date.now()
     const active = subscriptions.filter(
-        (s) => !s.currentPeriodEnd || new Date(s.currentPeriodEnd).getTime() + DAY_MS > now
+        (s) => !s.currentPeriodEnd || new Date(s.currentPeriodEnd).getTime() + DAY_MS > now,
     )
 
     let aliasTier: "free" | PaidTier = "free"

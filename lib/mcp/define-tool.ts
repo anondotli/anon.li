@@ -85,11 +85,12 @@ export function registerMcpTool<S extends z.ZodType>(
             inputSchema: lenientInput(inputSchema),
             scopeChallenge: scopeChallengeFor(gate.scope),
         },
-        async (args) => invokeTool<CallToolResult, z.output<S>>(
-            session,
-            // S's output is z.output<S> by definition; TS can't see that through the generic.
-            { ...gate, input: { schema: inputSchema as z.ZodType<z.output<S>>, args } },
-            (user, parsed) => handler(parsed, user),
-        ),
+        async (args) =>
+            invokeTool<CallToolResult, z.output<S>>(
+                session,
+                // S's output is z.output<S> by definition; TS can't see that through the generic.
+                { ...gate, input: { schema: inputSchema as z.ZodType<z.output<S>>, args } },
+                (user, parsed) => handler(parsed, user),
+            ),
     )
 }

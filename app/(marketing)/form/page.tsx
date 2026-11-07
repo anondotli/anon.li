@@ -47,17 +47,18 @@ export default function FormProductPage() {
                 }
                 title={
                     <>
-                        Collect responses.<br className="hidden md:block" />
-                        <span className="italic text-muted-foreground">Only you can read them.</span>
+                        Collect responses.
+                        <br className="hidden md:block" />
+                        <span className="text-muted-foreground italic">Only you can read them.</span>
                     </>
                 }
                 subtitle="End-to-end encrypted forms for whistleblowing, patient intake, legal contact & anything confidential. Only you can decrypt submissions."
                 actions={
-                    <div className="flex flex-row gap-3 sm:gap-4 w-full sm:w-auto justify-center">
+                    <div className="flex w-full flex-row justify-center gap-3 sm:w-auto sm:gap-4">
                         <Button
                             asChild
                             size="lg"
-                            className="flex-1 sm:flex-none rounded-full px-6 font-medium shadow-lg shadow-primary/10"
+                            className="flex-1 rounded-full px-6 font-medium shadow-lg shadow-primary/10 sm:flex-none"
                         >
                             <Link href="/dashboard/form/new">
                                 Create a form <ClipboardList className="ml-2 h-4 w-4" />
@@ -67,7 +68,7 @@ export default function FormProductPage() {
                             variant="outline"
                             size="lg"
                             asChild
-                            className="flex-1 sm:flex-none rounded-full px-6 border-primary/20 bg-background font-medium"
+                            className="flex-1 rounded-full border-primary/20 bg-background px-6 font-medium sm:flex-none"
                         >
                             <Link href="/pricing?form">
                                 Check pricing <Sparkles className="ml-2 h-4 w-4 text-muted-foreground" />
@@ -77,25 +78,21 @@ export default function FormProductPage() {
                 }
             >
                 <HeroTrustBar
-                    items={[
-                        { label: "End-to-End Encrypted" },
-                        { label: "Zero-Knowledge" },
-                        { label: "Open Source" },
-                    ]}
+                    items={[{ label: "End-to-End Encrypted" }, { label: "Zero-Knowledge" }, { label: "Open Source" }]}
                 />
             </PageHero>
 
-            <section id="use-cases" className="w-full py-20 bg-secondary/30">
+            <section id="use-cases" className="w-full bg-secondary/30 py-20">
                 <div className="container mx-auto px-6">
-                    <div className="text-center mb-14 space-y-4">
-                        <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">
+                    <div className="mb-14 space-y-4 text-center">
+                        <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
                             Built for sensitive intake
                         </h2>
-                        <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto font-light">
+                        <p className="mx-auto max-w-2xl text-base font-light text-muted-foreground md:text-lg">
                             When a Google Form would betray trust, anon.li Form keeps responses encrypted end-to-end.
                         </p>
                     </div>
-                    <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4 max-w-6xl mx-auto">
+                    <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2 lg:grid-cols-4">
                         <FeatureCard
                             icon={<ShieldCheck className="h-6 w-6" />}
                             title="Whistleblowing"
@@ -120,14 +117,14 @@ export default function FormProductPage() {
                 </div>
             </section>
 
-            <section id="features" className="py-20 bg-background border-t border-border/40">
+            <section id="features" className="border-t border-border/40 bg-background py-20">
                 <div className="container mx-auto px-6">
-                    <div className="text-center mb-14 space-y-4">
-                        <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">
+                    <div className="mb-14 space-y-4 text-center">
+                        <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
                             Every response, encrypted
                         </h2>
                     </div>
-                    <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
+                    <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2 lg:grid-cols-3">
                         <FeatureCard
                             icon={<Lock className="h-6 w-6" />}
                             title="Per-form keypair"
@@ -162,16 +159,16 @@ export default function FormProductPage() {
                 </div>
             </section>
 
-            <section id="how-it-works" className="py-20 bg-secondary/20 border-t border-border/40">
+            <section id="how-it-works" className="border-t border-border/40 bg-secondary/20 py-20">
                 <div className="container mx-auto px-6">
-                    <div className="text-center mb-14 space-y-4">
-                        <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">How it works</h2>
-                        <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto font-light">
+                    <div className="mb-14 space-y-4 text-center">
+                        <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">How it works</h2>
+                        <p className="mx-auto max-w-2xl text-base font-light text-muted-foreground md:text-lg">
                             A one-way channel from your submitters straight into your vault.
                         </p>
                     </div>
-                    <div className="grid gap-16 md:grid-cols-3 relative">
-                        <div className="hidden md:block absolute top-8 left-[20%] right-[20%] h-px bg-border z-0" />
+                    <div className="relative grid gap-16 md:grid-cols-3">
+                        <div className="absolute top-8 right-[20%] left-[20%] z-0 hidden h-px bg-border md:block" />
                         <StepCard
                             number="1"
                             icon={<ClipboardList className="h-6 w-6" />}
@@ -198,12 +195,12 @@ export default function FormProductPage() {
                 title="Ready for your first encrypted form?"
                 description="Sign up for free and publish a form in minutes."
             >
-                <div className="flex flex-col sm:flex-row justify-center pt-4 gap-3">
+                <div className="flex flex-col justify-center gap-3 pt-4 sm:flex-row">
                     <Button
                         asChild
                         size="lg"
                         variant="secondary"
-                        className="rounded-full px-8 bg-background text-foreground hover:bg-secondary font-medium"
+                        className="rounded-full bg-background px-8 font-medium text-foreground hover:bg-secondary"
                     >
                         <Link href="/register">Get started</Link>
                     </Button>
@@ -211,7 +208,7 @@ export default function FormProductPage() {
                         asChild
                         size="lg"
                         variant="outline"
-                        className="rounded-full px-8 text-foreground bg-background/80 hover:bg-secondary/70 font-medium"
+                        className="rounded-full bg-background/80 px-8 font-medium text-foreground hover:bg-secondary/70"
                     >
                         <Link href="/pricing?form">View pricing</Link>
                     </Button>

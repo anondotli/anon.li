@@ -34,21 +34,20 @@ const NOISE_EXCEPTION_PATTERNS = [
 
 // Pages whose URL can carry a secret (Drop key fragment, auth/verify token) or
 // are internal-only — never emit ANY event from these.
-const PRIVATE_PATH_PREFIXES = [
-    "/d",
-    "/f",
-    "/embed/f",
-    "/verify-recipient",
-    "/reset",
-    "/2fa",
-    "/admin",
-]
+const PRIVATE_PATH_PREFIXES = ["/d", "/f", "/embed/f", "/verify-recipient", "/reset", "/2fa", "/admin"]
 
 // Query params worth keeping for attribution; everything else is stripped so a
 // stray token/secret in the query string never reaches PostHog.
 const QUERY_ALLOWLIST = new Set([
-    "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
-    "ref", "highlight", "gclid", "fbclid",
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_term",
+    "utm_content",
+    "ref",
+    "highlight",
+    "gclid",
+    "fbclid",
 ])
 
 const URL_PROP_KEYS = ["$current_url", "$referrer", "$initial_current_url", "$initial_referrer"]
@@ -78,12 +77,7 @@ const ID_BEARING_PARENTS = new Set(["form", "forms", "drop", "drops", "submissio
 // digits) survive.
 function looksLikeId(segment: string): boolean {
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment)) return true
-    return (
-        segment.length >= 12 &&
-        /^[A-Za-z0-9_-]+$/.test(segment) &&
-        /[0-9]/.test(segment) &&
-        /[A-Za-z]/.test(segment)
-    )
+    return segment.length >= 12 && /^[A-Za-z0-9_-]+$/.test(segment) && /[0-9]/.test(segment) && /[A-Za-z]/.test(segment)
 }
 
 function maskIds(pathname: string): string {

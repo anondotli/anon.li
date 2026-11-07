@@ -32,22 +32,15 @@ interface ReferralsTableProps {
     stats: ReferralStats
 }
 
-export function ReferralsTable({
-    referrals,
-    total,
-    page,
-    totalPages,
-    search,
-    stats
-}: ReferralsTableProps) {
+export function ReferralsTable({ referrals, total, page, totalPages, search, stats }: ReferralsTableProps) {
     const columns: Column<ReferralRow>[] = [
         {
             header: "Referred User",
-            accessor: (row) => <UserLink user={{ id: row.id, email: row.email, name: row.name }} />
+            accessor: (row) => <UserLink user={{ id: row.id, email: row.email, name: row.name }} />,
         },
         {
             header: "Referred By",
-            accessor: (row) => <UserLink user={row.referredBy} />
+            accessor: (row) => <UserLink user={row.referredBy} />,
         },
         {
             header: "Plus Status",
@@ -59,17 +52,22 @@ export function ReferralsTable({
                 return (
                     <div className="flex flex-col gap-1">
                         <Badge variant={active ? "default" : "outline"}>{active ? "Active" : "Expired"}</Badge>
-                        <span className="text-xs text-muted-foreground">until {formatDateTime(row.referralPlusUntil)}</span>
+                        <span className="text-xs text-muted-foreground">
+                            until {formatDateTime(row.referralPlusUntil)}
+                        </span>
                     </div>
                 )
-            }
+            },
         },
         {
             header: "Claimed",
-            accessor: (row) => row.referralClaimedAt
-                ? formatRelativeTime(row.referralClaimedAt)
-                : <span className="text-muted-foreground">—</span>
-        }
+            accessor: (row) =>
+                row.referralClaimedAt ? (
+                    formatRelativeTime(row.referralClaimedAt)
+                ) : (
+                    <span className="text-muted-foreground">—</span>
+                ),
+        },
     ]
 
     const statCards = [

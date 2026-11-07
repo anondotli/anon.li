@@ -55,9 +55,9 @@ export type RecoverableCryptoInvoice = {
  * (e.g. while the cron was down) would otherwise stay `waiting` forever.
  */
 export async function getRecoverableCryptoInvoices(opts: {
-    createdBefore: Date;
-    createdAfter: Date;
-    limit: number;
+    createdBefore: Date
+    createdAfter: Date
+    limit: number
 }): Promise<RecoverableCryptoInvoice[]> {
     const where = {
         status: { in: ["waiting", "expired"] },

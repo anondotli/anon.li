@@ -27,9 +27,7 @@ export async function enforceVaultRequestGuards(options: {
                         userId: options.identifier,
                     })
                 }
-                return withNoStore(
-                    apiError(error.message, ErrorCodes.FORBIDDEN, options.requestId, 403),
-                )
+                return withNoStore(apiError(error.message, ErrorCodes.FORBIDDEN, options.requestId, 403))
             }
 
             throw error

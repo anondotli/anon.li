@@ -48,18 +48,14 @@ function resolveUrl(href: string, baseUrl: string) {
 
 function extractTitle(html: string) {
     const match = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)
-    return match?.[1]
-        ?.replace(/\s+/g, " ")
-        .trim()
+    return match?.[1]?.replace(/\s+/g, " ").trim()
 }
 
 function extractDescription(html: string) {
     const metaTag = html.match(/<meta\b[^>]*>/gi)?.find((tag) => /name=["']description["']/i.test(tag))
     const content = metaTag?.match(/content=["']([\s\S]*?)["']/i)?.[1]
 
-    return content
-        ?.replace(/\s+/g, " ")
-        .trim()
+    return content?.replace(/\s+/g, " ").trim()
 }
 
 const convertHtmlToMarkdown = compile({

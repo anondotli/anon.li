@@ -16,7 +16,6 @@ const updateProfileSchema = z.object({
         .max(DISPLAY_NAME_MAX_LENGTH, `Display name must be at most ${DISPLAY_NAME_MAX_LENGTH} characters`),
 })
 
-
 export type State = {
     readonly message: string
     readonly status: "success" | "error"
@@ -41,13 +40,10 @@ export async function updateProfile(_prevState: State, formData: FormData): Prom
         }
     }
 
-    const result = await runSecureAction(
-        { rateLimitKey: "profileUpdate" },
-        async (_data, userId) => {
-            await UserService.updateProfile(userId, { name: validatedFields.data.name })
-            revalidatePath("/dashboard/settings")
-        },
-    )
+    const result = await runSecureAction({ rateLimitKey: "profileUpdate" }, async (_data, userId) => {
+        await UserService.updateProfile(userId, { name: validatedFields.data.name })
+        revalidatePath("/dashboard/settings")
+    })
 
     if (result.error) {
         return { message: result.error, status: "error", name: submittedName }

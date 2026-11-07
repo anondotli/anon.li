@@ -45,27 +45,29 @@ const HTML_ENTITIES: Record<string, string> = {
     "&amp;": "&",
     "&lt;": "<",
     "&gt;": ">",
-    "&quot;": "\"",
+    "&quot;": '"',
     "&#39;": "'",
     "&nbsp;": " ",
 }
 
 function stripInlineFormatting(segment: string): string {
-    return segment
-        // Inline HTML / MDX JSX tags keep only their text content.
-        .replace(/<\/?[A-Za-z][^>]*>/g, "")
-        // Images keep their alt text, links their label.
-        .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-        .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-        .replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1")
-        // Strong / emphasis / strikethrough. `_` only counts at word boundaries.
-        .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, "$2")
-        .replace(/\*(?=\S)(.+?)(?<=\S)\*/g, "$1")
-        .replace(/(^|[^A-Za-z0-9_])_(?=\S)(.+?)(?<=\S)_(?![A-Za-z0-9_])/g, "$1$2")
-        .replace(/~~(?=\S)(.+?)(?<=\S)~~/g, "$1")
-        // Backslash escapes.
-        .replace(/\\([\\`*_{}[\]()#+\-.!<>~|])/g, "$1")
-        .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) => HTML_ENTITIES[entity] ?? entity)
+    return (
+        segment
+            // Inline HTML / MDX JSX tags keep only their text content.
+            .replace(/<\/?[A-Za-z][^>]*>/g, "")
+            // Images keep their alt text, links their label.
+            .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+            .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+            .replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1")
+            // Strong / emphasis / strikethrough. `_` only counts at word boundaries.
+            .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, "$2")
+            .replace(/\*(?=\S)(.+?)(?<=\S)\*/g, "$1")
+            .replace(/(^|[^A-Za-z0-9_])_(?=\S)(.+?)(?<=\S)_(?![A-Za-z0-9_])/g, "$1$2")
+            .replace(/~~(?=\S)(.+?)(?<=\S)~~/g, "$1")
+            // Backslash escapes.
+            .replace(/\\([\\`*_{}[\]()#+\-.!<>~|])/g, "$1")
+            .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) => HTML_ENTITIES[entity] ?? entity)
+    )
 }
 
 /** Converts a raw markdown heading line's text to the plain text a reader sees. */

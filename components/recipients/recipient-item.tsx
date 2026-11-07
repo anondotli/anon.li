@@ -4,8 +4,18 @@ import { useState, useTransition } from "react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
-    Trash2, Copy, Check, Mail, ChevronDown, ChevronUp,
-    Shield, ShieldCheck, Star, Clock, RefreshCw, AlertTriangle
+    Trash2,
+    Copy,
+    Check,
+    Mail,
+    ChevronDown,
+    ChevronUp,
+    Shield,
+    ShieldCheck,
+    Star,
+    Clock,
+    RefreshCw,
+    AlertTriangle,
 } from "lucide-react"
 import { setDefaultRecipient, resendVerificationAction, deleteRecipientAction } from "@/actions/recipient"
 import {
@@ -18,10 +28,7 @@ import {
     DialogTrigger,
     DialogClose,
 } from "@/components/ui/dialog"
-import {
-    Collapsible,
-    CollapsibleContent,
-} from "@/components/ui/collapsible"
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import { toast } from "sonner"
 import { formatRelativeTime } from "@/lib/format"
 import { RecipientPgpDialog } from "./recipient-pgp-dialog"
@@ -106,63 +113,74 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
     }
 
     const formatFingerprint = (fingerprint: string) => {
-        return fingerprint.toUpperCase().match(/.{1,4}/g)?.join(" ") || fingerprint
+        return (
+            fingerprint
+                .toUpperCase()
+                .match(/.{1,4}/g)
+                ?.join(" ") || fingerprint
+        )
     }
 
     return (
         <>
             <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
                 {/* ph-no-capture: the row renders the recipient's real address. */}
-                <div className="ph-no-capture border rounded-xl bg-card overflow-hidden">
+                <div className="ph-no-capture overflow-hidden rounded-xl border bg-card">
                     <div className="p-4 transition-colors hover:bg-muted/50">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                             {/* Email info */}
-                            <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                            <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    onClick={(e) => { e.stopPropagation(); handleCopyEmail(); }}
-                                    className="h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
+                                    onClick={(e) => {
+                                        e.stopPropagation()
+                                        handleCopyEmail()
+                                    }}
+                                    className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
                                     aria-label={`Copy ${recipient.email}`}
                                 >
                                     {hasCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                                 </Button>
                                 <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <span className="break-all text-sm font-semibold sm:text-base">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="text-sm font-semibold break-all sm:text-base">
                                             {recipient.email}
                                         </span>
                                         {recipient.isDefault && (
-                                            <Badge variant="default" className="text-xs shrink-0">
-                                                <Star className="h-3 w-3 mr-1" />
+                                            <Badge variant="default" className="shrink-0 text-xs">
+                                                <Star className="mr-1 h-3 w-3" />
                                                 Default
                                             </Badge>
                                         )}
                                         {!recipient.verified && (
-                                            <Badge variant="outline" className="text-xs shrink-0 text-amber-600 border-amber-300">
-                                                <Clock className="h-3 w-3 mr-1" />
+                                            <Badge
+                                                variant="outline"
+                                                className="shrink-0 border-amber-300 text-xs text-amber-600"
+                                            >
+                                                <Clock className="mr-1 h-3 w-3" />
                                                 Pending
                                             </Badge>
                                         )}
                                         {recipient.verified && recipient.pgpPublicKey && (
-                                            <Badge variant="secondary" className="text-xs shrink-0 text-green-600">
-                                                <ShieldCheck className="h-3 w-3 mr-1" />
+                                            <Badge variant="secondary" className="shrink-0 text-xs text-green-600">
+                                                <ShieldCheck className="mr-1 h-3 w-3" />
                                                 PGP
                                             </Badge>
                                         )}
                                         {recipient.scheduledForRemovalAt && (
-                                            <Badge variant="destructive" className="text-xs shrink-0">
-                                                <AlertTriangle className="h-3 w-3 mr-1" />
+                                            <Badge variant="destructive" className="shrink-0 text-xs">
+                                                <AlertTriangle className="mr-1 h-3 w-3" />
                                                 Removal scheduled
                                             </Badge>
                                         )}
                                     </div>
                                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground sm:text-sm">
-                                        <span className="flex items-center gap-1 shrink-0">
+                                        <span className="flex shrink-0 items-center gap-1">
                                             <Mail className="h-3 w-3" />
                                             {recipient._count.aliases} alias{recipient._count.aliases !== 1 ? "es" : ""}
                                         </span>
-                                        <span className="hidden sm:inline text-muted-foreground/50">•</span>
+                                        <span className="hidden text-muted-foreground/50 sm:inline">•</span>
                                         <span className="shrink-0">
                                             Added {formatRelativeTime(recipient.createdAt)}
                                         </span>
@@ -171,36 +189,42 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
                             </div>
 
                             {/* Actions */}
-                            <div className="flex w-full flex-wrap items-center gap-2 pl-11 sm:w-auto sm:justify-end sm:pl-0 shrink-0">
+                            <div className="flex w-full shrink-0 flex-wrap items-center gap-2 pl-11 sm:w-auto sm:justify-end sm:pl-0">
                                 {/* Verification status */}
                                 {recipient.verified ? (
                                     <Badge variant="outline" className="border-green-300 text-green-600">
-                                        <Check className="h-3 w-3 mr-1" />
+                                        <Check className="mr-1 h-3 w-3" />
                                         Verified
                                     </Badge>
                                 ) : (
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        onClick={(e) => { e.stopPropagation(); handleResendVerification(); }}
+                                        onClick={(e) => {
+                                            e.stopPropagation()
+                                            handleResendVerification()
+                                        }}
                                         disabled={isPending}
                                         className="flex-1 sm:flex-none"
                                     >
-                                        <RefreshCw className={`h-3 w-3 mr-1 ${isPending ? "animate-spin" : ""}`} />
+                                        <RefreshCw className={`mr-1 h-3 w-3 ${isPending ? "animate-spin" : ""}`} />
                                         Resend
                                     </Button>
                                 )}
-                                
+
                                 {/* Set Default button - only for verified non-default recipients */}
                                 {recipient.verified && !recipient.isDefault && (
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        onClick={(e) => { e.stopPropagation(); handleSetDefault(); }}
+                                        onClick={(e) => {
+                                            e.stopPropagation()
+                                            handleSetDefault()
+                                        }}
                                         disabled={isPending}
                                         className="flex-1 sm:flex-none"
                                     >
-                                        <Star className="h-3 w-3 mr-1" />
+                                        <Star className="mr-1 h-3 w-3" />
                                         Set Default
                                     </Button>
                                 )}
@@ -214,9 +238,11 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
                                     aria-expanded={isExpanded}
                                     onClick={() => setIsExpanded((value) => !value)}
                                 >
-                                    {isExpanded
-                                        ? <ChevronUp className="h-4 w-4" />
-                                        : <ChevronDown className="h-4 w-4" />}
+                                    {isExpanded ? (
+                                        <ChevronUp className="h-4 w-4" />
+                                    ) : (
+                                        <ChevronDown className="h-4 w-4" />
+                                    )}
                                 </Button>
                             </div>
                         </div>
@@ -224,7 +250,7 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
 
                     {/* Expanded Details */}
                     <CollapsibleContent>
-                        <div className="border-t px-4 py-3 space-y-3 bg-muted/30">
+                        <div className="space-y-3 border-t bg-muted/30 px-4 py-3">
                             {/* Statistics */}
                             <div className="grid gap-3 text-sm sm:grid-cols-3">
                                 <div>
@@ -239,9 +265,7 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
                                 </div>
                                 <div>
                                     <div className="text-muted-foreground">Added</div>
-                                    <div className="font-medium">
-                                        {formatRelativeTime(recipient.createdAt)}
-                                    </div>
+                                    <div className="font-medium">{formatRelativeTime(recipient.createdAt)}</div>
                                 </div>
                             </div>
 
@@ -260,7 +284,7 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
                                                         </Badge>
                                                     )}
                                                     {recipient.pgpFingerprint && (
-                                                        <span className="w-full break-all font-mono text-xs text-muted-foreground">
+                                                        <span className="w-full font-mono text-xs break-all text-muted-foreground">
                                                             {formatFingerprint(recipient.pgpFingerprint)}
                                                         </span>
                                                     )}
@@ -286,7 +310,7 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
 
                             {/* Delete Button */}
                             {!recipient.isDefault && (
-                                <div className="pt-2 border-t">
+                                <div className="border-t pt-2">
                                     <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
                                         <DialogTrigger asChild>
                                             <Button
@@ -294,7 +318,7 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
                                                 size="sm"
                                                 className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive sm:w-auto"
                                             >
-                                                <Trash2 className="h-4 w-4 mr-2" />
+                                                <Trash2 className="mr-2 h-4 w-4" />
                                                 Delete Recipient
                                             </Button>
                                         </DialogTrigger>
@@ -304,20 +328,27 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
                                                 <DialogDescription>
                                                     {recipient._count.aliases > 0 ? (
                                                         <>
-                                                            This recipient has <strong>{recipient._count.aliases}</strong> active alias{recipient._count.aliases !== 1 ? "es" : ""}.
-                                                            You must reassign or delete them before removing this recipient.
+                                                            This recipient has{" "}
+                                                            <strong>{recipient._count.aliases}</strong> active alias
+                                                            {recipient._count.aliases !== 1 ? "es" : ""}. You must
+                                                            reassign or delete them before removing this recipient.
                                                         </>
                                                     ) : (
                                                         <>
-                                                            Are you sure you want to delete <strong>{recipient.email}</strong>?
-                                                            This action cannot be undone.
+                                                            Are you sure you want to delete{" "}
+                                                            <strong>{recipient.email}</strong>? This action cannot be
+                                                            undone.
                                                         </>
                                                     )}
                                                 </DialogDescription>
                                             </DialogHeader>
                                             <DialogFooter className="gap-2">
                                                 <DialogClose asChild>
-                                                    <Button type="button" variant="secondary" className="w-full sm:w-auto">
+                                                    <Button
+                                                        type="button"
+                                                        variant="secondary"
+                                                        className="w-full sm:w-auto"
+                                                    >
                                                         Cancel
                                                     </Button>
                                                 </DialogClose>
@@ -339,11 +370,7 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
                 </div>
             </Collapsible>
 
-            <RecipientPgpDialog
-                recipient={recipient}
-                open={isPgpDialogOpen}
-                onOpenChange={setIsPgpDialogOpen}
-            />
+            <RecipientPgpDialog recipient={recipient} open={isPgpDialogOpen} onOpenChange={setIsPgpDialogOpen} />
         </>
     )
 }

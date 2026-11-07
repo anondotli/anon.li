@@ -102,7 +102,14 @@ const AnswerValueSchema = z.union([
 ])
 
 const AnswersSchema = z
-    .record(z.string().min(1).max(64).regex(/^[a-zA-Z0-9_-]+$/), AnswerValueSchema)
+    .record(
+        z
+            .string()
+            .min(1)
+            .max(64)
+            .regex(/^[a-zA-Z0-9_-]+$/),
+        AnswerValueSchema,
+    )
     .refine((answers) => Object.keys(answers).length <= 50, "Too many answers")
 
 const AttachmentsSchema = z
@@ -218,7 +225,10 @@ export function buildSearchHaystack(answers: Record<string, unknown>): string {
 
 export function buildCsv(fields: FormFieldMeta[], rows: DecryptedSubmission[]): string {
     const labels = fieldLabelMap(fields)
-    const orderedIds = orderedAnswerIds(fields, rows.map((row) => row.answers))
+    const orderedIds = orderedAnswerIds(
+        fields,
+        rows.map((row) => row.answers),
+    )
     const header = ["submission_id", "created_at", ...orderedIds.map((id) => labels[id] ?? id), "attachments"]
     const lines = [header.map(csvEscape).join(",")]
     for (const row of rows) {

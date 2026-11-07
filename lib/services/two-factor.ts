@@ -34,7 +34,7 @@ export class TwoFactorService {
 
         const user = await prisma.user.findUnique({
             where: { id: userId },
-            select: { email: true, twoFactorEnabled: true }
+            select: { email: true, twoFactorEnabled: true },
         })
 
         if (!user?.email) throw new NotFoundError("User not found")
@@ -45,8 +45,7 @@ export class TwoFactorService {
 
         // Generate secret using same method as Better Auth's enableTwoFactor
         const secret = generateRandomString(32)
-        const totpURI = createOTP(secret, { digits: 6, period: 30 })
-            .url(APP_NAME, user.email)
+        const totpURI = createOTP(secret, { digits: 6, period: 30 }).url(APP_NAME, user.email)
         const qrCodeDataUrl = await QRCode.toDataURL(totpURI)
 
         // Generate backup codes in Better Auth's format: XXXXX-XXXXXXXXXXX
@@ -69,7 +68,7 @@ export class TwoFactorService {
                 verified: false,
                 failedVerificationCount: 0,
                 lockedUntil: null,
-            }
+            },
         })
 
         return { secret, qrCodeDataUrl, backupCodes }
@@ -81,7 +80,7 @@ export class TwoFactorService {
     static async isEnabled(userId: string): Promise<boolean> {
         const user = await prisma.user.findUnique({
             where: { id: userId },
-            select: { twoFactorEnabled: true }
+            select: { twoFactorEnabled: true },
         })
         return user?.twoFactorEnabled ?? false
     }
@@ -94,7 +93,7 @@ export class TwoFactorService {
             prisma.twoFactor.delete({ where: { userId } }),
             prisma.user.update({
                 where: { id: userId },
-                data: { twoFactorEnabled: false }
+                data: { twoFactorEnabled: false },
             }),
             prisma.session.deleteMany({ where: { userId } }),
         ])
@@ -109,7 +108,7 @@ export class TwoFactorService {
         const backupCodes = TwoFactorService.generateBackupCodes(8)
         await prisma.twoFactor.update({
             where: { userId },
-            data: { backupCodes: await encrypt(JSON.stringify(backupCodes)) }
+            data: { backupCodes: await encrypt(JSON.stringify(backupCodes)) },
         })
 
         return backupCodes

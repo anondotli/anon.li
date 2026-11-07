@@ -1,8 +1,4 @@
-import {
-    AUTH_TAG_SIZE,
-    MAX_CHUNKS_PER_FILE,
-    MIN_MULTIPART_PART_SIZE,
-} from "@/lib/constants"
+import { AUTH_TAG_SIZE, MAX_CHUNKS_PER_FILE, MIN_MULTIPART_PART_SIZE } from "@/lib/constants"
 
 /** Recover plaintext bytes from the authenticated multipart representation. */
 export function plaintextSizeFromEncrypted(encryptedSize: number, chunkCount: number): number {
@@ -16,10 +12,7 @@ export function plaintextSizeFromEncrypted(encryptedSize: number, chunkCount: nu
  * upload fail. The 5 MiB non-final S3 minimum bounds the possible part count;
  * each file may additionally contribute one short final part.
  */
-export function encryptedStorageLimit(
-    plaintextLimit: bigint,
-    maxFiles: number,
-): bigint {
+export function encryptedStorageLimit(plaintextLimit: bigint, maxFiles: number): bigint {
     if (plaintextLimit < BigInt(0) || !Number.isSafeInteger(maxFiles) || maxFiles < 1) {
         throw new RangeError("Invalid storage limit")
     }

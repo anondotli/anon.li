@@ -33,7 +33,13 @@ export const GET = withPolicy<RouteParams>(
             includePayload: url.searchParams.get("include") === "payload" ? "true" : undefined,
         })
         if (!parsed.success) {
-            return apiError("Invalid query", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400, zodErrorToDetails(parsed.error))
+            return apiError(
+                "Invalid query",
+                ErrorCodes.VALIDATION_ERROR,
+                ctx.requestId,
+                400,
+                zodErrorToDetails(parsed.error),
+            )
         }
 
         const result = await FormService.listSubmissions(id, scopeFromContext(ctx), parsed.data)
@@ -52,6 +58,10 @@ export const GET = withPolicy<RouteParams>(
                 : {}),
         }))
 
-        return apiList(data, ctx.requestId, { total: result.total, limit: parsed.data.limit, offset: parsed.data.offset })
+        return apiList(data, ctx.requestId, {
+            total: result.total,
+            limit: parsed.data.limit,
+            offset: parsed.data.offset,
+        })
     },
 )

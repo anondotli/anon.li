@@ -43,14 +43,19 @@ export async function GET() {
             return withNoStore(apiError("Vault security is not configured", ErrorCodes.NOT_FOUND, requestId, 404))
         }
 
-        return withNoStore(apiSuccess({
-            vaultId: security.id,
-            authSalt: security.authSalt,
-            vaultSalt: security.vaultSalt,
-            passwordWrappedVaultKey: security.passwordWrappedVaultKey,
-            vaultGeneration: security.vaultGeneration,
-            kdfVersion: security.kdfVersion,
-        }, requestId))
+        return withNoStore(
+            apiSuccess(
+                {
+                    vaultId: security.id,
+                    authSalt: security.authSalt,
+                    vaultSalt: security.vaultSalt,
+                    passwordWrappedVaultKey: security.passwordWrappedVaultKey,
+                    vaultGeneration: security.vaultGeneration,
+                    kdfVersion: security.kdfVersion,
+                },
+                requestId,
+            ),
+        )
     } catch (error) {
         logVaultError(ROUTE_NAME, "Unlock materials request failed", error, { requestId })
         return withNoStore(apiError("Internal server error", ErrorCodes.INTERNAL_ERROR, requestId, 500))

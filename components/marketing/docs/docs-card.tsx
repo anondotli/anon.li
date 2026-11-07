@@ -15,27 +15,27 @@ export function DocsCard({ title, description, href, icon: Icon, className }: Do
         <Link
             href={href}
             className={cn(
-                "group relative flex flex-col rounded-2xl border border-border/40 bg-card/50 backdrop-blur-sm p-6 transition-all duration-300",
+                "group relative flex flex-col rounded-2xl border border-border/40 bg-card/50 p-6 backdrop-blur-sm transition-all duration-300",
                 "hover:border-border/60 hover:bg-secondary/30 hover:shadow-lg",
-                className
+                className,
             )}
         >
             {/* Hover gradient */}
             <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
-            <div className="relative z-10 flex flex-col h-full">
+            <div className="relative z-10 flex h-full flex-col">
                 {Icon && (
-                    <div className="mb-4 p-2.5 w-fit rounded-xl bg-primary/10 text-primary transition-colors duration-300 group-hover:bg-primary/15">
+                    <div className="mb-4 w-fit rounded-xl bg-primary/10 p-2.5 text-primary transition-colors duration-300 group-hover:bg-primary/15">
                         <Icon className="h-5 w-5" />
                     </div>
                 )}
 
-                <h3 className="font-serif text-lg font-medium mb-2 transition-colors group-hover:text-primary">
+                <h3 className="mb-2 font-serif text-lg font-medium transition-colors group-hover:text-primary">
                     {title}
                 </h3>
 
                 {description && (
-                    <p className="text-sm text-muted-foreground font-light leading-relaxed mb-4 line-clamp-2">
+                    <p className="mb-4 line-clamp-2 text-sm leading-relaxed font-light text-muted-foreground">
                         {description}
                     </p>
                 )}

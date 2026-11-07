@@ -3,16 +3,16 @@
  * Handles expiry calculation and validation
  */
 
-import { effectiveStorageLimit, getDropLimits, getEffectiveTier, type SubscriptionLike } from "@/lib/limits";
-import { formatBytes } from "@/lib/format";
-import { ForbiddenError, ValidationError, UpgradeRequiredError } from "@/lib/api-error-utils";
-import { evaluateBan } from "@/lib/data/user-bans";
-import { getUserById } from "@/lib/data/user";
+import { effectiveStorageLimit, getDropLimits, getEffectiveTier, type SubscriptionLike } from "@/lib/limits"
+import { formatBytes } from "@/lib/format"
+import { ForbiddenError, ValidationError, UpgradeRequiredError } from "@/lib/api-error-utils"
+import { evaluateBan } from "@/lib/data/user-bans"
+import { getUserById } from "@/lib/data/user"
 
-type DropTier = "guest" | "free" | "plus" | "pro";
+type DropTier = "guest" | "free" | "plus" | "pro"
 
 function nextDropTier(tier: DropTier): "plus" | "pro" {
-    return tier === "pro" ? "pro" : tier === "plus" ? "pro" : "plus";
+    return tier === "pro" ? "pro" : tier === "plus" ? "pro" : "plus"
 }
 
 // Input length limits for security
@@ -23,14 +23,14 @@ const INPUT_LIMITS = {
     salt: 128,
     customKeyData: 512,
     customKeyIv: 64,
-} as const;
+} as const
 
 interface UserLimits {
-    userId: string;
-    limits: ReturnType<typeof getDropLimits>;
-    storageUsed: bigint;
-    user: { subscriptions: SubscriptionLike[] } | null;
-    tier: DropTier;
+    userId: string
+    limits: ReturnType<typeof getDropLimits>
+    storageUsed: bigint
+    user: { subscriptions: SubscriptionLike[] } | null
+    tier: DropTier
 }
 
 /**
@@ -39,73 +39,70 @@ interface UserLimits {
 export function calculateExpiry(
     requestedExpiry: number | undefined,
     maxExpiry: number,
-    currentTier: DropTier = "free"
+    currentTier: DropTier = "free",
 ): Date | null {
-    const hasUnlimitedExpiry = maxExpiry === -1;
-    let finalExpiryDays = requestedExpiry;
+    const hasUnlimitedExpiry = maxExpiry === -1
+    let finalExpiryDays = requestedExpiry
 
     // Default to max expiry if not specified
     if (!finalExpiryDays) {
-        finalExpiryDays = hasUnlimitedExpiry ? 0 : maxExpiry;
+        finalExpiryDays = hasUnlimitedExpiry ? 0 : maxExpiry
     }
 
     // Enforce max expiry for non-unlimited plans
     if (!hasUnlimitedExpiry && finalExpiryDays === 0) {
-        finalExpiryDays = maxExpiry;
+        finalExpiryDays = maxExpiry
     }
 
     // Check against limits
     if (!hasUnlimitedExpiry && finalExpiryDays > maxExpiry) {
-        throw new UpgradeRequiredError(
-            `Expiry exceeds limit. Max: ${maxExpiry} days on your plan.`,
-            {
-                scope: "drop_expiry",
-                currentTier,
-                suggestedTier: nextDropTier(currentTier),
-                currentValue: finalExpiryDays,
-                limitValue: maxExpiry,
-            }
-        );
+        throw new UpgradeRequiredError(`Expiry exceeds limit. Max: ${maxExpiry} days on your plan.`, {
+            scope: "drop_expiry",
+            currentTier,
+            suggestedTier: nextDropTier(currentTier),
+            currentValue: finalExpiryDays,
+            limitValue: maxExpiry,
+        })
     }
 
     if (finalExpiryDays < 0) {
-        throw new ValidationError("Expiry cannot be negative");
+        throw new ValidationError("Expiry cannot be negative")
     }
 
     // No expiry (unlimited)
     if (finalExpiryDays === 0) {
-        return null;
+        return null
     }
 
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + finalExpiryDays);
-    return expiresAt;
+    const expiresAt = new Date()
+    expiresAt.setDate(expiresAt.getDate() + finalExpiryDays)
+    return expiresAt
 }
 
 /**
  * Get user and their limits, with ban checking
  */
 export async function getUserAndLimits(userId: string): Promise<UserLimits> {
-    const user = await getUserById(userId);
+    const user = await getUserById(userId)
 
     if (user) {
-        const ban = evaluateBan(user, "upload");
+        const ban = evaluateBan(user, "upload")
         if (ban) {
-            throw new ForbiddenError(ban.reason);
+            throw new ForbiddenError(ban.reason)
         }
-        const userRef = { subscriptions: user.subscriptions, referralPlusUntil: user.referralPlusUntil };
-        const baseLimits = getDropLimits(userRef);
+        const userRef = { subscriptions: user.subscriptions, referralPlusUntil: user.referralPlusUntil }
+        const baseLimits = getDropLimits(userRef)
         const limits = {
             ...baseLimits,
             maxStorage: effectiveStorageLimit(baseLimits.maxStorage, user.storageLimit),
-        };
+        }
         return {
             userId: user.id,
             limits,
             storageUsed: user.storageUsed,
             user: userRef,
             tier: getEffectiveTier(userRef) as DropTier,
-        };
+        }
     }
 
     return {
@@ -114,7 +111,7 @@ export async function getUserAndLimits(userId: string): Promise<UserLimits> {
         storageUsed: BigInt(0),
         user: null,
         tier: "free",
-    };
+    }
 }
 
 /**
@@ -129,32 +126,26 @@ export function validateFileSize(
     plaintextSize: number = encryptedSize,
 ): void {
     // Per-file size cap
-    const perFileCap = maxFileSizeLimit ?? Math.max(0, Number(storageLimit - storageUsed));
+    const perFileCap = maxFileSizeLimit ?? Math.max(0, Number(storageLimit - storageUsed))
 
     if (plaintextSize > perFileCap) {
-        throw new UpgradeRequiredError(
-            `File size exceeds limit. Max: ${formatBytes(perFileCap)} on your plan.`,
-            {
-                scope: "drop_file_size",
-                currentTier,
-                suggestedTier: nextDropTier(currentTier),
-                currentValue: plaintextSize,
-                limitValue: perFileCap,
-            }
-        );
+        throw new UpgradeRequiredError(`File size exceeds limit. Max: ${formatBytes(perFileCap)} on your plan.`, {
+            scope: "drop_file_size",
+            currentTier,
+            suggestedTier: nextDropTier(currentTier),
+            currentValue: plaintextSize,
+            limitValue: perFileCap,
+        })
     }
 
     if (storageUsed + BigInt(encryptedSize) > storageLimit) {
-        throw new UpgradeRequiredError(
-            "Bandwidth limit reached. Upgrade for more headroom.",
-            {
-                scope: "drop_bandwidth",
-                currentTier,
-                suggestedTier: nextDropTier(currentTier),
-                currentValue: Number(storageUsed + BigInt(encryptedSize)),
-                limitValue: Number(storageLimit),
-            }
-        );
+        throw new UpgradeRequiredError("Bandwidth limit reached. Upgrade for more headroom.", {
+            scope: "drop_bandwidth",
+            currentTier,
+            suggestedTier: nextDropTier(currentTier),
+            currentValue: Number(storageUsed + BigInt(encryptedSize)),
+            limitValue: Number(storageLimit),
+        })
     }
 }
 
@@ -162,30 +153,30 @@ export function validateFileSize(
  * Validate input string lengths to prevent abuse
  */
 export function validateInputLengths(input: {
-    iv?: string;
-    encryptedTitle?: string;
-    encryptedMessage?: string;
-    salt?: string;
-    customKeyData?: string;
-    customKeyIv?: string;
+    iv?: string
+    encryptedTitle?: string
+    encryptedMessage?: string
+    salt?: string
+    customKeyData?: string
+    customKeyIv?: string
 }): void {
     if (input.iv && input.iv.length > INPUT_LIMITS.iv) {
-        throw new Error("IV too long");
+        throw new Error("IV too long")
     }
     if (input.encryptedTitle && input.encryptedTitle.length > INPUT_LIMITS.encryptedTitle) {
-        throw new Error("Title too long");
+        throw new Error("Title too long")
     }
     if (input.encryptedMessage && input.encryptedMessage.length > INPUT_LIMITS.encryptedMessage) {
-        throw new Error("Message too long");
+        throw new Error("Message too long")
     }
     if (input.salt && input.salt.length > INPUT_LIMITS.salt) {
-        throw new Error("Invalid salt");
+        throw new Error("Invalid salt")
     }
     if (input.customKeyData && input.customKeyData.length > INPUT_LIMITS.customKeyData) {
-        throw new Error("Invalid encrypted key");
+        throw new Error("Invalid encrypted key")
     }
     if (input.customKeyIv && input.customKeyIv.length > INPUT_LIMITS.customKeyIv) {
-        throw new Error("Invalid password IV");
+        throw new Error("Invalid password IV")
     }
 }
 
@@ -199,35 +190,32 @@ export function validateInputLengths(input: {
  */
 export function enforceFeatureFlags(
     requested: {
-        hideBranding?: boolean;
-        notifyOnDownload?: boolean;
-        customKey?: boolean;
+        hideBranding?: boolean
+        notifyOnDownload?: boolean
+        customKey?: boolean
     },
     features: {
-        noBranding: boolean;
-        downloadNotifications: boolean;
-        customKey: boolean;
+        noBranding: boolean
+        downloadNotifications: boolean
+        customKey: boolean
     },
     currentTier: DropTier = "free",
 ): {
-    hideBranding: boolean;
-    notifyOnDownload: boolean;
-    customKey: boolean;
+    hideBranding: boolean
+    notifyOnDownload: boolean
+    customKey: boolean
 } {
     if (requested.customKey && !features.customKey) {
-        throw new UpgradeRequiredError(
-            "Password-protected drops are not available on your plan.",
-            {
-                scope: "drop_custom_key",
-                currentTier,
-                suggestedTier: nextDropTier(currentTier),
-            }
-        );
+        throw new UpgradeRequiredError("Password-protected drops are not available on your plan.", {
+            scope: "drop_custom_key",
+            currentTier,
+            suggestedTier: nextDropTier(currentTier),
+        })
     }
 
     return {
         hideBranding: (requested.hideBranding ?? false) && features.noBranding,
         notifyOnDownload: (requested.notifyOnDownload ?? false) && features.downloadNotifications,
         customKey: (requested.customKey ?? false) && features.customKey,
-    };
+    }
 }

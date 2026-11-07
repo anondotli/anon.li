@@ -1,7 +1,7 @@
-import { auth } from "@/auth";
-import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
-import { getReferralRewardPreview } from "@/lib/services/referral";
+import { auth } from "@/auth"
+import { redirect } from "next/navigation"
+import { cookies } from "next/headers"
+import { getReferralRewardPreview } from "@/lib/services/referral"
 import { RegisterPageContent } from "./register-content"
 
 export const metadata = {
@@ -14,8 +14,8 @@ interface RegisterPageProps {
 }
 
 export default async function RegisterPage({ searchParams }: RegisterPageProps) {
-    const session = await auth();
-    if (session) redirect("/dashboard/alias");
+    const session = await auth()
+    if (session) redirect("/dashboard/alias")
 
     // Surface the referral reward before the account exists. The first-touch
     // `anonli_ref` cookie covers visitors who browsed elsewhere first; the `?ref`

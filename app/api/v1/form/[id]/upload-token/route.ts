@@ -34,24 +34,38 @@ interface RouteParams {
     params: Promise<{ id: string }>
 }
 
-const bodySchema = z.object({
-    iv: aesGcmIvSchema,
-    files: z.array(z.object({
-        fieldId: z.string().min(1).max(64),
-        size: z.number().int().positive(),
-        mimeType: z.string().min(1).max(200),
-    }).strict()).min(1).max(MAX_FORM_SUBMISSION_FILES),
-    fileCount: z.number().int().min(1).max(MAX_FORM_SUBMISSION_FILES).optional(),
-    expiry: z.number().int().min(1).max(30).optional(),
-    turnstileToken: z.string().min(1).max(2048).optional(),
-    customKeyProof: z.string().regex(/^[A-Za-z0-9_-]+$/).min(1).max(512).optional(),
-}).strict()
+const bodySchema = z
+    .object({
+        iv: aesGcmIvSchema,
+        files: z
+            .array(
+                z
+                    .object({
+                        fieldId: z.string().min(1).max(64),
+                        size: z.number().int().positive(),
+                        mimeType: z.string().min(1).max(200),
+                    })
+                    .strict(),
+            )
+            .min(1)
+            .max(MAX_FORM_SUBMISSION_FILES),
+        fileCount: z.number().int().min(1).max(MAX_FORM_SUBMISSION_FILES).optional(),
+        expiry: z.number().int().min(1).max(30).optional(),
+        turnstileToken: z.string().min(1).max(2048).optional(),
+        customKeyProof: z
+            .string()
+            .regex(/^[A-Za-z0-9_-]+$/)
+            .min(1)
+            .max(512)
+            .optional(),
+    })
+    .strict()
 
 export const POST = withPolicy<RouteParams>(
     {
         auth: "optional_api_key_or_session",
         rateLimit: "formSubmitAuth",
-        rateLimitIdentifier: async (ctx) => ctx.userId ?? await getClientIp(),
+        rateLimitIdentifier: async (ctx) => ctx.userId ?? (await getClientIp()),
     },
     async (ctx, routeContext) => {
         const { id: rawId } = await routeContext.params
@@ -68,7 +82,13 @@ export const POST = withPolicy<RouteParams>(
         const body = await ctx.request.json().catch(() => null)
         const parsed = bodySchema.safeParse(body)
         if (!parsed.success) {
-            return apiError("Validation failed", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400, zodErrorToDetails(parsed.error))
+            return apiError(
+                "Validation failed",
+                ErrorCodes.VALIDATION_ERROR,
+                ctx.requestId,
+                400,
+                zodErrorToDetails(parsed.error),
+            )
         }
 
         let form
@@ -115,10 +135,11 @@ export const POST = withPolicy<RouteParams>(
                 select: { userId: true, role: true, createdAt: true },
                 orderBy: { createdAt: "asc" },
             })
-            const member = members.find((candidate) => candidate.userId === formRow.userId)
-                ?? members.find((candidate) => candidate.role === "owner")
-                ?? members.find((candidate) => candidate.role === "admin")
-                ?? members[0]
+            const member =
+                members.find((candidate) => candidate.userId === formRow.userId) ??
+                members.find((candidate) => candidate.role === "owner") ??
+                members.find((candidate) => candidate.role === "admin") ??
+                members[0]
             if (!member || !isOrgRole(member.role)) {
                 return apiError("Form owner missing", ErrorCodes.NOT_FOUND, ctx.requestId, 404)
             }
@@ -130,11 +151,7 @@ export const POST = withPolicy<RouteParams>(
         }
 
         try {
-            await FormService.assertAcceptingSubmissions(
-                id,
-                parsed.data.customKeyProof,
-                { fileUpload: true },
-            )
+            await FormService.assertAcceptingSubmissions(id, parsed.data.customKeyProof, { fileUpload: true })
             await validateFormUploadManifest(id, parsed.data.files)
 
             const liveStaging = await prisma.uploadToken.count({
@@ -176,20 +193,21 @@ export const POST = withPolicy<RouteParams>(
                 throw error
             }
 
-            return withNoStore(apiSuccess({
-                drop_id: result.dropId,
-                upload_token: rawToken,
-                expires_at: result.expiresAt?.toISOString() ?? null,
-            }, ctx.requestId))
+            return withNoStore(
+                apiSuccess(
+                    {
+                        drop_id: result.dropId,
+                        upload_token: rawToken,
+                        expires_at: result.expiresAt?.toISOString() ?? null,
+                    },
+                    ctx.requestId,
+                ),
+            )
         } catch (error) {
             if (error instanceof UpgradeRequiredError) {
-                return apiError(
-                    error.message,
-                    ErrorCodes.PAYMENT_REQUIRED,
-                    ctx.requestId,
-                    402,
-                    { upgrade: error.details },
-                )
+                return apiError(error.message, ErrorCodes.PAYMENT_REQUIRED, ctx.requestId, 402, {
+                    upgrade: error.details,
+                })
             }
             if (error instanceof ForbiddenError) {
                 return apiError(error.message, ErrorCodes.FORBIDDEN, ctx.requestId, 403)

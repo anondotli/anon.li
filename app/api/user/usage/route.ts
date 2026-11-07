@@ -56,9 +56,6 @@ export async function GET() {
         )
     } catch (error) {
         logger.error("Error fetching API usage", error)
-        return NextResponse.json(
-            { error: "Failed to fetch usage" },
-            { status: 500 }
-        )
+        return NextResponse.json({ error: "Failed to fetch usage" }, { status: 500 })
     }
 }

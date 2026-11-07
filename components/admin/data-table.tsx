@@ -2,23 +2,10 @@
 
 import { useState, ReactNode } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Search, ChevronLeft, ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -72,7 +59,7 @@ export function DataTable<T>({
     emptyMessage = "No results found",
     rowKey,
     rowActions,
-    toolbar
+    toolbar,
 }: DataTableProps<T>) {
     const router = useRouter()
     const searchParams = useSearchParams()
@@ -117,10 +104,10 @@ export function DataTable<T>({
 
     return (
         <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row gap-4">
-                <form onSubmit={handleSearch} className="flex gap-2 flex-1">
+            <div className="flex flex-col gap-4 sm:flex-row">
+                <form onSubmit={handleSearch} className="flex flex-1 gap-2">
                     <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             placeholder={searchPlaceholder}
                             value={searchValue}
@@ -129,7 +116,9 @@ export function DataTable<T>({
                             maxLength={100}
                         />
                     </div>
-                    <Button type="submit" variant="secondary">Search</Button>
+                    <Button type="submit" variant="secondary">
+                        Search
+                    </Button>
                 </form>
 
                 {filterOptions && (
@@ -154,7 +143,7 @@ export function DataTable<T>({
                 Showing {data.length} of {total} results
             </div>
 
-            <div className="rounded-lg border overflow-hidden">
+            <div className="overflow-hidden rounded-lg border">
                 <Table>
                     <TableHeader className="sticky top-0 z-10 bg-muted/50 backdrop-blur-sm">
                         <TableRow className="hover:bg-transparent">
@@ -170,10 +159,7 @@ export function DataTable<T>({
                         {data.map((row) => (
                             <TableRow
                                 key={rowKey(row)}
-                                className={cn(
-                                    "odd:bg-muted/20",
-                                    isClickable && "cursor-pointer hover:bg-muted/60"
-                                )}
+                                className={cn("odd:bg-muted/20", isClickable && "cursor-pointer hover:bg-muted/60")}
                                 onClick={() => isClickable && handleRowClick(row)}
                                 tabIndex={isClickable ? 0 : undefined}
                                 onKeyDown={(event) => {
@@ -188,10 +174,7 @@ export function DataTable<T>({
                                     </TableCell>
                                 ))}
                                 {rowActions && (
-                                    <TableCell
-                                        className="text-right"
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
+                                    <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                                         {rowActions(row)}
                                     </TableCell>
                                 )}
@@ -199,7 +182,10 @@ export function DataTable<T>({
                         ))}
                         {data.length === 0 && (
                             <TableRow className="hover:bg-transparent">
-                                <TableCell colSpan={columns.length + (rowActions ? 1 : 0)} className="text-center py-8 text-muted-foreground">
+                                <TableCell
+                                    colSpan={columns.length + (rowActions ? 1 : 0)}
+                                    className="py-8 text-center text-muted-foreground"
+                                >
                                     {emptyMessage}
                                 </TableCell>
                             </TableRow>

@@ -7,8 +7,8 @@
  * canonical anon.li origin (they're static assets with a system-font fallback).
  */
 export function emailUrl(path = ""): string {
-    const base = (process.env.NEXT_PUBLIC_APP_URL ?? "https://anon.li").replace(/\/$/, "");
-    return `${base}${path}`;
+    const base = (process.env.NEXT_PUBLIC_APP_URL ?? "https://anon.li").replace(/\/$/, "")
+    return `${base}${path}`
 }
 
 export const EMAIL_FONT_STYLES = `
@@ -34,12 +34,13 @@ export const EMAIL_FONT_STYLES = `
         color: inherit;
         text-decoration: none;
     }
-`;
+`
 
 export const emailStyles = {
     main: {
         backgroundColor: "#121110",
-        fontFamily: "'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+        fontFamily:
+            "'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
         color: "#faf8f5",
     },
     logoTable: {
@@ -79,5 +80,5 @@ export const emailStyles = {
         fontSize: "14px",
         borderRadius: "100px",
         letterSpacing: "0.3px",
-    }
-} as const;
+    },
+} as const

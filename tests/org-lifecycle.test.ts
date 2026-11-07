@@ -36,8 +36,12 @@ import {
 beforeEach(() => {
     vi.clearAllMocks()
     h.order.length = 0
-    h.cancelOrganizationStripeSubscriptions.mockImplementation(async () => { h.order.push("cancel") })
-    h.eraseOrgDrops.mockImplementation(async () => { h.order.push("erase") })
+    h.cancelOrganizationStripeSubscriptions.mockImplementation(async () => {
+        h.order.push("cancel")
+    })
+    h.eraseOrgDrops.mockImplementation(async () => {
+        h.order.push("erase")
+    })
 })
 
 describe("assertInvitationSeatAvailable", () => {
@@ -68,7 +72,9 @@ describe("prepareOrganizationDeletion", () => {
     })
 
     it("fails the delete (and touches nothing) when cancellation can't be confirmed", async () => {
-        h.cancelOrganizationStripeSubscriptions.mockRejectedValue(new Error("Couldn't cancel the organization's active Stripe subscription"))
+        h.cancelOrganizationStripeSubscriptions.mockRejectedValue(
+            new Error("Couldn't cancel the organization's active Stripe subscription"),
+        )
         const error = await prepareOrganizationDeletion("org-1").catch((e: unknown) => e)
         expect(error).toBeInstanceOf(APIError)
         expect((error as Error).message).toMatch(/Couldn't cancel/)

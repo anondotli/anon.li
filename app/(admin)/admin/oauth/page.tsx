@@ -13,10 +13,7 @@ export default async function OauthAppsPage({
 
     return (
         <div className="space-y-8">
-            <PageHeader
-                title="OAuth Applications"
-                description="OAuth/MCP clients connected to user accounts."
-            />
+            <PageHeader title="OAuth Applications" description="OAuth/MCP clients connected to user accounts." />
 
             <Suspense>
                 <OauthAppsTable

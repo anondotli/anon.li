@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import {
-    MAX_DROP_PLAINTEXT_FILE_SIZE,
-    MIN_CHUNK_SIZE,
-} from "@/lib/constants"
+import { MAX_DROP_PLAINTEXT_FILE_SIZE, MIN_CHUNK_SIZE } from "@/lib/constants"
 import { calculateEncryptedSize, CryptoConfig } from "@/lib/crypto.client"
 import { encryptedStorageLimit } from "@/lib/drop-size"
 import { validateFileSize } from "@/lib/drop-utils"
@@ -21,20 +18,24 @@ describe("Drop plaintext and ciphertext limits", () => {
         const encryptedSize = calculateEncryptedSize(MAX_DROP_PLAINTEXT_FILE_SIZE, chunkSize)
         const storageLimit = encryptedStorageLimit(BigInt(MAX_DROP_PLAINTEXT_FILE_SIZE), 50)
 
-        expect(addFileApiSchema.safeParse({
-            ...baseInput,
-            size: encryptedSize,
-            chunkSize,
-            chunkCount,
-        }).success).toBe(true)
-        expect(() => validateFileSize(
-            encryptedSize,
-            BigInt(0),
-            storageLimit,
-            MAX_DROP_PLAINTEXT_FILE_SIZE,
-            "pro",
-            MAX_DROP_PLAINTEXT_FILE_SIZE,
-        )).not.toThrow()
+        expect(
+            addFileApiSchema.safeParse({
+                ...baseInput,
+                size: encryptedSize,
+                chunkSize,
+                chunkCount,
+            }).success,
+        ).toBe(true)
+        expect(() =>
+            validateFileSize(
+                encryptedSize,
+                BigInt(0),
+                storageLimit,
+                MAX_DROP_PLAINTEXT_FILE_SIZE,
+                "pro",
+                MAX_DROP_PLAINTEXT_FILE_SIZE,
+            ),
+        ).not.toThrow()
         expect(BigInt(encryptedSize)).toBeLessThanOrEqual(storageLimit)
     })
 
@@ -42,12 +43,14 @@ describe("Drop plaintext and ciphertext limits", () => {
         const plaintextSize = MAX_DROP_PLAINTEXT_FILE_SIZE + 1
         const { chunkSize, chunkCount } = CryptoConfig.getChunkParams(plaintextSize)
 
-        expect(addFileApiSchema.safeParse({
-            ...baseInput,
-            size: calculateEncryptedSize(plaintextSize, chunkSize),
-            chunkSize,
-            chunkCount,
-        }).success).toBe(false)
+        expect(
+            addFileApiSchema.safeParse({
+                ...baseInput,
+                size: calculateEncryptedSize(plaintextSize, chunkSize),
+                chunkSize,
+                chunkCount,
+            }).success,
+        ).toBe(false)
     })
 
     it("charges real ciphertext while limiting each full part to the target size", () => {

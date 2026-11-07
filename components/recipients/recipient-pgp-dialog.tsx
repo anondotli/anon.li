@@ -97,7 +97,12 @@ export function RecipientPgpDialog({ recipient, open, onOpenChange }: RecipientP
     }
 
     const formatFingerprint = (fingerprint: string) => {
-        return fingerprint.toUpperCase().match(/.{1,4}/g)?.join(" ") || fingerprint
+        return (
+            fingerprint
+                .toUpperCase()
+                .match(/.{1,4}/g)
+                ?.join(" ") || fingerprint
+        )
     }
 
     return (
@@ -125,8 +130,8 @@ export function RecipientPgpDialog({ recipient, open, onOpenChange }: RecipientP
                             </>
                         ) : (
                             <>
-                                Add a PGP public key to encrypt all emails forwarded to <strong>{recipient.email}</strong>.
-                                Only you will be able to decrypt them.
+                                Add a PGP public key to encrypt all emails forwarded to{" "}
+                                <strong>{recipient.email}</strong>. Only you will be able to decrypt them.
                             </>
                         )}
                     </DialogDescription>
@@ -134,15 +139,13 @@ export function RecipientPgpDialog({ recipient, open, onOpenChange }: RecipientP
 
                 <div className="space-y-4 py-4">
                     {hasExistingKey && recipient.pgpFingerprint && (
-                        <div className="border rounded-lg p-3 bg-muted/50">
-                            <div className="text-sm font-medium mb-1">Current Key Fingerprint</div>
-                            <div className="break-all text-xs font-mono text-muted-foreground">
+                        <div className="rounded-lg border bg-muted/50 p-3">
+                            <div className="mb-1 text-sm font-medium">Current Key Fingerprint</div>
+                            <div className="font-mono text-xs break-all text-muted-foreground">
                                 {formatFingerprint(recipient.pgpFingerprint)}
                             </div>
                             {recipient.pgpKeyName && (
-                                <div className="text-xs text-muted-foreground mt-1">
-                                    Name: {recipient.pgpKeyName}
-                                </div>
+                                <div className="mt-1 text-xs text-muted-foreground">Name: {recipient.pgpKeyName}</div>
                             )}
                         </div>
                     )}
@@ -156,9 +159,7 @@ export function RecipientPgpDialog({ recipient, open, onOpenChange }: RecipientP
                             onChange={(e) => setKeyName(e.target.value)}
                             maxLength={100}
                         />
-                        <p className="text-xs text-muted-foreground">
-                            A friendly name to help identify this key.
-                        </p>
+                        <p className="text-xs text-muted-foreground">A friendly name to help identify this key.</p>
                     </div>
 
                     <div className="space-y-2">
@@ -168,7 +169,7 @@ export function RecipientPgpDialog({ recipient, open, onOpenChange }: RecipientP
                             placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----&#10;&#10;Paste your ASCII-armored public key here...&#10;&#10;-----END PGP PUBLIC KEY BLOCK-----"
                             value={publicKey}
                             onChange={(e) => setPublicKey(e.target.value)}
-                            className="font-mono text-xs min-h-[200px]"
+                            className="min-h-[200px] font-mono text-xs"
                         />
                         <p className="text-xs text-muted-foreground">
                             Paste your full ASCII-armored PGP public key. You can export it from your PGP software.
@@ -180,8 +181,11 @@ export function RecipientPgpDialog({ recipient, open, onOpenChange }: RecipientP
                     {hasExistingKey && (
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <Button variant="outline" className="w-full text-destructive hover:text-destructive sm:w-auto">
-                                    <Trash2 className="h-4 w-4 mr-2" />
+                                <Button
+                                    variant="outline"
+                                    className="w-full text-destructive hover:text-destructive sm:w-auto"
+                                >
+                                    <Trash2 className="mr-2 h-4 w-4" />
                                     Remove Key
                                 </Button>
                             </AlertDialogTrigger>
@@ -189,8 +193,8 @@ export function RecipientPgpDialog({ recipient, open, onOpenChange }: RecipientP
                                 <AlertDialogHeader>
                                     <AlertDialogTitle>Remove PGP Key?</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                        Emails forwarded to {recipient.email} will no longer be encrypted.
-                                        You can add a new key at any time.
+                                        Emails forwarded to {recipient.email} will no longer be encrypted. You can add a
+                                        new key at any time.
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
@@ -210,7 +214,7 @@ export function RecipientPgpDialog({ recipient, open, onOpenChange }: RecipientP
                         Cancel
                     </Button>
                     <Button onClick={handleSave} disabled={isPending || !publicKey.trim()} className="w-full sm:w-auto">
-                        <Upload className="h-4 w-4 mr-2" />
+                        <Upload className="mr-2 h-4 w-4" />
                         {hasExistingKey ? "Update Key" : "Save Key"}
                     </Button>
                 </DialogFooter>

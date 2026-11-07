@@ -77,11 +77,16 @@ function toUserMessage(error: unknown, fallback: string): string {
         // better-auth carries its error code on the response body.
         const code = error.body?.code
         switch (code) {
-            case "INVALID_CODE": return "Invalid verification code"
-            case "TOTP_NOT_ENABLED": return "2FA setup not initiated"
-            case "INVALID_BACKUP_CODE": return "Invalid backup code"
-            case "INVALID_TWO_FACTOR_COOKIE": return "Session expired. Please sign in again."
-            default: return error.message || fallback
+            case "INVALID_CODE":
+                return "Invalid verification code"
+            case "TOTP_NOT_ENABLED":
+                return "2FA setup not initiated"
+            case "INVALID_BACKUP_CODE":
+                return "Invalid backup code"
+            case "INVALID_TWO_FACTOR_COOKIE":
+                return "Session expired. Please sign in again."
+            default:
+                return error.message || fallback
         }
     }
     if (error instanceof ApiError && error.statusCode < 500) return error.message
@@ -278,19 +283,19 @@ export async function verifyTwoFactorLogin(
             if (!/^\d{6}$/.test(totpCode)) {
                 return { error: "Invalid code format. Enter 6 digits." }
             }
-            verification = await betterAuth.api.verifyTOTP({
+            verification = (await betterAuth.api.verifyTOTP({
                 body: { code: totpCode },
                 headers: reqHeaders,
-            }) as VerifyTwoFactorResponse
+            })) as VerifyTwoFactorResponse
         } else {
             const backupCode = sanitized.slice(0, 17)
             if (!/^[A-Za-z0-9]{5}-[A-Za-z0-9]{11}$/.test(backupCode)) {
                 return { error: "Invalid backup code format." }
             }
-            verification = await betterAuth.api.verifyBackupCode({
+            verification = (await betterAuth.api.verifyBackupCode({
                 body: { code: backupCode },
                 headers: reqHeaders,
-            }) as VerifyTwoFactorResponse
+            })) as VerifyTwoFactorResponse
         }
     } catch (error: unknown) {
         return { error: toUserMessage(error, "Verification failed") }
@@ -299,8 +304,8 @@ export async function verifyTwoFactorLogin(
     const sessionWhere = existingSession?.session
         ? { id: existingSession.session.id }
         : verification.token
-            ? { token: verification.token }
-            : null
+          ? { token: verification.token }
+          : null
 
     if (!sessionWhere) return { error: "Verification failed" }
 
@@ -321,8 +326,8 @@ export async function verifyTwoFactorLogin(
     const redirectTo = security
         ? destination
         : callbackUrl
-            ? `/setup?callbackUrl=${encodeURIComponent(destination)}`
-            : "/setup"
+          ? `/setup?callbackUrl=${encodeURIComponent(destination)}`
+          : "/setup"
 
     // Navigate from the server: Next.js renders the destination in this same
     // response with the cookies written above. Returning the URL for the client

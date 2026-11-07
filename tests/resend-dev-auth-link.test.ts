@@ -39,14 +39,18 @@ describe("auth link emails outside production", () => {
         vi.stubEnv("NODE_ENV", "development")
         send.mockResolvedValue({ data: null, error: { name: "validation_error", message: "API key is invalid" } })
         const { sendMagicLinkEmail } = await import("@/lib/resend")
-        await expect(sendMagicLinkEmail("dev@example.com", URL_WITH_TOKEN, "localhost")).resolves.toMatchObject({ success: false })
+        await expect(sendMagicLinkEmail("dev@example.com", URL_WITH_TOKEN, "localhost")).resolves.toMatchObject({
+            success: false,
+        })
     })
 
     it("never prints links and still fails loudly in production", async () => {
         vi.stubEnv("NODE_ENV", "production")
         send.mockResolvedValue({ data: null, error: { name: "validation_error", message: "API key is invalid" } })
         const { sendMagicLinkEmail } = await import("@/lib/resend")
-        await expect(sendMagicLinkEmail("dev@example.com", URL_WITH_TOKEN, "localhost")).rejects.toMatchObject({ name: "validation_error" })
+        await expect(sendMagicLinkEmail("dev@example.com", URL_WITH_TOKEN, "localhost")).rejects.toMatchObject({
+            name: "validation_error",
+        })
         expect(stdout).not.toHaveBeenCalledWith(expect.stringContaining("[dev]"))
     })
 })

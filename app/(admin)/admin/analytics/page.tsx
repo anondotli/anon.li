@@ -5,11 +5,7 @@ import { ChartCard } from "@/components/admin/charts/chart-card"
 import { RangeTabs } from "@/components/admin/charts/range-tabs"
 import { AreaTrend } from "@/components/admin/charts/area-trend"
 import { BarSeries } from "@/components/admin/charts/bar-series"
-import {
-    getAdminGrowthSeries,
-    getAdminRevenueSeries,
-    parseAnalyticsRange,
-} from "@/lib/data/admin"
+import { getAdminGrowthSeries, getAdminRevenueSeries, parseAnalyticsRange } from "@/lib/data/admin"
 
 export const dynamic = "force-dynamic"
 
@@ -21,16 +17,14 @@ export default async function AnalyticsPage({ searchParams }: AnalyticsPageProps
     const { range: rangeParam } = await searchParams
     const range = parseAnalyticsRange(rangeParam)
 
-    const [growth, revenue] = await Promise.all([
-        getAdminGrowthSeries(range),
-        getAdminRevenueSeries(range),
-    ])
+    const [growth, revenue] = await Promise.all([getAdminGrowthSeries(range), getAdminRevenueSeries(range)])
 
     const money = (n: number) =>
         new Intl.NumberFormat(undefined, { style: "currency", currency: revenue.currency }).format(n)
-    const fxNote = revenue.usdToEurRate === null
-        ? "EUR rate unavailable, shown in USD"
-        : `From USD list prices at ECB rate 1 USD = ${revenue.usdToEurRate.toFixed(4)} EUR`
+    const fxNote =
+        revenue.usdToEurRate === null
+            ? "EUR rate unavailable, shown in USD"
+            : `From USD list prices at ECB rate 1 USD = ${revenue.usdToEurRate.toFixed(4)} EUR`
 
     return (
         <div className="space-y-8">
@@ -106,10 +100,7 @@ export default async function AnalyticsPage({ searchParams }: AnalyticsPageProps
                 >
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {revenue.mrrByProduct.map((row) => (
-                            <div
-                                key={row.product}
-                                className="flex items-center justify-between rounded-lg border p-3"
-                            >
+                            <div key={row.product} className="flex items-center justify-between rounded-lg border p-3">
                                 <span className="text-sm font-medium capitalize">{row.product}</span>
                                 <span className="text-sm font-semibold tabular-nums">{money(row.mrr)}</span>
                             </div>

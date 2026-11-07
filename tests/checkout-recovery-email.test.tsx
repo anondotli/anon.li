@@ -48,9 +48,7 @@ describe("CheckoutRecoveryEmail", () => {
         )
         expect(container.textContent).toContain("Unsubscribe from growth emails")
 
-        const { container: transactional } = render(
-            <CheckoutRecoveryEmail product="bundle" tier="plus" />,
-        )
+        const { container: transactional } = render(<CheckoutRecoveryEmail product="bundle" tier="plus" />)
         expect(transactional.textContent).not.toContain("Unsubscribe from growth emails")
     })
 })

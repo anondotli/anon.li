@@ -40,26 +40,34 @@ const createCryptoPayment = vi.hoisted(() => vi.fn())
 vi.mock("@/auth", () => ({ auth: authMock }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 vi.mock("@/lib/safe-action", () => ({
-    runSecureAction: vi.fn(async (_opts: unknown, cb: (data: undefined, userId: string, ctx: unknown) => Promise<string>) => {
-        try {
-            return { data: await cb(undefined, "user-1", { session: { user: { id: "user-1", email: "user@example.com" } } }) }
-        } catch (error) {
-            return { error: (error as Error).message }
-        }
-    }),
-    runScopedAction: vi.fn(async (_opts: unknown, cb: (data: undefined, scope: unknown, ctx: unknown) => Promise<string>) => {
-        try {
-            return {
-                data: await cb(
-                    undefined,
-                    { userId: "user-1", organizationId: "org-1", role: "owner" },
-                    { session: { user: { id: "user-1", email: "user@example.com" } } },
-                ),
+    runSecureAction: vi.fn(
+        async (_opts: unknown, cb: (data: undefined, userId: string, ctx: unknown) => Promise<string>) => {
+            try {
+                return {
+                    data: await cb(undefined, "user-1", {
+                        session: { user: { id: "user-1", email: "user@example.com" } },
+                    }),
+                }
+            } catch (error) {
+                return { error: (error as Error).message }
             }
-        } catch (error) {
-            return { error: (error as Error).message }
-        }
-    }),
+        },
+    ),
+    runScopedAction: vi.fn(
+        async (_opts: unknown, cb: (data: undefined, scope: unknown, ctx: unknown) => Promise<string>) => {
+            try {
+                return {
+                    data: await cb(
+                        undefined,
+                        { userId: "user-1", organizationId: "org-1", role: "owner" },
+                        { session: { user: { id: "user-1", email: "user@example.com" } } },
+                    ),
+                }
+            } catch (error) {
+                return { error: (error as Error).message }
+            }
+        },
+    ),
 }))
 vi.mock("@/lib/stripe", () => ({
     stripe: {
@@ -86,11 +94,14 @@ import { createCryptoCheckout } from "@/actions/create-crypto-checkout"
 import { BUNDLE_PLANS } from "@/config/plans"
 
 function capturedEvents() {
-    return postHog.capture.mock.calls.map((call) => call[0] as {
-        distinctId: string
-        event: string
-        properties: Record<string, unknown>
-    })
+    return postHog.capture.mock.calls.map(
+        (call) =>
+            call[0] as {
+                distinctId: string
+                event: string
+                properties: Record<string, unknown>
+            },
+    )
 }
 
 describe("checkout funnel events", () => {
@@ -110,49 +121,55 @@ describe("checkout funnel events", () => {
 
         // price_id values are long token-like strings; the telemetry sanitizer
         // redacts them by design, so only the dimensions are asserted.
-        expect(capturedEvents()).toContainEqual(expect.objectContaining({
-            distinctId: "user-1",
-            event: "checkout_started",
-            properties: expect.objectContaining({
-                provider: "stripe",
-                product: "bundle",
-                tier: "plus",
-                frequency: "monthly",
-                flow: "personal",
-                has_promo_code: false,
+        expect(capturedEvents()).toContainEqual(
+            expect.objectContaining({
+                distinctId: "user-1",
+                event: "checkout_started",
+                properties: expect.objectContaining({
+                    provider: "stripe",
+                    product: "bundle",
+                    tier: "plus",
+                    frequency: "monthly",
+                    flow: "personal",
+                    has_promo_code: false,
+                }),
             }),
-        }))
+        )
     })
 
     it("emits checkout_started (team) with the seat count", async () => {
         await createTeamCheckoutSession({ frequency: "monthly", seats: 4 })
 
-        expect(capturedEvents()).toContainEqual(expect.objectContaining({
-            distinctId: "user-1",
-            event: "checkout_started",
-            properties: expect.objectContaining({
-                product: "business",
-                frequency: "monthly",
-                seats: 4,
-                flow: "team",
+        expect(capturedEvents()).toContainEqual(
+            expect.objectContaining({
+                distinctId: "user-1",
+                event: "checkout_started",
+                properties: expect.objectContaining({
+                    product: "business",
+                    frequency: "monthly",
+                    seats: 4,
+                    flow: "team",
+                }),
             }),
-        }))
+        )
     })
 
     it("emits crypto_invoice_created when a NOWPayments invoice is created", async () => {
         await createCryptoCheckout({ product: "bundle", tier: "plus", interval: "yearly" })
 
         const events = capturedEvents()
-        expect(events).toContainEqual(expect.objectContaining({
-            distinctId: "user-1",
-            event: "crypto_invoice_created",
-            properties: expect.objectContaining({
-                product: "bundle",
-                tier: "plus",
-                interval: "yearly",
-                amount: expect.any(Number),
+        expect(events).toContainEqual(
+            expect.objectContaining({
+                distinctId: "user-1",
+                event: "crypto_invoice_created",
+                properties: expect.objectContaining({
+                    product: "bundle",
+                    tier: "plus",
+                    interval: "yearly",
+                    amount: expect.any(Number),
+                }),
             }),
-        }))
+        )
         // The payment row is written before the funnel event is emitted.
         expect(createCryptoPayment).toHaveBeenCalled()
         const captureOrder = postHog.capture.mock.invocationCallOrder[0]!
@@ -162,19 +179,23 @@ describe("checkout funnel events", () => {
     it("creates monthly crypto invoices at the monthly price", async () => {
         await createCryptoCheckout({ product: "bundle", tier: "plus", interval: "monthly" })
 
-        expect(capturedEvents()).toContainEqual(expect.objectContaining({
-            event: "crypto_invoice_created",
-            properties: expect.objectContaining({
-                interval: "monthly",
-                amount: BUNDLE_PLANS.plus.price.monthly,
+        expect(capturedEvents()).toContainEqual(
+            expect.objectContaining({
+                event: "crypto_invoice_created",
+                properties: expect.objectContaining({
+                    interval: "monthly",
+                    amount: BUNDLE_PLANS.plus.price.monthly,
+                }),
             }),
-        }))
+        )
         // The stored checkout contract uses the monthly Stripe price id, from
         // which the webhook later derives the one-month entitlement period.
-        expect(createCryptoPayment).toHaveBeenCalledWith(expect.objectContaining({
-            priceAmount: BUNDLE_PLANS.plus.price.monthly,
-            planPriceId: BUNDLE_PLANS.plus.priceIds!.monthly,
-        }))
+        expect(createCryptoPayment).toHaveBeenCalledWith(
+            expect.objectContaining({
+                priceAmount: BUNDLE_PLANS.plus.price.monthly,
+                planPriceId: BUNDLE_PLANS.plus.priceIds!.monthly,
+            }),
+        )
     })
 
     it("rejects an invalid crypto billing interval", async () => {

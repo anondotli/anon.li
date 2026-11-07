@@ -51,10 +51,15 @@ export async function POST(request: Request) {
             },
         })
 
-        return withNoStore(apiSuccess({
-            authSalt: user?.security?.authSalt ?? fakeAuthSalt,
-            kdfVersion: user?.security?.kdfVersion ?? VAULT_KDF_VERSION,
-        }, requestId))
+        return withNoStore(
+            apiSuccess(
+                {
+                    authSalt: user?.security?.authSalt ?? fakeAuthSalt,
+                    kdfVersion: user?.security?.kdfVersion ?? VAULT_KDF_VERSION,
+                },
+                requestId,
+            ),
+        )
     } catch (error) {
         logVaultError(ROUTE_NAME, "Vault bootstrap failed", error, { requestId })
         return withNoStore(apiError("Internal server error", ErrorCodes.INTERNAL_ERROR, requestId, 500))

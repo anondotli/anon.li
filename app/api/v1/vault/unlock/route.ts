@@ -9,9 +9,11 @@ import { authSecretSchema } from "@/lib/vault/validation"
 
 export const dynamic = "force-dynamic"
 
-const unlockSchema = z.object({
-    auth_secret: authSecretSchema,
-}).strict()
+const unlockSchema = z
+    .object({
+        auth_secret: authSecretSchema,
+    })
+    .strict()
 
 export const POST = withPolicy(
     {
@@ -30,13 +32,15 @@ export const POST = withPolicy(
         const body = await ctx.request.json().catch(() => null)
         const validation = unlockSchema.safeParse(body)
         if (!validation.success) {
-            return withNoStore(apiError(
-                "Validation failed",
-                ErrorCodes.VALIDATION_ERROR,
-                ctx.requestId,
-                400,
-                zodErrorToDetails(validation.error),
-            ))
+            return withNoStore(
+                apiError(
+                    "Validation failed",
+                    ErrorCodes.VALIDATION_ERROR,
+                    ctx.requestId,
+                    400,
+                    zodErrorToDetails(validation.error),
+                ),
+            )
         }
 
         const security = await prisma.userSecurity.findUnique({
@@ -59,12 +63,17 @@ export const POST = withPolicy(
             return withNoStore(apiError("Incorrect vault password", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401))
         }
 
-        return withNoStore(apiSuccess({
-            vault_id: security.id,
-            vault_generation: security.vaultGeneration,
-            vault_salt: security.vaultSalt,
-            password_wrapped_vault_key: security.passwordWrappedVaultKey,
-            kdf_version: security.kdfVersion,
-        }, ctx.requestId))
+        return withNoStore(
+            apiSuccess(
+                {
+                    vault_id: security.id,
+                    vault_generation: security.vaultGeneration,
+                    vault_salt: security.vaultSalt,
+                    password_wrapped_vault_key: security.passwordWrappedVaultKey,
+                    kdf_version: security.kdfVersion,
+                },
+                ctx.requestId,
+            ),
+        )
     },
 )

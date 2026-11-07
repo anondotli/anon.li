@@ -31,7 +31,7 @@ export const POST = withPolicy<RouteParams>(
         requireCsrf: true,
         checkBan: "upload",
         rateLimit: "fileUploadAuth",
-        rateLimitIdentifier: async (ctx) => ctx.userId ?? await getClientIp(),
+        rateLimitIdentifier: async (ctx) => ctx.userId ?? (await getClientIp()),
     },
     async (ctx, routeContext) => {
         const { id: dropId } = await routeContext.params
@@ -88,10 +88,14 @@ export const POST = withPolicy<RouteParams>(
         // anonymous visitors, so they must not touch the owner's own
         // incomplete-drop allowance.
         const result = formId
-            ? await DropService.addFile(uploadScope, {
-                  dropId,
-                  ...dropFileInput,
-              }, { tokenAuthorized: true, quotaOverride })
+            ? await DropService.addFile(
+                  uploadScope,
+                  {
+                      dropId,
+                      ...dropFileInput,
+                  },
+                  { tokenAuthorized: true, quotaOverride },
+              )
             : await DropService.addFile(uploadScope, {
                   dropId,
                   ...dropFileInput,

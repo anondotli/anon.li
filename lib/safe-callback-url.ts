@@ -9,10 +9,12 @@ const RESOLUTION_BASE = "https://callback.invalid"
  * last two bounce through /login when signed out and must come back.
  */
 function isAllowedCallbackPath(pathname: string): boolean {
-    return pathname === SAFE_CALLBACK_PREFIX
-        || pathname.startsWith(`${SAFE_CALLBACK_PREFIX}/`)
-        || /^\/accept-invitation\/[A-Za-z0-9_-]+$/.test(pathname)
-        || pathname === "/oauth/consent"
+    return (
+        pathname === SAFE_CALLBACK_PREFIX ||
+        pathname.startsWith(`${SAFE_CALLBACK_PREFIX}/`) ||
+        /^\/accept-invitation\/[A-Za-z0-9_-]+$/.test(pathname) ||
+        pathname === "/oauth/consent"
+    )
 }
 
 function getAllowedOrigins(): string[] {
@@ -88,4 +90,3 @@ export function sanitizeAuthCallbackUrl(
 
     return fallback
 }
-

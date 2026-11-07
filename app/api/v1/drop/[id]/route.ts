@@ -104,7 +104,7 @@ const finishHandler = withPolicy<RouteParams>(
         requireCsrf: true,
         checkBan: "upload",
         rateLimit: "dropOps",
-        rateLimitIdentifier: async (ctx) => ctx.userId ?? await getClientIp(),
+        rateLimitIdentifier: async (ctx) => ctx.userId ?? (await getClientIp()),
     },
     async (ctx, routeContext) => {
         const { id: dropId } = await routeContext.params

@@ -21,7 +21,13 @@ vi.mock("@/lib/prisma", () => ({
 // Capture each tool's gate (scope + quota) without spinning up an MCP server.
 const registeredGates = vi.hoisted(() => [] as Array<{ name: string; gate: { scope: string; quota?: string } }>)
 vi.mock("@/lib/mcp/define-tool", () => ({
-    registerMcpTool: (_server: unknown, _session: unknown, name: string, _config: unknown, gate: { scope: string; quota?: string }) => {
+    registerMcpTool: (
+        _server: unknown,
+        _session: unknown,
+        name: string,
+        _config: unknown,
+        gate: { scope: string; quota?: string },
+    ) => {
         registeredGates.push({ name, gate })
     },
 }))
@@ -339,9 +345,7 @@ describe("toolResult", () => {
     it("produces a content block plus structuredContent mirror", async () => {
         const { toolResult } = await import("@/lib/mcp/invoke")
         const out = toolResult({ id: "abc", count: 3 })
-        expect(out.content).toEqual([
-            { type: "text", text: JSON.stringify({ id: "abc", count: 3 }, null, 2) },
-        ])
+        expect(out.content).toEqual([{ type: "text", text: JSON.stringify({ id: "abc", count: 3 }, null, 2) }])
         expect(out.structuredContent).toEqual({ id: "abc", count: 3 })
     })
 })
@@ -366,12 +370,13 @@ describe("per-product monthly quota", () => {
         registeredGates.length = 0
         const server = {} as never
         const session = { userId: "user-1", clientId: "c" }
-        const [{ registerAliasTools }, { registerDropTools }, { registerFormTools }, { registerRecipientTools }] = await Promise.all([
-            import("@/lib/mcp/tools/aliases"),
-            import("@/lib/mcp/tools/drops"),
-            import("@/lib/mcp/tools/forms"),
-            import("@/lib/mcp/tools/recipients"),
-        ])
+        const [{ registerAliasTools }, { registerDropTools }, { registerFormTools }, { registerRecipientTools }] =
+            await Promise.all([
+                import("@/lib/mcp/tools/aliases"),
+                import("@/lib/mcp/tools/drops"),
+                import("@/lib/mcp/tools/forms"),
+                import("@/lib/mcp/tools/recipients"),
+            ])
         registerAliasTools(server, session)
         registerDropTools(server, session)
         registerFormTools(server, session)

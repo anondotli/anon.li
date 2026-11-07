@@ -96,23 +96,24 @@ describe("schema and text/date validation", () => {
     })
 
     it("rejects duplicate choices and forward visibility references", () => {
-        expect(() => docWith({ id: "pick", label: "Pick", type: "single_select", options: ["A", "A"] }))
-            .toThrow()
-        expect(() => FormSchemaDoc.parse({
-            version: 1,
-            displayMode: "classic",
-            title: "Test form",
-            submitButtonText: "Submit",
-            fields: [
-                {
-                    id: "first",
-                    label: "First",
-                    type: "short_text",
-                    visibleWhen: { fieldId: "later", op: "equals", value: "yes" },
-                },
-                { id: "later", label: "Later", type: "short_text" },
-            ],
-        })).toThrow()
+        expect(() => docWith({ id: "pick", label: "Pick", type: "single_select", options: ["A", "A"] })).toThrow()
+        expect(() =>
+            FormSchemaDoc.parse({
+                version: 1,
+                displayMode: "classic",
+                title: "Test form",
+                submitButtonText: "Submit",
+                fields: [
+                    {
+                        id: "first",
+                        label: "First",
+                        type: "short_text",
+                        visibleWhen: { fieldId: "later", op: "equals", value: "yes" },
+                    },
+                    { id: "later", label: "Later", type: "short_text" },
+                ],
+            }),
+        ).toThrow()
     })
 })
 
@@ -236,9 +237,9 @@ describe("address field", () => {
             }),
         })
         // line1 + city are the remaining required defaults; country is off.
-        expect(
-            validateAnswersAgainstSchema(doc, { addr: { line1: "1 Main St", city: "Lisbon" } }),
-        ).toEqual({ addr: { line1: "1 Main St", city: "Lisbon" } })
+        expect(validateAnswersAgainstSchema(doc, { addr: { line1: "1 Main St", city: "Lisbon" } })).toEqual({
+            addr: { line1: "1 Main St", city: "Lisbon" },
+        })
     })
 
     it("rejects an address question with no enabled parts at parse time", () => {
@@ -253,11 +254,7 @@ describe("address field", () => {
             ...base,
             parts: addressParts({ postalCode: { enabled: true, required: true } }),
         } as Extract<FormField, { type: "address" }>
-        expect(missingRequiredAddressParts(field, { line1: "1 Main St" })).toEqual([
-            "city",
-            "postalCode",
-            "country",
-        ])
+        expect(missingRequiredAddressParts(field, { line1: "1 Main St" })).toEqual(["city", "postalCode", "country"])
         expect(
             missingRequiredAddressParts(field, {
                 line1: "1 Main St",

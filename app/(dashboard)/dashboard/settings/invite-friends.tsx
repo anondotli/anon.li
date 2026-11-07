@@ -30,15 +30,16 @@ export function InviteFriends({ link, successfulReferrals, plusUntil, rewardDays
 
     return (
         <Card className="rounded-3xl border-border/40 shadow-sm">
-            <CardContent className="p-6 space-y-5">
+            <CardContent className="space-y-5 p-6">
                 <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
                         <Gift className="h-5 w-5 text-primary" />
                     </div>
                     <div>
                         <p className="font-medium">Invite friends, get Plus free</p>
                         <p className="text-sm text-muted-foreground">
-                            When a friend signs up with your link, you <span className="text-foreground">both</span> get {rewardDays} days of Plus for free, and it stacks with every referral.
+                            When a friend signs up with your link, you <span className="text-foreground">both</span> get{" "}
+                            {rewardDays} days of Plus for free, and it stacks with every referral.
                         </p>
                     </div>
                 </div>
@@ -48,16 +49,16 @@ export function InviteFriends({ link, successfulReferrals, plusUntil, rewardDays
                         value={link}
                         readOnly
                         aria-label="Your referral link"
-                        className="font-mono text-xs rounded-xl bg-secondary/30 border-0 h-11"
+                        className="h-11 rounded-xl border-0 bg-secondary/30 font-mono text-xs"
                     />
                     <Button
                         variant="outline"
                         size="icon"
                         onClick={copy}
                         aria-label="Copy referral link"
-                        className="h-11 w-11 rounded-xl shrink-0 border-border/50 hover:border-primary/30 hover:bg-primary/5"
+                        className="h-11 w-11 shrink-0 rounded-xl border-border/50 hover:border-primary/30 hover:bg-primary/5"
                     >
-                        {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                        {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                     </Button>
                 </div>
 

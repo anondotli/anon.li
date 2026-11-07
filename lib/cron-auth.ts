@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import crypto from "crypto"
 
 /**
  * Validate a cron request using scoped secrets derived from CRON_SECRET.
@@ -12,33 +12,28 @@ import crypto from "crypto";
  * Scope examples: "cleanup", "domains", "billing"
  */
 export function validateCronAuth(req: Request, scope: string): boolean {
-    const authHeader = req.headers.get("authorization");
-    const secret = process.env.CRON_SECRET;
-    if (!secret) return false;
+    const authHeader = req.headers.get("authorization")
+    const secret = process.env.CRON_SECRET
+    if (!secret) return false
 
-    const providedToken = authHeader?.startsWith("Bearer ")
-        ? authHeader.slice("Bearer ".length)
-        : "";
-    if (!providedToken) return false;
+    const providedToken = authHeader?.startsWith("Bearer ") ? authHeader.slice("Bearer ".length) : ""
+    if (!providedToken) return false
 
     // Reject whitespace and extra authentication parameters instead of silently
     // accepting the first token from a malformed header.
-    if (/\s/.test(providedToken)) return false;
+    if (/\s/.test(providedToken)) return false
 
-    const providedHash = crypto.createHash("sha256").update(providedToken).digest();
+    const providedHash = crypto.createHash("sha256").update(providedToken).digest()
 
     // Check scope-specific derived secret first
-    const derivedSecret = crypto
-        .createHmac("sha256", secret)
-        .update(`cron:${scope}`)
-        .digest("hex");
-    const derivedHash = crypto.createHash("sha256").update(derivedSecret).digest();
+    const derivedSecret = crypto.createHmac("sha256", secret).update(`cron:${scope}`).digest("hex")
+    const derivedHash = crypto.createHash("sha256").update(derivedSecret).digest()
 
     if (crypto.timingSafeEqual(providedHash, derivedHash)) {
-        return true;
+        return true
     }
 
     // Vercel-managed cron invocations use the base CRON_SECRET.
-    const baseHash = crypto.createHash("sha256").update(secret).digest();
-    return crypto.timingSafeEqual(providedHash, baseHash);
+    const baseHash = crypto.createHash("sha256").update(secret).digest()
+    return crypto.timingSafeEqual(providedHash, baseHash)
 }

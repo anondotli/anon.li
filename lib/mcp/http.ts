@@ -35,13 +35,9 @@ export const MAX_REQUEST_BODY_BYTES = 4 * 1024 * 1024
 /** JSON-RPC batch ceiling, mirrored from the SDK transport. */
 const MAX_BATCH_SIZE = 100
 
-const ALLOW_HEADERS = [
-    "Authorization",
-    "Content-Type",
-    "MCP-Protocol-Version",
-    "MCP-Session-Id",
-    "Last-Event-ID",
-].join(", ")
+const ALLOW_HEADERS = ["Authorization", "Content-Type", "MCP-Protocol-Version", "MCP-Session-Id", "Last-Event-ID"].join(
+    ", ",
+)
 
 // A client must be able to read the OAuth challenge (to bootstrap discovery)
 // and the session id cross-origin; browsers hide every other header by default.
@@ -100,9 +96,14 @@ export function mcpPreflightResponse(request: Request): Response {
  * MCP spec and the SDK's own client both treat 405 as the expected answer.
  */
 export function mcpMethodNotAllowed(): Response {
-    return jsonRpcError(405, -32000, "Method Not Allowed: this stateless endpoint offers no SSE stream and no session to terminate", {
-        Allow: "POST, OPTIONS",
-    })
+    return jsonRpcError(
+        405,
+        -32000,
+        "Method Not Allowed: this stateless endpoint offers no SSE stream and no session to terminate",
+        {
+            Allow: "POST, OPTIONS",
+        },
+    )
 }
 
 /** RFC 9728 §3.1 path-suffixed protected-resource metadata for the `/api/mcp` resource. */
@@ -156,7 +157,12 @@ export function mcpUnsupportedMediaType(): Response {
     return jsonRpcError(415, -32000, "Unsupported Media Type: Content-Type must be application/json")
 }
 
-function jsonRpcError(status: number, code: number, message: string, extraHeaders: Record<string, string> = {}): Response {
+function jsonRpcError(
+    status: number,
+    code: number,
+    message: string,
+    extraHeaders: Record<string, string> = {},
+): Response {
     return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code, message }, id: null }), {
         status,
         headers: { "Content-Type": "application/json", ...extraHeaders },
@@ -219,9 +225,7 @@ function withDefaultToolArguments<T>(message: T): T {
     } as T
 }
 
-export type JsonRpcBody =
-    | { ok: true; body: unknown }
-    | { ok: false; response: Response }
+export type JsonRpcBody = { ok: true; body: unknown } | { ok: false; response: Response }
 
 /**
  * Read and normalize the JSON-RPC body once so it can be handed to the
@@ -231,12 +235,26 @@ export type JsonRpcBody =
 export async function readJsonRpcBody(request: Request): Promise<JsonRpcBody> {
     const declaredLength = Number(request.headers.get("content-length"))
     if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BODY_BYTES) {
-        return { ok: false, response: jsonRpcError(413, -32000, `Payload Too Large: Request body must not exceed ${MAX_REQUEST_BODY_BYTES} bytes`) }
+        return {
+            ok: false,
+            response: jsonRpcError(
+                413,
+                -32000,
+                `Payload Too Large: Request body must not exceed ${MAX_REQUEST_BODY_BYTES} bytes`,
+            ),
+        }
     }
 
     const text = await request.text().catch(() => "")
     if (new TextEncoder().encode(text).length > MAX_REQUEST_BODY_BYTES) {
-        return { ok: false, response: jsonRpcError(413, -32000, `Payload Too Large: Request body must not exceed ${MAX_REQUEST_BODY_BYTES} bytes`) }
+        return {
+            ok: false,
+            response: jsonRpcError(
+                413,
+                -32000,
+                `Payload Too Large: Request body must not exceed ${MAX_REQUEST_BODY_BYTES} bytes`,
+            ),
+        }
     }
 
     let parsed: unknown
@@ -247,7 +265,10 @@ export async function readJsonRpcBody(request: Request): Promise<JsonRpcBody> {
     }
 
     if (Array.isArray(parsed) && parsed.length > MAX_BATCH_SIZE) {
-        return { ok: false, response: jsonRpcError(400, -32600, `Invalid Request: Batch must not exceed ${MAX_BATCH_SIZE} messages`) }
+        return {
+            ok: false,
+            response: jsonRpcError(400, -32600, `Invalid Request: Batch must not exceed ${MAX_BATCH_SIZE} messages`),
+        }
     }
 
     return { ok: true, body: withDefaultToolArguments(parsed) }

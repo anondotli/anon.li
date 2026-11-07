@@ -118,7 +118,11 @@ describe("POST /api/vault/identity (publish own identity keypair)", () => {
 describe("POST /api/vault/identity — org member key invalidation", () => {
     it("re-publishing the SAME public key (e.g. after a password change) keeps org grants", async () => {
         getVaultSession.mockResolvedValue({ user: { id: "u1" } })
-        prisma.userSecurity.findUnique.mockResolvedValue({ id: VAULT_ID, vaultGeneration: 3, identityPublicKey: PUBKEY })
+        prisma.userSecurity.findUnique.mockResolvedValue({
+            id: VAULT_ID,
+            vaultGeneration: 3,
+            identityPublicKey: PUBKEY,
+        })
         prisma.userSecurity.update.mockResolvedValue({})
         const res = await POST(postReq(validPayload))
         expect(res.status).toBe(200)

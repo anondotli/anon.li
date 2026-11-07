@@ -1,10 +1,6 @@
 import type { FormField, FormFieldType } from "@/lib/form-schema"
 
-export function createField(
-    type: FormFieldType,
-    fields: FormField[],
-    maxFileSizeLimit?: number,
-): FormField {
+export function createField(type: FormFieldType, fields: FormField[], maxFileSizeLimit?: number): FormField {
     return fieldForType(
         type,
         {

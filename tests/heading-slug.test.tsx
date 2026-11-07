@@ -42,14 +42,9 @@ describe("heading slugs", () => {
     })
 
     it("ignores headings inside fenced code", () => {
-        const headings = extractHeadings([
-            "## Request",
-            "```bash",
-            "## not a heading",
-            "```",
-            "### `POST /alias`",
-            "## Request",
-        ].join("\n"))
+        const headings = extractHeadings(
+            ["## Request", "```bash", "## not a heading", "```", "### `POST /alias`", "## Request"].join("\n"),
+        )
 
         expect(headings).toEqual([
             { id: "request", text: "Request", level: 2 },

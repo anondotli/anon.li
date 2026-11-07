@@ -69,8 +69,8 @@ export class AdminService {
         const drop = await prisma.drop.findUnique({
             where: { id: dropId },
             include: {
-                user: { select: { id: true, email: true, tosViolations: true } }
-            }
+                user: { select: { id: true, email: true, tosViolations: true } },
+            },
         })
 
         if (!drop) {
@@ -88,8 +88,8 @@ export class AdminService {
             data: {
                 takenDown: true,
                 takedownReason: reason,
-                takenDownAt: new Date()
-            }
+                takenDownAt: new Date(),
+            },
         })
         if (count === 0) {
             return { violations: drop.user?.tosViolations ?? 0, banned: false, alreadyTakenDown: true }
@@ -97,7 +97,9 @@ export class AdminService {
 
         // If drop has owner, atomically increment violations and potentially ban
         if (drop.user) {
-            const { violations: newViolations, banned: shouldBan } = await AdminService._applyViolationStrike(drop.user.id)
+            const { violations: newViolations, banned: shouldBan } = await AdminService._applyViolationStrike(
+                drop.user.id,
+            )
 
             // Send takedown notification email
             if (drop.user.email) {
@@ -110,8 +112,8 @@ export class AdminService {
                             fileId: dropId,
                             reason,
                             strikeCount: newViolations,
-                            isBanned: shouldBan
-                        })
+                            isBanned: shouldBan,
+                        }),
                     })
                     // Resend reports API failures in the result, not by throwing.
                     if (error) logger.error("Failed to send takedown email", error, { dropId })
@@ -132,8 +134,8 @@ export class AdminService {
             select: {
                 id: true,
                 title: true,
-                user: { select: { id: true, email: true, tosViolations: true } }
-            }
+                user: { select: { id: true, email: true, tosViolations: true } },
+            },
         })
 
         if (!form) {
@@ -152,8 +154,8 @@ export class AdminService {
             data: {
                 takenDown: true,
                 takedownReason: reason,
-                takenDownAt: new Date()
-            }
+                takenDownAt: new Date(),
+            },
         })
         if (count === 0) {
             return { violations: form.user?.tosViolations ?? 0, banned: false, alreadyTakenDown: true }
@@ -179,8 +181,8 @@ export class AdminService {
                             formTitle: form.title,
                             reason,
                             strikeCount: newViolations,
-                            isBanned: shouldBan
-                        })
+                            isBanned: shouldBan,
+                        }),
                     })
                     if (error) logger.error("Failed to send form takedown email", error, { formId })
                 } catch (error) {
@@ -195,7 +197,7 @@ export class AdminService {
     static async restoreForm(formId: string) {
         const form = await prisma.form.findUnique({
             where: { id: formId },
-            select: { id: true, takenDown: true, userId: true }
+            select: { id: true, takenDown: true, userId: true },
         })
 
         if (!form) {
@@ -217,8 +219,8 @@ export class AdminService {
                 data: {
                     takenDown: false,
                     takedownReason: null,
-                    takenDownAt: null
-                }
+                    takenDownAt: null,
+                },
             })
             if (count !== 1) {
                 throw new ValidationError("Form is not taken down")
@@ -243,8 +245,8 @@ export class AdminService {
         const alias = await prisma.alias.findFirst({
             where: { email: aliasEmail },
             include: {
-                user: { select: { id: true, email: true, tosViolations: true } }
-            }
+                user: { select: { id: true, email: true, tosViolations: true } },
+            },
         })
 
         if (!alias) {
@@ -257,7 +259,7 @@ export class AdminService {
         // beforehand still gets the strike.
         const { count } = await prisma.alias.updateMany({
             where: { id: alias.id, takenDownAt: null },
-            data: { active: false, takenDownAt: new Date() }
+            data: { active: false, takenDownAt: new Date() },
         })
         if (count === 0) {
             // Already taken down: no new strike, but make sure it stays off.
@@ -277,7 +279,7 @@ export class AdminService {
     static async sendWarningEmail(userId: string, reason: string) {
         const user = await prisma.user.findUnique({
             where: { id: userId },
-            select: { email: true, tosViolations: true }
+            select: { email: true, tosViolations: true },
         })
 
         if (!user?.email) return
@@ -287,7 +289,7 @@ export class AdminService {
                 from: SYSTEM_EMAIL_FROM,
                 to: user.email,
                 subject: "Policy Warning - anon.li",
-                react: AbuseWarningEmail({ reason })
+                react: AbuseWarningEmail({ reason }),
             })
             if (error) logger.error("Failed to send warning email", error, { userId })
         } catch (error) {
@@ -306,7 +308,7 @@ export class AdminService {
                 banFileUpload: true,
                 banReason: true,
                 isAdmin: true,
-            }
+            },
         })
 
         if (!user) {
@@ -324,7 +326,7 @@ export class AdminService {
                 banAliasCreation: user.banAliasCreation || (options.aliasCreation ?? false),
                 banFileUpload: user.banFileUpload || (options.fileUpload ?? false),
                 banReason: options.reason || user.banReason,
-            }
+            },
         })
 
         return { success: true }
@@ -333,7 +335,7 @@ export class AdminService {
     static async unbanUser(userId: string, resetStrikes: boolean = false) {
         const user = await prisma.user.findUnique({
             where: { id: userId },
-            select: { id: true }
+            select: { id: true },
         })
 
         if (!user) {
@@ -347,8 +349,8 @@ export class AdminService {
                 banAliasCreation: false,
                 banFileUpload: false,
                 banReason: null,
-                ...(resetStrikes && { tosViolations: 0 })
-            }
+                ...(resetStrikes && { tosViolations: 0 }),
+            },
         })
 
         return { success: true }
@@ -357,7 +359,7 @@ export class AdminService {
     static async deleteUser(userId: string) {
         const user = await prisma.user.findUnique({
             where: { id: userId },
-            select: { id: true }
+            select: { id: true },
         })
 
         if (!user) {
@@ -373,7 +375,7 @@ export class AdminService {
     static async deleteAlias(aliasId: string) {
         const alias = await prisma.alias.findUnique({
             where: { id: aliasId },
-            select: { id: true }
+            select: { id: true },
         })
 
         if (!alias) {
@@ -381,7 +383,7 @@ export class AdminService {
         }
 
         await prisma.alias.delete({
-            where: { id: aliasId }
+            where: { id: aliasId },
         })
 
         return { success: true }
@@ -390,7 +392,7 @@ export class AdminService {
     static async hardDeleteDrop(dropId: string) {
         const drop = await prisma.drop.findUnique({
             where: { id: dropId },
-            select: { id: true }
+            select: { id: true },
         })
 
         if (!drop) {
@@ -408,7 +410,7 @@ export class AdminService {
         const storageKeys = claim.files.map((file) => file.storageKey)
         if (storageKeys.length > 0) {
             await prisma.orphanedFile.createMany({
-                data: storageKeys.map((key) => ({ storageKey: key }))
+                data: storageKeys.map((key) => ({ storageKey: key })),
             })
         }
 
@@ -422,11 +424,11 @@ export class AdminService {
         status: "reviewed" | "resolved" | "dismissed",
         notes: string,
         actionTaken: string | null,
-        adminId: string
+        adminId: string,
     ) {
         const report = await prisma.abuseReport.findUnique({
             where: { id: reportId },
-            select: { id: true }
+            select: { id: true },
         })
 
         if (!report) {
@@ -440,8 +442,8 @@ export class AdminService {
                 reviewNotes: notes,
                 actionTaken,
                 reviewedAt: new Date(),
-                reviewedBy: adminId
-            }
+                reviewedBy: adminId,
+            },
         })
 
         return { success: true }
@@ -459,10 +461,11 @@ export class AdminService {
             const { error } = await getResend().emails.send({
                 from: SYSTEM_EMAIL_FROM,
                 to: report.contactEmail,
-                subject: status === "resolved"
-                    ? "Your abuse report has been resolved"
-                    : "Your abuse report has been reviewed",
-                react: ReportResolvedEmail({ status })
+                subject:
+                    status === "resolved"
+                        ? "Your abuse report has been resolved"
+                        : "Your abuse report has been reviewed",
+                react: ReportResolvedEmail({ status }),
             })
             if (error) logger.error("Failed to send reporter notification email", error, { reportId })
         } catch (error) {
@@ -486,13 +489,13 @@ export class AdminService {
             prisma.domain.findMany({
                 where,
                 include: {
-                    user: { select: { id: true, email: true, name: true } }
+                    user: { select: { id: true, email: true, name: true } },
                 },
                 orderBy: { createdAt: "desc" },
                 skip,
-                take: limit
+                take: limit,
             }),
-            prisma.domain.count({ where })
+            prisma.domain.count({ where }),
         ])
 
         // Batch alias count query instead of N+1
@@ -500,7 +503,7 @@ export class AdminService {
         const aliasCounts = await prisma.alias.groupBy({
             by: ["domain"],
             where: { domain: { in: domainNames } },
-            _count: { domain: true }
+            _count: { domain: true },
         })
 
         const countsMap = new Map<string, number>()
@@ -510,21 +513,21 @@ export class AdminService {
 
         const domainsWithCounts = domains.map((domain) => ({
             ...domain,
-            aliasCount: countsMap.get(domain.domain) ?? 0
+            aliasCount: countsMap.get(domain.domain) ?? 0,
         }))
 
         return {
             domains: domainsWithCounts,
             total,
             page,
-            totalPages: Math.ceil(total / limit)
+            totalPages: Math.ceil(total / limit),
         }
     }
 
     static async deleteDomain(domainId: string) {
         const domain = await prisma.domain.findUnique({
             where: { id: domainId },
-            select: { id: true, domain: true, userId: true, organizationId: true }
+            select: { id: true, domain: true, userId: true, organizationId: true },
         })
 
         if (!domain) {
@@ -548,7 +551,7 @@ export class AdminService {
     static async forceVerifyDomain(domainId: string) {
         const domain = await prisma.domain.findUnique({
             where: { id: domainId },
-            select: { id: true, domain: true }
+            select: { id: true, domain: true },
         })
 
         if (!domain) {
@@ -571,7 +574,7 @@ export class AdminService {
         if (conflict) {
             const owner = conflict.organization
                 ? `organization "${conflict.organization.name}"`
-                : conflict.user?.email ?? "another owner"
+                : (conflict.user?.email ?? "another owner")
             throw new ConflictError(
                 `${domain.domain} is already verified by ${owner} (domain ${conflict.id}). Delete that claim first, or let the rightful owner re-verify via DNS.`,
             )
@@ -588,12 +591,14 @@ export class AdminService {
                     dnsVerified: true,
                     dkimVerified: true,
                     unverifiedAt: null,
-                }
+                },
             })
         } catch (error) {
             // Lost a race with another owner's verification on the partial index.
             if ((error as { code?: unknown } | null)?.code === "P2002") {
-                throw new ConflictError(`${domain.domain} was just verified by another owner. Reload and review the conflict.`)
+                throw new ConflictError(
+                    `${domain.domain} was just verified by another owner. Reload and review the conflict.`,
+                )
             }
             throw error
         }
@@ -604,7 +609,7 @@ export class AdminService {
     static async deleteRecipient(recipientId: string) {
         const recipient = await prisma.recipient.findUnique({
             where: { id: recipientId },
-            select: { id: true, email: true, isDefault: true }
+            select: { id: true, email: true, isDefault: true },
         })
 
         if (!recipient) {
@@ -617,7 +622,9 @@ export class AdminService {
         // recipient, or when this is its only routing recipient
         // (AliasRecipient rows cascade with the recipient).
         if (recipient.isDefault) {
-            throw new ValidationError("Cannot delete a default recipient. Set another recipient as the owner's default first.")
+            throw new ValidationError(
+                "Cannot delete a default recipient. Set another recipient as the owner's default first.",
+            )
         }
 
         const strandedAliases = await prisma.alias.count({
@@ -653,7 +660,7 @@ export class AdminService {
     static async revokeApiKey(keyId: string) {
         const apiKey = await prisma.apiKey.findUnique({
             where: { id: keyId },
-            select: { id: true, keyPrefix: true, userId: true }
+            select: { id: true, keyPrefix: true, userId: true },
         })
 
         if (!apiKey) {
@@ -668,7 +675,7 @@ export class AdminService {
     static async restoreDrop(dropId: string) {
         const drop = await prisma.drop.findUnique({
             where: { id: dropId },
-            select: { id: true, takenDown: true, userId: true, disabled: true, disabledAt: true, takenDownAt: true }
+            select: { id: true, takenDown: true, userId: true, disabled: true, disabledAt: true, takenDownAt: true },
         })
 
         if (!drop) {
@@ -682,10 +689,11 @@ export class AdminService {
         // Legacy takedowns also wrote disabled/disabledAt in the same update.
         // A disable stamped within 2s of the takedown is that write, not the
         // owner's — clear it too, or the restored drop would stay dead.
-        const legacyTakedownDisable = drop.disabled
-            && drop.disabledAt !== null
-            && drop.takenDownAt !== null
-            && Math.abs(drop.disabledAt.getTime() - drop.takenDownAt.getTime()) <= LEGACY_TAKEDOWN_DISABLE_WINDOW_MS
+        const legacyTakedownDisable =
+            drop.disabled &&
+            drop.disabledAt !== null &&
+            drop.takenDownAt !== null &&
+            Math.abs(drop.disabledAt.getTime() - drop.takenDownAt.getTime()) <= LEGACY_TAKEDOWN_DISABLE_WINDOW_MS
 
         await prisma.$transaction(async (tx) => {
             // Conditional on `takenDown: true` so two concurrent restores can't
@@ -698,8 +706,8 @@ export class AdminService {
                     takenDown: false,
                     takedownReason: null,
                     takenDownAt: null,
-                    ...(legacyTakedownDisable ? { disabled: false, disabledAt: null } : {})
-                }
+                    ...(legacyTakedownDisable ? { disabled: false, disabledAt: null } : {}),
+                },
             })
             if (count !== 1) {
                 throw new ValidationError("Drop is not taken down")
@@ -721,7 +729,7 @@ export class AdminService {
     static async processDeletionRequest(requestId: string) {
         const request = await prisma.deletionRequest.findUnique({
             where: { id: requestId },
-            select: { id: true }
+            select: { id: true },
         })
 
         if (!request) {
@@ -746,7 +754,7 @@ export class AdminService {
     static async toggleAliasActive(aliasId: string, active: boolean) {
         const alias = await prisma.alias.findUnique({
             where: { id: aliasId },
-            select: { id: true, email: true, userId: true }
+            select: { id: true, email: true, userId: true },
         })
 
         if (!alias) {
@@ -786,7 +794,7 @@ export class AdminService {
 
     static async getReportWithContext(reportId: string) {
         const rawReport = await prisma.abuseReport.findUnique({
-            where: { id: reportId }
+            where: { id: reportId },
         })
 
         if (!rawReport) {
@@ -794,9 +802,10 @@ export class AdminService {
         }
 
         // Decrypt decryption key if it was encrypted
-        const report = rawReport.decryptionKey && rawReport.decryptionKeyEncrypted
-            ? { ...rawReport, decryptionKey: safeDecryptReportKey(rawReport.decryptionKey) }
-            : rawReport
+        const report =
+            rawReport.decryptionKey && rawReport.decryptionKeyEncrypted
+                ? { ...rawReport, decryptionKey: safeDecryptReportKey(rawReport.decryptionKey) }
+                : rawReport
 
         let drop: {
             id: string
@@ -869,11 +878,11 @@ export class AdminService {
                             banned: true,
                             banAliasCreation: true,
                             banFileUpload: true,
-                            isAdmin: true
-                        }
+                            isAdmin: true,
+                        },
                     },
-                    files: { select: { size: true } }
-                }
+                    files: { select: { size: true } },
+                },
             })
 
             if (dropData) {
@@ -892,7 +901,7 @@ export class AdminService {
                     createdAt: dropData.createdAt,
                     user: dropData.user,
                     fileCount,
-                    totalSize: Number(totalSize)
+                    totalSize: Number(totalSize),
                 }
             }
         } else if (report.serviceType === "alias") {
@@ -913,10 +922,10 @@ export class AdminService {
                             tosViolations: true,
                             banned: true,
                             banAliasCreation: true,
-                            isAdmin: true
-                        }
-                    }
-                }
+                            isAdmin: true,
+                        },
+                    },
+                },
             })
         } else if (report.serviceType === "form") {
             form = await prisma.form.findUnique({
@@ -942,10 +951,10 @@ export class AdminService {
                             banned: true,
                             banAliasCreation: true,
                             banFileUpload: true,
-                            isAdmin: true
-                        }
-                    }
-                }
+                            isAdmin: true,
+                        },
+                    },
+                },
             })
         }
 
@@ -954,11 +963,11 @@ export class AdminService {
                 where: { resourceId: report.resourceId, id: { not: reportId } },
                 select: { id: true, status: true, reason: true, createdAt: true, actionTaken: true },
                 orderBy: { createdAt: "desc" },
-                take: 20
+                take: 20,
             }),
             prisma.abuseReport.count({
-                where: { resourceId: report.resourceId, id: { not: reportId } }
-            })
+                where: { resourceId: report.resourceId, id: { not: reportId } },
+            }),
         ])
 
         return {
@@ -966,7 +975,7 @@ export class AdminService {
             drop,
             alias,
             form,
-            previousReports: { count: totalPreviousReports, recent: previousReports }
+            previousReports: { count: totalPreviousReports, recent: previousReports },
         }
     }
 
@@ -978,19 +987,19 @@ export class AdminService {
         if (serviceType === "drop") {
             const drop = await prisma.drop.findUnique({
                 where: { id: resourceId },
-                select: { userId: true }
+                select: { userId: true },
             })
             return drop?.userId ?? null
         } else if (serviceType === "alias") {
             const alias = await prisma.alias.findFirst({
                 where: { email: resourceId },
-                select: { userId: true }
+                select: { userId: true },
             })
             return alias?.userId ?? null
         } else if (serviceType === "form") {
             const form = await prisma.form.findUnique({
                 where: { id: resourceId },
-                select: { userId: true }
+                select: { userId: true },
             })
             return form?.userId ?? null
         }
@@ -1000,30 +1009,30 @@ export class AdminService {
     static async getReservedAliases(defaults: string[]): Promise<string[]> {
         const reserved = await prisma.reservedAlias.findMany({
             select: { alias: true },
-            orderBy: { alias: "asc" }
+            orderBy: { alias: "asc" },
         })
 
         if (reserved.length === 0) {
             await prisma.reservedAlias.createMany({
-                data: defaults.map(alias => ({ alias })),
-                skipDuplicates: true
+                data: defaults.map((alias) => ({ alias })),
+                skipDuplicates: true,
             })
             return [...defaults].sort()
         }
 
-        return reserved.map(r => r.alias)
+        return reserved.map((r) => r.alias)
     }
 
     static async updateReservedAliases(aliases: string[]): Promise<string[]> {
         const normalized = aliases
-            .map(a => a.toLowerCase().trim())
-            .filter(a => a.length > 0 && /^[a-z0-9._-]+$/.test(a))
+            .map((a) => a.toLowerCase().trim())
+            .filter((a) => a.length > 0 && /^[a-z0-9._-]+$/.test(a))
 
         await prisma.$transaction(async (tx) => {
             await tx.reservedAlias.deleteMany({})
             if (normalized.length > 0) {
                 await tx.reservedAlias.createMany({
-                    data: normalized.map(alias => ({ alias }))
+                    data: normalized.map((alias) => ({ alias })),
                 })
             }
         })
@@ -1137,11 +1146,7 @@ export class AdminService {
         return { success: true, role: member.role }
     }
 
-    static async updateOrgMemberRole(
-        organizationId: string,
-        userId: string,
-        role: "owner" | "admin" | "member",
-    ) {
+    static async updateOrgMemberRole(organizationId: string, userId: string, role: "owner" | "admin" | "member") {
         const member = await prisma.member.findUnique({
             where: { organizationId_userId: { organizationId, userId } },
             select: { id: true, role: true },
@@ -1258,7 +1263,9 @@ export class AdminService {
         // metadata URL on its next authorization request, so deleting it would
         // not keep it out; disabling does.
         if (app.clientDiscoveryId) {
-            throw new ValidationError("Client ID Metadata Document clients are re-registered automatically — disable this application instead of deleting it")
+            throw new ValidationError(
+                "Client ID Metadata Document clients are re-registered automatically — disable this application instead of deleting it",
+            )
         }
         // Refresh/access tokens, consents and resource links reference the
         // client by clientId with ON DELETE CASCADE.
@@ -1288,9 +1295,7 @@ export class AdminService {
         // Submission rows cascade with the form, but their attached drops (file
         // uploads) are SetNull and would orphan — hard-delete each so its files,
         // OrphanedFile records, and the owner's storage quota are handled.
-        const attachedDropIds = form.submissions
-            .map((s) => s.attachedDropId)
-            .filter((id): id is string => Boolean(id))
+        const attachedDropIds = form.submissions.map((s) => s.attachedDropId).filter((id): id is string => Boolean(id))
         for (const dropId of attachedDropIds) {
             await this.hardDeleteDrop(dropId)
         }

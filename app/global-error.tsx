@@ -12,13 +12,7 @@ const logger = createLogger("RootError")
  * fonts, or global CSS loaded (the layout may be exactly what failed), so the
  * fallback is intentionally self-contained with inline styles.
  */
-export default function GlobalError({
-    error,
-    retry,
-}: {
-    error: Error & { digest?: string }
-    retry: () => void
-}) {
+export default function GlobalError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
     useEffect(() => {
         logger.error("Unhandled root-layout error", error)
     }, [error])

@@ -63,9 +63,10 @@ describe("withPolicy — per-request 429 uses the documented error envelope", ()
         rateLimit.mockResolvedValue(legacy429(reset))
         const handler = vi.fn()
 
-        const response = await withPolicy({ auth: "session", rateLimit: "api" }, handler)(
-            new Request("https://x/api/v1/me"),
-        )
+        const response = await withPolicy(
+            { auth: "session", rateLimit: "api" },
+            handler,
+        )(new Request("https://x/api/v1/me"))
 
         expect(response.status).toBe(429)
         expect(handler).not.toHaveBeenCalled()
@@ -84,14 +85,17 @@ describe("withPolicy — per-request 429 uses the documented error envelope", ()
 
     it("re-shapes a fail-closed 503 into the envelope too", async () => {
         auth.mockResolvedValue(sessionOf({ twoFactorEnabled: false, twoFactorVerified: false }))
-        rateLimit.mockResolvedValue(NextResponse.json(
-            { error: "Service temporarily unavailable", message: "..." },
-            { status: 503, headers: { "Retry-After": "30" } },
-        ))
-
-        const response = await withPolicy({ auth: "session", rateLimit: "api" }, vi.fn())(
-            new Request("https://x/api/v1/me"),
+        rateLimit.mockResolvedValue(
+            NextResponse.json(
+                { error: "Service temporarily unavailable", message: "..." },
+                { status: 503, headers: { "Retry-After": "30" } },
+            ),
         )
+
+        const response = await withPolicy(
+            { auth: "session", rateLimit: "api" },
+            vi.fn(),
+        )(new Request("https://x/api/v1/me"))
 
         expect(response.status).toBe(503)
         expect(await response.json()).toMatchObject({ error: { code: "SERVICE_UNAVAILABLE" } })
@@ -118,7 +122,9 @@ describe("withPolicy — optional_api_key_or_session with a session failing 2FA 
     })
 
     it("treats an org-enforce-2FA-unenrolled session as anonymous instead of 403", async () => {
-        auth.mockResolvedValue(sessionOf({ twoFactorEnabled: false, twoFactorVerified: false, activeOrgEnforce2FA: true }))
+        auth.mockResolvedValue(
+            sessionOf({ twoFactorEnabled: false, twoFactorVerified: false, activeOrgEnforce2FA: true }),
+        )
         let seenUserId: string | null | undefined
         const route = withPolicy(submitPolicy, async (ctx) => {
             seenUserId = ctx.userId
@@ -135,9 +141,10 @@ describe("withPolicy — optional_api_key_or_session with a session failing 2FA 
         auth.mockResolvedValue(sessionOf({ twoFactorEnabled: true, twoFactorVerified: false }))
         const handler = vi.fn()
 
-        const response = await withPolicy({ auth: "api_key_or_session", rateLimit: "api" }, handler)(
-            new Request("https://x/api/v1/drop"),
-        )
+        const response = await withPolicy(
+            { auth: "api_key_or_session", rateLimit: "api" },
+            handler,
+        )(new Request("https://x/api/v1/drop"))
 
         expect(response.status).toBe(401)
         expect(handler).not.toHaveBeenCalled()
@@ -190,9 +197,10 @@ describe("withPolicy — every response is finalized", () => {
         })
         const handler = vi.fn()
 
-        const response = await withPolicy({ auth: "session", requireCsrf: true }, handler)(
-            new Request("https://x/api/billing/sync", { method: "POST", headers: { origin: "https://evil.test" } }),
-        )
+        const response = await withPolicy(
+            { auth: "session", requireCsrf: true },
+            handler,
+        )(new Request("https://x/api/billing/sync", { method: "POST", headers: { origin: "https://evil.test" } }))
 
         expect(response.status).toBe(403)
         expect(handler).not.toHaveBeenCalled()

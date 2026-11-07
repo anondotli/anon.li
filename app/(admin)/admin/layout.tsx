@@ -36,7 +36,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <AdminHeader />
             <AdminCommandPalette />
             <div className="container flex-1 items-start md:grid md:grid-cols-[220px_minmax(0,1fr)] md:gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12">
-                <aside className="fixed top-16 z-30 -ml-2 hidden h-[calc(100vh-4rem)] w-full shrink-0 overflow-y-auto md:sticky md:block border-r border-border/40">
+                <aside className="fixed top-16 z-30 -ml-2 hidden h-[calc(100vh-4rem)] w-full shrink-0 overflow-y-auto border-r border-border/40 md:sticky md:block">
                     <div className="py-8 pr-6">
                         <AdminNav />
                     </div>

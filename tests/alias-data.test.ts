@@ -28,15 +28,13 @@ describe("getAliases pagination", () => {
 
     it("passes take/skip when limit and offset are provided", async () => {
         await getAliases(scope, { limit: 25, offset: 50 })
-        expect(aliasFindMany).toHaveBeenCalledWith(
-            expect.objectContaining({ take: 25, skip: 50 })
-        )
+        expect(aliasFindMany).toHaveBeenCalledWith(expect.objectContaining({ take: 25, skip: 50 }))
     })
 
     it("breaks createdAt ties by id so offset pages are stable", async () => {
         await getAliases(scope, { limit: 25, offset: 50 })
         expect(aliasFindMany).toHaveBeenCalledWith(
-            expect.objectContaining({ orderBy: [{ createdAt: "desc" }, { id: "desc" }] })
+            expect.objectContaining({ orderBy: [{ createdAt: "desc" }, { id: "desc" }] }),
         )
     })
 

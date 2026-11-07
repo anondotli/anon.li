@@ -19,24 +19,8 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table"
-import {
-    ArrowLeft,
-    Ban,
-    Trash2,
-    Download,
-    Eye,
-    File,
-    Calendar,
-    User
-} from "lucide-react"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { ArrowLeft, Ban, Trash2, Download, Eye, File, Calendar, User } from "lucide-react"
 import { formatBytes, formatDateTime, formatDate } from "@/lib/format"
 import { takedownDrop, deleteDrop } from "@/actions/admin"
 import { toast } from "sonner"
@@ -135,7 +119,7 @@ export function DropDetailClient({ drop }: DropDetailClientProps) {
             <div className="flex items-center gap-4">
                 <Button variant="ghost" size="sm" asChild>
                     <Link href="/admin/drops">
-                        <ArrowLeft className="h-4 w-4 mr-2" />
+                        <ArrowLeft className="mr-2 h-4 w-4" />
                         Back to Drops
                     </Link>
                 </Button>
@@ -143,10 +127,8 @@ export function DropDetailClient({ drop }: DropDetailClientProps) {
 
             <div className="flex items-start justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight font-mono">
-                        {drop.id}
-                    </h1>
-                    <div className="flex gap-2 mt-2">
+                    <h1 className="font-mono text-3xl font-bold tracking-tight">{drop.id}</h1>
+                    <div className="mt-2 flex gap-2">
                         {drop.takenDown ? (
                             <Badge variant="destructive">Taken Down</Badge>
                         ) : drop.disabled ? (
@@ -163,21 +145,13 @@ export function DropDetailClient({ drop }: DropDetailClientProps) {
 
                 <div className="flex gap-2">
                     {!drop.takenDown && (
-                        <Button
-                            variant="outline"
-                            onClick={() => setShowTakedownDialog(true)}
-                            disabled={loading}
-                        >
-                            <Ban className="h-4 w-4 mr-2" />
+                        <Button variant="outline" onClick={() => setShowTakedownDialog(true)} disabled={loading}>
+                            <Ban className="mr-2 h-4 w-4" />
                             Takedown
                         </Button>
                     )}
-                    <Button
-                        variant="destructive"
-                        onClick={() => setShowDeleteDialog(true)}
-                        disabled={loading}
-                    >
-                        <Trash2 className="h-4 w-4 mr-2" />
+                    <Button variant="destructive" onClick={() => setShowDeleteDialog(true)} disabled={loading}>
+                        <Trash2 className="mr-2 h-4 w-4" />
                         Delete
                     </Button>
                 </div>
@@ -191,9 +165,7 @@ export function DropDetailClient({ drop }: DropDetailClientProps) {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{drop.files.length}</div>
-                        <p className="text-xs text-muted-foreground">
-                            {formatBytes(totalSize)} total
-                        </p>
+                        <p className="text-xs text-muted-foreground">{formatBytes(totalSize)} total</p>
                     </CardContent>
                 </Card>
 
@@ -205,9 +177,7 @@ export function DropDetailClient({ drop }: DropDetailClientProps) {
                     <CardContent>
                         <div className="text-2xl font-bold">{drop.downloads}</div>
                         {drop.maxDownloads && (
-                            <p className="text-xs text-muted-foreground">
-                                of {drop.maxDownloads} max
-                            </p>
+                            <p className="text-xs text-muted-foreground">of {drop.maxDownloads} max</p>
                         )}
                     </CardContent>
                 </Card>
@@ -218,14 +188,8 @@ export function DropDetailClient({ drop }: DropDetailClientProps) {
                         <Eye className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">
-                            {drop.viewedAt ? "Yes" : "No"}
-                        </div>
-                        {drop.viewedAt && (
-                            <p className="text-xs text-muted-foreground">
-                                {formatDate(drop.viewedAt)}
-                            </p>
-                        )}
+                        <div className="text-2xl font-bold">{drop.viewedAt ? "Yes" : "No"}</div>
+                        {drop.viewedAt && <p className="text-xs text-muted-foreground">{formatDate(drop.viewedAt)}</p>}
                     </CardContent>
                 </Card>
 
@@ -260,9 +224,7 @@ export function DropDetailClient({ drop }: DropDetailClientProps) {
                                 </p>
                             </div>
                             <Button variant="outline" size="sm" asChild>
-                                <Link href={`/admin/users/${drop.user.id}`}>
-                                    View User
-                                </Link>
+                                <Link href={`/admin/users/${drop.user.id}`}>View User</Link>
                             </Button>
                         </div>
                     </CardContent>
@@ -302,9 +264,7 @@ export function DropDetailClient({ drop }: DropDetailClientProps) {
                                             {file.uploadComplete ? "Complete" : "Incomplete"}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell>
-                                        {formatDate(file.createdAt)}
-                                    </TableCell>
+                                    <TableCell>{formatDate(file.createdAt)}</TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
@@ -356,7 +316,8 @@ export function DropDetailClient({ drop }: DropDetailClientProps) {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Takedown Drop</AlertDialogTitle>
                         <AlertDialogDescription>
-                            This will disable the drop and notify the owner (if any). The owner will receive a ToS violation strike.
+                            This will disable the drop and notify the owner (if any). The owner will receive a ToS
+                            violation strike.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 
@@ -391,7 +352,8 @@ export function DropDetailClient({ drop }: DropDetailClientProps) {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Delete Drop</AlertDialogTitle>
                         <AlertDialogDescription>
-                            This will permanently delete the drop and all its files from the database. Storage cleanup will be handled by a background job. This action cannot be undone.
+                            This will permanently delete the drop and all its files from the database. Storage cleanup
+                            will be handled by a background job. This action cannot be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

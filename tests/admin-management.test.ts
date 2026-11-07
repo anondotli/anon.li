@@ -53,7 +53,8 @@ vi.mock("@/lib/services/drop-storage", () => ({
 
 vi.mock("@/lib/storage", () => ({ abortMultipartUpload: vi.fn() }))
 
-type MethodName = "findUnique" | "findFirst" | "update" | "delete" | "deleteMany" | "createMany" | "findMany" | "count" | "updateMany"
+type MethodName =
+    "findUnique" | "findFirst" | "update" | "delete" | "deleteMany" | "createMany" | "findMany" | "count" | "updateMany"
 type Model = Record<MethodName, Mock>
 const db = prisma as unknown as {
     organization: Model
@@ -106,10 +107,7 @@ describe("AdminService — organization management", () => {
 
     it("enqueues orphaned-file cleanup for org-owned drops before deleting the org", async () => {
         db.organization.findUnique.mockResolvedValue({ id: "org_1" })
-        db.drop.findMany.mockResolvedValue([
-            { id: "drop_1" },
-            { id: "drop_2" },
-        ])
+        db.drop.findMany.mockResolvedValue([{ id: "drop_1" }, { id: "drop_2" }])
         ;(deleteDropFilesAndReleaseQuota as Mock)
             .mockResolvedValueOnce({
                 files: [
@@ -145,13 +143,15 @@ describe("AdminService — organization management", () => {
 
         await AdminService.deleteOrganization("org_1")
 
-        expect(db.subscription.findMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({
-                organizationId: "org_1",
-                provider: "stripe",
-                status: { in: expect.arrayContaining(["active", "trialing", "past_due"]) },
+        expect(db.subscription.findMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    organizationId: "org_1",
+                    provider: "stripe",
+                    status: { in: expect.arrayContaining(["active", "trialing", "past_due"]) },
+                }),
             }),
-        }))
+        )
         expect(stripeMocks.cancel).toHaveBeenCalledWith("sub_stripe")
         expect(db.subscription.update).toHaveBeenCalledWith({
             where: { id: "sub_local" },
@@ -204,7 +204,9 @@ describe("AdminService — organization management", () => {
         db.member.findUnique.mockResolvedValue({ id: "m_1", role: "owner" })
         db.member.count.mockResolvedValue(1)
 
-        await expect(AdminService.updateOrgMemberRole("org_1", "user_1", "admin")).rejects.toBeInstanceOf(ValidationError)
+        await expect(AdminService.updateOrgMemberRole("org_1", "user_1", "admin")).rejects.toBeInstanceOf(
+            ValidationError,
+        )
         expect(db.member.update).not.toHaveBeenCalled()
     })
 })
@@ -252,13 +254,27 @@ describe("AdminService — user editing", () => {
     })
 
     it("refuses to ban an admin account", async () => {
-        db.user.findUnique.mockResolvedValue({ id: "user_2", isAdmin: true, banned: false, banAliasCreation: false, banFileUpload: false, banReason: null })
+        db.user.findUnique.mockResolvedValue({
+            id: "user_2",
+            isAdmin: true,
+            banned: false,
+            banAliasCreation: false,
+            banFileUpload: false,
+            banReason: null,
+        })
         await expect(AdminService.banUser("user_2", { full: true })).rejects.toBeInstanceOf(ForbiddenError)
         expect(db.user.update).not.toHaveBeenCalled()
     })
 
     it("escalates a partial ban to a full ban, keeping existing flags", async () => {
-        db.user.findUnique.mockResolvedValue({ id: "user_2", isAdmin: false, banned: false, banAliasCreation: true, banFileUpload: false, banReason: "spam" })
+        db.user.findUnique.mockResolvedValue({
+            id: "user_2",
+            isAdmin: false,
+            banned: false,
+            banAliasCreation: true,
+            banFileUpload: false,
+            banReason: "spam",
+        })
         await AdminService.banUser("user_2", { full: true, reason: "escalated" })
         expect(db.user.update).toHaveBeenCalledWith({
             where: { id: "user_2" },
@@ -315,7 +331,9 @@ describe("AdminService — force-verify domain", () => {
         db.domain.findUnique.mockResolvedValue({ id: "dom_1", domain: "example.com" })
         db.domain.findFirst.mockResolvedValue({ id: "dom_2", user: { email: "other@example.org" }, organization: null })
 
-        await expect(AdminService.forceVerifyDomain("dom_1")).rejects.toThrow(/already verified by other@example.org \(domain dom_2\)/)
+        await expect(AdminService.forceVerifyDomain("dom_1")).rejects.toThrow(
+            /already verified by other@example.org \(domain dom_2\)/,
+        )
         expect(db.domain.update).not.toHaveBeenCalled()
     })
 

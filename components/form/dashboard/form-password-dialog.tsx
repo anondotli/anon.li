@@ -33,12 +33,7 @@ interface FormPasswordDialogProps {
 
 const MIN_PASSWORD_LENGTH = 6
 
-export function FormPasswordDialog({
-    open,
-    onOpenChange,
-    onApply,
-    hasExistingPassword,
-}: FormPasswordDialogProps) {
+export function FormPasswordDialog({ open, onOpenChange, onApply, hasExistingPassword }: FormPasswordDialogProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-md">
@@ -119,8 +114,8 @@ function FormPasswordDialogBody({
                     {hasExistingPassword ? "Change password" : "Set form password"}
                 </DialogTitle>
                 <DialogDescription>
-                    Respondents will need this password to open the form. We never store it —
-                    only a derived check value lives on our servers.
+                    Respondents will need this password to open the form. We never store it — only a derived check value
+                    lives on our servers.
                 </DialogDescription>
             </DialogHeader>
 
@@ -162,7 +157,7 @@ function FormPasswordDialogBody({
                             disabled={submitting}
                             aria-label={reveal ? "Hide password" : "Show password"}
                             aria-pressed={reveal}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                            className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {reveal ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                         </button>
@@ -188,7 +183,9 @@ function FormPasswordDialogBody({
                             disabled={submitting}
                             className={cn(
                                 "pr-9",
-                                confirmPassword.length > 0 && !matches && "border-destructive/60 focus-visible:ring-destructive/40",
+                                confirmPassword.length > 0 &&
+                                    !matches &&
+                                    "border-destructive/60 focus-visible:ring-destructive/40",
                             )}
                             aria-invalid={confirmPassword.length > 0 && !matches}
                         />
@@ -196,15 +193,11 @@ function FormPasswordDialogBody({
                             <span
                                 aria-hidden
                                 className={cn(
-                                    "absolute right-2 top-1/2 -translate-y-1/2",
+                                    "absolute top-1/2 right-2 -translate-y-1/2",
                                     matches ? "text-emerald-500" : "text-destructive",
                                 )}
                             >
-                                {matches ? (
-                                    <Check className="h-3.5 w-3.5" />
-                                ) : (
-                                    <AlertCircle className="h-3.5 w-3.5" />
-                                )}
+                                {matches ? <Check className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
                             </span>
                         ) : null}
                     </div>
@@ -225,12 +218,7 @@ function FormPasswordDialogBody({
                     </p>
                 ) : null}
                 <DialogFooter className="gap-2 sm:gap-2">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => onOpenChange(false)}
-                        disabled={submitting}
-                    >
+                    <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
                         Cancel
                     </Button>
                     <Button type="submit" disabled={!canSubmit}>
@@ -266,13 +254,7 @@ function scorePassword(password: string): PasswordStrength {
     return { score: clamped, label: labels[clamped] ?? "Weak" }
 }
 
-function PasswordStrengthMeter({
-    password,
-    strength,
-}: {
-    password: string
-    strength: PasswordStrength
-}) {
+function PasswordStrengthMeter({ password, strength }: { password: string; strength: PasswordStrength }) {
     if (password.length === 0) {
         return (
             <p id="form-password-strength" className="text-[11px] text-muted-foreground">

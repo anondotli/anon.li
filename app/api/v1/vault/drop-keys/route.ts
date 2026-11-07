@@ -4,10 +4,7 @@ import { apiError, apiSuccess, ErrorCodes, withNoStore } from "@/lib/api-respons
 import { isOrgScope, ownerWhere } from "@/lib/ownership"
 import { prisma } from "@/lib/prisma"
 import { scopeFromContext, withPolicy } from "@/lib/route-policy"
-import {
-    DropOwnerKeyConflictError,
-    persistOwnedDropKey,
-} from "@/lib/vault/drop-owner-keys"
+import { DropOwnerKeyConflictError, persistOwnedDropKey } from "@/lib/vault/drop-owner-keys"
 import {
     vaultGenerationSchema,
     vaultIdSchema,
@@ -17,12 +14,14 @@ import {
 
 export const dynamic = "force-dynamic"
 
-const storeDropKeySchema = z.object({
-    drop_id: vaultResourceIdSchema,
-    wrapped_key: wrappedDropKeySchema,
-    vault_id: vaultIdSchema,
-    vault_generation: vaultGenerationSchema,
-}).strict()
+const storeDropKeySchema = z
+    .object({
+        drop_id: vaultResourceIdSchema,
+        wrapped_key: wrappedDropKeySchema,
+        vault_id: vaultIdSchema,
+        vault_generation: vaultGenerationSchema,
+    })
+    .strict()
 
 export const GET = withPolicy(
     {
@@ -62,17 +61,22 @@ export const GET = withPolicy(
                 return withNoStore(apiError("Drop key not found", ErrorCodes.NOT_FOUND, ctx.requestId, 404))
             }
 
-            return withNoStore(apiSuccess({
-                drop_id: dropKey.dropId,
-                wrapped_key: dropKey.wrappedKey,
-                vault_generation: dropKey.vaultGeneration,
-                ...(dropKey.organizationId
-                    ? {
-                        organization_id: dropKey.organizationId,
-                        org_key_generation: dropKey.orgKeyGeneration,
-                    }
-                    : {}),
-            }, ctx.requestId))
+            return withNoStore(
+                apiSuccess(
+                    {
+                        drop_id: dropKey.dropId,
+                        wrapped_key: dropKey.wrappedKey,
+                        vault_generation: dropKey.vaultGeneration,
+                        ...(dropKey.organizationId
+                            ? {
+                                  organization_id: dropKey.organizationId,
+                                  org_key_generation: dropKey.orgKeyGeneration,
+                              }
+                            : {}),
+                    },
+                    ctx.requestId,
+                ),
+            )
         }
 
         const dropKeys = await prisma.dropOwnerKey.findMany({
@@ -90,17 +94,22 @@ export const GET = withPolicy(
             },
         })
 
-        return withNoStore(apiSuccess(dropKeys.map((dropKey) => ({
-            drop_id: dropKey.dropId,
-            wrapped_key: dropKey.wrappedKey,
-            vault_generation: dropKey.vaultGeneration,
-            ...(dropKey.organizationId
-                ? {
-                    organization_id: dropKey.organizationId,
-                    org_key_generation: dropKey.orgKeyGeneration,
-                }
-                : {}),
-        })), ctx.requestId))
+        return withNoStore(
+            apiSuccess(
+                dropKeys.map((dropKey) => ({
+                    drop_id: dropKey.dropId,
+                    wrapped_key: dropKey.wrappedKey,
+                    vault_generation: dropKey.vaultGeneration,
+                    ...(dropKey.organizationId
+                        ? {
+                              organization_id: dropKey.organizationId,
+                              org_key_generation: dropKey.orgKeyGeneration,
+                          }
+                        : {}),
+                })),
+                ctx.requestId,
+            ),
+        )
     },
 )
 
@@ -139,7 +148,9 @@ export const POST = withPolicy(
                 select: { orgKeyGeneration: true },
             })
             if (!organization || organization.orgKeyGeneration < 1) {
-                return withNoStore(apiError("Team encryption key is not set up yet", ErrorCodes.CONFLICT, ctx.requestId, 409))
+                return withNoStore(
+                    apiError("Team encryption key is not set up yet", ErrorCodes.CONFLICT, ctx.requestId, 409),
+                )
             }
             orgBinding = {
                 organizationId: scope.organizationId,
@@ -152,7 +163,9 @@ export const POST = withPolicy(
             })
 
             if (!security) {
-                return withNoStore(apiError("Vault security is not configured", ErrorCodes.NOT_FOUND, ctx.requestId, 404))
+                return withNoStore(
+                    apiError("Vault security is not configured", ErrorCodes.NOT_FOUND, ctx.requestId, 404),
+                )
             }
 
             if (validation.data.vault_id !== security.id) {
@@ -181,15 +194,20 @@ export const POST = withPolicy(
             throw error
         }
 
-        return withNoStore(apiSuccess({
-            drop_id: validation.data.drop_id,
-            vault_generation: validation.data.vault_generation,
-            ...(orgBinding
-                ? {
-                    organization_id: orgBinding.organizationId,
-                    org_key_generation: orgBinding.orgKeyGeneration,
-                }
-                : {}),
-        }, ctx.requestId))
+        return withNoStore(
+            apiSuccess(
+                {
+                    drop_id: validation.data.drop_id,
+                    vault_generation: validation.data.vault_generation,
+                    ...(orgBinding
+                        ? {
+                              organization_id: orgBinding.organizationId,
+                              org_key_generation: orgBinding.orgKeyGeneration,
+                          }
+                        : {}),
+                },
+                ctx.requestId,
+            ),
+        )
     },
 )

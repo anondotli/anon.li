@@ -74,10 +74,7 @@ describe("RecipientService.addRecipient — scope-aware uniqueness", () => {
 
         // The existence check is scoped: in org scope it only sees org rows, so a
         // personal recipient with the same email does not block creation.
-        const recipient = await RecipientService.addRecipient(
-            orgScope("user-1", "org-1", "owner"),
-            "Me@Example.com",
-        )
+        const recipient = await RecipientService.addRecipient(orgScope("user-1", "org-1", "owner"), "Me@Example.com")
 
         expect(txRecipient.findFirst).toHaveBeenCalledWith({
             where: { organizationId: "org-1", email: "me@example.com" },
@@ -127,8 +124,9 @@ describe("RecipientService.addRecipient — scope-aware uniqueness", () => {
         txRecipient.count.mockResolvedValueOnce(100)
         const { RecipientService } = await import("@/lib/services/recipient")
 
-        const error = await RecipientService.addRecipient(personalScope("user-1"), "over@example.com")
-            .catch((e: unknown) => e)
+        const error = await RecipientService.addRecipient(personalScope("user-1"), "over@example.com").catch(
+            (e: unknown) => e,
+        )
         expect(error).toBeInstanceOf(UpgradeRequiredError)
         expect((error as UpgradeRequiredError).statusCode).toBe(402)
         expect((error as UpgradeRequiredError).details).toEqual({
@@ -161,9 +159,9 @@ describe("RecipientService.addRecipient — scope-aware uniqueness", () => {
         sendRecipientVerificationEmail.mockResolvedValueOnce({ success: false, error: new Error("resend") })
         const { RecipientService } = await import("@/lib/services/recipient")
 
-        await expect(
-            RecipientService.addRecipient(personalScope("user-1"), "friend@example.com"),
-        ).rejects.toThrow("Failed to send verification email")
+        await expect(RecipientService.addRecipient(personalScope("user-1"), "friend@example.com")).rejects.toThrow(
+            "Failed to send verification email",
+        )
         expect(recipientDeleteMany).toHaveBeenCalledWith({
             where: { id: "rec-1", userId: "user-1", organizationId: null },
         })
@@ -182,8 +180,8 @@ describe("RecipientService.resendVerification", () => {
         sendRecipientVerificationEmail.mockResolvedValueOnce({ success: false, error: new Error("resend") })
         const { RecipientService } = await import("@/lib/services/recipient")
 
-        await expect(
-            RecipientService.resendVerification(personalScope("user-1"), "rec-1"),
-        ).rejects.toThrow("Failed to send verification email")
+        await expect(RecipientService.resendVerification(personalScope("user-1"), "rec-1")).rejects.toThrow(
+            "Failed to send verification email",
+        )
     })
 })

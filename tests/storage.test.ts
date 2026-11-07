@@ -92,17 +92,10 @@ describe("storage configuration", () => {
     })
 
     it("binds every upload URL to the exact encrypted part length", async () => {
-        const {
-            buildMultipartUploadParts,
-            getChunkPresignedUrls,
-        } = await import("@/lib/storage")
+        const { buildMultipartUploadParts, getChunkPresignedUrls } = await import("@/lib/storage")
         const chunkSize = 50 * 1024 * 1024
         const finalPlaintextSize = 7 * 1024 * 1024
-        const parts = buildMultipartUploadParts(
-            chunkSize + finalPlaintextSize + 32,
-            chunkSize,
-            2,
-        )
+        const parts = buildMultipartUploadParts(chunkSize + finalPlaintextSize + 32, chunkSize, 2)
 
         expect(parts).toEqual([
             { partNumber: 1, contentLength: chunkSize + 16 },
@@ -121,9 +114,7 @@ describe("storage configuration", () => {
     it("rejects multipart shapes that cannot match the declared encrypted size", async () => {
         const { buildMultipartUploadParts } = await import("@/lib/storage")
 
-        expect(() => buildMultipartUploadParts(100, 50 * 1024 * 1024, 2)).toThrow(
-            "Invalid multipart upload shape",
-        )
+        expect(() => buildMultipartUploadParts(100, 50 * 1024 * 1024, 2)).toThrow("Invalid multipart upload shape")
     })
 
     it("returns null only when R2 responds that the object was not found", async () => {
@@ -139,14 +130,20 @@ describe("storage configuration", () => {
     })
 
     it.each([
-        ["authentication", Object.assign(new Error("Forbidden"), {
-            name: "AccessDenied",
-            $metadata: { httpStatusCode: 403 },
-        })],
-        ["service", Object.assign(new Error("Unavailable"), {
-            name: "ServiceUnavailable",
-            $metadata: { httpStatusCode: 503 },
-        })],
+        [
+            "authentication",
+            Object.assign(new Error("Forbidden"), {
+                name: "AccessDenied",
+                $metadata: { httpStatusCode: 403 },
+            }),
+        ],
+        [
+            "service",
+            Object.assign(new Error("Unavailable"), {
+                name: "ServiceUnavailable",
+                $metadata: { httpStatusCode: 503 },
+            }),
+        ],
         ["network", new Error("socket hang up")],
     ])("rethrows %s errors while reading object metadata", async (_kind, failure) => {
         const { S3Client } = await import("@aws-sdk/client-s3")

@@ -23,11 +23,9 @@ describe("agent discovery", () => {
         const response = GET()
 
         expect(response.status).toBe(200)
-        expect(response.headers.get("content-type")).toBe(
-            `application/linkset+json; profile="${API_CATALOG_PROFILE}"`,
-        )
+        expect(response.headers.get("content-type")).toBe(`application/linkset+json; profile="${API_CATALOG_PROFILE}"`)
 
-        const body = await response.json() as {
+        const body = (await response.json()) as {
             linkset: Array<Record<string, unknown>>
         }
 
@@ -46,9 +44,7 @@ describe("agent discovery", () => {
         const mcpEntry = body.linkset.find((entry) => entry.anchor === "https://anon.li/api/mcp")
 
         expect(mcpEntry).toMatchObject({
-            "service-doc": [
-                { href: "https://anon.li/docs/api/mcp", type: "text/html" },
-            ],
+            "service-doc": [{ href: "https://anon.li/docs/api/mcp", type: "text/html" }],
             "service-meta": [
                 {
                     href: "https://anon.li/.well-known/mcp/server-card.json",
@@ -77,9 +73,7 @@ describe("agent discovery", () => {
         )
         expect(response.headers.get("access-control-allow-origin")).toBe("*")
         expect(response.headers.get("access-control-allow-methods")).toBe("GET, OPTIONS")
-        expect(response.headers.get("access-control-allow-headers")).toBe(
-            "Content-Type, MCP-Protocol-Version",
-        )
+        expect(response.headers.get("access-control-allow-headers")).toBe("Content-Type, MCP-Protocol-Version")
 
         await expect(response.json()).resolves.toEqual({
             $schema: "https://static.modelcontextprotocol.io/schemas/mcp-server-card/v1.json",
@@ -108,8 +102,6 @@ describe("agent discovery", () => {
         expect(optionsResponse.status).toBe(204)
         expect(optionsResponse.headers.get("access-control-allow-origin")).toBe("*")
         expect(optionsResponse.headers.get("access-control-allow-methods")).toBe("GET, OPTIONS")
-        expect(optionsResponse.headers.get("access-control-allow-headers")).toBe(
-            "Content-Type, MCP-Protocol-Version",
-        )
+        expect(optionsResponse.headers.get("access-control-allow-headers")).toBe("Content-Type, MCP-Protocol-Version")
     })
 })

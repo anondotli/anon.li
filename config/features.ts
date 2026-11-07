@@ -59,7 +59,8 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
         priority: "primary",
         title: "Tracking Pixel Removal",
         shortTitle: "Tracking removal",
-        description: "Known tracking pixels and tracking parameters are stripped from forwarded HTML email before it reaches you.",
+        description:
+            "Known tracking pixels and tracking parameters are stripped from forwarded HTML email before it reaches you.",
         href: "/alias#features",
         claimIds: ["alias_zero_tracking"],
     },
@@ -220,7 +221,8 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
         priority: "primary",
         title: "End-to-End Encrypted Forms",
         shortTitle: "Encrypted forms",
-        description: "Each form gets its own keypair. Submitters encrypt answers in the browser so only you can decrypt them.",
+        description:
+            "Each form gets its own keypair. Submitters encrypt answers in the browser so only you can decrypt them.",
         href: "/form#features",
     },
     {
@@ -229,7 +231,8 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
         priority: "primary",
         title: "Drag-and-Drop Builder",
         shortTitle: "Form builder",
-        description: "Compose fields visually or paste a versioned JSON schema and share the same shape with CLI and AI tools.",
+        description:
+            "Compose fields visually or paste a versioned JSON schema and share the same shape with CLI and AI tools.",
         href: "/form#features",
     },
     {
@@ -238,7 +241,8 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
         priority: "primary",
         title: "Confidential Intake",
         shortTitle: "Confidential intake",
-        description: "Built for whistleblowing, patient intake, legal contact, and any response that should never sit in plaintext.",
+        description:
+            "Built for whistleblowing, patient intake, legal contact, and any response that should never sit in plaintext.",
         href: "/form#use-cases",
     },
     {
@@ -265,7 +269,8 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
         priority: "secondary",
         title: "Submission Caps and Closing",
         shortTitle: "Submission caps",
-        description: "Cap total responses, set closing dates, and shut a form down without losing decrypted submissions.",
+        description:
+            "Cap total responses, set closing dates, and shut a form down without losing decrypted submissions.",
         href: "/form#features",
     },
     {
@@ -293,7 +298,8 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
         priority: "primary",
         title: "Claim Transparency",
         shortTitle: "Claim checks",
-        description: "Security claims are classified by whether they are source-verifiable or infrastructure-dependent.",
+        description:
+            "Security claims are classified by whether they are source-verifiable or infrastructure-dependent.",
         href: "/security#claim-transparency",
     },
     {
@@ -312,7 +318,8 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
         priority: "secondary",
         title: "Warrant Canary",
         shortTitle: "Warrant canary",
-        description: "We publish a regularly-updated warrant canary so you can verify we haven't been served a secret order.",
+        description:
+            "We publish a regularly-updated warrant canary so you can verify we haven't been served a secret order.",
         href: "/warrant-canary",
     },
     {
@@ -373,24 +380,9 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
 ] as const
 
 export const DASHBOARD_FEATURE_PROMPTS = {
-    alias: [
-        "alias_recipients",
-        "alias_custom_domains",
-        "alias_pgp_forwarding",
-        "alias_encrypted_metadata",
-    ],
-    drop: [
-        "drop_password_protection",
-        "drop_expiry_download_limits",
-        "drop_link_controls",
-        "drop_qr_sharing",
-    ],
-    developer: [
-        "developer_rest_api",
-        "developer_cli",
-        "developer_extension",
-        "developer_mcp",
-    ],
+    alias: ["alias_recipients", "alias_custom_domains", "alias_pgp_forwarding", "alias_encrypted_metadata"],
+    drop: ["drop_password_protection", "drop_expiry_download_limits", "drop_link_controls", "drop_qr_sharing"],
+    developer: ["developer_rest_api", "developer_cli", "developer_extension", "developer_mcp"],
 } as const
 
 export function getFeatureById(id: string): FeaturePresentation | undefined {
@@ -398,7 +390,5 @@ export function getFeatureById(id: string): FeaturePresentation | undefined {
 }
 
 export function getFeaturesByIds(ids: readonly string[]): FeaturePresentation[] {
-    return ids
-        .map((id) => getFeatureById(id))
-        .filter((feature): feature is FeaturePresentation => Boolean(feature))
+    return ids.map((id) => getFeatureById(id)).filter((feature): feature is FeaturePresentation => Boolean(feature))
 }

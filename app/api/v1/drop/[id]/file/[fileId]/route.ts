@@ -80,13 +80,13 @@ export const GET = withPolicy<RouteParams>(
         })
 
         if (
-            !file
-            || file.drop.id !== dropId
-            || file.drop.deletedAt
-            || file.drop.disabled
-            || !file.drop.uploadComplete
-            || file.drop.formStagingId
-            || (file.drop.uploadTokens?.length ?? 0) > 0
+            !file ||
+            file.drop.id !== dropId ||
+            file.drop.deletedAt ||
+            file.drop.disabled ||
+            !file.drop.uploadComplete ||
+            file.drop.formStagingId ||
+            (file.drop.uploadTokens?.length ?? 0) > 0
         ) {
             return new NextResponse("This file is not available.", { status: 404 })
         }
@@ -165,8 +165,8 @@ export const GET = withPolicy<RouteParams>(
         // free request to R2. A cross-origin redirect could otherwise forward
         // X-Drop-Recipient to the storage endpoint. Preserve redirect behavior
         // for simple link/API clients that do not request JSON.
-        const wantsJson = request.headers.get("accept")?.includes("application/json")
-            || request.headers.has("x-drop-recipient")
+        const wantsJson =
+            request.headers.get("accept")?.includes("application/json") || request.headers.has("x-drop-recipient")
         if (wantsJson) {
             return NextResponse.json(
                 { url: presignedUrl },
@@ -197,7 +197,7 @@ export const DELETE = withPolicy<RouteParams>(
         apiQuota: "drop",
         requireCsrf: true,
         rateLimit: "dropAbortUpload",
-        rateLimitIdentifier: async (ctx) => ctx.userId ?? await getClientIp(),
+        rateLimitIdentifier: async (ctx) => ctx.userId ?? (await getClientIp()),
     },
     async (ctx, routeContext) => {
         const { id: dropId, fileId } = await routeContext.params
@@ -249,9 +249,10 @@ export const DELETE = withPolicy<RouteParams>(
             // Preserve token-bound ownership semantics for guest and form
             // uploads: the token, rather than the caller's active scope,
             // authorizes the abort.
-            if (tokenScope
-                ? !isWithinScope(file.drop, tokenScope)
-                : file.drop.userId !== null || file.drop.organizationId !== null
+            if (
+                tokenScope
+                    ? !isWithinScope(file.drop, tokenScope)
+                    : file.drop.userId !== null || file.drop.organizationId !== null
             ) {
                 return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401)
             }
@@ -280,9 +281,11 @@ export const DELETE = withPolicy<RouteParams>(
         // update. Delete any such reconciled object and persist a retry if
         // object storage is temporarily unavailable.
         await deleteObject(claimed.storageKey).catch(async () => {
-            await prisma.orphanedFile.create({
-                data: { storageKey: claimed.storageKey },
-            }).catch(() => undefined)
+            await prisma.orphanedFile
+                .create({
+                    data: { storageKey: claimed.storageKey },
+                })
+                .catch(() => undefined)
         })
 
         return NextResponse.json({ success: true })

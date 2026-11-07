@@ -25,13 +25,15 @@ const mocks = vi.hoisted(() => ({
     extractStoredKeyMaterial: vi.fn(),
     upsertCachedWrappedDropKey: vi.fn(),
     fetch: vi.fn(),
-    vault: { current: null as null | {
-        status: "unlocked";
-        vaultGeneration: number;
-        vaultId: string;
-        wrapDropKey: ReturnType<typeof vi.fn>;
-        wrapDropKeyForOrg: ReturnType<typeof vi.fn>;
-    } },
+    vault: {
+        current: null as null | {
+            status: "unlocked"
+            vaultGeneration: number
+            vaultId: string
+            wrapDropKey: ReturnType<typeof vi.fn>
+            wrapDropKeyForOrg: ReturnType<typeof vi.fn>
+        },
+    },
     onComplete: vi.fn(),
     toastError: vi.fn(),
     toastSuccess: vi.fn(),
@@ -117,8 +119,9 @@ function unlockVault() {
 }
 
 function dropDeletes() {
-    return mocks.fetch.mock.calls.filter(([url, init]) =>
-        url === "/api/v1/drop/auth-drop-1" && (init as RequestInit | undefined)?.method === "DELETE")
+    return mocks.fetch.mock.calls.filter(
+        ([url, init]) => url === "/api/v1/drop/auth-drop-1" && (init as RequestInit | undefined)?.method === "DELETE",
+    )
 }
 
 describe("useDropUpload abandoned-upload cleanup", () => {
@@ -172,7 +175,8 @@ describe("useDropUpload abandoned-upload cleanup", () => {
         mocks.fetch.mockImplementation(async (url: string, init?: RequestInit) =>
             url === "/api/v1/drop/auth-drop-1" && init?.method === "DELETE"
                 ? new Response(JSON.stringify({ error: { message: "Forbidden" } }), { status: 403 })
-                : new Response(JSON.stringify({ success: true }), { status: 200 }))
+                : new Response(JSON.stringify({ success: true }), { status: 200 }),
+        )
         mocks.uploadChunk.mockRejectedValueOnce(new Error("R2 unreachable"))
         const { result } = renderHook(() => useDropUpload({ guest: false }))
 
@@ -181,21 +185,26 @@ describe("useDropUpload abandoned-upload cleanup", () => {
             await result.current.upload()
         })
 
-        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledWith(
-            "/api/v1/drop/auth-drop-1/file/auth-file-1",
-            expect.objectContaining({
-                method: "DELETE",
-                body: JSON.stringify({ s3UploadId: "auth-multipart-1" }),
-            }),
-        ))
+        await waitFor(() =>
+            expect(mocks.fetch).toHaveBeenCalledWith(
+                "/api/v1/drop/auth-drop-1/file/auth-file-1",
+                expect.objectContaining({
+                    method: "DELETE",
+                    body: JSON.stringify({ s3UploadId: "auth-multipart-1" }),
+                }),
+            ),
+        )
         expect(dropDeletes()).toHaveLength(1)
     })
 
     it("deletes a drop whose createDrop returned after the user cancelled", async () => {
         let resolveCreate!: (value: { dropId: string; expiresAt: null }) => void
-        mocks.createDrop.mockImplementationOnce(() => new Promise((resolve) => {
-            resolveCreate = resolve
-        }))
+        mocks.createDrop.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    resolveCreate = resolve
+                }),
+        )
         const { result } = renderHook(() => useDropUpload({ guest: false }))
 
         act(() => result.current.setFiles([new File(["hello"], "hello.txt")]))
@@ -222,9 +231,12 @@ describe("useDropUpload abandoned-upload cleanup", () => {
 
     it("deletes the drop when addFile returns after the user cancelled", async () => {
         let resolveAdd!: (value: unknown) => void
-        mocks.addFileToDrop.mockImplementationOnce(() => new Promise((resolve) => {
-            resolveAdd = resolve
-        }))
+        mocks.addFileToDrop.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    resolveAdd = resolve
+                }),
+        )
         const { result } = renderHook(() => useDropUpload({ guest: false }))
 
         act(() => result.current.setFiles([new File(["hello"], "hello.txt")]))
@@ -250,18 +262,22 @@ describe("useDropUpload abandoned-upload cleanup", () => {
         })
 
         // The late reservation is aborted too, and no chunk is uploaded.
-        await waitFor(() => expect(mocks.fetch).toHaveBeenCalledWith(
-            "/api/v1/drop/auth-drop-1/file/late-file",
-            expect.objectContaining({ method: "DELETE" }),
-        ))
+        await waitFor(() =>
+            expect(mocks.fetch).toHaveBeenCalledWith(
+                "/api/v1/drop/auth-drop-1/file/late-file",
+                expect.objectContaining({ method: "DELETE" }),
+            ),
+        )
         expect(mocks.uploadChunk).not.toHaveBeenCalled()
     })
 
     it("aborts and discards an in-flight upload when the component unmounts", async () => {
-        mocks.uploadChunk.mockImplementationOnce((_url: string, _data: ArrayBuffer, signal: AbortSignal) =>
-            new Promise((_resolve, reject) => {
-                signal.addEventListener("abort", () => reject(new Error("aborted")))
-            }))
+        mocks.uploadChunk.mockImplementationOnce(
+            (_url: string, _data: ArrayBuffer, signal: AbortSignal) =>
+                new Promise((_resolve, reject) => {
+                    signal.addEventListener("abort", () => reject(new Error("aborted")))
+                }),
+        )
         const { result, unmount } = renderHook(() => useDropUpload({ guest: false }))
 
         act(() => result.current.setFiles([new File(["hello"], "hello.txt")]))

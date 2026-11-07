@@ -1,33 +1,41 @@
 import { z } from "zod"
 
-const VisibleWhen = z.object({
-    fieldId: z.string().min(1).max(64).regex(/^[a-zA-Z0-9_-]+$/),
-    op: z.enum(["equals", "notEquals", "contains", "gt", "lt", "isEmpty", "isNotEmpty"]),
-    value: z.union([z.string().max(500), z.number(), z.null()]).optional(),
-}).superRefine((rule, ctx) => {
-    if (!["isEmpty", "isNotEmpty"].includes(rule.op) && rule.value === undefined) {
-        ctx.addIssue({
-            code: "custom",
-            path: ["value"],
-            message: "visibility rule requires a comparison value",
-        })
-    }
-})
+const VisibleWhen = z
+    .object({
+        fieldId: z
+            .string()
+            .min(1)
+            .max(64)
+            .regex(/^[a-zA-Z0-9_-]+$/),
+        op: z.enum(["equals", "notEquals", "contains", "gt", "lt", "isEmpty", "isNotEmpty"]),
+        value: z.union([z.string().max(500), z.number(), z.null()]).optional(),
+    })
+    .superRefine((rule, ctx) => {
+        if (!["isEmpty", "isNotEmpty"].includes(rule.op) && rule.value === undefined) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["value"],
+                message: "visibility rule requires a comparison value",
+            })
+        }
+    })
 
 // Shared fields for every block type.
 const BaseField = z.object({
-    id: z.string().min(1).max(64).regex(/^[a-zA-Z0-9_-]+$/, "field id must be alphanumeric"),
+    id: z
+        .string()
+        .min(1)
+        .max(64)
+        .regex(/^[a-zA-Z0-9_-]+$/, "field id must be alphanumeric"),
     label: z.string().min(1).max(300),
     required: z.boolean().default(false),
     helpText: z.string().max(500).optional(),
     visibleWhen: VisibleWhen.optional(),
 })
 
-const OptionList = z
-    .array(z.string().min(1).max(200))
-    .refine((options) => new Set(options).size === options.length, {
-        message: "options must be unique",
-    })
+const OptionList = z.array(z.string().min(1).max(200)).refine((options) => new Set(options).size === options.length, {
+    message: "options must be unique",
+})
 
 export function isIsoDateValue(value: string): boolean {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
@@ -36,12 +44,11 @@ export function isIsoDateValue(value: string): boolean {
     const month = Number(match[2])
     const day = Number(match[3])
     const date = new Date(Date.UTC(year, month - 1, day))
-    return date.getUTCFullYear() === year
-        && date.getUTCMonth() === month - 1
-        && date.getUTCDate() === day
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
 }
 
-const IsoDate = z.string()
+const IsoDate = z
+    .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "must be an ISO date")
     .refine(isIsoDateValue, "must be a valid calendar date")
 
@@ -150,7 +157,12 @@ const FormFieldSchema = z.discriminatedUnion("type", [
     BaseField.extend({
         type: z.literal("file"),
         maxFiles: z.number().int().min(1).max(20).default(1),
-        maxFileSize: z.number().int().positive().max(250 * 1024 * 1024 * 1024).optional(),
+        maxFileSize: z
+            .number()
+            .int()
+            .positive()
+            .max(250 * 1024 * 1024 * 1024)
+            .optional(),
         acceptedMimeTypes: z.array(z.string().max(100)).max(20).optional(),
     }),
     BaseField.extend({
@@ -180,61 +192,67 @@ export type FormFieldType = FormField["type"]
 export type FormFieldVisibility = z.infer<typeof VisibleWhen>
 export type FormFieldVisibilityOp = FormFieldVisibility["op"]
 
-export const FormSchemaDoc = z.object({
-version: z.literal(1),
-    // Title and description are persisted both as top-level Form columns and
-    // embedded in the schema JSON so the builder/API JSON is self-contained.
-    // The server reconciles the two via `withFormMeta` on every write.
-    title: z.string().min(1).max(300),
-    description: z.string().max(2000).optional(),
-    displayMode: z.enum(["classic", "one_question"]).default("classic"),
-    fields: z.array(FormFieldSchema).max(50),
-    submitButtonText: z.string().min(1).max(60).default("Submit"),
-    thankYouMessage: z.string().max(2000).optional(),
-    // Submission alerts — mirrors Form.notifyEmailFallback; reconciled by the
-    // server alongside title/description so the embedded JSON stays in sync.
-    notifyOnSubmission: z.boolean().default(true),
-}).refine(
-    (doc) => new Set(doc.fields.map((f) => f.id)).size === doc.fields.length,
-    { message: "field ids must be unique", path: ["fields"] },
-).refine(
-    (doc) =>
-        doc.fields.every(
-            (f) => f.type !== "address" || enabledAddressParts(getAddressParts(f)).length > 0,
-        ),
-    { message: "address questions must collect at least one field", path: ["fields"] },
-).superRefine((doc, ctx) => {
-    const indexById = new Map(doc.fields.map((field, index) => [field.id, index]))
+export const FormSchemaDoc = z
+    .object({
+        version: z.literal(1),
+        // Title and description are persisted both as top-level Form columns and
+        // embedded in the schema JSON so the builder/API JSON is self-contained.
+        // The server reconciles the two via `withFormMeta` on every write.
+        title: z.string().min(1).max(300),
+        description: z.string().max(2000).optional(),
+        displayMode: z.enum(["classic", "one_question"]).default("classic"),
+        fields: z.array(FormFieldSchema).max(50),
+        submitButtonText: z.string().min(1).max(60).default("Submit"),
+        thankYouMessage: z.string().max(2000).optional(),
+        // Submission alerts — mirrors Form.notifyEmailFallback; reconciled by the
+        // server alongside title/description so the embedded JSON stays in sync.
+        notifyOnSubmission: z.boolean().default(true),
+    })
+    .refine((doc) => new Set(doc.fields.map((f) => f.id)).size === doc.fields.length, {
+        message: "field ids must be unique",
+        path: ["fields"],
+    })
+    .refine(
+        (doc) => doc.fields.every((f) => f.type !== "address" || enabledAddressParts(getAddressParts(f)).length > 0),
+        { message: "address questions must collect at least one field", path: ["fields"] },
+    )
+    .superRefine((doc, ctx) => {
+        const indexById = new Map(doc.fields.map((field, index) => [field.id, index]))
 
-    doc.fields.forEach((field, index) => {
-        if (field.visibleWhen) {
-            const targetIndex = indexById.get(field.visibleWhen.fieldId)
-            if (targetIndex === undefined || targetIndex >= index) {
+        doc.fields.forEach((field, index) => {
+            if (field.visibleWhen) {
+                const targetIndex = indexById.get(field.visibleWhen.fieldId)
+                if (targetIndex === undefined || targetIndex >= index) {
+                    ctx.addIssue({
+                        code: "custom",
+                        path: ["fields", index, "visibleWhen", "fieldId"],
+                        message: "visibility rules must reference an earlier question",
+                    })
+                }
+            }
+
+            if (
+                field.type === "number" &&
+                field.min !== undefined &&
+                field.max !== undefined &&
+                field.min > field.max
+            ) {
                 ctx.addIssue({
                     code: "custom",
-                    path: ["fields", index, "visibleWhen", "fieldId"],
-                    message: "visibility rules must reference an earlier question",
+                    path: ["fields", index, "min"],
+                    message: "minimum cannot exceed maximum",
                 })
             }
-        }
 
-        if (field.type === "number" && field.min !== undefined && field.max !== undefined && field.min > field.max) {
-            ctx.addIssue({
-                code: "custom",
-                path: ["fields", index, "min"],
-                message: "minimum cannot exceed maximum",
-            })
-        }
-
-        if (field.type === "date" && field.min && field.max && field.min > field.max) {
-            ctx.addIssue({
-                code: "custom",
-                path: ["fields", index, "min"],
-                message: "minimum date cannot be after maximum date",
-            })
-        }
+            if (field.type === "date" && field.min && field.max && field.min > field.max) {
+                ctx.addIssue({
+                    code: "custom",
+                    path: ["fields", index, "min"],
+                    message: "minimum date cannot be after maximum date",
+                })
+            }
+        })
     })
-})
 
 export type FormSchemaDoc = z.infer<typeof FormSchemaDoc>
 
@@ -263,9 +281,7 @@ export function withFormMeta(
         ...schema,
         title: trimmedTitle,
         ...(trimmedDescription ? { description: trimmedDescription } : {}),
-        ...(meta.notifyOnSubmission !== undefined
-            ? { notifyOnSubmission: meta.notifyOnSubmission }
-            : {}),
+        ...(meta.notifyOnSubmission !== undefined ? { notifyOnSubmission: meta.notifyOnSubmission } : {}),
     }
 }
 
@@ -348,10 +364,7 @@ export function enabledAddressParts(parts: AddressPartsConfig): AddressPart[] {
 /** Enabled-and-required parts that are blank in the given answer value. */
 export function missingRequiredAddressParts(field: AddressField, value: unknown): AddressPart[] {
     const parts = getAddressParts(field)
-    const addr =
-        value && typeof value === "object" && !Array.isArray(value)
-            ? (value as Record<string, unknown>)
-            : {}
+    const addr = value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
     return ADDRESS_PARTS.filter((part) => {
         const cfg = parts[part]
         if (!cfg.enabled || !cfg.required) return false
@@ -402,9 +415,8 @@ export function parseAddressValue(
     if (!result.success) {
         // Never surface Zod's raw JSON issue list to respondents.
         const part = result.error.issues[0]?.path[0]
-        const partLabel = typeof part === "string" && part in ADDRESS_PART_META
-            ? ADDRESS_PART_META[part as AddressPart].label
-            : null
+        const partLabel =
+            typeof part === "string" && part in ADDRESS_PART_META ? ADDRESS_PART_META[part as AddressPart].label : null
         const raw = partLabel ? (value as Record<string, unknown>)[part as AddressPart] : undefined
         if (partLabel && typeof raw === "string") {
             throw new Error(
@@ -454,7 +466,9 @@ export function isFieldVisible(field: FormField, answers: Record<string, unknown
             const needle = String(rule.value ?? "").toLowerCase()
             if (needle === "") return false
             if (Array.isArray(target)) return target.some((v) => String(v).toLowerCase().includes(needle))
-            return String(target ?? "").toLowerCase().includes(needle)
+            return String(target ?? "")
+                .toLowerCase()
+                .includes(needle)
         }
         case "gt": {
             const a = Number(target)
@@ -522,8 +536,10 @@ export function validateAnswersAgainstSchema(
             case "number": {
                 const num = typeof value === "number" ? value : Number(value)
                 if (!Number.isFinite(num)) throw new Error(`Field "${field.label}" must be a number`)
-                if (field.min !== undefined && num < field.min) throw new Error(`Field "${field.label}" must be ≥ ${field.min}`)
-                if (field.max !== undefined && num > field.max) throw new Error(`Field "${field.label}" must be ≤ ${field.max}`)
+                if (field.min !== undefined && num < field.min)
+                    throw new Error(`Field "${field.label}" must be ≥ ${field.min}`)
+                if (field.max !== undefined && num > field.max)
+                    throw new Error(`Field "${field.label}" must be ≤ ${field.max}`)
                 if (field.step !== undefined) {
                     const offset = (num - (field.min ?? 0)) / field.step
                     if (Math.abs(offset - Math.round(offset)) >= 1e-9) {
@@ -561,7 +577,8 @@ export function validateAnswersAgainstSchema(
             }
             case "file": {
                 if (!Array.isArray(value)) throw new Error(`Field "${field.label}" must be a list of file ids`)
-                if (value.length > field.maxFiles) throw new Error(`Field "${field.label}" allows at most ${field.maxFiles} files`)
+                if (value.length > field.maxFiles)
+                    throw new Error(`Field "${field.label}" allows at most ${field.maxFiles} files`)
                 for (const v of value) {
                     if (typeof v !== "string") throw new Error(`Field "${field.label}" has invalid file references`)
                 }

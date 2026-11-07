@@ -32,48 +32,42 @@ interface OrganizationsTableProps {
     stats: OrganizationStats
 }
 
-export function OrganizationsTable({
-    organizations,
-    total,
-    page,
-    totalPages,
-    search,
-    stats
-}: OrganizationsTableProps) {
+export function OrganizationsTable({ organizations, total, page, totalPages, search, stats }: OrganizationsTableProps) {
     const columns: Column<OrganizationRow>[] = [
         {
             header: "Organization",
-            accessor: (row) => <EntityLink type="organization" id={row.id} label={row.name} />
+            accessor: (row) => <EntityLink type="organization" id={row.id} label={row.name} />,
         },
         {
             header: "Slug",
-            accessor: (row) => <code className="text-xs text-muted-foreground">{row.slug}</code>
+            accessor: (row) => <code className="text-xs text-muted-foreground">{row.slug}</code>,
         },
         {
             header: "Members",
             accessor: (row) => (
-                <span className={row.memberCount > row.seatLimit ? "text-destructive font-medium" : undefined}>
+                <span className={row.memberCount > row.seatLimit ? "font-medium text-destructive" : undefined}>
                     {row.memberCount} / {row.seatLimit}
                 </span>
-            )
+            ),
         },
         {
             header: "Plan",
-            accessor: (row) => row.subscription ? (
-                <div className="flex flex-col gap-1">
-                    <Badge variant="default" className="capitalize w-fit">
-                        {row.subscription.product} {row.subscription.tier}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">{row.subscription.status}</span>
-                </div>
-            ) : (
-                <Badge variant="outline">Free</Badge>
-            )
+            accessor: (row) =>
+                row.subscription ? (
+                    <div className="flex flex-col gap-1">
+                        <Badge variant="default" className="w-fit capitalize">
+                            {row.subscription.product} {row.subscription.tier}
+                        </Badge>
+                        <span className="text-xs text-muted-foreground">{row.subscription.status}</span>
+                    </div>
+                ) : (
+                    <Badge variant="outline">Free</Badge>
+                ),
         },
         {
             header: "Created",
-            accessor: (row) => formatRelativeTime(row.createdAt)
-        }
+            accessor: (row) => formatRelativeTime(row.createdAt),
+        },
     ]
 
     const statCards = [

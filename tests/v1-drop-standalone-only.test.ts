@@ -19,10 +19,13 @@ const deleteDrop = vi.fn()
 const toggleDrop = vi.fn()
 
 vi.mock("@/lib/route-policy", () => ({
-    withPolicy: (
-        _policy: unknown,
-        handler: (ctx: typeof context & { request: Request }, routeContext: unknown) => Promise<Response>,
-    ) => (request: Request, routeContext: unknown) => handler({ ...context, request }, routeContext),
+    withPolicy:
+        (
+            _policy: unknown,
+            handler: (ctx: typeof context & { request: Request }, routeContext: unknown) => Promise<Response>,
+        ) =>
+        (request: Request, routeContext: unknown) =>
+            handler({ ...context, request }, routeContext),
     scopeFromContext: (ctx: typeof context) => ({
         userId: ctx.userId,
         organizationId: ctx.organizationId,
@@ -49,7 +52,10 @@ describe("/api/v1/drop/[id] standalone-only mutations", () => {
     it("DELETE restricts the delete to standalone drops", async () => {
         deleteDrop.mockResolvedValueOnce(undefined)
         const { DELETE } = await import("@/app/api/v1/drop/[id]/route")
-        const response = await DELETE(new Request("https://anon.li/api/v1/drop/drop-1", { method: "DELETE" }), routeContext)
+        const response = await DELETE(
+            new Request("https://anon.li/api/v1/drop/drop-1", { method: "DELETE" }),
+            routeContext,
+        )
         expect(response.status).toBe(200)
         expect(deleteDrop).toHaveBeenCalledWith("drop-1", personal, { standaloneOnly: true })
     })

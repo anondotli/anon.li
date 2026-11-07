@@ -25,7 +25,13 @@ interface QRCodeShareProps {
     encryptionKey?: string | null
 }
 
-export function QRCodeShare({ url, title = "Share", variant = "icon", disabled = false, encryptionKey }: QRCodeShareProps) {
+export function QRCodeShare({
+    url,
+    title = "Share",
+    variant = "icon",
+    disabled = false,
+    encryptionKey,
+}: QRCodeShareProps) {
     const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>("")
     const { copied, copy } = useClipboard()
     const [isOpen, setIsOpen] = useState(false)
@@ -51,7 +57,7 @@ export function QRCodeShare({ url, title = "Share", variant = "icon", disabled =
                     color: {
                         dark: "#000000",
                         light: "#ffffff",
-                    }
+                    },
                 })
                 if (!cancelled) {
                     setQrCodeDataUrl(dataUrl)
@@ -94,12 +100,18 @@ export function QRCodeShare({ url, title = "Share", variant = "icon", disabled =
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
                 {variant === "icon" ? (
-                    <Button variant="ghost" size="icon" aria-label="Show QR code" className="h-8 w-8" disabled={disabled}>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Show QR code"
+                        className="h-8 w-8"
+                        disabled={disabled}
+                    >
                         <QrCode className="h-4 w-4" />
                     </Button>
                 ) : (
                     <Button variant="outline" size="sm" disabled={disabled}>
-                        <QrCode className="h-4 w-4 mr-2" />
+                        <QrCode className="mr-2 h-4 w-4" />
                         {title}
                     </Button>
                 )}
@@ -111,56 +123,39 @@ export function QRCodeShare({ url, title = "Share", variant = "icon", disabled =
                         Share via QR Code
                     </DialogTitle>
                     <DialogDescription>
-                        Scan this QR code to access the file securely. {encryptionKey && "The encryption key is included for end-to-end security."}
+                        Scan this QR code to access the file securely.{" "}
+                        {encryptionKey && "The encryption key is included for end-to-end security."}
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-4">
                     {/* QR Code */}
-                    <div className="flex justify-center p-4 bg-white rounded-lg">
+                    <div className="flex justify-center rounded-lg bg-white p-4">
                         {qrCodeDataUrl ? (
                             <Image
                                 src={qrCodeDataUrl}
                                 alt="QR Code"
                                 width={192}
                                 height={192}
-                                className="w-48 h-48"
+                                className="h-48 w-48"
                                 unoptimized
                             />
                         ) : (
-                            <div className="w-48 h-48 bg-muted animate-pulse rounded" />
+                            <div className="h-48 w-48 animate-pulse rounded bg-muted" />
                         )}
                     </div>
 
                     {/* Link */}
                     <div className="flex gap-2">
-                        <Input
-                            value={fullUrl || url}
-                            readOnly
-                            className="font-mono text-xs"
-                        />
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            aria-label="Copy link"
-                            onClick={handleCopy}
-                        >
-                            {copied ? (
-                                <Check className="h-4 w-4" />
-                            ) : (
-                                <Copy className="h-4 w-4" />
-                            )}
+                        <Input value={fullUrl || url} readOnly className="font-mono text-xs" />
+                        <Button variant="outline" size="icon" aria-label="Copy link" onClick={handleCopy}>
+                            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                         </Button>
                     </div>
 
                     {/* Download QR Code */}
-                    <Button
-                        variant="outline"
-                        onClick={handleDownloadQR}
-                        className="w-full"
-                        disabled={!qrCodeDataUrl}
-                    >
-                        <Download className="h-4 w-4 mr-2" />
+                    <Button variant="outline" onClick={handleDownloadQR} className="w-full" disabled={!qrCodeDataUrl}>
+                        <Download className="mr-2 h-4 w-4" />
                         Download QR Code
                     </Button>
                 </div>

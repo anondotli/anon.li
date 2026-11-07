@@ -20,27 +20,33 @@ describe("claims registry", () => {
 
     it("every local verificationPath points to an existing file", () => {
         const root = resolve(__dirname, "..")
-        const localClaims = CLAIMS.filter(
-            (c) => c.verificationPath && !c.verificationPath.startsWith("http")
-        )
+        const localClaims = CLAIMS.filter((c) => c.verificationPath && !c.verificationPath.startsWith("http"))
 
         for (const claim of localClaims) {
             const fullPath = resolve(root, claim.verificationPath!)
-            expect(existsSync(fullPath), `Claim "${claim.id}" references missing file: ${claim.verificationPath}`).toBe(true)
+            expect(existsSync(fullPath), `Claim "${claim.id}" references missing file: ${claim.verificationPath}`).toBe(
+                true,
+            )
         }
     })
 
     it("HERO_TRUST_INDICATORS all resolve to real claims", () => {
         for (const indicator of HERO_TRUST_INDICATORS) {
             const claim = getClaimById(indicator.claimId)
-            expect(claim, `Hero indicator "${indicator.label}" references unknown claim: ${indicator.claimId}`).toBeDefined()
+            expect(
+                claim,
+                `Hero indicator "${indicator.label}" references unknown claim: ${indicator.claimId}`,
+            ).toBeDefined()
         }
     })
 
     it("no verified_in_repo claim lacks a verificationPath", () => {
         const verified = CLAIMS.filter((c) => c.class === "verified_in_repo")
         for (const claim of verified) {
-            expect(claim.verificationPath, `Claim "${claim.id}" is verified_in_repo but has no verificationPath`).toBeDefined()
+            expect(
+                claim.verificationPath,
+                `Claim "${claim.id}" is verified_in_repo but has no verificationPath`,
+            ).toBeDefined()
         }
     })
 
@@ -51,9 +57,7 @@ describe("claims registry", () => {
             const claim = getClaimById(ind.claimId)
             expect(claim).toBeDefined()
             expect(claim!.shortLabel).toBe(ind.label)
-            expect(
-                claim!.appliesTo.includes("alias") || claim!.appliesTo.includes("both")
-            ).toBe(true)
+            expect(claim!.appliesTo.includes("alias") || claim!.appliesTo.includes("both")).toBe(true)
         }
 
         const dropIndicators = getTrustIndicators("drop")
@@ -62,9 +66,7 @@ describe("claims registry", () => {
             const claim = getClaimById(ind.claimId)
             expect(claim).toBeDefined()
             expect(claim!.shortLabel).toBe(ind.label)
-            expect(
-                claim!.appliesTo.includes("drop") || claim!.appliesTo.includes("both")
-            ).toBe(true)
+            expect(claim!.appliesTo.includes("drop") || claim!.appliesTo.includes("both")).toBe(true)
         }
     })
 
@@ -87,14 +89,11 @@ describe("claims registry", () => {
     it("all non-marketing claims have lastVerified set", () => {
         const nonMarketing = CLAIMS.filter((c) => c.class !== "marketing_only")
         for (const claim of nonMarketing) {
-            expect(
-                claim.lastVerified,
-                `Claim "${claim.id}" (${claim.class}) is missing lastVerified`
-            ).toBeDefined()
+            expect(claim.lastVerified, `Claim "${claim.id}" (${claim.class}) is missing lastVerified`).toBeDefined()
             // Verify ISO date format
             expect(
                 /^\d{4}-\d{2}-\d{2}$/.test(claim.lastVerified!),
-                `Claim "${claim.id}" has invalid lastVerified format: ${claim.lastVerified}`
+                `Claim "${claim.id}" has invalid lastVerified format: ${claim.lastVerified}`,
             ).toBe(true)
         }
     })
@@ -102,10 +101,7 @@ describe("claims registry", () => {
     it("all depends_on_external_infra claims have sourceUrl", () => {
         const external = CLAIMS.filter((c) => c.class === "depends_on_external_infra")
         for (const claim of external) {
-            expect(
-                claim.sourceUrl,
-                `External claim "${claim.id}" is missing sourceUrl`
-            ).toBeDefined()
+            expect(claim.sourceUrl, `External claim "${claim.id}" is missing sourceUrl`).toBeDefined()
         }
     })
 

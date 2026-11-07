@@ -59,7 +59,9 @@ describe("DELETE /api/vault/org-keys/own", () => {
         enforceVaultRequestGuards.mockResolvedValue(blocked)
 
         expect(await del()).toBe(blocked)
-        expect(enforceVaultRequestGuards).toHaveBeenCalledWith(expect.objectContaining({ csrf: true, identifier: "u1" }))
+        expect(enforceVaultRequestGuards).toHaveBeenCalledWith(
+            expect.objectContaining({ csrf: true, identifier: "u1" }),
+        )
         expect(prisma.organizationMemberKey.deleteMany).not.toHaveBeenCalled()
     })
 
@@ -77,7 +79,10 @@ describe("DELETE /api/vault/org-keys/own", () => {
     })
 
     it("409 and keeps the row when the grant's hash no longer matches (re-granted meanwhile)", async () => {
-        prisma.organizationMemberKey.findUnique.mockResolvedValue({ wrappedOrgVaultKey: "newer-grant", orgKeyGeneration: 2 })
+        prisma.organizationMemberKey.findUnique.mockResolvedValue({
+            wrappedOrgVaultKey: "newer-grant",
+            orgKeyGeneration: 2,
+        })
         const res = await del()
         expect(res.status).toBe(409)
         expect((await res.json()).error.code).toBe("CONFLICT")

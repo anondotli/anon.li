@@ -1,20 +1,20 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { AdminService } from '@/lib/services/admin'
-import { prisma } from '@/lib/prisma'
+import { describe, it, expect, vi, beforeEach } from "vitest"
+import { AdminService } from "@/lib/services/admin"
+import { prisma } from "@/lib/prisma"
 
 // Mock resend
-vi.mock('resend', () => {
+vi.mock("resend", () => {
     return {
         Resend: class {
             emails = {
-                send: vi.fn()
+                send: vi.fn(),
             }
-        }
+        },
     }
 })
 
 // Mock prisma
-vi.mock('@/lib/prisma', () => {
+vi.mock("@/lib/prisma", () => {
     return {
         prisma: {
             domain: {
@@ -24,17 +24,17 @@ vi.mock('@/lib/prisma', () => {
             alias: {
                 groupBy: vi.fn(),
                 count: vi.fn(),
-            }
+            },
         },
     }
 })
 
-describe('AdminService.listDomains', () => {
+describe("AdminService.listDomains", () => {
     beforeEach(() => {
         vi.clearAllMocks()
     })
 
-    it('uses optimized groupBy instead of N+1 count queries', async () => {
+    it("uses optimized groupBy instead of N+1 count queries", async () => {
         // Setup data
         const domainCount = 50
         const domains = Array.from({ length: domainCount }, (_, i) => ({
@@ -42,7 +42,7 @@ describe('AdminService.listDomains', () => {
             domain: `test-${i}.com`,
             verified: true,
             createdAt: new Date(),
-            user: { id: `user-${i}`, email: `user-${i}@example.com`, name: `User ${i}` }
+            user: { id: `user-${i}`, email: `user-${i}@example.com`, name: `User ${i}` },
         }))
 
         // Mock return values
@@ -52,7 +52,7 @@ describe('AdminService.listDomains', () => {
         // Mock groupBy to return counts
         const groupByResult = domains.map((d, index) => ({
             domain: d.domain,
-            _count: { domain: index % 10 }
+            _count: { domain: index % 10 },
         }))
         ;(prisma.alias.groupBy as ReturnType<typeof vi.fn>).mockResolvedValue(groupByResult)
 
@@ -70,9 +70,9 @@ describe('AdminService.listDomains', () => {
         expect(prisma.alias.count).not.toHaveBeenCalled()
 
         // Verify results contain alias counts
-        result.domains.forEach(d => {
-            expect(d).toHaveProperty('aliasCount')
-            expect(typeof d.aliasCount).toBe('number')
+        result.domains.forEach((d) => {
+            expect(d).toHaveProperty("aliasCount")
+            expect(typeof d.aliasCount).toBe("number")
         })
     })
 })

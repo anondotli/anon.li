@@ -1,9 +1,9 @@
-import { EmailLayout } from "./layout";
-import { EmailSimpleHeader, EmailCTA, EmailDivider, FooterNote } from "./primitives";
+import { EmailLayout } from "./layout"
+import { EmailSimpleHeader, EmailCTA, EmailDivider, FooterNote } from "./primitives"
 
 interface MagicLinkEmailProps {
-    url: string;
-    host: string;
+    url: string
+    host: string
 }
 
 export function MagicLinkEmail({ url, host }: MagicLinkEmailProps) {
@@ -15,9 +15,7 @@ export function MagicLinkEmail({ url, host }: MagicLinkEmailProps) {
             />
             <EmailCTA href={url} text="Sign in" />
             <EmailDivider />
-            <FooterNote>
-                If you didn&apos;t request this email, you can safely ignore it.
-            </FooterNote>
+            <FooterNote>If you didn&apos;t request this email, you can safely ignore it.</FooterNote>
         </EmailLayout>
-    );
+    )
 }

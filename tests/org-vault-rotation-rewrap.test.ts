@@ -16,12 +16,7 @@
  */
 import { describe, expect, it } from "vitest"
 
-import {
-    unwrapVaultManagedKey,
-    unwrapVaultPayload,
-    wrapVaultManagedKey,
-    wrapVaultPayload,
-} from "@/lib/vault/crypto"
+import { unwrapVaultManagedKey, unwrapVaultPayload, wrapVaultManagedKey, wrapVaultPayload } from "@/lib/vault/crypto"
 import { generateOrgVaultKey } from "@/lib/vault/org-vault-key"
 
 async function exportRaw(key: CryptoKey): Promise<ArrayBuffer> {
@@ -34,7 +29,10 @@ describe("org vault key rotation — owner-key re-wrap", () => {
         const newOrgKey = await generateOrgVaultKey()
 
         // A drop content key (raw AES-256) wrapped to the OLD org key.
-        const contentKey = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"])
+        const contentKey = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, [
+            "encrypt",
+            "decrypt",
+        ])
         const rawContentKey = await exportRaw(contentKey)
         const wrappedOld = await wrapVaultManagedKey(rawContentKey, oldOrgKey)
 

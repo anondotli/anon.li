@@ -33,7 +33,13 @@ function installFakeIndexedDb() {
     }
     vi.stubGlobal("indexedDB", {
         open: () => {
-            const req = { result: database, error: null, onsuccess: null as Handler, onerror: null as Handler, onupgradeneeded: null as Handler }
+            const req = {
+                result: database,
+                error: null,
+                onsuccess: null as Handler,
+                onerror: null as Handler,
+                onupgradeneeded: null as Handler,
+            }
             queueMicrotask(() => req.onsuccess?.())
             return req
         },

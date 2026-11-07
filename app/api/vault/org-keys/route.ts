@@ -23,12 +23,14 @@ import { audit } from "@/lib/services/audit"
 const ROUTE_NAME = "vault-org-keys"
 const idSchema = z.string().min(1).max(64)
 
-const grantSchema = z.object({
-    organizationId: idSchema,
-    targetUserId: idSchema,
-    wrappedOrgVaultKey: z.string().min(1).max(4096),
-    orgKeyGeneration: z.number().int().positive(),
-}).strict()
+const grantSchema = z
+    .object({
+        organizationId: idSchema,
+        targetUserId: idSchema,
+        wrappedOrgVaultKey: z.string().min(1).max(4096),
+        orgKeyGeneration: z.number().int().positive(),
+    })
+    .strict()
 
 export async function GET(request: Request) {
     const requestId = generateRequestId()
@@ -39,7 +41,12 @@ export async function GET(request: Request) {
             return withNoStore(apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401))
         }
 
-        const blocked = await enforceVaultRequestGuards({ request, requestId, identifier: session.user.id, route: ROUTE_NAME })
+        const blocked = await enforceVaultRequestGuards({
+            request,
+            requestId,
+            identifier: session.user.id,
+            route: ROUTE_NAME,
+        })
         if (blocked) return blocked
 
         const organizationId = new URL(request.url).searchParams.get("organizationId")
@@ -73,10 +80,15 @@ export async function GET(request: Request) {
         // (0 = unseeded). The client compares it to `memberKey.orgKeyGeneration` to
         // detect a stale grant (e.g. after a rotation the member missed). null
         // memberKey = member exists but hasn't been granted the org vault key yet.
-        return withNoStore(apiSuccess({
-            memberKey,
-            currentGeneration: organization?.orgKeyGeneration ?? 0,
-        }, requestId))
+        return withNoStore(
+            apiSuccess(
+                {
+                    memberKey,
+                    currentGeneration: organization?.orgKeyGeneration ?? 0,
+                },
+                requestId,
+            ),
+        )
     } catch (error) {
         logVaultError(ROUTE_NAME, "Org member key lookup failed", error, { requestId })
         return withNoStore(apiError("Internal server error", ErrorCodes.INTERNAL_ERROR, requestId, 500))
@@ -92,7 +104,13 @@ export async function POST(request: Request) {
             return withNoStore(apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, requestId, 401))
         }
 
-        const blocked = await enforceVaultRequestGuards({ request, requestId, identifier: session.user.id, route: ROUTE_NAME, csrf: true })
+        const blocked = await enforceVaultRequestGuards({
+            request,
+            requestId,
+            identifier: session.user.id,
+            route: ROUTE_NAME,
+            csrf: true,
+        })
         if (blocked) return blocked
 
         const body = await request.json().catch(() => null)
@@ -117,7 +135,9 @@ export async function POST(request: Request) {
             select: { id: true },
         })
         if (!grantee) {
-            return withNoStore(apiError("Target is not a member of this organization", ErrorCodes.NOT_FOUND, requestId, 404))
+            return withNoStore(
+                apiError("Target is not a member of this organization", ErrorCodes.NOT_FOUND, requestId, 404),
+            )
         }
 
         // Server-authoritative generation: a grant must be sealed to the org's
@@ -133,7 +153,9 @@ export async function POST(request: Request) {
             return withNoStore(apiError("Organization team key is not seeded yet", ErrorCodes.CONFLICT, requestId, 409))
         }
         if (orgKeyGeneration !== org.orgKeyGeneration) {
-            return withNoStore(apiError("Stale org key generation; refresh and retry", ErrorCodes.CONFLICT, requestId, 409))
+            return withNoStore(
+                apiError("Stale org key generation; refresh and retry", ErrorCodes.CONFLICT, requestId, 409),
+            )
         }
 
         await prisma.organizationMemberKey.upsert({

@@ -4,14 +4,24 @@ import type { OwnerKeyOrgBinding } from "@/lib/vault/drop-owner-keys"
 export type { OwnerKeyOrgBinding } from "@/lib/vault/drop-owner-keys"
 
 type FormOwnerKeyUpdateManyArgs = {
-    where:
-        | { formId: string; userId: string; organizationId: null }
-        | { formId: string; organizationId: string }
-    data: { wrappedKey: string; vaultGeneration: number; organizationId?: string | null; orgKeyGeneration?: number | null }
+    where: { formId: string; userId: string; organizationId: null } | { formId: string; organizationId: string }
+    data: {
+        wrappedKey: string
+        vaultGeneration: number
+        organizationId?: string | null
+        orgKeyGeneration?: number | null
+    }
 }
 
 type FormOwnerKeyCreateArgs = {
-    data: { userId: string; formId: string; wrappedKey: string; vaultGeneration: number; organizationId?: string | null; orgKeyGeneration?: number | null }
+    data: {
+        userId: string
+        formId: string
+        wrappedKey: string
+        vaultGeneration: number
+        organizationId?: string | null
+        orgKeyGeneration?: number | null
+    }
 }
 
 type FormOwnerKeyFindUniqueArgs = {

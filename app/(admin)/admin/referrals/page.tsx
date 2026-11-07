@@ -4,7 +4,7 @@ import { getAdminReferrals } from "@/lib/data/admin"
 import { ReferralsTable, ReferralsTableSkeleton } from "./referrals-table"
 
 export default async function ReferralsPage({
-    searchParams
+    searchParams,
 }: {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
@@ -12,10 +12,7 @@ export default async function ReferralsPage({
 
     return (
         <div className="space-y-8">
-            <PageHeader
-                title="Referrals"
-                description="Successful referrals and the complimentary Plus they grant."
-            />
+            <PageHeader title="Referrals" description="Successful referrals and the complimentary Plus they grant." />
 
             {/* Keyed on params so a search/page change shows the skeleton again. */}
             <Suspense key={JSON.stringify(params)} fallback={<ReferralsTableSkeleton />}>

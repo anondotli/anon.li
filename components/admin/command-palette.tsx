@@ -35,16 +35,16 @@ export function AdminCommandPalette() {
             setOpen(false)
             router.push(href)
         },
-        [router]
+        [router],
     )
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogContent className="max-w-xl overflow-hidden p-0 gap-0 [&>button]:hidden">
+            <DialogContent className="max-w-xl gap-0 overflow-hidden p-0 [&>button]:hidden">
                 <DialogTitle className="sr-only">Admin command palette</DialogTitle>
                 <Command
                     loop
-                    className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-muted-foreground/70"
+                    className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-muted-foreground/70 [&_[cmdk-group-heading]]:uppercase"
                 >
                     <div className="flex items-center gap-2 border-b px-3">
                         <Search className="h-4 w-4 shrink-0 text-muted-foreground" />

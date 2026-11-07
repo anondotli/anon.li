@@ -44,9 +44,7 @@ export function orgScope(userId: string, organizationId: string, role: OrgRole):
     return { userId, organizationId, role }
 }
 
-export function isOrgScope(
-    scope: OwnerScope,
-): scope is OwnerScope & { organizationId: string; role: OrgRole } {
+export function isOrgScope(scope: OwnerScope): scope is OwnerScope & { organizationId: string; role: OrgRole } {
     return scope.organizationId !== null
 }
 
@@ -60,9 +58,7 @@ export function isOrgScope(
  * - Personal   → { userId, organizationId: null } (personal resources only — never the
  *                 user's org-owned resources, which require an org scope to reach)
  */
-export function ownerWhere(
-    scope: OwnerScope,
-): { organizationId: string } | { userId: string; organizationId: null } {
+export function ownerWhere(scope: OwnerScope): { organizationId: string } | { userId: string; organizationId: null } {
     if (isOrgScope(scope)) {
         return { organizationId: scope.organizationId }
     }
@@ -84,11 +80,7 @@ export function isWithinScope(resource: Ownable, scope: OwnerScope): boolean {
         : resource.organizationId === null && resource.userId === scope.userId
 }
 
-export function assertCanAccess(
-    resource: Ownable,
-    scope: OwnerScope,
-    opts?: { minRole?: OrgRole },
-): void {
+export function assertCanAccess(resource: Ownable, scope: OwnerScope, opts?: { minRole?: OrgRole }): void {
     if (!isWithinScope(resource, scope)) {
         throw new NotFoundError()
     }
@@ -118,11 +110,7 @@ export function meetsMinRole(role: OrgRole | null, minRole: OrgRole): boolean {
  * Throws NotFoundError when out of scope (don't leak existence), ForbiddenError
  * when in scope but the org role is insufficient. Default minRole is `admin`.
  */
-export function assertCanManage(
-    resource: Ownable,
-    scope: OwnerScope,
-    minRole: OrgRole = "admin",
-): void {
+export function assertCanManage(resource: Ownable, scope: OwnerScope, minRole: OrgRole = "admin"): void {
     if (!isWithinScope(resource, scope)) {
         throw new NotFoundError()
     }

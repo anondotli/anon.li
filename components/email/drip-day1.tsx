@@ -1,5 +1,5 @@
-import { EmailLayout } from "./layout";
-import { emailUrl } from "./styles";
+import { EmailLayout } from "./layout"
+import { emailUrl } from "./styles"
 import {
     EmailSimpleHeader,
     EmailDivider,
@@ -9,10 +9,10 @@ import {
     ContentRow,
     emailTextStyles,
     FooterNote,
-} from "./primitives";
+} from "./primitives"
 
 interface DripDay1EmailProps {
-    unsubscribeUrl?: string;
+    unsubscribeUrl?: string
 }
 
 export function DripDay1Email({ unsubscribeUrl }: DripDay1EmailProps) {
@@ -30,9 +30,8 @@ export function DripDay1Email({ unsubscribeUrl }: DripDay1EmailProps) {
 
             <ContentRow>
                 <p style={emailTextStyles.body}>
-                    An alias is a private forwarding address. Mail sent to it lands
-                    in your real inbox — but the sender never sees your real address.
-                    Getting spammed? Disable the alias, and it&apos;s gone forever.
+                    An alias is a private forwarding address. Mail sent to it lands in your real inbox — but the sender
+                    never sees your real address. Getting spammed? Disable the alias, and it&apos;s gone forever.
                 </p>
             </ContentRow>
 
@@ -57,9 +56,7 @@ export function DripDay1Email({ unsubscribeUrl }: DripDay1EmailProps) {
 
             <EmailCTAInline href={emailUrl("/dashboard/alias")} text="Create your first alias" />
 
-            <FooterNote>
-                You have 10 free random aliases and 1 custom alias to start.
-            </FooterNote>
+            <FooterNote>You have 10 free random aliases and 1 custom alias to start.</FooterNote>
         </EmailLayout>
-    );
+    )
 }

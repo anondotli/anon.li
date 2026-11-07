@@ -74,9 +74,7 @@ export function validateFormFieldAnswer(field: FormField, value: unknown): strin
         }
         case "single_select":
         case "dropdown":
-            return typeof value === "string" && field.options.includes(value)
-                ? null
-                : "Pick a valid option"
+            return typeof value === "string" && field.options.includes(value) ? null : "Pick a valid option"
         case "multi_select":
             if (!Array.isArray(value)) return "Pick at least one option"
             return value.every((option) => typeof option === "string" && field.options.includes(option))
@@ -85,16 +83,15 @@ export function validateFormFieldAnswer(field: FormField, value: unknown): strin
         case "ranking":
             if (!Array.isArray(value) || value.length !== field.options.length) return "Rank every option"
             if (
-                new Set(value).size !== field.options.length
-                || !value.every((option) => typeof option === "string" && field.options.includes(option))
+                new Set(value).size !== field.options.length ||
+                !value.every((option) => typeof option === "string" && field.options.includes(option))
             ) {
                 return "Rank every option exactly once"
             }
             return null
         case "address": {
-            const address = value && typeof value === "object" && !Array.isArray(value)
-                ? (value as Record<string, unknown>)
-                : {}
+            const address =
+                value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
             for (const part of ADDRESS_PARTS) {
                 const partValue = address[part]
                 if (typeof partValue === "string" && partValue.length > ADDRESS_PART_MAX_LENGTH[part]) {

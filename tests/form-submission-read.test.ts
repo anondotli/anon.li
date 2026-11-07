@@ -55,9 +55,7 @@ describe("FormService submission read state", () => {
     })
 
     it("rejects cross-tenant read-state changes", async () => {
-        await expect(
-            FormService.markSubmissionRead("submission-1", personalScope("intruder")),
-        ).rejects.toThrow()
+        await expect(FormService.markSubmissionRead("submission-1", personalScope("intruder"))).rejects.toThrow()
         expect(submissionUpdateMany).not.toHaveBeenCalled()
     })
 })

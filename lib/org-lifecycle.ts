@@ -24,9 +24,10 @@ export async function assertInvitationSeatAvailable(organizationId: string): Pro
     const usage = await getOrgSeatUsage(organizationId)
     if (usage.members + usage.pendingInvitations >= usage.limit) {
         throw APIError.from("FORBIDDEN", {
-            message: usage.pendingInvitations > 0
-                ? `All ${usage.limit} seats are in use or reserved by pending invitations. Cancel an invitation or add seats before inviting more people.`
-                : `All ${usage.limit} seats are in use. Add seats before inviting more people.`,
+            message:
+                usage.pendingInvitations > 0
+                    ? `All ${usage.limit} seats are in use or reserved by pending invitations. Cancel an invitation or add seats before inviting more people.`
+                    : `All ${usage.limit} seats are in use. Add seats before inviting more people.`,
             code: "ORG_SEAT_LIMIT_REACHED",
         })
     }
@@ -47,9 +48,10 @@ export async function prepareOrganizationDeletion(organizationId: string): Promi
     } catch (error) {
         logger.error("Blocked team deletion: Stripe cancellation not confirmed", error, { organizationId })
         throw APIError.from("SERVICE_UNAVAILABLE", {
-            message: error instanceof Error && error.message
-                ? error.message
-                : "Couldn't cancel the team's subscription, so the team was not deleted. Try again.",
+            message:
+                error instanceof Error && error.message
+                    ? error.message
+                    : "Couldn't cancel the team's subscription, so the team was not deleted. Try again.",
             code: "ORG_BILLING_CANCEL_FAILED",
         })
     }

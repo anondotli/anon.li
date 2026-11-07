@@ -14,13 +14,13 @@ const initialState: State = null
 function SubmitButton() {
     const { pending } = useFormStatus()
     return (
-        <Button className="rounded-full px-5 h-8 text-xs" type="submit" disabled={pending}>
+        <Button className="h-8 rounded-full px-5 text-xs" type="submit" disabled={pending}>
             {pending ? "Saving..." : "Save"}
         </Button>
     )
 }
 
-export function SettingsForm({ user }: { user: { name?: string | null, email?: string | null } }) {
+export function SettingsForm({ user }: { user: { name?: string | null; email?: string | null } }) {
     const [state, formAction] = useActionState(updateProfile, initialState)
 
     useEffect(() => {
@@ -35,14 +35,14 @@ export function SettingsForm({ user }: { user: { name?: string | null, email?: s
         <form action={formAction}>
             <Card className="rounded-3xl border-border/40 shadow-sm">
                 <CardHeader className="p-6 pb-3">
-                    <CardTitle className="text-xl font-medium font-serif">Profile</CardTitle>
-                    <CardDescription>
-                        Update your personal information.
-                    </CardDescription>
+                    <CardTitle className="font-serif text-xl font-medium">Profile</CardTitle>
+                    <CardDescription>Update your personal information.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-5 p-6 pt-3">
                     <div className="space-y-2">
-                        <Label htmlFor="name" className="text-sm font-medium">Display Name</Label>
+                        <Label htmlFor="name" className="text-sm font-medium">
+                            Display Name
+                        </Label>
                         <div className="relative">
                             <Input
                                 id="name"
@@ -58,9 +58,9 @@ export function SettingsForm({ user }: { user: { name?: string | null, email?: s
                                 autoComplete="name"
                                 aria-invalid={state?.status === "error" || undefined}
                                 aria-describedby={state?.status === "error" ? "name-error" : undefined}
-                                className="h-12 rounded-xl border-border/40 focus:ring-primary/10 pr-24"
+                                className="h-12 rounded-xl border-border/40 pr-24 focus:ring-primary/10"
                             />
-                            <div className="absolute right-2 top-1/2 -translate-y-1/2">
+                            <div className="absolute top-1/2 right-2 -translate-y-1/2">
                                 <SubmitButton />
                             </div>
                         </div>
@@ -71,14 +71,16 @@ export function SettingsForm({ user }: { user: { name?: string | null, email?: s
                         )}
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor="email" className="text-sm font-medium">Email Address</Label>
+                        <Label htmlFor="email" className="text-sm font-medium">
+                            Email Address
+                        </Label>
                         <Input
                             id="email"
                             defaultValue={user.email || ""}
                             disabled
                             className="h-12 rounded-xl border-border/40 bg-secondary/50"
                         />
-                        <p className="text-[0.8rem] text-muted-foreground font-light">
+                        <p className="text-[0.8rem] font-light text-muted-foreground">
                             Your email address is managed by your login provider.
                         </p>
                     </div>

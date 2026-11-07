@@ -18,17 +18,14 @@ export async function createApiKeyAction(formData: FormData): Promise<ActionStat
             const key = await ApiKeyService.create(scope, data.label)
             revalidatePath("/dashboard/api-keys")
             return { key }
-        }
+        },
     )
 }
 
 export async function deleteApiKeyAction(id: string): Promise<ActionState> {
-    return runScopedAction(
-        { rateLimitKey: "apiKey" },
-        async (_data, scope) => {
-            await ApiKeyService.delete(scope, id)
-            revalidatePath("/dashboard/api-keys")
-            revalidatePath("/dashboard/settings")
-        }
-    )
+    return runScopedAction({ rateLimitKey: "apiKey" }, async (_data, scope) => {
+        await ApiKeyService.delete(scope, id)
+        revalidatePath("/dashboard/api-keys")
+        revalidatePath("/dashboard/settings")
+    })
 }

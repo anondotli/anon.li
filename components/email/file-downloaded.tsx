@@ -1,10 +1,10 @@
-import { EmailLayout } from "./layout";
-import { emailUrl } from "./styles";
-import { EmailHeader, StatBox, EmailCTA, emailColors } from "./primitives";
+import { EmailLayout } from "./layout"
+import { emailUrl } from "./styles"
+import { EmailHeader, StatBox, EmailCTA, emailColors } from "./primitives"
 
 interface FileDownloadedEmailProps {
-    downloadCount: number;
-    downloadTime: string;
+    downloadCount: number
+    downloadTime: string
 }
 
 export function FileDownloadedEmail({ downloadCount, downloadTime }: FileDownloadedEmailProps) {
@@ -24,5 +24,5 @@ export function FileDownloadedEmail({ downloadCount, downloadTime }: FileDownloa
             />
             <EmailCTA href={emailUrl("/dashboard/drop")} text="View My Drops" />
         </EmailLayout>
-    );
+    )
 }

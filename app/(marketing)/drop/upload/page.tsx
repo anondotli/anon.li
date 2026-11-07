@@ -16,12 +16,7 @@ import {
 } from "lucide-react"
 import { auth } from "@/auth"
 import { Button } from "@/components/ui/button"
-import {
-    Accordion,
-    AccordionContent,
-    AccordionItem,
-    AccordionTrigger,
-} from "@/components/ui/accordion"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { FeatureCard } from "@/components/marketing/feature-card"
 import { StepCard } from "@/components/marketing/step-card"
 import { GlowBackground } from "@/components/marketing/glow-background"
@@ -29,11 +24,7 @@ import { MarketingBadge } from "@/components/marketing/marketing-badge"
 import { CtaBanner } from "@/components/marketing/cta-banner"
 import { TrustIndicatorBar } from "@/components/marketing/trust-indicator-bar"
 import { GuestUploader } from "@/components/drop/guest-uploader"
-import {
-    GUEST_MAX_DROP_BYTES,
-    GUEST_MAX_FILES_PER_DROP,
-    PLAN_ENTITLEMENTS,
-} from "@/config/plans"
+import { GUEST_MAX_DROP_BYTES, GUEST_MAX_FILES_PER_DROP, PLAN_ENTITLEMENTS } from "@/config/plans"
 import { formatBytes } from "@/lib/format"
 import { siteConfig } from "@/config/site"
 import { buildOpenGraph } from "@/config/open-graph"
@@ -85,12 +76,14 @@ const HOW_IT_WORKS = [
     {
         icon: <KeyRound className="h-6 w-6" />,
         title: "Encrypt locally",
-        description: "AES-256-GCM encrypts every chunk before upload. The server never sees your plaintext or the decryption key.",
+        description:
+            "AES-256-GCM encrypts every chunk before upload. The server never sees your plaintext or the decryption key.",
     },
     {
         icon: <LinkIcon className="h-6 w-6" />,
         title: "Share the link",
-        description: "The decryption key rides in the URL fragment - only whoever you send the link to can open the file.",
+        description:
+            "The decryption key rides in the URL fragment - only whoever you send the link to can open the file.",
     },
 ] as const
 
@@ -98,7 +91,8 @@ const FEATURES = [
     {
         icon: <Lock className="h-6 w-6" />,
         title: "Zero-knowledge by default",
-        description: "Files are encrypted client-side with AES-256-GCM. We store only ciphertext and minimal metadata - never your decryption key.",
+        description:
+            "Files are encrypted client-side with AES-256-GCM. We store only ciphertext and minimal metadata - never your decryption key.",
     },
     {
         icon: <UserX className="h-6 w-6" />,
@@ -108,22 +102,26 @@ const FEATURES = [
     {
         icon: <Timer className="h-6 w-6" />,
         title: `Auto-delete in ${EXPIRY_DAYS} days`,
-        description: "Uploads expire automatically. Set a shorter window or cap the number of downloads to tighten the blast radius.",
+        description:
+            "Uploads expire automatically. Set a shorter window or cap the number of downloads to tighten the blast radius.",
     },
     {
         icon: <Shield className="h-6 w-6" />,
         title: "Open, auditable crypto",
-        description: "Built on the browser's WebCrypto API. The protocol and implementation are publicly documented and inspectable.",
+        description:
+            "Built on the browser's WebCrypto API. The protocol and implementation are publicly documented and inspectable.",
     },
     {
         icon: <Zap className="h-6 w-6" />,
         title: "Reliable multipart uploads",
-        description: "Bounded, parallel chunk uploads via short-lived URLs. Encrypted bytes go straight to private object storage - never through our app server.",
+        description:
+            "Bounded, parallel chunk uploads via short-lived URLs. Encrypted bytes go straight to private object storage - never through our app server.",
     },
     {
         icon: <Globe className="h-6 w-6" />,
         title: "No app required",
-        description: "Send and receive in a modern browser on any major OS. No native app, extension, or plugin is required.",
+        description:
+            "Send and receive in a modern browser on any major OS. No native app, extension, or plugin is required.",
     },
 ] as const
 
@@ -221,20 +219,20 @@ export default async function UploadCompatibilityPage() {
     return (
         <>
             {/* Hero + uploader */}
-            <section className="relative w-full py-12 md:py-20 lg:py-24 overflow-hidden">
+            <section className="relative w-full overflow-hidden py-12 md:py-20 lg:py-24">
                 <GlowBackground variant="left" />
 
-                <div className="container mx-auto px-6 relative z-10">
-                    <div className="flex flex-col items-center space-y-5 text-center animate-in fade-in duration-700">
+                <div className="relative z-10 container mx-auto px-6">
+                    <div className="flex flex-col items-center space-y-5 text-center duration-700 animate-in fade-in">
                         <MarketingBadge>No account &middot; encrypted in your browser</MarketingBadge>
 
-                        <div className="space-y-6 max-w-4xl mx-auto w-full">
-                            <h1 className="text-4xl font-medium tracking-tight sm:text-5xl md:text-6xl lg:text-7xl font-serif text-primary">
+                        <div className="mx-auto w-full max-w-4xl space-y-6">
+                            <h1 className="font-serif text-4xl font-medium tracking-tight text-primary sm:text-5xl md:text-6xl lg:text-7xl">
                                 Send a file, anonymously.
                             </h1>
-                            <p className="mx-auto max-w-2xl text-muted-foreground md:text-lg lg:text-xl leading-relaxed font-light">
-                                Upload up to {FILE_SIZE_LABEL}, encrypted in your browser before it ever leaves.
-                                Share the link - the key goes with it, and only the people you send it to can open the file.
+                            <p className="mx-auto max-w-2xl leading-relaxed font-light text-muted-foreground md:text-lg lg:text-xl">
+                                Upload up to {FILE_SIZE_LABEL}, encrypted in your browser before it ever leaves. Share
+                                the link - the key goes with it, and only the people you send it to can open the file.
                             </p>
                         </div>
 
@@ -242,9 +240,9 @@ export default async function UploadCompatibilityPage() {
                             <GuestUploader />
                         </div>
 
-                        <p className="text-xs text-muted-foreground/80 pt-2">
+                        <p className="pt-2 text-xs text-muted-foreground/80">
                             Need more than {FILE_SIZE_LABEL} or longer retention?{" "}
-                            <Link href="/register" className="text-primary hover:underline font-medium">
+                            <Link href="/register" className="font-medium text-primary hover:underline">
                                 Create a free account
                             </Link>{" "}
                             for 5 GB files and {PLAN_ENTITLEMENTS.drop.free.maxExpiryDays}-day expiry.
@@ -258,17 +256,18 @@ export default async function UploadCompatibilityPage() {
             </section>
 
             {/* Features */}
-            <section id="features" className="w-full py-20 bg-secondary/30 relative">
-                <div className="container mx-auto px-6 relative z-10">
-                    <div className="text-center mb-14 space-y-4">
-                        <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">
+            <section id="features" className="relative w-full bg-secondary/30 py-20">
+                <div className="relative z-10 container mx-auto px-6">
+                    <div className="mb-14 space-y-4 text-center">
+                        <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
                             Private by design
                         </h2>
-                        <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto font-light">
-                            A private, encrypted alternative to WeTransfer, Dropbox Transfer, and Google Drive share links.
+                        <p className="mx-auto max-w-2xl text-base font-light text-muted-foreground md:text-lg">
+                            A private, encrypted alternative to WeTransfer, Dropbox Transfer, and Google Drive share
+                            links.
                         </p>
                     </div>
-                    <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
+                    <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2 lg:grid-cols-3">
                         {FEATURES.map((feature) => (
                             <FeatureCard
                                 key={feature.title}
@@ -282,19 +281,17 @@ export default async function UploadCompatibilityPage() {
             </section>
 
             {/* How it works */}
-            <section id="how-it-works" className="py-20 bg-background border-t border-border/40">
+            <section id="how-it-works" className="border-t border-border/40 bg-background py-20">
                 <div className="container mx-auto px-6">
-                    <div className="text-center mb-14 space-y-4">
-                        <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">
-                            How it works
-                        </h2>
-                        <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto font-light">
+                    <div className="mb-14 space-y-4 text-center">
+                        <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">How it works</h2>
+                        <p className="mx-auto max-w-2xl text-base font-light text-muted-foreground md:text-lg">
                             Three steps. No signup, no server that can read your data.
                         </p>
                     </div>
 
-                    <div className="grid gap-16 md:grid-cols-3 relative max-w-5xl mx-auto">
-                        <div className="hidden md:block absolute top-8 left-[20%] right-[20%] h-px bg-border z-0" />
+                    <div className="relative mx-auto grid max-w-5xl gap-16 md:grid-cols-3">
+                        <div className="absolute top-8 right-[20%] left-[20%] z-0 hidden h-px bg-border md:block" />
                         {HOW_IT_WORKS.map((step, i) => (
                             <StepCard
                                 key={step.title}
@@ -309,18 +306,16 @@ export default async function UploadCompatibilityPage() {
             </section>
 
             {/* FAQ */}
-            <section className="py-20 bg-secondary/20">
+            <section className="bg-secondary/20 py-20">
                 <div className="container mx-auto px-6">
-                    <div className="text-center mb-12 space-y-4">
-                        <h2 className="text-3xl md:text-4xl font-serif font-medium tracking-tight">
-                            Frequently asked
-                        </h2>
-                        <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto font-light">
+                    <div className="mb-12 space-y-4 text-center">
+                        <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">Frequently asked</h2>
+                        <p className="mx-auto max-w-2xl text-base font-light text-muted-foreground md:text-lg">
                             Short, specific answers to what people ask before they upload.
                         </p>
                     </div>
 
-                    <div className="max-w-3xl mx-auto">
+                    <div className="mx-auto max-w-3xl">
                         <Accordion type="single" collapsible className="space-y-3">
                             {FAQ.map((item, i) => (
                                 <AccordionItem
@@ -331,7 +326,7 @@ export default async function UploadCompatibilityPage() {
                                     <AccordionTrigger className="text-left text-base font-medium hover:no-underline">
                                         {item.q}
                                     </AccordionTrigger>
-                                    <AccordionContent className="text-muted-foreground leading-relaxed font-light">
+                                    <AccordionContent className="leading-relaxed font-light text-muted-foreground">
                                         {item.a}
                                     </AccordionContent>
                                 </AccordionItem>
@@ -340,11 +335,11 @@ export default async function UploadCompatibilityPage() {
 
                         <p className="mt-10 text-center text-sm text-muted-foreground">
                             More questions?{" "}
-                            <Link href="/faq" className="text-primary hover:underline font-medium">
+                            <Link href="/faq" className="font-medium text-primary hover:underline">
                                 Visit the full FAQ
                             </Link>
                             {" or "}
-                            <Link href="/security" className="text-primary hover:underline font-medium">
+                            <Link href="/security" className="font-medium text-primary hover:underline">
                                 read the security architecture
                             </Link>
                             .
@@ -358,18 +353,28 @@ export default async function UploadCompatibilityPage() {
                 title="Want larger files and longer retention?"
                 description={
                     <>
-                        Free accounts get 5 GB uploads, {PLAN_ENTITLEMENTS.drop.free.maxExpiryDays}-day expiry,
-                        email aliases, and a dashboard of your drops. Still free forever.
+                        Free accounts get 5 GB uploads, {PLAN_ENTITLEMENTS.drop.free.maxExpiryDays}-day expiry, email
+                        aliases, and a dashboard of your drops. Still free forever.
                     </>
                 }
             >
-                <div className="flex flex-col sm:flex-row justify-center pt-4 gap-3">
-                    <Button asChild size="lg" variant="secondary" className="rounded-full px-8 bg-background text-foreground hover:bg-secondary transition-colors border-none font-medium">
+                <div className="flex flex-col justify-center gap-3 pt-4 sm:flex-row">
+                    <Button
+                        asChild
+                        size="lg"
+                        variant="secondary"
+                        className="rounded-full border-none bg-background px-8 font-medium text-foreground transition-colors hover:bg-secondary"
+                    >
                         <Link href="/register">
                             Create a free account <ArrowRight className="ml-2 h-4 w-4" />
                         </Link>
                     </Button>
-                    <Button asChild size="lg" variant="outline" className="rounded-full px-8 text-foreground bg-background/80 hover:bg-secondary/70 font-medium">
+                    <Button
+                        asChild
+                        size="lg"
+                        variant="outline"
+                        className="rounded-full bg-background/80 px-8 font-medium text-foreground hover:bg-secondary/70"
+                    >
                         <Link href="/pricing?drop">
                             See pricing <Sparkles className="ml-2 h-4 w-4" />
                         </Link>

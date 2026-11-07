@@ -1,20 +1,23 @@
-import { EmailLayout } from "./layout";
-import { emailUrl } from "./styles";
-import { EmailHeader, InfoBox, FileInfoCard, AccentCard, EmailCTA, ContentRow, emailColors } from "./primitives";
+import { EmailLayout } from "./layout"
+import { emailUrl } from "./styles"
+import { EmailHeader, InfoBox, FileInfoCard, AccentCard, EmailCTA, ContentRow, emailColors } from "./primitives"
 
 interface FormTakedownEmailProps {
-    formId: string;
-    formTitle: string;
-    reason: string;
-    strikeCount: number;
-    isBanned: boolean;
+    formId: string
+    formTitle: string
+    reason: string
+    strikeCount: number
+    isBanned: boolean
 }
 
 export function FormTakedownEmail({ formId, formTitle, reason, strikeCount, isBanned }: FormTakedownEmailProps) {
-    const strikesRemaining = 3 - strikeCount;
+    const strikesRemaining = 3 - strikeCount
 
     return (
-        <EmailLayout title="Form Removed" preheader="A form has been removed from your account due to a policy violation">
+        <EmailLayout
+            title="Form Removed"
+            preheader="A form has been removed from your account due to a policy violation"
+        >
             <EmailHeader
                 icon="&#9888;&#65039;"
                 iconBgColor={emailColors.errorBg}
@@ -28,7 +31,9 @@ export function FormTakedownEmail({ formId, formTitle, reason, strikeCount, isBa
                     </p>
                 ) : (
                     <p style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: emailColors.warning }}>
-                        &#9888;&#65039; Strike {strikeCount} of 3 - {strikesRemaining === 1 ? "1 more violation" : `${strikesRemaining} more violations`} will result in a permanent ban.
+                        &#9888;&#65039; Strike {strikeCount} of 3 -{" "}
+                        {strikesRemaining === 1 ? "1 more violation" : `${strikesRemaining} more violations`} will
+                        result in a permanent ban.
                     </p>
                 )}
             </InfoBox>
@@ -50,5 +55,5 @@ export function FormTakedownEmail({ formId, formTitle, reason, strikeCount, isBa
                 </EmailCTA>
             </ContentRow>
         </EmailLayout>
-    );
+    )
 }

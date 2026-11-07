@@ -9,7 +9,11 @@ export interface VaultStorageSupport {
 }
 
 function isCryptoSubtleAvailable() {
-    return typeof window !== "undefined" && typeof window.crypto !== "undefined" && typeof window.crypto.subtle !== "undefined"
+    return (
+        typeof window !== "undefined" &&
+        typeof window.crypto !== "undefined" &&
+        typeof window.crypto.subtle !== "undefined"
+    )
 }
 
 function isLocalStorageAvailable() {

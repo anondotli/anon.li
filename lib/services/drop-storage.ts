@@ -1,5 +1,5 @@
-import { prisma } from "@/lib/prisma";
-import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma"
+import { Prisma } from "@prisma/client"
 
 /**
  * Atomically remove a DropFile row and release exactly that row's reservation
@@ -8,14 +8,12 @@ import { Prisma } from "@prisma/client";
  * The DELETE CTE makes retries idempotent.
  */
 export interface ClaimedDropFile {
-    storageKey: string;
-    s3UploadId: string | null;
-    size: bigint;
+    storageKey: string
+    s3UploadId: string | null
+    size: bigint
 }
 
-export async function deleteDropFileAndReleaseQuota(
-    fileId: string,
-): Promise<ClaimedDropFile | null> {
+export async function deleteDropFileAndReleaseQuota(fileId: string): Promise<ClaimedDropFile | null> {
     const rows = await prisma.$queryRaw<ClaimedDropFile[]>`
         WITH deleted_file AS (
             DELETE FROM "drop_files"
@@ -50,9 +48,9 @@ export async function deleteDropFileAndReleaseQuota(
             "s3UploadId",
             "size"
         FROM deleted_file
-    `;
+    `
 
-    return rows[0] ?? null;
+    return rows[0] ?? null
 }
 
 /**
@@ -63,9 +61,7 @@ export async function deleteDropFileAndReleaseQuota(
  * itself, so a completed file or a race-losing retry returns null and gives the
  * caller no storage key to touch.
  */
-export async function deletePendingDropFileAndReleaseQuota(
-    fileId: string,
-): Promise<ClaimedDropFile | null> {
+export async function deletePendingDropFileAndReleaseQuota(fileId: string): Promise<ClaimedDropFile | null> {
     const rows = await prisma.$queryRaw<ClaimedDropFile[]>`
         WITH deleted_file AS (
             DELETE FROM "drop_files"
@@ -101,15 +97,15 @@ export async function deletePendingDropFileAndReleaseQuota(
             "s3UploadId",
             "size"
         FROM deleted_file
-    `;
+    `
 
-    return rows[0] ?? null;
+    return rows[0] ?? null
 }
 
 export interface DropFilesQuotaRelease {
-    files: ClaimedDropFile[];
-    deletedFiles: number;
-    releasedBytes: bigint;
+    files: ClaimedDropFile[]
+    deletedFiles: number
+    releasedBytes: bigint
 }
 
 /**
@@ -130,75 +126,77 @@ async function claimDropFilesAndReleaseQuota(
     dropId: string,
     guard: Prisma.Sql = Prisma.empty,
 ): Promise<DropFilesQuotaRelease | null> {
-    return prisma.$transaction(async (tx) => {
-        // This must be a separate statement from the child DELETE. At READ
-        // COMMITTED, a reservation transaction that already holds the parent
-        // lock can finish its child insert before this UPDATE proceeds; the
-        // following DELETE then receives a fresh snapshot and sees that row.
-        // A single data-modifying CTE would retain its statement-start snapshot
-        // and could miss the newly committed child before the parent cascade.
-        const targets = await tx.$queryRaw<Array<{
-            id: string;
-            userId: string | null;
-            organizationId: string | null;
-        }>>`
+    return prisma.$transaction(
+        async (tx) => {
+            // This must be a separate statement from the child DELETE. At READ
+            // COMMITTED, a reservation transaction that already holds the parent
+            // lock can finish its child insert before this UPDATE proceeds; the
+            // following DELETE then receives a fresh snapshot and sees that row.
+            // A single data-modifying CTE would retain its statement-start snapshot
+            // and could miss the newly committed child before the parent cascade.
+            const targets = await tx.$queryRaw<
+                Array<{
+                    id: string
+                    userId: string | null
+                    organizationId: string | null
+                }>
+            >`
             UPDATE "drops" AS target
             SET "deletedAt" = COALESCE("deletedAt", NOW())
             WHERE target."id" = ${dropId}
             ${guard}
             RETURNING target."id", target."userId", target."organizationId"
-        `;
-        const target = targets[0];
-        if (!target) {
-            return null;
-        }
+        `
+            const target = targets[0]
+            if (!target) {
+                return null
+            }
 
-        const files = await tx.$queryRaw<ClaimedDropFile[]>`
+            const files = await tx.$queryRaw<ClaimedDropFile[]>`
             DELETE FROM "drop_files"
             WHERE "dropId" = ${target.id}
             RETURNING "storageKey", "s3UploadId", "size"
-        `;
-        const releasedBytes = files.reduce(
-            (total, file) => total + file.size,
-            BigInt(0),
-        );
+        `
+            const releasedBytes = files.reduce((total, file) => total + file.size, BigInt(0))
 
-        if (target.organizationId && releasedBytes > BigInt(0)) {
-            await tx.$executeRaw`
+            if (target.organizationId && releasedBytes > BigInt(0)) {
+                await tx.$executeRaw`
                 UPDATE "organizations"
                 SET "storageUsed" = GREATEST(
                     0::bigint,
                     "storageUsed" - ${releasedBytes}
                 )
                 WHERE "id" = ${target.organizationId}
-            `;
-        } else if (target.userId && releasedBytes > BigInt(0)) {
-            await tx.$executeRaw`
+            `
+            } else if (target.userId && releasedBytes > BigInt(0)) {
+                await tx.$executeRaw`
                 UPDATE "users"
                 SET "storageUsed" = GREATEST(
                     0::bigint,
                     "storageUsed" - ${releasedBytes}
                 )
                 WHERE "id" = ${target.userId}
-            `;
-        }
+            `
+            }
 
-        return {
-            files,
-            deletedFiles: files.length,
-            releasedBytes,
-        };
-    }, { isolationLevel: "ReadCommitted" });
+            return {
+                files,
+                deletedFiles: files.length,
+                releasedBytes,
+            }
+        },
+        { isolationLevel: "ReadCommitted" },
+    )
 }
 
-export async function deleteDropFilesAndReleaseQuota(
-    dropId: string,
-): Promise<DropFilesQuotaRelease> {
-    return (await claimDropFilesAndReleaseQuota(dropId)) ?? {
-        files: [],
-        deletedFiles: 0,
-        releasedBytes: BigInt(0),
-    };
+export async function deleteDropFilesAndReleaseQuota(dropId: string): Promise<DropFilesQuotaRelease> {
+    return (
+        (await claimDropFilesAndReleaseQuota(dropId)) ?? {
+            files: [],
+            deletedFiles: 0,
+            releasedBytes: BigInt(0),
+        }
+    )
 }
 
 /**
@@ -211,7 +209,9 @@ export async function deleteStaleUploadFilesAndReleaseQuota(
     incompleteBefore: Date,
     now: Date,
 ): Promise<DropFilesQuotaRelease | null> {
-    return claimDropFilesAndReleaseQuota(dropId, Prisma.sql`
+    return claimDropFilesAndReleaseQuota(
+        dropId,
+        Prisma.sql`
         AND target."deletedAt" IS NULL
         AND (
             (
@@ -237,5 +237,6 @@ export async function deleteStaleUploadFilesAndReleaseQuota(
                 )
             )
         )
-    `);
+    `,
+    )
 }

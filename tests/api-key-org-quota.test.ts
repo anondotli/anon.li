@@ -7,15 +7,16 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { getAuthApiKeyRecord, touchApiKeyLastUsed, getAuthUserState, checkApiQuota, hashKey, auth, memberFindUnique } = vi.hoisted(() => ({
-    memberFindUnique: vi.fn(),
-    getAuthApiKeyRecord: vi.fn(),
-    touchApiKeyLastUsed: vi.fn(),
-    getAuthUserState: vi.fn(),
-    checkApiQuota: vi.fn(),
-    hashKey: vi.fn(),
-    auth: vi.fn(),
-}))
+const { getAuthApiKeyRecord, touchApiKeyLastUsed, getAuthUserState, checkApiQuota, hashKey, auth, memberFindUnique } =
+    vi.hoisted(() => ({
+        memberFindUnique: vi.fn(),
+        getAuthApiKeyRecord: vi.fn(),
+        touchApiKeyLastUsed: vi.fn(),
+        getAuthUserState: vi.fn(),
+        checkApiQuota: vi.fn(),
+        hashKey: vi.fn(),
+        auth: vi.fn(),
+    }))
 
 vi.mock("@/auth", () => ({ auth }))
 vi.mock("@/lib/data/auth", () => ({ getAuthApiKeyRecord, touchApiKeyLastUsed, getAuthUserState }))
@@ -71,7 +72,11 @@ describe("validateApiKey — org-scoped quota", () => {
         const res = await validateApiKey(req(), "alias")
 
         expect(res!.organizationId).toBe("org-9")
-        expect(checkApiQuota).toHaveBeenCalledWith("org-9", { subscriptions: orgSubs, referralPlusUntil: null }, "alias")
+        expect(checkApiQuota).toHaveBeenCalledWith(
+            "org-9",
+            { subscriptions: orgSubs, referralPlusUntil: null },
+            "alias",
+        )
     })
 
     it("rejects an org-owned key once its creator is no longer an org member", async () => {

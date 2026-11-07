@@ -90,7 +90,10 @@ describe("rate-limited actions", () => {
 })
 
 describe("runScopedAction — user-facing error mapping", () => {
-    const run = (error: unknown) => runScopedAction({}, async () => { throw error })
+    const run = (error: unknown) =>
+        runScopedAction({}, async () => {
+            throw error
+        })
 
     it.each([
         ["ConflictError", new ConflictError("Alias already taken")],
@@ -106,7 +109,11 @@ describe("runScopedAction — user-facing error mapping", () => {
     })
 
     it("keeps the upgrade payload for UpgradeRequiredError", async () => {
-        const details = { scope: "alias_domains" as const, currentTier: "free" as const, suggestedTier: "plus" as const }
+        const details = {
+            scope: "alias_domains" as const,
+            currentTier: "free" as const,
+            suggestedTier: "plus" as const,
+        }
         expect(await run(new UpgradeRequiredError("Upgrade to add domains", details))).toEqual({
             error: "Upgrade to add domains",
             code: "UPGRADE_REQUIRED",

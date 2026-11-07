@@ -8,8 +8,7 @@ import { DocsSidebar, DocsTableOfContents, DocsPagination, DocsBreadcrumb } from
 
 export async function generateStaticParams() {
     const files = await getFiles("docs")
-    return getDocsRouteSlugs(files.map((fileName) => fileName.replace(/\.mdx$/, "")))
-        .map((slug) => ({ slug }))
+    return getDocsRouteSlugs(files.map((fileName) => fileName.replace(/\.mdx$/, ""))).map((slug) => ({ slug }))
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string[] }> }) {
@@ -47,9 +46,7 @@ function getBreadcrumbs(slug: string[], title: string) {
     if (slug.length > 1) {
         // Add parent section (e.g., "api" for "api/alias")
         const parentSlug = slug.slice(0, -1).join("/")
-        const parentSection = docsConfig.sidebarNav.find(s =>
-            s.items.some(i => i.href === `/docs/${parentSlug}`)
-        )
+        const parentSection = docsConfig.sidebarNav.find((s) => s.items.some((i) => i.href === `/docs/${parentSlug}`))
         if (parentSection) {
             items.push({ title: parentSection.title, href: `/docs/${parentSlug}` })
         }
@@ -76,41 +73,38 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
     }
 
     const flatDocs = getFlatDocs()
-    const currentIndex = flatDocs.findIndex(d => d.href === currentPath)
+    const currentIndex = flatDocs.findIndex((d) => d.href === currentPath)
     const prev = currentIndex > 0 ? flatDocs[currentIndex - 1] : undefined
     const next = currentIndex < flatDocs.length - 1 ? flatDocs[currentIndex + 1] : undefined
     const breadcrumbs = getBreadcrumbs(slug, file.metadata.title as string)
 
     return (
         <div className="min-h-screen">
-            <div className="container mx-auto px-6 md:px-8 max-w-7xl py-12 md:py-16">
-                <div className="flex flex-col md:flex-row gap-8 lg:gap-12">
+            <div className="container mx-auto max-w-7xl px-6 py-12 md:px-8 md:py-16">
+                <div className="flex flex-col gap-8 md:flex-row lg:gap-12">
                     {/* Sidebar */}
-                    <DocsSidebar
-                        sections={docsConfig.sidebarNav}
-                        currentPath={currentPath}
-                    />
+                    <DocsSidebar sections={docsConfig.sidebarNav} currentPath={currentPath} />
 
                     {/* Main Content */}
                     {/* The marketing layout already provides <main>; avoid nesting. */}
-                    <div className="flex-1 min-w-0">
+                    <div className="min-w-0 flex-1">
                         <article>
                             {/* Breadcrumb */}
                             <DocsBreadcrumb items={breadcrumbs} />
 
                             {/* Header */}
-                            <header className="mb-10 pb-8 border-b border-border/40">
-                                <h1 className="font-serif text-3xl md:text-4xl font-medium tracking-tight mb-4">
+                            <header className="mb-10 border-b border-border/40 pb-8">
+                                <h1 className="mb-4 font-serif text-3xl font-medium tracking-tight md:text-4xl">
                                     {file.metadata.title as string}
                                 </h1>
                                 {(file.metadata.summary as string) && (
-                                    <p className="text-lg text-muted-foreground font-light leading-relaxed max-w-2xl">
+                                    <p className="max-w-2xl text-lg leading-relaxed font-light text-muted-foreground">
                                         {file.metadata.summary as string}
                                     </p>
                                 )}
                                 {(file.metadata.lastUpdated as string) && (
                                     <p className="mt-4 text-sm text-muted-foreground">
-                                        Last updated {(file.metadata.lastUpdated as string)}
+                                        Last updated {file.metadata.lastUpdated as string}
                                     </p>
                                 )}
                             </header>

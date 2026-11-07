@@ -10,7 +10,13 @@ vi.mock("@/lib/prisma", () => ({
 }))
 
 import { prisma } from "@/lib/prisma"
-import { claimReferral, getReferralRewardPreview, normalizeReferralCode, REFERRAL_PLUS_MAX_DAYS, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
+import {
+    claimReferral,
+    getReferralRewardPreview,
+    normalizeReferralCode,
+    REFERRAL_PLUS_MAX_DAYS,
+    REFERRAL_REWARD_DAYS,
+} from "@/lib/services/referral"
 import { getUserAndLimits } from "@/lib/drop-utils"
 
 const prismaMock = prisma as unknown as {
@@ -144,7 +150,10 @@ describe("claimReferral", () => {
 
     it("no-ops when the user already claimed a referral", async () => {
         prismaMock.user.findUnique.mockResolvedValueOnce({
-            id: "u1", referredByUserId: "someone", referralClaimedAt: new Date(), createdAt: new Date(),
+            id: "u1",
+            referredByUserId: "someone",
+            referralClaimedAt: new Date(),
+            createdAt: new Date(),
         })
         expect(await claimReferral("u1", "ABCD1234")).toEqual({ status: "already_claimed" })
         expect(prismaMock.$transaction).not.toHaveBeenCalled()
@@ -152,7 +161,10 @@ describe("claimReferral", () => {
 
     it("rejects a claim outside the signup window", async () => {
         prismaMock.user.findUnique.mockResolvedValueOnce({
-            id: "u1", referredByUserId: null, referralClaimedAt: null, createdAt: daysFromNow(-40),
+            id: "u1",
+            referredByUserId: null,
+            referralClaimedAt: null,
+            createdAt: daysFromNow(-40),
         })
         expect(await claimReferral("u1", "ABCD1234")).toEqual({ status: "window_expired" })
     })
@@ -173,7 +185,12 @@ describe("claimReferral", () => {
 
     it("attributes and rewards both parties on a valid claim", async () => {
         prismaMock.user.findUnique
-            .mockResolvedValueOnce({ id: "referee", referredByUserId: null, referralClaimedAt: null, createdAt: new Date() })
+            .mockResolvedValueOnce({
+                id: "referee",
+                referredByUserId: null,
+                referralClaimedAt: null,
+                createdAt: new Date(),
+            })
             .mockResolvedValueOnce({ id: "referrer", banned: false })
 
         const txUpdateMany = vi.fn().mockResolvedValue({ count: 1 })
@@ -190,10 +207,12 @@ describe("claimReferral", () => {
         // Attribution is a guarded compare-and-set; the two Plus grants go
         // through the atomic $executeRaw path (one per party).
         expect(txUpdateMany).toHaveBeenCalledTimes(1)
-        expect(txUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: { id: "referee", referredByUserId: null, referralClaimedAt: null },
-            data: expect.objectContaining({ referredByUserId: "referrer" }),
-        }))
+        expect(txUpdateMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: { id: "referee", referredByUserId: null, referralClaimedAt: null },
+                data: expect.objectContaining({ referredByUserId: "referrer" }),
+            }),
+        )
         expect(txExecuteRaw).toHaveBeenCalledTimes(2)
         // Each grant interpolates the reward-day count, the stacking cap, and a
         // distinct target id.
@@ -209,10 +228,11 @@ describe("claimReferral", () => {
     it("grants rewards exactly once when the same referee claims in parallel", async () => {
         // Both requests pass the pre-transaction read (the referee looks
         // unclaimed to each), then race into the transaction.
-        prismaMock.user.findUnique.mockImplementation(async (args: { where: { id?: string; referralCode?: string } }) =>
-            args.where.referralCode
-                ? { id: "referrer", banned: false }
-                : { id: "referee", referredByUserId: null, referralClaimedAt: null, createdAt: new Date() },
+        prismaMock.user.findUnique.mockImplementation(
+            async (args: { where: { id?: string; referralCode?: string } }) =>
+                args.where.referralCode
+                    ? { id: "referrer", banned: false }
+                    : { id: "referee", referredByUserId: null, referralClaimedAt: null, createdAt: new Date() },
         )
 
         // Simulate the row-level compare-and-set: the first guarded update
@@ -221,12 +241,17 @@ describe("claimReferral", () => {
         const txExecuteRaw = vi.fn().mockResolvedValue(1)
         const tx = {
             user: {
-                updateMany: vi.fn(async (args: { where: { referredByUserId: null; referralClaimedAt: null }; data: typeof referee }) => {
-                    await Promise.resolve()
-                    if (referee.referredByUserId !== null || referee.referralClaimedAt !== null) return { count: 0 }
-                    referee = { ...args.data }
-                    return { count: 1 }
-                }),
+                updateMany: vi.fn(
+                    async (args: {
+                        where: { referredByUserId: null; referralClaimedAt: null }
+                        data: typeof referee
+                    }) => {
+                        await Promise.resolve()
+                        if (referee.referredByUserId !== null || referee.referralClaimedAt !== null) return { count: 0 }
+                        referee = { ...args.data }
+                        return { count: 1 }
+                    },
+                ),
             },
             $executeRaw: txExecuteRaw,
         }
@@ -246,7 +271,12 @@ describe("claimReferral", () => {
 
     it("treats a banned referrer's code as invalid and grants nothing", async () => {
         prismaMock.user.findUnique
-            .mockResolvedValueOnce({ id: "referee", referredByUserId: null, referralClaimedAt: null, createdAt: new Date() })
+            .mockResolvedValueOnce({
+                id: "referee",
+                referredByUserId: null,
+                referralClaimedAt: null,
+                createdAt: new Date(),
+            })
             .mockResolvedValueOnce({ id: "referrer", banned: true })
 
         expect(await claimReferral("referee", "ABCD1234")).toEqual({ status: "invalid_code" })
@@ -255,7 +285,12 @@ describe("claimReferral", () => {
 
     it("returns error (not already_claimed) when the transaction throws", async () => {
         prismaMock.user.findUnique
-            .mockResolvedValueOnce({ id: "referee", referredByUserId: null, referralClaimedAt: null, createdAt: new Date() })
+            .mockResolvedValueOnce({
+                id: "referee",
+                referredByUserId: null,
+                referralClaimedAt: null,
+                createdAt: new Date(),
+            })
             .mockResolvedValueOnce({ id: "referrer", banned: false })
         prismaMock.$transaction.mockRejectedValue(new Error("deadlock"))
 

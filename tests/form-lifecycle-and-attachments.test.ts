@@ -1,12 +1,7 @@
 /** @vitest-environment node */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const {
-    prisma,
-    tx,
-    getFormOwnerEntitlements,
-    deleteDrop,
-} = vi.hoisted(() => {
+const { prisma, tx, getFormOwnerEntitlements, deleteDrop } = vi.hoisted(() => {
     const transactionClient = {
         $queryRaw: vi.fn(),
         $executeRaw: vi.fn(),
@@ -23,9 +18,9 @@ const {
             formUsageEvent: { count: vi.fn() },
             uploadToken: { findUnique: vi.fn(), deleteMany: vi.fn() },
             drop: { findUnique: vi.fn() },
-            $transaction: vi.fn(async (callback: (client: typeof transactionClient) => unknown) => (
-                callback(transactionClient)
-            )),
+            $transaction: vi.fn(async (callback: (client: typeof transactionClient) => unknown) =>
+                callback(transactionClient),
+            ),
         },
         getFormOwnerEntitlements: vi.fn(),
         deleteDrop: vi.fn(),
@@ -113,44 +108,52 @@ describe("FormService.updateForm lifecycle permissions", () => {
         ["closes the form early", { closesAt: "2026-01-01T00:00:00.000Z" }],
         ["removes the close date", { closesAt: null }],
         ["lowers the submission cap", { maxSubmissions: 1 }],
-        ["enables a password", {
-            customKey: true,
-            salt: "S".repeat(43),
-            customKeyData: "x".repeat(80),
-            customKeyIv: "I".repeat(16),
-            customKeyVerifier: "V".repeat(43),
-        }],
+        [
+            "enables a password",
+            {
+                customKey: true,
+                salt: "S".repeat(43),
+                customKeyData: "x".repeat(80),
+                customKeyIv: "I".repeat(16),
+                customKeyVerifier: "V".repeat(43),
+            },
+        ],
     ])("rejects a plain team member who %s", async (_label, input) => {
-        await expect(FormService.updateForm("form-1", member, input))
-            .rejects.toThrow("Insufficient organization role")
+        await expect(FormService.updateForm("form-1", member, input)).rejects.toThrow("Insufficient organization role")
         expect(prisma.form.update).not.toHaveBeenCalled()
     })
 
     it("rejects a member rotating an existing password", async () => {
         prisma.form.findUnique.mockResolvedValue(formRow({ customKey: true, customKeyVerifier: "old" }))
-        await expect(FormService.updateForm("form-1", member, {
-            customKey: true,
-            salt: "S".repeat(43),
-            customKeyData: "x".repeat(80),
-            customKeyIv: "I".repeat(16),
-            customKeyVerifier: "V".repeat(43),
-        })).rejects.toThrow("Insufficient organization role")
+        await expect(
+            FormService.updateForm("form-1", member, {
+                customKey: true,
+                salt: "S".repeat(43),
+                customKeyData: "x".repeat(80),
+                customKeyIv: "I".repeat(16),
+                customKeyVerifier: "V".repeat(43),
+            }),
+        ).rejects.toThrow("Insufficient organization role")
     })
 
     it("lets a member re-save unchanged lifecycle values (close date round-tripped to the minute)", async () => {
-        await expect(FormService.updateForm("form-1", member, {
-            title: "Edited",
-            closesAt: "2026-12-01T10:00:00.000Z",
-            maxSubmissions: 50,
-            disabledByUser: false,
-        })).resolves.toMatchObject({ id: "form-1" })
+        await expect(
+            FormService.updateForm("form-1", member, {
+                title: "Edited",
+                closesAt: "2026-12-01T10:00:00.000Z",
+                maxSubmissions: 50,
+                disabledByUser: false,
+            }),
+        ).resolves.toMatchObject({ id: "form-1" })
     })
 
     it("lets an admin change lifecycle values", async () => {
-        await expect(FormService.updateForm("form-1", admin, {
-            closesAt: "2026-01-01T00:00:00.000Z",
-            maxSubmissions: 1,
-        })).resolves.toMatchObject({ id: "form-1" })
+        await expect(
+            FormService.updateForm("form-1", admin, {
+                closesAt: "2026-01-01T00:00:00.000Z",
+                maxSubmissions: 1,
+            }),
+        ).resolves.toMatchObject({ id: "form-1" })
     })
 })
 
@@ -216,9 +219,11 @@ describe("FormService.recordSubmission attachment lifetime", () => {
             attachmentManifest: [{ fieldId: "upload", fileId: "file-1", size: 100, mimeType: "text/plain" }],
         })
 
-        expect(tx.drop.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-            data: { expiresAt: null, formStagingId: null },
-        }))
+        expect(tx.drop.updateMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: { expiresAt: null, formStagingId: null },
+            }),
+        )
     })
 })
 

@@ -7,16 +7,16 @@
  *   - add-file rejects missing / wrong / cross-drop tokens
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const issueUploadTokenMock = vi.fn();
-const revokeUploadTokensMock = vi.fn();
-const resolveTokenUploadAccessMock = vi.fn();
-const validateFormDropFileMock = vi.fn();
-const getTurnstileErrorMock = vi.fn();
-const checkRateLimitMock = vi.fn();
+const issueUploadTokenMock = vi.fn()
+const revokeUploadTokensMock = vi.fn()
+const resolveTokenUploadAccessMock = vi.fn()
+const validateFormDropFileMock = vi.fn()
+const getTurnstileErrorMock = vi.fn()
+const checkRateLimitMock = vi.fn()
 
-vi.mock("@/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/auth", () => ({ auth: vi.fn() }))
 vi.mock("@/lib/resend", () => ({
     getResendClient: vi.fn(),
     sendWelcomeEmail: vi.fn(),
@@ -35,7 +35,7 @@ vi.mock("@/lib/resend", () => ({
     sendResourcesDeletedEmail: vi.fn(),
     sendCryptoPaymentConfirmationEmail: vi.fn(),
     sendCryptoRenewalReminderEmail: vi.fn(),
-}));
+}))
 vi.mock("@/lib/rate-limit", () => ({
     rateLimit: vi.fn().mockResolvedValue(null),
     checkRateLimit: checkRateLimitMock,
@@ -46,55 +46,54 @@ vi.mock("@/lib/rate-limit", () => ({
         dropPlus: null,
         dropPro: null,
     },
-}));
+}))
 vi.mock("@/lib/services/drop", () => ({
     DropService: {
         createDrop: vi.fn(),
         addFile: vi.fn(),
     },
-}));
+}))
 vi.mock("@/lib/services/drop-upload-token", () => ({
     issueUploadToken: issueUploadTokenMock,
     revokeUploadTokens: revokeUploadTokensMock,
-}));
+}))
 vi.mock("@/lib/services/form-upload", () => ({
     resolveTokenUploadAccess: resolveTokenUploadAccessMock,
     scopeForTokenUploadAccess: vi.fn(() => null),
     validateFormDropFile: validateFormDropFileMock,
-}));
+}))
 vi.mock("@/lib/turnstile", () => ({
     getTurnstileError: getTurnstileErrorMock,
-}));
+}))
 vi.mock("@/lib/storage", () => ({
     abortMultipartUpload: vi.fn(),
     buildMultipartUploadParts: vi.fn((encryptedSize: number, chunkSize: number, chunkCount: number) =>
         Array.from({ length: chunkCount }, (_, index) => ({
             partNumber: index + 1,
-            contentLength: index === chunkCount - 1
-                ? encryptedSize - (chunkCount - 1) * (chunkSize + 16)
-                : chunkSize + 16,
+            contentLength:
+                index === chunkCount - 1 ? encryptedSize - (chunkCount - 1) * (chunkSize + 16) : chunkSize + 16,
         })),
     ),
     getChunkPresignedUrls: vi.fn().mockResolvedValue({}),
     getPresignedDownloadUrl: vi.fn(),
-}));
-vi.mock("@/lib/csrf", () => ({ validateCsrf: vi.fn() }));
+}))
+vi.mock("@/lib/csrf", () => ({ validateCsrf: vi.fn() }))
 vi.mock("@/lib/data/auth", () => ({
     getAuthUserState: vi.fn().mockResolvedValue(null),
     getAuthApiKeyRecord: vi.fn().mockResolvedValue(null),
     touchApiKeyLastUsed: vi.fn().mockResolvedValue(undefined),
-}));
+}))
 vi.mock("@/lib/vault/drop-owner-keys", () => ({
     DropOwnerKeyConflictError: class DropOwnerKeyConflictError extends Error {},
     persistOwnedDropKey: vi.fn(),
-}));
+}))
 vi.mock("@/lib/prisma", () => ({
     prisma: {
         user: { findUnique: vi.fn() },
         userSecurity: { findUnique: vi.fn() },
         drop: { deleteMany: vi.fn() },
     },
-}));
+}))
 vi.mock("@/lib/api-rate-limit", () => ({
     checkApiQuota: vi.fn().mockResolvedValue({
         success: true,
@@ -115,7 +114,7 @@ vi.mock("@/lib/api-rate-limit", () => ({
         reset: new Date(),
     }),
     createRateLimitHeaders: vi.fn().mockReturnValue(new Headers()),
-}));
+}))
 vi.mock("@/lib/limits", () => ({
     getDropLimits: vi.fn().mockReturnValue({
         maxStorage: 5 * 1024 * 1024 * 1024,
@@ -123,15 +122,15 @@ vi.mock("@/lib/limits", () => ({
         downloadLimits: true,
         features: {},
     }),
-}));
+}))
 
-import { auth } from "@/auth";
-import { DropService } from "@/lib/services/drop";
+import { auth } from "@/auth"
+import { DropService } from "@/lib/services/drop"
 
 const validDropBody = {
     iv: "AAAAAAAAAAAAAAAA",
     fileCount: 1,
-};
+}
 
 function makeRequest(body: unknown, headers: Record<string, string> = {}): Request {
     return new Request("http://localhost/api/v1/drop", {
@@ -142,130 +141,138 @@ function makeRequest(body: unknown, headers: Record<string, string> = {}): Reque
             origin: "http://localhost",
             ...headers,
         },
-    });
+    })
 }
 
 describe("POST /api/v1/drop guest branch", () => {
     beforeEach(() => {
-        vi.clearAllMocks();
-        (DropService.createDrop as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        vi.clearAllMocks()
+        ;(DropService.createDrop as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             dropId: "drop-new",
             expiresAt: new Date("2026-04-22T00:00:00Z"),
-        });
-        getTurnstileErrorMock.mockResolvedValue(null);
-        checkRateLimitMock.mockResolvedValue(null);
-    });
+        })
+        getTurnstileErrorMock.mockResolvedValue(null)
+        checkRateLimitMock.mockResolvedValue(null)
+    })
 
     it("returns an upload_token when no session is present", async () => {
-        (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
-        issueUploadTokenMock.mockResolvedValue("raw-guest-token");
+        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        issueUploadTokenMock.mockResolvedValue("raw-guest-token")
 
-        const { POST } = await import("@/app/api/v1/drop/route");
-        const response = await POST(makeRequest(validDropBody));
+        const { POST } = await import("@/app/api/v1/drop/route")
+        const response = await POST(makeRequest(validDropBody))
 
-        expect(response.status).toBe(200);
-        const body = await response.json();
-        expect(body.data.drop_id).toBe("drop-new");
-        expect(body.data.upload_token).toBe("raw-guest-token");
-        expect(body.data.owner_key_stored).toBe(false);
-        expect(issueUploadTokenMock).toHaveBeenCalledWith("drop-new");
-        expect(DropService.createDrop).toHaveBeenCalledWith(null, expect.objectContaining({
-            iv: validDropBody.iv,
-        }));
-    });
+        expect(response.status).toBe(200)
+        const body = await response.json()
+        expect(body.data.drop_id).toBe("drop-new")
+        expect(body.data.upload_token).toBe("raw-guest-token")
+        expect(body.data.owner_key_stored).toBe(false)
+        expect(issueUploadTokenMock).toHaveBeenCalledWith("drop-new")
+        expect(DropService.createDrop).toHaveBeenCalledWith(
+            null,
+            expect.objectContaining({
+                iv: validDropBody.iv,
+            }),
+        )
+    })
 
     it("rejects guest create when turnstile validation fails", async () => {
-        (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
-        getTurnstileErrorMock.mockResolvedValueOnce("Verification required. Please complete the challenge.");
+        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        getTurnstileErrorMock.mockResolvedValueOnce("Verification required. Please complete the challenge.")
 
-        const { POST } = await import("@/app/api/v1/drop/route");
-        const response = await POST(makeRequest(validDropBody));
+        const { POST } = await import("@/app/api/v1/drop/route")
+        const response = await POST(makeRequest(validDropBody))
 
-        expect(response.status).toBe(400);
-        expect(getTurnstileErrorMock).toHaveBeenCalledWith(undefined);
-        expect(DropService.createDrop).not.toHaveBeenCalled();
-        expect(issueUploadTokenMock).not.toHaveBeenCalled();
-    });
+        expect(response.status).toBe(400)
+        expect(getTurnstileErrorMock).toHaveBeenCalledWith(undefined)
+        expect(DropService.createDrop).not.toHaveBeenCalled()
+        expect(issueUploadTokenMock).not.toHaveBeenCalled()
+    })
 
     it("passes the guest turnstile token to validation before creating a drop", async () => {
-        (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
-        issueUploadTokenMock.mockResolvedValue("raw-guest-token");
+        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        issueUploadTokenMock.mockResolvedValue("raw-guest-token")
 
-        const { POST } = await import("@/app/api/v1/drop/route");
-        const response = await POST(makeRequest({
-            ...validDropBody,
-            turnstileToken: "captcha-token",
-        }));
+        const { POST } = await import("@/app/api/v1/drop/route")
+        const response = await POST(
+            makeRequest({
+                ...validDropBody,
+                turnstileToken: "captcha-token",
+            }),
+        )
 
-        expect(response.status).toBe(200);
-        expect(getTurnstileErrorMock).toHaveBeenCalledWith("captcha-token");
-        expect(DropService.createDrop).toHaveBeenCalledWith(null, expect.objectContaining({
-            iv: validDropBody.iv,
-        }));
-    });
+        expect(response.status).toBe(200)
+        expect(getTurnstileErrorMock).toHaveBeenCalledWith("captcha-token")
+        expect(DropService.createDrop).toHaveBeenCalledWith(
+            null,
+            expect.objectContaining({
+                iv: validDropBody.iv,
+            }),
+        )
+    })
 
     it("does not return an upload_token for authenticated callers", async () => {
-        (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             user: { id: "user-123" },
             twoFactorVerified: true,
             requires2FA: false,
-        });
-        const { getAuthUserState } = await import("@/lib/data/auth");
-        (getAuthUserState as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        })
+        const { getAuthUserState } = await import("@/lib/data/auth")
+        ;(getAuthUserState as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             id: "user-123",
             banned: false,
             stripeSubscriptionId: null,
             stripePriceId: null,
             stripeCurrentPeriodEnd: null,
-        });
+        })
 
-        const { POST } = await import("@/app/api/v1/drop/route");
-        const response = await POST(makeRequest(validDropBody));
+        const { POST } = await import("@/app/api/v1/drop/route")
+        const response = await POST(makeRequest(validDropBody))
 
-        expect(response.status).toBe(200);
-        const body = await response.json();
-        expect(body.data.upload_token).toBeNull();
-        expect(issueUploadTokenMock).not.toHaveBeenCalled();
-        expect(getTurnstileErrorMock).not.toHaveBeenCalled();
-    });
+        expect(response.status).toBe(200)
+        const body = await response.json()
+        expect(body.data.upload_token).toBeNull()
+        expect(issueUploadTokenMock).not.toHaveBeenCalled()
+        expect(getTurnstileErrorMock).not.toHaveBeenCalled()
+    })
 
     it("rejects an ownerKey payload from guest callers", async () => {
-        (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
 
-        const { POST } = await import("@/app/api/v1/drop/route");
-        const response = await POST(makeRequest({
-            ...validDropBody,
-            ownerKey: {
-                wrappedKey: {
-                    version: 1,
-                    iv: "AAAAAAAAAAAAAAAA",
-                    ciphertext: "A".repeat(64),
+        const { POST } = await import("@/app/api/v1/drop/route")
+        const response = await POST(
+            makeRequest({
+                ...validDropBody,
+                ownerKey: {
+                    wrappedKey: {
+                        version: 1,
+                        iv: "AAAAAAAAAAAAAAAA",
+                        ciphertext: "A".repeat(64),
+                    },
+                    vaultId: "00000000-0000-0000-0000-000000000000",
+                    vaultGeneration: 1,
                 },
-                vaultId: "00000000-0000-0000-0000-000000000000",
-                vaultGeneration: 1,
-            },
-        }));
+            }),
+        )
 
-        expect(response.status).toBe(400);
-        expect(DropService.createDrop).not.toHaveBeenCalled();
-        expect(issueUploadTokenMock).not.toHaveBeenCalled();
-    });
+        expect(response.status).toBe(400)
+        expect(DropService.createDrop).not.toHaveBeenCalled()
+        expect(issueUploadTokenMock).not.toHaveBeenCalled()
+    })
 
     it("rejects guest create when the per-IP daily cap is exceeded", async () => {
-        (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
-        const { NextResponse } = await import("next/server");
-        checkRateLimitMock.mockResolvedValueOnce(
-            NextResponse.json({ error: "Too many requests" }, { status: 429 }),
-        );
+        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        const { NextResponse } = await import("next/server")
+        checkRateLimitMock.mockResolvedValueOnce(NextResponse.json({ error: "Too many requests" }, { status: 429 }))
 
-        const { POST } = await import("@/app/api/v1/drop/route");
-        const response = await POST(makeRequest(validDropBody));
+        const { POST } = await import("@/app/api/v1/drop/route")
+        const response = await POST(makeRequest(validDropBody))
 
-        expect(response.status).toBe(429);
-        expect(DropService.createDrop).not.toHaveBeenCalled();
-        expect(issueUploadTokenMock).not.toHaveBeenCalled();
-    });
-});
+        expect(response.status).toBe(429)
+        expect(DropService.createDrop).not.toHaveBeenCalled()
+        expect(issueUploadTokenMock).not.toHaveBeenCalled()
+    })
+})
 
 describe("POST /api/v1/drop/[id]/file guest branch", () => {
     const validFileBody = {
@@ -275,16 +282,16 @@ describe("POST /api/v1/drop/[id]/file guest branch", () => {
         mimeType: "text/plain",
         chunkCount: 1,
         chunkSize: 1000,
-    };
+    }
 
     beforeEach(() => {
-        vi.clearAllMocks();
-        (DropService.addFile as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        vi.clearAllMocks()
+        ;(DropService.addFile as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             fileId: "file-new",
             s3UploadId: "s3-id",
             storageKey: "key",
-        });
-    });
+        })
+    })
 
     function makeFileRequest(body: unknown, headers: Record<string, string> = {}): Request {
         return new Request("http://localhost/api/v1/drop/drop-123/file", {
@@ -295,52 +302,44 @@ describe("POST /api/v1/drop/[id]/file guest branch", () => {
                 origin: "http://localhost",
                 ...headers,
             },
-        });
+        })
     }
 
     it("rejects guest add-file without an X-Upload-Token header", async () => {
-        (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
-        resolveTokenUploadAccessMock.mockResolvedValue(null);
+        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        resolveTokenUploadAccessMock.mockResolvedValue(null)
 
-        const { POST } = await import("@/app/api/v1/drop/[id]/file/route");
-        const response = await POST(
-            makeFileRequest(validFileBody),
-            { params: Promise.resolve({ id: "drop-123" }) },
-        );
+        const { POST } = await import("@/app/api/v1/drop/[id]/file/route")
+        const response = await POST(makeFileRequest(validFileBody), { params: Promise.resolve({ id: "drop-123" }) })
 
-        expect(response.status).toBe(401);
-        expect(DropService.addFile).not.toHaveBeenCalled();
-    });
+        expect(response.status).toBe(401)
+        expect(DropService.addFile).not.toHaveBeenCalled()
+    })
 
     it("rejects guest add-file when token upload access is invalid", async () => {
-        (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
-        resolveTokenUploadAccessMock.mockResolvedValue(null);
+        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        resolveTokenUploadAccessMock.mockResolvedValue(null)
 
-        const { POST } = await import("@/app/api/v1/drop/[id]/file/route");
-        const response = await POST(
-            makeFileRequest(validFileBody, { "x-upload-token": "bad-token" }),
-            { params: Promise.resolve({ id: "drop-123" }) },
-        );
+        const { POST } = await import("@/app/api/v1/drop/[id]/file/route")
+        const response = await POST(makeFileRequest(validFileBody, { "x-upload-token": "bad-token" }), {
+            params: Promise.resolve({ id: "drop-123" }),
+        })
 
-        expect(response.status).toBe(401);
-        expect(resolveTokenUploadAccessMock).toHaveBeenCalled();
-        expect(DropService.addFile).not.toHaveBeenCalled();
-    });
+        expect(response.status).toBe(401)
+        expect(resolveTokenUploadAccessMock).toHaveBeenCalled()
+        expect(DropService.addFile).not.toHaveBeenCalled()
+    })
 
     it("accepts guest add-file with a valid X-Upload-Token and passes null userId", async () => {
-        (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
-        resolveTokenUploadAccessMock.mockResolvedValue({ mode: "guest", effectiveUserId: null, formId: null });
+        ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+        resolveTokenUploadAccessMock.mockResolvedValue({ mode: "guest", effectiveUserId: null, formId: null })
 
-        const { POST } = await import("@/app/api/v1/drop/[id]/file/route");
-        const response = await POST(
-            makeFileRequest(validFileBody, { "x-upload-token": "good-token" }),
-            { params: Promise.resolve({ id: "drop-123" }) },
-        );
+        const { POST } = await import("@/app/api/v1/drop/[id]/file/route")
+        const response = await POST(makeFileRequest(validFileBody, { "x-upload-token": "good-token" }), {
+            params: Promise.resolve({ id: "drop-123" }),
+        })
 
-        expect(response.status).toBe(200);
-        expect(DropService.addFile).toHaveBeenCalledWith(
-            null,
-            expect.objectContaining({ dropId: "drop-123" }),
-        );
-    });
-});
+        expect(response.status).toBe(200)
+        expect(DropService.addFile).toHaveBeenCalledWith(null, expect.objectContaining({ dropId: "drop-123" }))
+    })
+})

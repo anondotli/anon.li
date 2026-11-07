@@ -31,10 +31,10 @@ const checkVaultIdentity = vi.fn()
 const vaultIdentityErrorResponse = vi.fn()
 
 vi.mock("@/lib/route-policy", () => ({
-    withPolicy: (
-        _policy: unknown,
-        handler: (ctx: TestContext & { request: Request }) => Promise<Response>,
-    ) => (request: Request) => handler({ ...context, request }),
+    withPolicy:
+        (_policy: unknown, handler: (ctx: TestContext & { request: Request }) => Promise<Response>) =>
+        (request: Request) =>
+            handler({ ...context, request }),
     scopeFromContext: (ctx: TestContext) => ({
         userId: ctx.userId,
         organizationId: ctx.organizationId,

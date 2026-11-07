@@ -45,7 +45,12 @@ export const navGroups: NavGroup[] = [
         defaultOpen: true,
         items: [
             { title: "Dashboard", href: "/admin", icon: LayoutDashboard, keywords: ["home", "overview"] },
-            { title: "Analytics", href: "/admin/analytics", icon: LineChart, keywords: ["charts", "metrics", "revenue", "growth", "mrr"] },
+            {
+                title: "Analytics",
+                href: "/admin/analytics",
+                icon: LineChart,
+                keywords: ["charts", "metrics", "revenue", "growth", "mrr"],
+            },
         ],
     },
     {
@@ -53,7 +58,12 @@ export const navGroups: NavGroup[] = [
         defaultOpen: true,
         items: [
             { title: "Users", href: "/admin/users", icon: Users, keywords: ["accounts", "members", "ban"] },
-            { title: "Organizations", href: "/admin/organizations", icon: Building2, keywords: ["teams", "b2b", "orgs"] },
+            {
+                title: "Organizations",
+                href: "/admin/organizations",
+                icon: Building2,
+                keywords: ["teams", "b2b", "orgs"],
+            },
             { title: "Referrals", href: "/admin/referrals", icon: Gift },
         ],
     },
@@ -86,10 +96,20 @@ export const navGroups: NavGroup[] = [
         title: "SYSTEM",
         defaultOpen: true,
         items: [
-            { title: "Billing", href: "/admin/billing", icon: CreditCard, keywords: ["subscriptions", "payments", "stripe", "crypto"] },
+            {
+                title: "Billing",
+                href: "/admin/billing",
+                icon: CreditCard,
+                keywords: ["subscriptions", "payments", "stripe", "crypto"],
+            },
             { title: "API Keys", href: "/admin/api-keys", icon: Key },
             { title: "OAuth Apps", href: "/admin/oauth", icon: KeyRound, keywords: ["mcp", "clients", "applications"] },
-            { title: "Maintenance", href: "/admin/maintenance", icon: Wrench, keywords: ["storage", "cleanup", "deletion"] },
+            {
+                title: "Maintenance",
+                href: "/admin/maintenance",
+                icon: Wrench,
+                keywords: ["storage", "cleanup", "deletion"],
+            },
             { title: "Audit Logs", href: "/admin/audit", icon: ScrollText, keywords: ["history", "actions"] },
             { title: "Settings", href: "/admin/settings", icon: Settings, keywords: ["reserved aliases"] },
         ],

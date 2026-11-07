@@ -64,7 +64,10 @@ describe("buildOAuthQuery / parseConsentRequest", () => {
     it("verifies the signature with the auth secret and exposes the request", async () => {
         const { parseConsentRequest } = await import("@/lib/mcp/consent")
         const request = await parseConsentRequest(signed)
-        expect(verifyOAuthQueryParams).toHaveBeenCalledWith(expect.stringContaining("client_id=client-1"), "test-secret")
+        expect(verifyOAuthQueryParams).toHaveBeenCalledWith(
+            expect.stringContaining("client_id=client-1"),
+            "test-secret",
+        )
         expect(request).toMatchObject({
             clientId: "client-1",
             scopes: ["anon.li:aliases", "offline_access"],
@@ -85,10 +88,14 @@ describe("buildOAuthQuery / parseConsentRequest", () => {
 describe("mcpSessionFromClaims", () => {
     it("maps sub/azp/scope onto the tool-gate session", async () => {
         const { mcpSessionFromClaims } = await import("@/lib/mcp/auth")
-        expect(mcpSessionFromClaims({ sub: "user-1", azp: "client-1", client_id: "client-1", scope: "anon.li:drops" }))
-            .toEqual({ userId: "user-1", clientId: "client-1", scopes: "anon.li:drops" })
-        expect(mcpSessionFromClaims({ sub: "user-1", client_id: "client-2" }))
-            .toEqual({ userId: "user-1", clientId: "client-2", scopes: "" })
+        expect(
+            mcpSessionFromClaims({ sub: "user-1", azp: "client-1", client_id: "client-1", scope: "anon.li:drops" }),
+        ).toEqual({ userId: "user-1", clientId: "client-1", scopes: "anon.li:drops" })
+        expect(mcpSessionFromClaims({ sub: "user-1", client_id: "client-2" })).toEqual({
+            userId: "user-1",
+            clientId: "client-2",
+            scopes: "",
+        })
     })
 
     it("rejects tokens without a user subject or client", async () => {
@@ -103,17 +110,19 @@ describe("toAdminOauthAppRow", () => {
     it("labels the client and falls back to the client id for nameless clients", async () => {
         const { toAdminOauthAppRow } = await import("@/lib/data/admin")
         const createdAt = new Date("2026-10-01T00:00:00.000Z")
-        expect(toAdminOauthAppRow({
-            id: "row-1",
-            clientId: "https://client.example/metadata.json",
-            name: null,
-            tokenEndpointAuthMethod: "none",
-            applicationType: "native",
-            clientDiscoveryId: "cimd",
-            disabled: null,
-            createdAt,
-            user: null,
-        })).toEqual({
+        expect(
+            toAdminOauthAppRow({
+                id: "row-1",
+                clientId: "https://client.example/metadata.json",
+                name: null,
+                tokenEndpointAuthMethod: "none",
+                applicationType: "native",
+                clientDiscoveryId: "cimd",
+                disabled: null,
+                createdAt,
+                user: null,
+            }),
+        ).toEqual({
             id: "row-1",
             clientId: "https://client.example/metadata.json",
             name: "https://client.example/metadata.json",
@@ -123,16 +132,18 @@ describe("toAdminOauthAppRow", () => {
             createdAt,
             user: null,
         })
-        expect(toAdminOauthAppRow({
-            id: "row-2",
-            clientId: "abc",
-            name: "Claude",
-            tokenEndpointAuthMethod: "client_secret_basic",
-            applicationType: "web",
-            clientDiscoveryId: null,
-            disabled: true,
-            createdAt,
-            user: { id: "u", email: "u@example.com", name: null },
-        })).toMatchObject({ name: "Claude", type: "confidential · web", discovered: false, disabled: true })
+        expect(
+            toAdminOauthAppRow({
+                id: "row-2",
+                clientId: "abc",
+                name: "Claude",
+                tokenEndpointAuthMethod: "client_secret_basic",
+                applicationType: "web",
+                clientDiscoveryId: null,
+                disabled: true,
+                createdAt,
+                user: { id: "u", email: "u@example.com", name: null },
+            }),
+        ).toMatchObject({ name: "Claude", type: "confidential · web", discovered: false, disabled: true })
     })
 })

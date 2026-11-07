@@ -6,9 +6,16 @@
  * domain's aliases are removed in the same transaction, scoped to its owner;
  * notification failures reported as `{ success: false }` count as errors.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { domainFindMany, txDomainDeleteMany, txAliasDeleteMany, transaction, sendDomainDeletedEmail, getOrgAdminEmails } = vi.hoisted(() => {
+const {
+    domainFindMany,
+    txDomainDeleteMany,
+    txAliasDeleteMany,
+    transaction,
+    sendDomainDeletedEmail,
+    getOrgAdminEmails,
+} = vi.hoisted(() => {
     const txDomainDeleteMany = vi.fn()
     const txAliasDeleteMany = vi.fn()
     const tx = {
@@ -25,21 +32,21 @@ const { domainFindMany, txDomainDeleteMany, txAliasDeleteMany, transaction, send
     }
 })
 
-vi.mock('@/lib/prisma', () => ({
+vi.mock("@/lib/prisma", () => ({
     prisma: {
         domain: { findMany: domainFindMany },
         $transaction: transaction,
     },
 }))
 
-vi.mock('@/lib/resend', () => ({
+vi.mock("@/lib/resend", () => ({
     sendDomainDeletedEmail,
     sendDomainUnverifiedEmail: vi.fn(),
 }))
 
-vi.mock('@/lib/data/organization', () => ({ getOrgAdminEmails }))
+vi.mock("@/lib/data/organization", () => ({ getOrgAdminEmails }))
 
-import { cleanupStaleDomains, REVOKED_DOMAIN_GRACE_DAYS } from '@/lib/services/cron-domains'
+import { cleanupStaleDomains, REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/services/cron-domains"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -57,7 +64,7 @@ function staleDomain(i: number, overrides: Record<string, unknown> = {}) {
     }
 }
 
-describe('cleanupStaleDomains', () => {
+describe("cleanupStaleDomains", () => {
     beforeEach(() => {
         vi.clearAllMocks()
         txDomainDeleteMany.mockResolvedValue({ count: 1 })
@@ -66,7 +73,7 @@ describe('cleanupStaleDomains', () => {
         getOrgAdminEmails.mockResolvedValue([])
     })
 
-    it('only selects never-verified claims after 24h and revoked domains after the grace period', async () => {
+    it("only selects never-verified claims after 24h and revoked domains after the grace period", async () => {
         domainFindMany.mockResolvedValue([])
         const before = Date.now()
 
@@ -89,7 +96,7 @@ describe('cleanupStaleDomains', () => {
         expect(REVOKED_DOMAIN_GRACE_DAYS).toBeGreaterThan(1)
     })
 
-    it('deletes each domain with its owner-scoped aliases and notifies every owner', async () => {
+    it("deletes each domain with its owner-scoped aliases and notifies every owner", async () => {
         const domains = Array.from({ length: 5 }, (_, i) => staleDomain(i))
         domainFindMany.mockResolvedValue(domains)
 
@@ -97,26 +104,26 @@ describe('cleanupStaleDomains', () => {
 
         expect(results).toEqual({ deleted: 5, errors: 0 })
         expect(transaction).toHaveBeenCalledTimes(5)
-        expect(txDomainDeleteMany).toHaveBeenCalledWith({ where: { id: 'domain-0', verified: false } })
+        expect(txDomainDeleteMany).toHaveBeenCalledWith({ where: { id: "domain-0", verified: false } })
         expect(txAliasDeleteMany).toHaveBeenCalledWith({
-            where: { domain: 'test-0.com', userId: 'user-0', organizationId: null },
+            where: { domain: "test-0.com", userId: "user-0", organizationId: null },
         })
         expect(sendDomainDeletedEmail).toHaveBeenCalledTimes(5)
     })
 
-    it('scopes alias deletion to the org for org-owned domains', async () => {
-        domainFindMany.mockResolvedValue([staleDomain(1, { organizationId: 'org-1', userId: 'member-1' })])
-        getOrgAdminEmails.mockResolvedValue(['admin@example.com'])
+    it("scopes alias deletion to the org for org-owned domains", async () => {
+        domainFindMany.mockResolvedValue([staleDomain(1, { organizationId: "org-1", userId: "member-1" })])
+        getOrgAdminEmails.mockResolvedValue(["admin@example.com"])
 
         await cleanupStaleDomains()
 
         expect(txAliasDeleteMany).toHaveBeenCalledWith({
-            where: { domain: 'test-1.com', organizationId: 'org-1' },
+            where: { domain: "test-1.com", organizationId: "org-1" },
         })
-        expect(sendDomainDeletedEmail).toHaveBeenCalledWith('admin@example.com', 'test-1.com')
+        expect(sendDomainDeletedEmail).toHaveBeenCalledWith("admin@example.com", "test-1.com")
     })
 
-    it('skips alias deletion and notification when the domain was re-verified meanwhile', async () => {
+    it("skips alias deletion and notification when the domain was re-verified meanwhile", async () => {
         domainFindMany.mockResolvedValue([staleDomain(1)])
         txDomainDeleteMany.mockResolvedValue({ count: 0 })
 
@@ -127,20 +134,20 @@ describe('cleanupStaleDomains', () => {
         expect(sendDomainDeletedEmail).not.toHaveBeenCalled()
     })
 
-    it('counts a failed per-domain transaction as an error and continues', async () => {
+    it("counts a failed per-domain transaction as an error and continues", async () => {
         domainFindMany.mockResolvedValue([staleDomain(1), staleDomain(2)])
-        transaction.mockRejectedValueOnce(new Error('db down'))
+        transaction.mockRejectedValueOnce(new Error("db down"))
 
         const results = await cleanupStaleDomains()
 
         expect(results).toEqual({ deleted: 1, errors: 1 })
         expect(sendDomainDeletedEmail).toHaveBeenCalledTimes(1)
-        expect(sendDomainDeletedEmail).toHaveBeenCalledWith('user-2@example.com', 'test-2.com')
+        expect(sendDomainDeletedEmail).toHaveBeenCalledWith("user-2@example.com", "test-2.com")
     })
 
-    it('counts `{ success: false }` sends as notification errors', async () => {
+    it("counts `{ success: false }` sends as notification errors", async () => {
         domainFindMany.mockResolvedValue([staleDomain(1)])
-        sendDomainDeletedEmail.mockResolvedValue({ success: false, error: new Error('rate limited') })
+        sendDomainDeletedEmail.mockResolvedValue({ success: false, error: new Error("rate limited") })
 
         const results = await cleanupStaleDomains()
 

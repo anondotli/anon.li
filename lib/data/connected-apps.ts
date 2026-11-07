@@ -47,15 +47,18 @@ export async function getConnectedApps(userId: string): Promise<ConnectedApp[]> 
     for (const consent of consents) {
         const existing = apps.get(consent.clientId)
         const refreshedAt = lastRefresh.get(consent.clientId)
-        const activity = [consent.updatedAt, refreshedAt, existing?.lastActiveAt]
-            .filter((date): date is Date => date instanceof Date)
+        const activity = [consent.updatedAt, refreshedAt, existing?.lastActiveAt].filter(
+            (date): date is Date => date instanceof Date,
+        )
         const lastActiveAt = new Date(Math.max(...activity.map((date) => date.getTime())))
-        const scopeKeys = Array.from(new Set([...(existing?.scopes.map((scope) => scope.key) ?? []), ...consent.scopes]))
+        const scopeKeys = Array.from(
+            new Set([...(existing?.scopes.map((scope) => scope.key) ?? []), ...consent.scopes]),
+        )
 
         apps.set(consent.clientId, {
             clientId: consent.clientId,
             name: consent.client.name?.trim() || consent.clientId,
-            publisher: consent.client.clientDiscoveryId ? parseHttpsUrl(consent.clientId)?.host ?? null : null,
+            publisher: consent.client.clientDiscoveryId ? (parseHttpsUrl(consent.clientId)?.host ?? null) : null,
             scopes: scopeKeys.map((key) => ({ key, label: mcpScopeLabel(key) })),
             connectedAt: existing?.connectedAt ?? consent.createdAt,
             lastActiveAt,

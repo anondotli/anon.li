@@ -12,7 +12,7 @@ const Base64UrlSha256 = z.string().regex(/^[A-Za-z0-9_-]{43}$/, "invalid verifie
 
 const queryNumber = (schema: z.ZodNumber, fallback: number) =>
     z.preprocess(
-        (value) => value === null || value === undefined || value === "" ? undefined : value,
+        (value) => (value === null || value === undefined || value === "" ? undefined : value),
         z.coerce.number().pipe(schema).default(fallback),
     )
 
@@ -27,7 +27,10 @@ const queryBoolean = z.preprocess((value) => {
 // (matches cryptoService.generateSalt() / generateBaseIv()).
 const customKeyFields = {
     customKey: z.boolean().default(false),
-    salt: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),
+    salt: z
+        .string()
+        .regex(/^[A-Za-z0-9_-]{43}$/)
+        .optional(),
     customKeyData: z.string().min(70).max(512).optional(),
     customKeyIv: aesGcmIvSchema.optional(),
     customKeyVerifier: Base64UrlSha256.optional(),
@@ -62,24 +65,30 @@ export const createFormSchema = createFormBaseSchema.superRefine((data, ctx) => 
     }
 })
 
-const updateFormBaseSchema = z.object({
-    title: z.string().min(1).max(300).optional(),
-    description: z.string().max(2000).nullable().optional(),
-    schema: FormSchemaDoc.optional(),
-    active: z.boolean().optional(),
-    disabledByUser: z.boolean().optional(),
-    allowFileUploads: z.boolean().optional(),
-    maxFileSizeOverride: z.number().int().positive().nullable().optional(),
-    maxSubmissions: z.number().int().positive().max(1_000_000).nullable().optional(),
-    closesAt: z.string().datetime().nullable().optional(),
-    hideBranding: z.boolean().optional(),
-    notifyOnSubmission: z.boolean().optional(),
-    customKey: z.boolean().optional(),
-    salt: z.string().regex(/^[A-Za-z0-9_-]{43}$/).nullable().optional(),
-    customKeyData: z.string().min(70).max(512).nullable().optional(),
-    customKeyIv: aesGcmIvSchema.nullable().optional(),
-    customKeyVerifier: Base64UrlSha256.nullable().optional(),
-}).strict()
+const updateFormBaseSchema = z
+    .object({
+        title: z.string().min(1).max(300).optional(),
+        description: z.string().max(2000).nullable().optional(),
+        schema: FormSchemaDoc.optional(),
+        active: z.boolean().optional(),
+        disabledByUser: z.boolean().optional(),
+        allowFileUploads: z.boolean().optional(),
+        maxFileSizeOverride: z.number().int().positive().nullable().optional(),
+        maxSubmissions: z.number().int().positive().max(1_000_000).nullable().optional(),
+        closesAt: z.string().datetime().nullable().optional(),
+        hideBranding: z.boolean().optional(),
+        notifyOnSubmission: z.boolean().optional(),
+        customKey: z.boolean().optional(),
+        salt: z
+            .string()
+            .regex(/^[A-Za-z0-9_-]{43}$/)
+            .nullable()
+            .optional(),
+        customKeyData: z.string().min(70).max(512).nullable().optional(),
+        customKeyIv: aesGcmIvSchema.nullable().optional(),
+        customKeyVerifier: Base64UrlSha256.nullable().optional(),
+    })
+    .strict()
 
 export const updateFormSchema = updateFormBaseSchema.superRefine((data, ctx) => {
     if (data.customKey !== true) return
@@ -94,21 +103,30 @@ export const updateFormSchema = updateFormBaseSchema.superRefine((data, ctx) => 
     }
 })
 
-export const submitFormSchema = z.object({
-    ephemeralPubKey: PublicKey,
-    iv: aesGcmIvSchema,
-    encryptedPayload: Base64Url.min(1).max(5 * 1024 * 1024), // ~5MB cap before ciphertext is rejected
-    attachedDropId: z.string().min(1).max(64).optional(),
-    attachmentUploadToken: Base64UrlSha256.optional(),
-    attachmentManifest: z.array(z.object({
-        fieldId: z.string().min(1).max(64),
-        fileId: z.string().min(1).max(64),
-        size: z.number().int().positive(),
-        mimeType: z.string().min(1).max(200),
-    }).strict()).max(100).optional(),
-    turnstileToken: z.string().min(1).max(2048).optional(),
-    customKeyProof: Base64Url.min(1).max(512).optional(),
-}).strict()
+export const submitFormSchema = z
+    .object({
+        ephemeralPubKey: PublicKey,
+        iv: aesGcmIvSchema,
+        encryptedPayload: Base64Url.min(1).max(5 * 1024 * 1024), // ~5MB cap before ciphertext is rejected
+        attachedDropId: z.string().min(1).max(64).optional(),
+        attachmentUploadToken: Base64UrlSha256.optional(),
+        attachmentManifest: z
+            .array(
+                z
+                    .object({
+                        fieldId: z.string().min(1).max(64),
+                        fileId: z.string().min(1).max(64),
+                        size: z.number().int().positive(),
+                        mimeType: z.string().min(1).max(200),
+                    })
+                    .strict(),
+            )
+            .max(100)
+            .optional(),
+        turnstileToken: z.string().min(1).max(2048).optional(),
+        customKeyProof: Base64Url.min(1).max(512).optional(),
+    })
+    .strict()
 
 export const customKeyProofSchema = Base64Url.min(1).max(512)
 

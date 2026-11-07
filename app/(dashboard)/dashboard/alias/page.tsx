@@ -37,8 +37,8 @@ export default async function DashboardPage() {
             <div className="flex flex-col gap-8">
                 <div className="flex flex-col gap-4 border-b border-border/40 pb-6 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
-                        <h1 className="text-3xl font-medium tracking-tight font-serif">Aliases</h1>
-                        <p className="text-muted-foreground font-light">Manage your private email aliases.</p>
+                        <h1 className="font-serif text-3xl font-medium tracking-tight">Aliases</h1>
+                        <p className="font-light text-muted-foreground">Manage your private email aliases.</p>
                     </div>
                 </div>
                 <TeamWorkspaceLocked resource="aliases" />
@@ -72,7 +72,7 @@ export default async function DashboardPage() {
                         id: true,
                         email: true,
                         pgpPublicKey: true,
-                    }
+                    },
                 },
                 // Full forwarding list so the UI shows/edits every recipient,
                 // not just the legacy primary.
@@ -85,20 +85,18 @@ export default async function DashboardPage() {
                                 id: true,
                                 email: true,
                                 pgpPublicKey: true,
-                            }
-                        }
-                    }
-                }
-            }
+                            },
+                        },
+                    },
+                },
+            },
         }),
         countAliasesByFormat(scope),
     ])
     const customCount = aliasCounts.custom
     const randomCount = aliasCounts.random
 
-    const limitContext = scope.organizationId
-        ? await getOrgLimitContext(scope.organizationId)
-        : user
+    const limitContext = scope.organizationId ? await getOrgLimitContext(scope.organizationId) : user
     const { random: randomLimit, custom: customLimit } = getDisplayPlanLimits(limitContext)
 
     // Calculate percentages
@@ -107,7 +105,7 @@ export default async function DashboardPage() {
 
     // Fetch custom domains for the active scope (org domains when a team is
     // active) so members can create aliases on the team's verified domains.
-    let domains: { id: string, domain: string, verified: boolean }[] = []
+    let domains: { id: string; domain: string; verified: boolean }[] = []
     try {
         domains = (await getDomains(scope)).map((d) => ({
             id: d.id,
@@ -120,9 +118,7 @@ export default async function DashboardPage() {
     }
 
     // Add the main anon.li domain as a shared domain
-    const sharedDomains = [
-        { id: "anon.li", domain: "anon.li", verified: true }
-    ]
+    const sharedDomains = [{ id: "anon.li", domain: "anon.li", verified: true }]
 
     const allDomains = [...sharedDomains, ...domains]
 
@@ -137,15 +133,15 @@ export default async function DashboardPage() {
 
     return (
         <div className="flex flex-col gap-8">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/40 pb-6">
+            <div className="flex flex-col gap-4 border-b border-border/40 pb-6 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1">
-                    <h1 className="text-3xl font-medium tracking-tight font-serif">Aliases</h1>
-                    <p className="text-muted-foreground font-light">Manage your private email aliases.</p>
+                    <h1 className="font-serif text-3xl font-medium tracking-tight">Aliases</h1>
+                    <p className="font-light text-muted-foreground">Manage your private email aliases.</p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex shrink-0 items-center gap-2">
                     <Button variant="outline" asChild>
                         <Link href="/dashboard/alias/recipients">
-                            <Users className="h-4 w-4 mr-2" />
+                            <Users className="mr-2 h-4 w-4" />
                             Recipients
                         </Link>
                     </Button>
@@ -160,17 +156,21 @@ export default async function DashboardPage() {
             />
 
             <div className="grid gap-4 md:grid-cols-2">
-                <div className="border rounded-xl p-4 space-y-3">
+                <div className="space-y-3 rounded-xl border p-4">
                     <div className="flex items-center justify-between">
                         <span className="text-sm font-medium">Random Aliases</span>
-                        <span className="text-sm text-muted-foreground">{randomCount} / {randomLimit === -1 ? "∞" : randomLimit}</span>
+                        <span className="text-sm text-muted-foreground">
+                            {randomCount} / {randomLimit === -1 ? "∞" : randomLimit}
+                        </span>
                     </div>
                     <Progress value={randomPercent} className="h-2" />
                 </div>
-                <div className="border rounded-xl p-4 space-y-3">
+                <div className="space-y-3 rounded-xl border p-4">
                     <div className="flex items-center justify-between">
                         <span className="text-sm font-medium">Custom Aliases</span>
-                        <span className="text-sm text-muted-foreground">{customCount} / {customLimit === -1 ? "∞" : customLimit}</span>
+                        <span className="text-sm text-muted-foreground">
+                            {customCount} / {customLimit === -1 ? "∞" : customLimit}
+                        </span>
                     </div>
                     <Progress value={customPercent} className="h-2" />
                 </div>
@@ -185,14 +185,14 @@ export default async function DashboardPage() {
 
             {/* Downgrade Warning */}
             {!scope.organizationId && user.downgradedAt && (
-                <div className="flex items-start gap-3 px-4 py-3 rounded-lg text-sm bg-destructive/10 text-destructive border border-destructive/20">
-                    <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+                <div className="flex items-start gap-3 rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     <div>
                         <p className="font-medium">Your account has been downgraded to the free tier.</p>
-                        <p className="text-destructive/80 mt-1">
-                            Excess resources will be scheduled for removal {DOWNGRADE_SCHEDULING_DELAY_DAYS} days after downgrade
-                            and permanently deleted {DOWNGRADE_DELETION_DELAY_DAYS} days later.{" "}
-                            <Link href="/dashboard/billing" className="underline font-medium text-destructive">
+                        <p className="mt-1 text-destructive/80">
+                            Excess resources will be scheduled for removal {DOWNGRADE_SCHEDULING_DELAY_DAYS} days after
+                            downgrade and permanently deleted {DOWNGRADE_DELETION_DELAY_DAYS} days later.{" "}
+                            <Link href="/dashboard/billing" className="font-medium text-destructive underline">
                                 Renew your subscription
                             </Link>{" "}
                             to keep all your resources.
@@ -202,41 +202,45 @@ export default async function DashboardPage() {
             )}
 
             {/* Usage Warnings */}
-            {randomLimit !== -1 && (randomCount / randomLimit) >= 0.8 && (
-                <div className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm ${(randomCount / randomLimit) >= 1
-                        ? "bg-destructive/10 text-destructive border border-destructive/20"
-                        : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
-                    }`}>
+            {randomLimit !== -1 && randomCount / randomLimit >= 0.8 && (
+                <div
+                    className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${
+                        randomCount / randomLimit >= 1
+                            ? "border border-destructive/20 bg-destructive/10 text-destructive"
+                            : "border border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    }`}
+                >
                     <span>
-                        {(randomCount / randomLimit) >= 1
+                        {randomCount / randomLimit >= 1
                             ? "You've reached your random alias limit. Upgrade for more."
-                            : `You're using ${Math.round((randomCount / randomLimit) * 100)}% of your random aliases.`
-                        }
+                            : `You're using ${Math.round((randomCount / randomLimit) * 100)}% of your random aliases.`}
                     </span>
                 </div>
             )}
 
-            {customLimit !== -1 && (customCount / customLimit) >= 0.8 && (
-                <div className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm ${(customCount / customLimit) >= 1
-                        ? "bg-destructive/10 text-destructive border border-destructive/20"
-                        : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
-                    }`}>
+            {customLimit !== -1 && customCount / customLimit >= 0.8 && (
+                <div
+                    className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${
+                        customCount / customLimit >= 1
+                            ? "border border-destructive/20 bg-destructive/10 text-destructive"
+                            : "border border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    }`}
+                >
                     <span>
-                        {(customCount / customLimit) >= 1
+                        {customCount / customLimit >= 1
                             ? "You've reached your custom alias limit. Upgrade for more."
-                            : `You're using ${Math.round((customCount / customLimit) * 100)}% of your custom aliases.`
-                        }
+                            : `You're using ${Math.round((customCount / customLimit) * 100)}% of your custom aliases.`}
                     </span>
                 </div>
             )}
 
             {aliases.length === 0 ? (
-                <div className="flex flex-col items-center justify-center p-12 border border-dashed border-border/60 rounded-3xl text-center animate-in fade-in-50 bg-secondary/20">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 mb-4">
+                <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border/60 bg-secondary/20 p-12 text-center animate-in fade-in-50">
+                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
                         <Plus className="h-6 w-6 text-primary" />
                     </div>
-                    <h3 className="text-xl font-medium font-serif mb-2">No aliases created</h3>
-                    <p className="mb-6 text-muted-foreground font-light max-w-sm mx-auto">
+                    <h3 className="mb-2 font-serif text-xl font-medium">No aliases created</h3>
+                    <p className="mx-auto mb-6 max-w-sm font-light text-muted-foreground">
                         You haven&apos;t created any aliases yet. Create one to start protecting your identity.
                     </p>
                     <div className="scale-110">

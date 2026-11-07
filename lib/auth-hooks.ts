@@ -261,7 +261,12 @@ export async function organizationAfterHook(ctx: AuthHookContext): Promise<void>
     const userId = stringField(member, "userId")
     if (!organizationId || !userId) return
 
-    recordMemberRemoved({ actorId: userId, targetUserId: userId, organizationId, role: stringField(member, "role") ?? "member" })
+    recordMemberRemoved({
+        actorId: userId,
+        targetUserId: userId,
+        organizationId,
+        role: stringField(member, "role") ?? "member",
+    })
     try {
         await revokeOrganizationMemberAccess(organizationId, userId)
     } catch (error) {

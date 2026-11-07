@@ -18,16 +18,11 @@ interface TestPolicyContext {
     requestId: string
 }
 
-type TestHandler = (
-    context: TestPolicyContext,
-    routeContext: TestRouteContext,
-) => Promise<Response>
+type TestHandler = (context: TestPolicyContext, routeContext: TestRouteContext) => Promise<Response>
 
 vi.mock("@/lib/route-policy", () => ({
-    withPolicy: (_policy: unknown, handler: TestHandler) => (
-        request: Request,
-        routeContext: TestRouteContext,
-    ) => handler({ request, requestId: "req_test" }, routeContext),
+    withPolicy: (_policy: unknown, handler: TestHandler) => (request: Request, routeContext: TestRouteContext) =>
+        handler({ request, requestId: "req_test" }, routeContext),
 }))
 
 vi.mock("@/lib/prisma", () => ({
@@ -122,13 +117,15 @@ describe("POST /api/v1/drop/[id]/download", () => {
             .mockResolvedValueOnce("https://r2.example/d/fi/file-1")
             .mockRejectedValueOnce(new Error("R2 signing failed"))
 
-        await expect(POST(
-            new Request("http://localhost/api/v1/drop/drop-123/download", {
-                method: "POST",
-                headers: { "X-Drop-Recipient": "recipient-secret" },
-            }),
-            { params: Promise.resolve({ id: "drop-123" }) },
-        )).rejects.toThrow("R2 signing failed")
+        await expect(
+            POST(
+                new Request("http://localhost/api/v1/drop/drop-123/download", {
+                    method: "POST",
+                    headers: { "X-Drop-Recipient": "recipient-secret" },
+                }),
+                { params: Promise.resolve({ id: "drop-123" }) },
+            ),
+        ).rejects.toThrow("R2 signing failed")
 
         expect(consumeDownload).not.toHaveBeenCalled()
     })
@@ -146,7 +143,7 @@ describe("POST /api/v1/drop/[id]/download", () => {
         )
 
         expect(response.status).toBe(404)
-        const body = await response.json() as Record<string, unknown>
+        const body = (await response.json()) as Record<string, unknown>
         expect(body.downloadUrls).toBeUndefined()
     })
 
@@ -159,10 +156,9 @@ describe("POST /api/v1/drop/[id]/download", () => {
         })
         resolveDownloadAccess.mockResolvedValue({ allowed: true, recipientId: null })
 
-        const response = await POST(
-            new Request("http://localhost/api/v1/drop/drop-123/download", { method: "POST" }),
-            { params: Promise.resolve({ id: "drop-123" }) },
-        )
+        const response = await POST(new Request("http://localhost/api/v1/drop/drop-123/download", { method: "POST" }), {
+            params: Promise.resolve({ id: "drop-123" }),
+        })
 
         expect(response.status).toBe(200)
         expect(consumeDownload).toHaveBeenCalledWith("drop-123", null)
@@ -173,10 +169,9 @@ describe("POST /api/v1/drop/[id]/download", () => {
         const { POST } = await import("./route")
         findDrop.mockResolvedValue({ ...availableDrop, formStagingId: "form-1" })
 
-        const response = await POST(
-            new Request("http://localhost/api/v1/drop/drop-123/download", { method: "POST" }),
-            { params: Promise.resolve({ id: "drop-123" }) },
-        )
+        const response = await POST(new Request("http://localhost/api/v1/drop/drop-123/download", { method: "POST" }), {
+            params: Promise.resolve({ id: "drop-123" }),
+        })
 
         expect(response.status).toBe(404)
         expect(getPresignedDownloadUrl).not.toHaveBeenCalled()
@@ -191,10 +186,9 @@ describe("POST /api/v1/drop/[id]/download", () => {
             uploadTokens: [{ id: "legacy-form-token" }],
         })
 
-        const response = await POST(
-            new Request("http://localhost/api/v1/drop/drop-123/download", { method: "POST" }),
-            { params: Promise.resolve({ id: "drop-123" }) },
-        )
+        const response = await POST(new Request("http://localhost/api/v1/drop/drop-123/download", { method: "POST" }), {
+            params: Promise.resolve({ id: "drop-123" }),
+        })
 
         expect(response.status).toBe(404)
         expect(getPresignedDownloadUrl).not.toHaveBeenCalled()

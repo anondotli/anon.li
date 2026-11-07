@@ -12,14 +12,17 @@ vi.mock("next/server", async (importOriginal) => {
     return { ...actual, after: vi.fn() }
 })
 vi.mock("@/lib/route-policy", () => ({
-    withPolicy: (
-        _policy: unknown,
-        handler: (ctx: Record<string, unknown>, route: unknown) => unknown,
-    ) => (request: Request, route: unknown) => handler({
-        request,
-        requestId: "request-1",
-        userId: "authenticated-attacker",
-    }, route),
+    withPolicy:
+        (_policy: unknown, handler: (ctx: Record<string, unknown>, route: unknown) => unknown) =>
+        (request: Request, route: unknown) =>
+            handler(
+                {
+                    request,
+                    requestId: "request-1",
+                    userId: "authenticated-attacker",
+                },
+                route,
+            ),
 }))
 vi.mock("@/lib/services/form", () => ({ FormService: { recordSubmission } }))
 vi.mock("@/lib/services/form-notifications", () => ({ notifyFormSubmission: vi.fn() }))

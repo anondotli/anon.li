@@ -86,9 +86,7 @@ describe("AdminService production operations", () => {
     it("rejects a deletion request that no longer exists", async () => {
         prismaMock.deletionRequest.findUnique.mockResolvedValue(null)
 
-        await expect(AdminService.processDeletionRequest("dr_gone")).rejects.toThrow(
-            "Deletion request not found",
-        )
+        await expect(AdminService.processDeletionRequest("dr_gone")).rejects.toThrow("Deletion request not found")
         expect(processDeletion).not.toHaveBeenCalled()
     })
 

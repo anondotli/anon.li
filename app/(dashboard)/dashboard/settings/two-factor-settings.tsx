@@ -7,28 +7,23 @@ import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-    InputOTP,
-    InputOTPGroup,
-    InputOTPSeparator,
-    InputOTPSlot,
-} from "@/components/ui/input-otp"
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card"
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog"
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Badge } from "@/components/ui/badge"
-import { Shield, ShieldCheck, ShieldOff, Copy, Check, AlertTriangle, Loader2, Key, Smartphone, QrCode, ArrowRight } from "lucide-react"
+import {
+    Shield,
+    ShieldCheck,
+    ShieldOff,
+    Copy,
+    Check,
+    AlertTriangle,
+    Loader2,
+    Key,
+    Smartphone,
+    QrCode,
+    ArrowRight,
+} from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import {
@@ -49,28 +44,28 @@ const STEPS: { key: SetupStep; label: string }[] = [
 ]
 
 function StepIndicator({ current }: { current: SetupStep }) {
-    const currentIdx = STEPS.findIndex(s => s.key === current)
+    const currentIdx = STEPS.findIndex((s) => s.key === current)
     return (
         <div className="flex items-center justify-center gap-1.5">
             {STEPS.map((step, i) => (
                 <div key={step.key} className="flex items-center gap-1.5">
-                    <div className={cn(
-                        "flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-medium transition-all duration-300",
-                        i < currentIdx && "bg-foreground text-background",
-                        i === currentIdx && "bg-foreground text-background ring-4 ring-foreground/10",
-                        i > currentIdx && "bg-muted text-muted-foreground",
-                    )}>
-                        {i < currentIdx ? (
-                            <Check className="h-3 w-3" />
-                        ) : (
-                            i + 1
+                    <div
+                        className={cn(
+                            "flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-medium transition-all duration-300",
+                            i < currentIdx && "bg-foreground text-background",
+                            i === currentIdx && "bg-foreground text-background ring-4 ring-foreground/10",
+                            i > currentIdx && "bg-muted text-muted-foreground",
                         )}
+                    >
+                        {i < currentIdx ? <Check className="h-3 w-3" /> : i + 1}
                     </div>
                     {i < STEPS.length - 1 && (
-                        <div className={cn(
-                            "h-px w-8 transition-colors duration-300",
-                            i < currentIdx ? "bg-foreground" : "bg-border",
-                        )} />
+                        <div
+                            className={cn(
+                                "h-px w-8 transition-colors duration-300",
+                                i < currentIdx ? "bg-foreground" : "bg-border",
+                            )}
+                        />
                     )}
                 </div>
             ))}
@@ -218,7 +213,7 @@ export function TwoFactorSettings() {
 
     if (isEnabled === null) {
         return (
-            <Card className="rounded-3xl border-border/40 shadow-sm overflow-hidden">
+            <Card className="overflow-hidden rounded-3xl border-border/40 shadow-sm">
                 <CardHeader className="p-6 pb-4 sm:p-8 sm:pb-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
@@ -227,9 +222,7 @@ export function TwoFactorSettings() {
                             </div>
                             <div>
                                 <CardTitle className="text-lg font-medium">Two-Factor Authentication</CardTitle>
-                                <CardDescription className="text-sm">
-                                    Secure your account with TOTP
-                                </CardDescription>
+                                <CardDescription className="text-sm">Secure your account with TOTP</CardDescription>
                             </div>
                         </div>
                     </div>
@@ -237,9 +230,7 @@ export function TwoFactorSettings() {
                 <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
                     {statusError && !isPending ? (
                         <div role="alert" className="flex flex-col items-center gap-3 py-6 text-center">
-                            <p className="text-sm text-muted-foreground">
-                                Couldn&apos;t load your two-factor status.
-                            </p>
+                            <p className="text-sm text-muted-foreground">Couldn&apos;t load your two-factor status.</p>
                             <Button
                                 size="sm"
                                 variant="outline"
@@ -263,11 +254,13 @@ export function TwoFactorSettings() {
 
     return (
         <>
-            <Card id="two-factor" className="scroll-mt-24 rounded-3xl border-border/40 shadow-sm overflow-hidden">
+            <Card id="two-factor" className="scroll-mt-24 overflow-hidden rounded-3xl border-border/40 shadow-sm">
                 <CardHeader className="p-6 pb-4 sm:p-8 sm:pb-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${isEnabled ? "bg-green-500/10" : "bg-muted"}`}>
+                            <div
+                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${isEnabled ? "bg-green-500/10" : "bg-muted"}`}
+                            >
                                 {isEnabled ? (
                                     <ShieldCheck className="h-5 w-5 text-green-600" />
                                 ) : (
@@ -281,64 +274,68 @@ export function TwoFactorSettings() {
                                 </CardDescription>
                             </div>
                         </div>
-                        <Badge variant={isEnabled ? "default" : "secondary"} className={isEnabled ? "bg-green-500/10 text-green-600 hover:bg-green-500/20 border-green-500/20" : ""}>
+                        <Badge
+                            variant={isEnabled ? "default" : "secondary"}
+                            className={
+                                isEnabled
+                                    ? "border-green-500/20 bg-green-500/10 text-green-600 hover:bg-green-500/20"
+                                    : ""
+                            }
+                        >
                             {isEnabled ? "Enabled" : "Disabled"}
                         </Badge>
                     </div>
                 </CardHeader>
-                <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0 space-y-4">
+                <CardContent className="space-y-4 p-6 pt-0 sm:p-8 sm:pt-0">
                     {isEnabled ? (
-                        <div className="rounded-xl bg-muted/50 p-4 space-y-4">
+                        <div className="space-y-4 rounded-xl bg-muted/50 p-4">
                             <div className="flex items-start gap-3">
-                                <Smartphone className="h-5 w-5 text-muted-foreground mt-0.5" />
-                                <div className="space-y-1 flex-1">
+                                <Smartphone className="mt-0.5 h-5 w-5 text-muted-foreground" />
+                                <div className="flex-1 space-y-1">
                                     <p className="text-sm font-medium">Authenticator App</p>
                                     <p className="text-xs text-muted-foreground">
                                         Your account is protected with time-based one-time passwords
                                     </p>
                                 </div>
                             </div>
-                            <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="flex flex-col gap-2 sm:flex-row">
                                 <Button
                                     size="sm"
                                     variant="outline"
                                     onClick={() => setShowBackupCodesDialog(true)}
                                     className="flex-1 sm:flex-none"
                                 >
-                                    <Key className="w-4 h-4 mr-2" />
+                                    <Key className="mr-2 h-4 w-4" />
                                     View Backup Codes
                                 </Button>
                                 <Button
                                     size="sm"
                                     variant="ghost"
                                     onClick={() => setShowDisableDialog(true)}
-                                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                 >
-                                    <ShieldOff className="h-4 w-4 mr-2" />
+                                    <ShieldOff className="mr-2 h-4 w-4" />
                                     Disable
                                 </Button>
                             </div>
                         </div>
                     ) : (
-                        <div className="rounded-xl border border-dashed border-border/60 p-6 text-center space-y-4">
-                            <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center">
+                        <div className="space-y-4 rounded-xl border border-dashed border-border/60 p-6 text-center">
+                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted">
                                 <ShieldOff className="h-6 w-6 text-muted-foreground" />
                             </div>
                             <div className="space-y-1">
                                 <p className="text-sm font-medium">Not Enabled</p>
-                                <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                                    Protect your account with time-based one-time passwords using an authenticator app like Google Authenticator or Authy.
+                                <p className="mx-auto max-w-xs text-xs text-muted-foreground">
+                                    Protect your account with time-based one-time passwords using an authenticator app
+                                    like Google Authenticator or Authy.
                                 </p>
                             </div>
-                            <Button
-                                onClick={handleStartSetup}
-                                disabled={isPending}
-                                size="sm"
-                            >
+                            <Button onClick={handleStartSetup} disabled={isPending} size="sm">
                                 {isPending ? (
-                                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                                 ) : (
-                                    <Shield className="h-4 w-4 mr-2" />
+                                    <Shield className="mr-2 h-4 w-4" />
                                 )}
                                 Enable 2FA
                             </Button>
@@ -348,15 +345,18 @@ export function TwoFactorSettings() {
             </Card>
 
             {/* Setup Dialog */}
-            <Dialog open={showSetupDialog} onOpenChange={(open) => {
-                if (!open) resetSetupState()
-                setShowSetupDialog(open)
-            }}>
-                <DialogContent className="sm:max-w-[480px] gap-0 p-0 max-h-[calc(100dvh-2rem)] overflow-y-auto">
+            <Dialog
+                open={showSetupDialog}
+                onOpenChange={(open) => {
+                    if (!open) resetSetupState()
+                    setShowSetupDialog(open)
+                }}
+            >
+                <DialogContent className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-[480px]">
                     {/* Header with step indicator */}
-                    <div className="p-6 pb-0 space-y-5">
+                    <div className="space-y-5 p-6 pb-0">
                         <DialogHeader className="space-y-1.5">
-                            <DialogTitle className="text-xl font-medium font-serif tracking-tight">
+                            <DialogTitle className="font-serif text-xl font-medium tracking-tight">
                                 Set up two-factor authentication
                             </DialogTitle>
                             <DialogDescription className="text-sm">
@@ -380,7 +380,7 @@ export function TwoFactorSettings() {
                                                 alt="2FA QR Code"
                                                 width={200}
                                                 height={200}
-                                                className="w-[200px] h-[200px]"
+                                                className="h-[200px] w-[200px]"
                                                 unoptimized
                                             />
                                         )}
@@ -391,7 +391,7 @@ export function TwoFactorSettings() {
                                         Can&apos;t scan? Enter this code manually:
                                     </p>
                                     <div className="flex gap-2">
-                                        <div className="flex-1 rounded-lg bg-muted/60 px-3 py-2 font-mono text-xs select-all break-all leading-relaxed">
+                                        <div className="flex-1 rounded-lg bg-muted/60 px-3 py-2 font-mono text-xs leading-relaxed break-all select-all">
                                             {secret}
                                         </div>
                                         <Button
@@ -399,36 +399,38 @@ export function TwoFactorSettings() {
                                             size="icon"
                                             aria-label="Copy secret key"
                                             onClick={copySecret}
-                                            className="shrink-0 h-9 w-9"
+                                            className="h-9 w-9 shrink-0"
                                         >
-                                            {copiedSecret ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                                            {copiedSecret ? (
+                                                <Check className="h-3.5 w-3.5" />
+                                            ) : (
+                                                <Copy className="h-3.5 w-3.5" />
+                                            )}
                                         </Button>
                                     </div>
                                 </div>
-                                <Button
-                                    onClick={() => setSetupStep("backup")}
-                                    className="w-full"
-                                >
+                                <Button onClick={() => setSetupStep("backup")} className="w-full">
                                     Continue
-                                    <ArrowRight className="h-4 w-4 ml-2" />
+                                    <ArrowRight className="ml-2 h-4 w-4" />
                                 </Button>
                             </div>
                         )}
 
                         {setupStep === "backup" && (
                             <div className="space-y-5">
-                                <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 p-3 flex items-start gap-2.5">
-                                    <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                                <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3">
+                                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                                     <div className="space-y-1">
                                         <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
                                             Save these codes now.
                                         </p>
                                         <p className="text-xs text-amber-700 dark:text-amber-400/80">
-                                            Each code can be used once to log in if you lose access to your authenticator app. They are stored encrypted and cannot be recovered.
+                                            Each code can be used once to log in if you lose access to your
+                                            authenticator app. They are stored encrypted and cannot be recovered.
                                         </p>
                                     </div>
                                 </div>
-                                <div className="rounded-xl border border-border/60 overflow-hidden">
+                                <div className="overflow-hidden rounded-xl border border-border/60">
                                     <div className="grid grid-cols-2 divide-x divide-border/60">
                                         {backupCodes.map((code, i) => (
                                             <div
@@ -436,34 +438,31 @@ export function TwoFactorSettings() {
                                                 className={cn(
                                                     "flex items-center gap-2.5 px-3.5 py-2.5",
                                                     i < backupCodes.length - 2 && "border-b border-border/60",
-                                                    i === backupCodes.length - 2 && (backupCodes.length % 2 === 0 ? "border-b-0" : "border-b border-border/60"),
+                                                    i === backupCodes.length - 2 &&
+                                                        (backupCodes.length % 2 === 0
+                                                            ? "border-b-0"
+                                                            : "border-b border-border/60"),
                                                 )}
                                             >
-                                                <span className="text-[10px] font-medium text-muted-foreground/60 tabular-nums w-3 text-right">
+                                                <span className="w-3 text-right text-[10px] font-medium text-muted-foreground/60 tabular-nums">
                                                     {i + 1}
                                                 </span>
-                                                <span className="font-mono text-sm tracking-wide">
-                                                    {code}
-                                                </span>
+                                                <span className="font-mono text-sm tracking-wide">{code}</span>
                                             </div>
                                         ))}
                                     </div>
                                 </div>
-                                <Button
-                                    variant="outline"
-                                    onClick={copyBackupCodes}
-                                    className="w-full"
-                                    size="sm"
-                                >
-                                    {copiedBackup ? <Check className="h-3.5 w-3.5 mr-2" /> : <Copy className="h-3.5 w-3.5 mr-2" />}
+                                <Button variant="outline" onClick={copyBackupCodes} className="w-full" size="sm">
+                                    {copiedBackup ? (
+                                        <Check className="mr-2 h-3.5 w-3.5" />
+                                    ) : (
+                                        <Copy className="mr-2 h-3.5 w-3.5" />
+                                    )}
                                     Copy all codes
                                 </Button>
-                                <Button
-                                    onClick={() => setSetupStep("verify")}
-                                    className="w-full"
-                                >
+                                <Button onClick={() => setSetupStep("verify")} className="w-full">
                                     I&apos;ve saved my codes
-                                    <ArrowRight className="h-4 w-4 ml-2" />
+                                    <ArrowRight className="ml-2 h-4 w-4" />
                                 </Button>
                             </div>
                         )}
@@ -471,10 +470,10 @@ export function TwoFactorSettings() {
                         {setupStep === "verify" && (
                             <div className="space-y-6">
                                 <div className="flex flex-col items-center gap-4">
-                                    <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
+                                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
                                         <QrCode className="h-5 w-5 text-muted-foreground" />
                                     </div>
-                                    <p className="text-sm text-muted-foreground text-center">
+                                    <p className="text-center text-sm text-muted-foreground">
                                         Enter the 6-digit code from your authenticator app
                                     </p>
                                     <InputOTP
@@ -507,9 +506,9 @@ export function TwoFactorSettings() {
                                     className="w-full"
                                 >
                                     {isPending ? (
-                                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                                     ) : (
-                                        <ShieldCheck className="h-4 w-4 mr-2" />
+                                        <ShieldCheck className="mr-2 h-4 w-4" />
                                     )}
                                     Enable two-factor authentication
                                 </Button>
@@ -520,10 +519,13 @@ export function TwoFactorSettings() {
             </Dialog>
 
             {/* Disable Dialog */}
-            <Dialog open={showDisableDialog} onOpenChange={(open) => {
-                if (!open) setDisableCode("")
-                setShowDisableDialog(open)
-            }}>
+            <Dialog
+                open={showDisableDialog}
+                onOpenChange={(open) => {
+                    if (!open) setDisableCode("")
+                    setShowDisableDialog(open)
+                }}
+            >
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
@@ -545,18 +547,17 @@ export function TwoFactorSettings() {
                         />
                     </div>
                     <div className="flex justify-end gap-2 pt-2">
-                        <Button variant="outline" onClick={() => {
-                            setDisableCode("")
-                            setShowDisableDialog(false)
-                        }}>
+                        <Button
+                            variant="outline"
+                            onClick={() => {
+                                setDisableCode("")
+                                setShowDisableDialog(false)
+                            }}
+                        >
                             Cancel
                         </Button>
-                        <Button
-                            variant="destructive"
-                            onClick={handleDisable}
-                            disabled={!disableCode || isPending}
-                        >
-                            {isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                        <Button variant="destructive" onClick={handleDisable} disabled={!disableCode || isPending}>
+                            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                             Disable 2FA
                         </Button>
                     </div>
@@ -564,15 +565,18 @@ export function TwoFactorSettings() {
             </Dialog>
 
             {/* Backup Codes Dialog */}
-            <Dialog open={showBackupCodesDialog} onOpenChange={(open) => {
-                // Don't keep freshly regenerated backup codes in memory/the DOM
-                // after the dialog is dismissed.
-                if (!open) {
-                    setBackupCodes([])
-                    setRegenerateCode("")
-                }
-                setShowBackupCodesDialog(open)
-            }}>
+            <Dialog
+                open={showBackupCodesDialog}
+                onOpenChange={(open) => {
+                    // Don't keep freshly regenerated backup codes in memory/the DOM
+                    // after the dialog is dismissed.
+                    if (!open) {
+                        setBackupCodes([])
+                        setRegenerateCode("")
+                    }
+                    setShowBackupCodesDialog(open)
+                }}
+            >
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
@@ -585,7 +589,7 @@ export function TwoFactorSettings() {
                     </DialogHeader>
                     {backupCodes.length > 0 ? (
                         <div className="space-y-4">
-                            <div className="rounded-xl border border-border/60 overflow-hidden">
+                            <div className="overflow-hidden rounded-xl border border-border/60">
                                 <div className="grid grid-cols-2 divide-x divide-border/60">
                                     {backupCodes.map((code, i) => (
                                         <div
@@ -595,23 +599,20 @@ export function TwoFactorSettings() {
                                                 i < backupCodes.length - 2 && "border-b border-border/60",
                                             )}
                                         >
-                                            <span className="text-[10px] font-medium text-muted-foreground/60 tabular-nums w-3 text-right">
+                                            <span className="w-3 text-right text-[10px] font-medium text-muted-foreground/60 tabular-nums">
                                                 {i + 1}
                                             </span>
-                                            <span className="font-mono text-sm tracking-wide">
-                                                {code}
-                                            </span>
+                                            <span className="font-mono text-sm tracking-wide">{code}</span>
                                         </div>
                                     ))}
                                 </div>
                             </div>
-                            <Button
-                                variant="outline"
-                                onClick={copyBackupCodes}
-                                className="w-full"
-                                size="sm"
-                            >
-                                {copiedBackup ? <Check className="h-3.5 w-3.5 mr-2" /> : <Copy className="h-3.5 w-3.5 mr-2" />}
+                            <Button variant="outline" onClick={copyBackupCodes} className="w-full" size="sm">
+                                {copiedBackup ? (
+                                    <Check className="mr-2 h-3.5 w-3.5" />
+                                ) : (
+                                    <Copy className="mr-2 h-3.5 w-3.5" />
+                                )}
                                 Copy all codes
                             </Button>
                         </div>
@@ -632,7 +633,7 @@ export function TwoFactorSettings() {
                                 disabled={!regenerateCode || isPending}
                                 className="w-full"
                             >
-                                {isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                                {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Generate New Backup Codes
                             </Button>
                         </div>

@@ -63,12 +63,7 @@ import {
     enabledAddressParts,
     minifyAddressParts,
 } from "@/lib/form-schema"
-import {
-    createField,
-    convertField,
-    bytesToMegabytes,
-    megabytesToBytes,
-} from "@/lib/form-field-utils"
+import { createField, convertField, bytesToMegabytes, megabytesToBytes } from "@/lib/form-field-utils"
 
 const MIME_REORDER = "application/x-form-reorder-index"
 
@@ -89,17 +84,25 @@ const FIELD_TYPES: FieldTypeInfo[] = [
     { value: "multi_select", label: "Multiple choice", description: "Pick many with checkboxes", icon: ListChecks },
     { value: "dropdown", label: "Dropdown", description: "Pick one from a list", icon: ChevronsUpDown },
     { value: "rating", label: "Rating", description: "1–10 star rating", icon: Star },
-    { value: "linear_scale", label: "Linear scale", description: "Opinion scale with end labels", icon: SlidersHorizontal },
+    {
+        value: "linear_scale",
+        label: "Linear scale",
+        description: "Opinion scale with end labels",
+        icon: SlidersHorizontal,
+    },
     { value: "date", label: "Date", description: "Calendar date picker", icon: Calendar },
     { value: "ranking", label: "Ranking", description: "Drag options into order", icon: ListOrdered },
     { value: "address", label: "Address", description: "Postal address fields", icon: MapPin },
     { value: "file", label: "File upload", description: "Accept encrypted file uploads", icon: Paperclip },
 ]
 
-const FIELD_TYPE_MAP: Record<FormFieldType, FieldTypeInfo> = FIELD_TYPES.reduce((acc, info) => {
-    acc[info.value] = info
-    return acc
-}, {} as Record<FormFieldType, FieldTypeInfo>)
+const FIELD_TYPE_MAP: Record<FormFieldType, FieldTypeInfo> = FIELD_TYPES.reduce(
+    (acc, info) => {
+        acc[info.value] = info
+        return acc
+    },
+    {} as Record<FormFieldType, FieldTypeInfo>,
+)
 
 interface Props {
     schema: FormSchemaDoc
@@ -140,12 +143,7 @@ function remapMoved(current: Set<number>, from: number, to: number): Set<number>
     return next
 }
 
-export function FormBlocksEditor({
-    schema,
-    onChange,
-    disabled,
-    maxFileSizeLimit,
-}: Props) {
+export function FormBlocksEditor({ schema, onChange, disabled, maxFileSizeLimit }: Props) {
     const [reorderIndex, setReorderIndex] = useState<number | null>(null)
     const [dropTarget, setDropTarget] = useState<number | null>(null)
     const [expandedIndices, setExpandedIndices] = useState<Set<number>>(() => new Set())
@@ -158,10 +156,7 @@ export function FormBlocksEditor({
         })
     }, [])
 
-    const update = useCallback(
-        (next: Partial<FormSchemaDoc>) => onChange({ ...schema, ...next }),
-        [onChange, schema],
-    )
+    const update = useCallback((next: Partial<FormSchemaDoc>) => onChange({ ...schema, ...next }), [onChange, schema])
 
     const updateField = useCallback(
         (index: number, patch: Partial<FormField>) => {
@@ -268,10 +263,7 @@ export function FormBlocksEditor({
                     // editable, so they are not a stable React key.
                     <div key={index}>
                         {index > 0 ? (
-                            <BetweenInsert
-                                onAdd={(type) => insertField(type, index)}
-                                disabled={disabled}
-                            />
+                            <BetweenInsert onAdd={(type) => insertField(type, index)} disabled={disabled} />
                         ) : null}
                         <div
                             onDragOver={(event) => {
@@ -360,17 +352,11 @@ export function FormBlocksEditor({
     )
 }
 
-function BetweenInsert({
-    onAdd,
-    disabled,
-}: {
-    onAdd: (type: FormFieldType) => void
-    disabled?: boolean
-}) {
+function BetweenInsert({ onAdd, disabled }: { onAdd: (type: FormFieldType) => void; disabled?: boolean }) {
     return (
         <div className="group/insert relative my-1 h-2">
             <div className="pointer-events-none absolute inset-x-3 top-1/2 h-px -translate-y-1/2 bg-border/40 opacity-0 transition-opacity group-hover/insert:opacity-100" />
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button
@@ -388,7 +374,7 @@ function BetweenInsert({
                         {FIELD_TYPE_GROUPS.map((group, groupIndex) => (
                             <div key={group.label}>
                                 {groupIndex > 0 ? <DropdownMenuSeparator /> : null}
-                                <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                <DropdownMenuLabel className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                                     {group.label}
                                 </DropdownMenuLabel>
                                 {group.types.map((type) => {
@@ -421,13 +407,7 @@ const FIELD_TYPE_GROUPS: { label: string; types: FormFieldType[] }[] = [
     { label: "File", types: ["file"] },
 ]
 
-function AddQuestionMenu({
-    onAdd,
-    disabled,
-}: {
-    onAdd: (type: FormFieldType) => void
-    disabled?: boolean
-}) {
+function AddQuestionMenu({ onAdd, disabled }: { onAdd: (type: FormFieldType) => void; disabled?: boolean }) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -446,7 +426,7 @@ function AddQuestionMenu({
                 {FIELD_TYPE_GROUPS.map((group, groupIndex) => (
                     <div key={group.label}>
                         {groupIndex > 0 ? <DropdownMenuSeparator /> : null}
-                        <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <DropdownMenuLabel className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                             {group.label}
                         </DropdownMenuLabel>
                         {group.types.map((type) => {
@@ -478,12 +458,7 @@ interface FieldTypePaletteProps {
     layout?: "list" | "grid"
 }
 
-function FieldTypePalette({
-    onAdd,
-    disabled,
-    className,
-    layout = "list",
-}: FieldTypePaletteProps) {
+function FieldTypePalette({ onAdd, disabled, className, layout = "list" }: FieldTypePaletteProps) {
     if (layout === "grid") {
         return (
             <div className={cn("grid grid-cols-2 gap-1.5", className)}>
@@ -522,7 +497,7 @@ function FieldTypeButton({
             title={info.description}
             className={cn(
                 "group flex w-full items-center gap-2.5 rounded-md border border-border/50 bg-background px-2.5 text-left text-sm transition-colors",
-                "hover:border-foreground/30 hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "hover:border-foreground/30 hover:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 "disabled:cursor-not-allowed disabled:opacity-60",
                 compact ? "py-2" : "py-2.5",
             )}
@@ -607,19 +582,17 @@ function FieldRow({
 
             <div className="min-w-0 flex-1 space-y-1" onClick={(event) => event.stopPropagation()}>
                 <div className="flex items-baseline gap-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                         Question {index + 1}
                     </span>
-                    <span aria-hidden className="text-muted-foreground/40">·</span>
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70">
+                    <span aria-hidden className="text-muted-foreground/40">
+                        ·
+                    </span>
+                    <span className="text-[10px] tracking-wider text-muted-foreground/70 uppercase">
                         {typeInfo.label}
                     </span>
-                    {field.required ? (
-                        <span className="text-[10px] text-destructive/80">Required</span>
-                    ) : null}
-                    {field.visibleWhen ? (
-                        <span className="text-[10px] text-muted-foreground">· Logic</span>
-                    ) : null}
+                    {field.required ? <span className="text-[10px] text-destructive/80">Required</span> : null}
+                    {field.visibleWhen ? <span className="text-[10px] text-muted-foreground">· Logic</span> : null}
                 </div>
                 <Input
                     aria-label={`Question text for ${fieldName}`}
@@ -627,7 +600,7 @@ function FieldRow({
                     onChange={(event) => onLabelChange(event.target.value)}
                     placeholder="Write your question…"
                     disabled={disabled}
-                    className="-mx-2 h-auto rounded-md border border-transparent bg-transparent px-2 py-1 font-serif text-xl font-medium leading-snug tracking-tight text-foreground shadow-none transition-colors hover:border-border/60 hover:bg-secondary/30 focus-visible:border-foreground/40 focus-visible:bg-background focus-visible:ring-0 sm:text-2xl"
+                    className="-mx-2 h-auto rounded-md border border-transparent bg-transparent px-2 py-1 font-serif text-xl leading-snug font-medium tracking-tight text-foreground shadow-none transition-colors hover:border-border/60 hover:bg-secondary/30 focus-visible:border-foreground/40 focus-visible:bg-background focus-visible:ring-0 sm:text-2xl"
                 />
             </div>
 
@@ -649,10 +622,7 @@ function FieldRow({
                             <Settings2 className="h-3.5 w-3.5 text-muted-foreground" />
                             {selected ? "Close editor" : "Edit"}
                         </DropdownMenuItem>
-                        <DropdownMenuItem
-                            onSelect={() => onRequiredChange(!field.required)}
-                            className="gap-2 text-sm"
-                        >
+                        <DropdownMenuItem onSelect={() => onRequiredChange(!field.required)} className="gap-2 text-sm">
                             <Asterisk className="h-3.5 w-3.5 text-muted-foreground" />
                             {field.required ? "Make optional" : "Make required"}
                         </DropdownMenuItem>
@@ -661,11 +631,7 @@ function FieldRow({
                             Duplicate
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            onSelect={onMoveUp}
-                            disabled={index === 0}
-                            className="gap-2 text-sm"
-                        >
+                        <DropdownMenuItem onSelect={onMoveUp} disabled={index === 0} className="gap-2 text-sm">
                             <ArrowUp className="h-3.5 w-3.5 text-muted-foreground" />
                             Move up
                         </DropdownMenuItem>
@@ -1018,15 +984,11 @@ function VisibilityValueInput({
 }) {
     const isNumericOp = op === "gt" || op === "lt"
     const isNumericField =
-        targetField?.type === "number" ||
-        targetField?.type === "rating" ||
-        targetField?.type === "linear_scale"
+        targetField?.type === "number" || targetField?.type === "rating" || targetField?.type === "linear_scale"
 
     if (
         targetField &&
-        (targetField.type === "single_select" ||
-            targetField.type === "dropdown" ||
-            targetField.type === "multi_select")
+        (targetField.type === "single_select" || targetField.type === "dropdown" || targetField.type === "multi_select")
     ) {
         return (
             <Select
@@ -1095,9 +1057,7 @@ function TypeSpecificOptions({
                     <TextInputSetting
                         label="Placeholder"
                         value={field.placeholder ?? ""}
-                        onChange={(value) =>
-                            onChange({ placeholder: value || undefined } as Partial<FormField>)
-                        }
+                        onChange={(value) => onChange({ placeholder: value || undefined } as Partial<FormField>)}
                         disabled={disabled}
                     />
                     <NumberSetting
@@ -1117,9 +1077,7 @@ function TypeSpecificOptions({
                     <TextInputSetting
                         label="Placeholder"
                         value={field.placeholder ?? ""}
-                        onChange={(value) =>
-                            onChange({ placeholder: value || undefined } as Partial<FormField>)
-                        }
+                        onChange={(value) => onChange({ placeholder: value || undefined } as Partial<FormField>)}
                         disabled={disabled}
                     />
                 </div>
@@ -1155,18 +1113,14 @@ function TypeSpecificOptions({
                         label="Min date"
                         type="date"
                         value={field.min ?? ""}
-                        onChange={(value) =>
-                            onChange({ min: value || undefined } as Partial<FormField>)
-                        }
+                        onChange={(value) => onChange({ min: value || undefined } as Partial<FormField>)}
                         disabled={disabled}
                     />
                     <TextInputSetting
                         label="Max date"
                         type="date"
                         value={field.max ?? ""}
-                        onChange={(value) =>
-                            onChange({ max: value || undefined } as Partial<FormField>)
-                        }
+                        onChange={(value) => onChange({ max: value || undefined } as Partial<FormField>)}
                         disabled={disabled}
                     />
                 </div>
@@ -1205,9 +1159,7 @@ function TypeSpecificOptions({
                         }
                         min={1}
                         max={maxFileSizeLimit ? bytesToMegabytes(maxFileSizeLimit) : undefined}
-                        placeholder={
-                            maxFileSizeLimit ? `${bytesToMegabytes(maxFileSizeLimit)} MB` : "Plan limit"
-                        }
+                        placeholder={maxFileSizeLimit ? `${bytesToMegabytes(maxFileSizeLimit)} MB` : "Plan limit"}
                         onChange={(value) =>
                             onChange({
                                 maxFileSize: value ? megabytesToBytes(value) : maxFileSizeLimit,
@@ -1225,8 +1177,7 @@ function TypeSpecificOptions({
                                 .map((part) => part.trim())
                                 .filter(Boolean)
                             onChange({
-                                acceptedMimeTypes:
-                                    acceptedMimeTypes.length > 0 ? acceptedMimeTypes : undefined,
+                                acceptedMimeTypes: acceptedMimeTypes.length > 0 ? acceptedMimeTypes : undefined,
                             } as Partial<FormField>)
                         }}
                         placeholder="image/*, application/pdf"
@@ -1275,9 +1226,7 @@ function TypeSpecificOptions({
             return (
                 <AddressPartsEditor
                     parts={getAddressParts(field)}
-                    onChange={(parts) =>
-                        onChange({ parts: minifyAddressParts(parts) } as Partial<FormField>)
-                    }
+                    onChange={(parts) => onChange({ parts: minifyAddressParts(parts) } as Partial<FormField>)}
                     disabled={disabled}
                 />
             )
@@ -1396,7 +1345,7 @@ function OptionEditor({
         <div className="space-y-2">
             <div className="flex items-baseline justify-between">
                 <Label>Choices</Label>
-                <span className="text-xs tabular-nums text-muted-foreground">
+                <span className="text-xs text-muted-foreground tabular-nums">
                     {options.length}
                     <span className="text-muted-foreground/60"> / {limit}</span>
                 </span>
@@ -1407,10 +1356,7 @@ function OptionEditor({
                         key={index}
                         className="group/option flex items-center gap-1 border-b border-border/40 px-1.5 py-1 last:border-b-0"
                     >
-                        <Bullet
-                            className="h-4 w-4 shrink-0 text-muted-foreground/50"
-                            aria-hidden
-                        />
+                        <Bullet className="h-4 w-4 shrink-0 text-muted-foreground/50" aria-hidden />
                         <Input
                             ref={(el) => {
                                 inputsRef.current[index] = el
@@ -1424,11 +1370,7 @@ function OptionEditor({
                                     const target = event.currentTarget
                                     const caret = target.selectionStart ?? option.length
                                     splitAt(index, caret)
-                                } else if (
-                                    event.key === "Backspace" &&
-                                    option === "" &&
-                                    canRemove
-                                ) {
+                                } else if (event.key === "Backspace" && option === "" && canRemove) {
                                     event.preventDefault()
                                     removeAt(index, true)
                                 }
@@ -1436,12 +1378,12 @@ function OptionEditor({
                             placeholder={`Option ${index + 1}`}
                             disabled={disabled}
                             aria-label={`Option ${index + 1}`}
-                            className="h-8 flex-1 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/40"
+                            className="h-8 flex-1 border-0 bg-transparent px-1 text-sm shadow-none placeholder:text-muted-foreground/40 focus-visible:ring-0"
                         />
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-muted-foreground/60 transition-opacity hover:text-destructive focus-visible:opacity-100 group-hover/option:opacity-100 sm:opacity-0"
+                            className="h-7 w-7 text-muted-foreground/60 transition-opacity group-hover/option:opacity-100 hover:text-destructive focus-visible:opacity-100 sm:opacity-0"
                             onClick={() => removeAt(index)}
                             disabled={disabled || !canRemove}
                             aria-label={`Remove option ${index + 1}`}
@@ -1488,7 +1430,7 @@ function AddressPartsEditor({
         <div className="space-y-2.5">
             <div className="flex items-baseline justify-between">
                 <Label>Address fields</Label>
-                <span className="text-xs tabular-nums text-muted-foreground">
+                <span className="text-xs text-muted-foreground tabular-nums">
                     {enabledCount}
                     <span className="text-muted-foreground/60"> / {ADDRESS_PARTS.length}</span> collected
                 </span>
@@ -1517,7 +1459,7 @@ function AddressPartsEditor({
                                 onClick={() => setPart(part, { enabled: !cfg.enabled })}
                                 disabled={disabled || lockEnabled}
                                 className={cn(
-                                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                                     cfg.enabled
                                         ? "border-foreground bg-foreground text-background"
                                         : "border-border/70 bg-background text-transparent hover:border-foreground/40",
@@ -1544,7 +1486,7 @@ function AddressPartsEditor({
                                     onClick={() => setPart(part, { required: !cfg.required })}
                                     disabled={disabled}
                                     className={cn(
-                                        "shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                        "shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                                         cfg.required
                                             ? "border-destructive/30 bg-destructive/10 text-destructive"
                                             : "border-border/60 bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground",

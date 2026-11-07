@@ -12,7 +12,7 @@ describe("docs navigation integrity", () => {
             const candidates = getDocsContentSlugCandidatesFromHref(item.href)
             expect(
                 candidates.some((slug) => slugs.has(slug)),
-                `Configured docs href "${item.href}" does not resolve to a file in content/docs`
+                `Configured docs href "${item.href}" does not resolve to a file in content/docs`,
             ).toBe(true)
         }
     })
@@ -21,8 +21,8 @@ describe("docs navigation integrity", () => {
         const files = await getFiles("docs")
         const configuredCandidates = new Set(
             docsConfig.sidebarNav.flatMap((section) =>
-                section.items.flatMap((item) => getDocsContentSlugCandidatesFromHref(item.href))
-            )
+                section.items.flatMap((item) => getDocsContentSlugCandidatesFromHref(item.href)),
+            ),
         )
 
         for (const file of files) {

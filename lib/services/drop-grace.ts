@@ -21,9 +21,10 @@ import { DAY_MS } from "@/lib/constants"
  * batch transaction.
  */
 export function restoreGraceStampedDrops(ownerFilter: Prisma.Sql, maxExpiryDays: number): Prisma.PrismaPromise<number> {
-    const restoredExpiry = maxExpiryDays === -1
-        ? Prisma.sql`NULL`
-        : Prisma.sql`GREATEST("expiresAt", ${new Date(Date.now() + maxExpiryDays * DAY_MS)})`
+    const restoredExpiry =
+        maxExpiryDays === -1
+            ? Prisma.sql`NULL`
+            : Prisma.sql`GREATEST("expiresAt", ${new Date(Date.now() + maxExpiryDays * DAY_MS)})`
 
     return prisma.$executeRaw`
         UPDATE "drops"

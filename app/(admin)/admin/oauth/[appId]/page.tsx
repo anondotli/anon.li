@@ -9,11 +9,7 @@ import { formatDate } from "@/lib/format"
 import { getAdminOauthAppDetail } from "@/lib/data/admin"
 import { OauthAppActions } from "./oauth-app-actions"
 
-export default async function OauthAppDetailPage({
-    params,
-}: {
-    params: Promise<{ appId: string }>
-}) {
+export default async function OauthAppDetailPage({ params }: { params: Promise<{ appId: string }> }) {
     const { appId } = await params
     const app = await getAdminOauthAppDetail(appId)
 
@@ -65,7 +61,7 @@ export default async function OauthAppDetailPage({
                             <ul className="space-y-1">
                                 {redirectUrls.map((url) => (
                                     <li key={url}>
-                                        <code className="break-all text-xs">{url}</code>
+                                        <code className="text-xs break-all">{url}</code>
                                     </li>
                                 ))}
                             </ul>

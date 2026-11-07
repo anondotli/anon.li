@@ -48,12 +48,12 @@ export function StorageTable({ orphanedFiles, oldestCreatedAt, total, page, tota
     const columns: Column<OrphanedFileRow>[] = [
         {
             header: "Record ID",
-            accessor: (row) => <code className="text-xs">{row.id}</code>
+            accessor: (row) => <code className="text-xs">{row.id}</code>,
         },
         {
             header: "Created",
-            accessor: (row) => formatRelativeTime(row.createdAt)
-        }
+            accessor: (row) => formatRelativeTime(row.createdAt),
+        },
     ]
 
     return (

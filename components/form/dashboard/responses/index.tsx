@@ -147,10 +147,7 @@ export function FormResponsesClient({
         [liveNav, removeSubmission, markRead],
     )
 
-    const selectedMeta = useMemo(
-        () => submissions.find((s) => s.id === selectedId) ?? null,
-        [submissions, selectedId],
-    )
+    const selectedMeta = useMemo(() => submissions.find((s) => s.id === selectedId) ?? null, [submissions, selectedId])
 
     const readyRows = useMemo(
         () =>
@@ -238,7 +235,15 @@ export function FormResponsesClient({
                                     <span aria-hidden>·</span>
                                     {/* Locale + timezone pinned: SSR'd text must render
                                         identically on the client (hydration). */}
-                                    <span>Created {new Date(form.createdAt).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" })}</span>
+                                    <span>
+                                        Created{" "}
+                                        {new Date(form.createdAt).toLocaleDateString("en-US", {
+                                            timeZone: "UTC",
+                                            month: "short",
+                                            day: "numeric",
+                                            year: "numeric",
+                                        })}
+                                    </span>
                                 </div>
                                 {form.description ? (
                                     <p className="max-w-2xl pt-1 text-sm font-light text-muted-foreground">
@@ -261,7 +266,12 @@ export function FormResponsesClient({
                                 </Button>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <Button variant="outline" size="icon" className="h-9 w-9" aria-label="More actions">
+                                        <Button
+                                            variant="outline"
+                                            size="icon"
+                                            className="h-9 w-9"
+                                            aria-label="More actions"
+                                        >
                                             <MoreHorizontal className="h-4 w-4" />
                                         </Button>
                                     </DropdownMenuTrigger>
@@ -349,7 +359,7 @@ export function FormResponsesClient({
                         <>
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div className="relative w-full sm:max-w-xs">
-                                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                                    <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                     <Input
                                         value={query}
                                         onChange={(e) => setQuery(e.target.value)}
@@ -398,9 +408,7 @@ export function FormResponsesClient({
                             {hasMore ? (
                                 <div className="flex justify-center pt-2">
                                     <Button variant="outline" size="sm" onClick={loadMore} disabled={loadingMore}>
-                                        {loadingMore ? (
-                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                        ) : null}
+                                        {loadingMore ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                                         Load more ({submissions.length} of {stats.total})
                                     </Button>
                                 </div>

@@ -34,7 +34,7 @@ export function AddRecipientDialog({ currentCount, maxCount, triggerClassName }:
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
-        
+
         if (!email.trim()) {
             toast.error("Please enter an email address")
             return
@@ -60,7 +60,7 @@ export function AddRecipientDialog({ currentCount, maxCount, triggerClassName }:
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button disabled={isAtLimit} className={triggerClassName}>
-                    <Plus className="h-4 w-4 mr-2" />
+                    <Plus className="mr-2 h-4 w-4" />
                     Add Recipient
                 </Button>
             </DialogTrigger>
@@ -71,7 +71,8 @@ export function AddRecipientDialog({ currentCount, maxCount, triggerClassName }:
                         Add Recipient
                     </DialogTitle>
                     <DialogDescription>
-                        Add an email address to forward your aliases to. We&apos;ll send a verification email to confirm you own this address.
+                        Add an email address to forward your aliases to. We&apos;ll send a verification email to confirm
+                        you own this address.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -82,7 +83,7 @@ export function AddRecipientDialog({ currentCount, maxCount, triggerClassName }:
                                 <AlertCircle className="h-4 w-4" />
                                 <AlertDescription>
                                     You&apos;ve reached your recipient limit ({maxCount}).{" "}
-                                    <Link href="/dashboard/billing" className="underline font-medium">
+                                    <Link href="/dashboard/billing" className="font-medium underline">
                                         Upgrade your plan
                                     </Link>{" "}
                                     to add more.

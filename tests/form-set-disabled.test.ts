@@ -20,7 +20,14 @@ import { ForbiddenError, NotFoundError } from "@/lib/api-error-utils"
 import { orgScope, personalScope } from "@/lib/ownership"
 
 function formRow(overrides: Record<string, unknown> = {}) {
-    return { id: "form-1", userId: "user-1", organizationId: null, deletedAt: null, disabledByUser: false, ...overrides }
+    return {
+        id: "form-1",
+        userId: "user-1",
+        organizationId: null,
+        deletedAt: null,
+        disabledByUser: false,
+        ...overrides,
+    }
 }
 
 describe("FormService.setFormDisabled", () => {
@@ -42,18 +49,21 @@ describe("FormService.setFormDisabled", () => {
 
     it("treats soft-deleted and foreign forms as NOT_FOUND", async () => {
         prisma.form.findUnique.mockResolvedValueOnce(formRow({ deletedAt: new Date() }))
-        await expect(FormService.setFormDisabled("form-1", personalScope("user-1"), true))
-            .rejects.toBeInstanceOf(NotFoundError)
+        await expect(FormService.setFormDisabled("form-1", personalScope("user-1"), true)).rejects.toBeInstanceOf(
+            NotFoundError,
+        )
         prisma.form.findUnique.mockResolvedValueOnce(formRow({ userId: "someone-else" }))
-        await expect(FormService.setFormDisabled("form-1", personalScope("user-1"), true))
-            .rejects.toBeInstanceOf(NotFoundError)
+        await expect(FormService.setFormDisabled("form-1", personalScope("user-1"), true)).rejects.toBeInstanceOf(
+            NotFoundError,
+        )
         expect(prisma.form.update).not.toHaveBeenCalled()
     })
 
     it("requires admin+ for a shared org form, like toggleForm", async () => {
         prisma.form.findUnique.mockResolvedValueOnce(formRow({ organizationId: "org-1" }))
-        await expect(FormService.setFormDisabled("form-1", orgScope("user-1", "org-1", "member"), true))
-            .rejects.toBeInstanceOf(ForbiddenError)
+        await expect(
+            FormService.setFormDisabled("form-1", orgScope("user-1", "org-1", "member"), true),
+        ).rejects.toBeInstanceOf(ForbiddenError)
         expect(prisma.form.update).not.toHaveBeenCalled()
     })
 })
@@ -67,9 +77,11 @@ describe("form offset pagination", () => {
         prisma.form.findMany.mockResolvedValueOnce([])
         prisma.form.count.mockResolvedValueOnce(0)
         await FormService.listForms(personalScope("user-1"), { limit: 10, offset: 20 })
-        expect(prisma.form.findMany).toHaveBeenCalledWith(expect.objectContaining({
-            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        }))
+        expect(prisma.form.findMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            }),
+        )
     })
 
     it("listSubmissions breaks createdAt ties by id", async () => {
@@ -77,8 +89,10 @@ describe("form offset pagination", () => {
         prisma.formSubmission.findMany.mockResolvedValueOnce([])
         prisma.formSubmission.count.mockResolvedValueOnce(0)
         await FormService.listSubmissions("form-1", personalScope("user-1"), { limit: 10, offset: 20 })
-        expect(prisma.formSubmission.findMany).toHaveBeenCalledWith(expect.objectContaining({
-            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        }))
+        expect(prisma.formSubmission.findMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            }),
+        )
     })
 })

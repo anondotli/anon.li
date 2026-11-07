@@ -9,7 +9,7 @@ export default function FormEditLoading() {
             </div>
 
             <div className="grid gap-0 px-4 pb-24 sm:px-6 lg:gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
-                <div className="mx-auto w-full min-w-0 max-w-3xl space-y-8">
+                <div className="mx-auto w-full max-w-3xl min-w-0 space-y-8">
                     <Skeleton className="h-9 w-44" />
                     <div className="space-y-3 border-b border-border/40 pb-8">
                         <Skeleton className="h-12 w-3/4" />

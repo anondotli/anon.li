@@ -5,8 +5,8 @@
 @layer base {
   :root {
     /* Light Mode - Pure Black & White */
-    --background: 0 0% 100%;   /* Pure White */
-    --foreground: 0 0% 5%;     /* Near Black */
+    --background: 0 0% 100%; /* Pure White */
+    --foreground: 0 0% 5%; /* Near Black */
 
     --card: 0 0% 100%;
     --card-foreground: 0 0% 5%;
@@ -14,16 +14,16 @@
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 5%;
 
-    --primary: 0 0% 5%;        /* Near Black */
+    --primary: 0 0% 5%; /* Near Black */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 0 0% 96%;     /* Very light gray */
+    --secondary: 0 0% 96%; /* Very light gray */
     --secondary-foreground: 0 0% 5%;
 
     --muted: 0 0% 96%;
     --muted-foreground: 0 0% 45%;
 
-    --accent: 0 0% 96%;        /* Light gray */
+    --accent: 0 0% 96%; /* Light gray */
     --accent-foreground: 0 0% 5%;
 
     --destructive: 0 84.2% 60.2%;
@@ -50,25 +50,25 @@
 
   .dark {
     /* Dark Mode - Pure Black & White */
-    --background: 0 0% 3%;     /* Near Black */
-    --foreground: 0 0% 95%;    /* Near White */
+    --background: 0 0% 3%; /* Near Black */
+    --foreground: 0 0% 95%; /* Near White */
 
-    --card: 0 0% 5%;           /* Slightly lighter black */
+    --card: 0 0% 5%; /* Slightly lighter black */
     --card-foreground: 0 0% 95%;
 
     --popover: 0 0% 5%;
     --popover-foreground: 0 0% 95%;
 
-    --primary: 0 0% 95%;       /* Near White */
+    --primary: 0 0% 95%; /* Near White */
     --primary-foreground: 0 0% 5%;
 
-    --secondary: 0 0% 12%;     /* Dark gray */
+    --secondary: 0 0% 12%; /* Dark gray */
     --secondary-foreground: 0 0% 95%;
 
     --muted: 0 0% 12%;
     --muted-foreground: 0 0% 55%;
 
-    --accent: 0 0% 15%;        /* Dark gray */
+    --accent: 0 0% 15%; /* Dark gray */
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 62.8% 30.6%;
@@ -97,7 +97,10 @@
   }
 
   body {
-    font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+    font-feature-settings:
+      "kern" 1,
+      "liga" 1,
+      "calt" 1;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -105,7 +108,11 @@
   }
 
   .font-serif {
-    font-feature-settings: "kern" 1, "liga" 1, "dlig" 1, "swsh" 1;
+    font-feature-settings:
+      "kern" 1,
+      "liga" 1,
+      "dlig" 1,
+      "swsh" 1;
     letter-spacing: -0.01em; /* Tighter for display serif */
   }
 }
@@ -123,7 +130,8 @@
 
 @utility bg-grid-white {
   background-size: 40px 40px;
-  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
 }
 

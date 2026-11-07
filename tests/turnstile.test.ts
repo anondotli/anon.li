@@ -13,10 +13,12 @@ describe("Turnstile verification", () => {
     })
 
     it("accepts only an explicit successful Siteverify response", async () => {
-        const fetchMock = vi.fn().mockResolvedValue(new Response(
-            JSON.stringify({ success: true }),
-            { status: 200, headers: { "content-type": "application/json" } },
-        ))
+        const fetchMock = vi.fn().mockResolvedValue(
+            new Response(JSON.stringify({ success: true }), {
+                status: 200,
+                headers: { "content-type": "application/json" },
+            }),
+        )
         vi.stubGlobal("fetch", fetchMock)
 
         await expect(validateTurnstileToken("valid-token")).resolves.toBe(true)
@@ -24,7 +26,8 @@ describe("Turnstile verification", () => {
     })
 
     it("fails closed on malformed success values and non-success HTTP responses", async () => {
-        const fetchMock = vi.fn()
+        const fetchMock = vi
+            .fn()
             .mockResolvedValueOnce(new Response(JSON.stringify({ success: "true" }), { status: 200 }))
             .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 503 }))
         vi.stubGlobal("fetch", fetchMock)

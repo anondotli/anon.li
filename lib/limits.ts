@@ -13,14 +13,14 @@ import {
 import { isEntitlingSubscription, type EntitlementCheckable } from "@/lib/subscription-entitlement"
 import { UpgradeRequiredError, type UpgradeRequiredDetails } from "@/lib/api-error-utils"
 
-type DropFeatures = typeof DROP_FEATURES[keyof typeof DROP_FEATURES];
+type DropFeatures = (typeof DROP_FEATURES)[keyof typeof DROP_FEATURES]
 type DropLimits = {
-    maxStorage: number;
-    maxFileSize: number;
-    maxExpiry: number;
-    downloadLimits: boolean;
-    features: DropFeatures;
-};
+    maxStorage: number
+    maxFileSize: number
+    maxExpiry: number
+    downloadLimits: boolean
+    features: DropFeatures
+}
 
 export type SubscriptionLike = {
     status: string
@@ -43,21 +43,21 @@ function hasActiveReferralPlus(user?: UserSub | null): boolean {
     return Boolean(user?.referralPlusUntil && user.referralPlusUntil.getTime() > Date.now())
 }
 
-function higherTier(a: 'free' | PaidTier, b: 'free' | PaidTier): 'free' | PaidTier {
+function higherTier(a: "free" | PaidTier, b: "free" | PaidTier): "free" | PaidTier {
     return (TIER_RANK[a] ?? 0) >= (TIER_RANK[b] ?? 0) ? a : b
 }
 
-function resolveTierForProduct(user: UserSub | null | undefined, product: Product): 'free' | PaidTier {
-    let best: 'free' | PaidTier = 'free'
+function resolveTierForProduct(user: UserSub | null | undefined, product: Product): "free" | PaidTier {
+    let best: "free" | PaidTier = "free"
     for (const sub of user?.subscriptions ?? []) {
         if (!isActive(sub)) continue
-        if (sub.tier !== 'plus' && sub.tier !== 'pro') continue
+        if (sub.tier !== "plus" && sub.tier !== "pro") continue
         // bundle and business both grant their tier across every product.
-        if (sub.product !== 'bundle' && sub.product !== 'business' && sub.product !== product) continue
+        if (sub.product !== "bundle" && sub.product !== "business" && sub.product !== product) continue
         best = higherTier(best, sub.tier as PaidTier)
     }
     // Referral Plus tops up to at least Plus, never downgrading a paid Pro.
-    if (hasActiveReferralPlus(user)) best = higherTier(best, 'plus')
+    if (hasActiveReferralPlus(user)) best = higherTier(best, "plus")
     return best
 }
 
@@ -66,13 +66,13 @@ function resolveTierForProduct(user: UserSub | null | undefined, product: Produc
  * product; referral Plus tops up). Use this — not {@link getEffectiveTier} —
  * wherever a limit belongs to a specific product, e.g. a route's API quota.
  */
-export function getProductTier(user: UserSub | null | undefined, product: Product): 'free' | PaidTier {
+export function getProductTier(user: UserSub | null | undefined, product: Product): "free" | PaidTier {
     return resolveTierForProduct(user, product)
 }
 
 export function getPlanLimits(user?: UserSub | null): AliasEntitlements {
-    const tier = resolveTierForProduct(user, 'alias')
-    return tier === 'free' ? ALIAS_LIMITS.free : ALIAS_LIMITS[tier]
+    const tier = resolveTierForProduct(user, "alias")
+    return tier === "free" ? ALIAS_LIMITS.free : ALIAS_LIMITS[tier]
 }
 
 /**
@@ -120,8 +120,8 @@ export function effectiveStorageLimit(planMaxStorage: number, storageLimitColumn
 }
 
 export function getDropLimits(user?: UserSub | null): DropLimits {
-    const tier = resolveTierForProduct(user, 'drop')
-    if (tier === 'free') {
+    const tier = resolveTierForProduct(user, "drop")
+    if (tier === "free") {
         return {
             maxStorage: STORAGE_LIMITS.free,
             maxFileSize: DROP_SIZE_LIMITS.free,
@@ -148,14 +148,14 @@ export async function getFormLimitsAsync(userId: string | null): Promise<FormEnt
 /**
  * Get the highest paid tier a user has across any product.
  */
-export function getEffectiveTier(user?: UserSub | null): 'free' | PaidTier {
-    let best: 'free' | PaidTier = 'free'
+export function getEffectiveTier(user?: UserSub | null): "free" | PaidTier {
+    let best: "free" | PaidTier = "free"
     for (const sub of user?.subscriptions ?? []) {
         if (!isActive(sub)) continue
-        if (sub.tier !== 'plus' && sub.tier !== 'pro') continue
+        if (sub.tier !== "plus" && sub.tier !== "pro") continue
         best = higherTier(best, sub.tier as PaidTier)
     }
-    if (hasActiveReferralPlus(user)) best = higherTier(best, 'plus')
+    if (hasActiveReferralPlus(user)) best = higherTier(best, "plus")
     return best
 }
 

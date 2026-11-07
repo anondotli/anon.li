@@ -55,10 +55,7 @@ export default async function FormDetailPage({ params }: PageProps) {
                     type: field.type,
                     options: "options" in field ? field.options : undefined,
                     min: field.type === "linear_scale" ? field.min : undefined,
-                    max:
-                        field.type === "rating" || field.type === "linear_scale"
-                            ? field.max
-                            : undefined,
+                    max: field.type === "rating" || field.type === "linear_scale" ? field.max : undefined,
                 })),
             }}
             submissions={submissions.submissions.map((s) => ({

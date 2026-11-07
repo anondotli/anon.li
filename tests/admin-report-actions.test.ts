@@ -38,9 +38,18 @@ vi.mock("@/lib/safe-action", () => ({
 
 import { banUser, deleteDomain, updateReport } from "@/actions/admin"
 
-function reportContext(report: Partial<{ status: string; actionTaken: string | null; serviceType: string; resourceId: string }>) {
+function reportContext(
+    report: Partial<{ status: string; actionTaken: string | null; serviceType: string; resourceId: string }>,
+) {
     return {
-        report: { id: "rep_1", serviceType: "alias", resourceId: "bad@anon.li", status: "pending", actionTaken: null, ...report },
+        report: {
+            id: "rep_1",
+            serviceType: "alias",
+            resourceId: "bad@anon.li",
+            status: "pending",
+            actionTaken: null,
+            ...report,
+        },
     }
 }
 
@@ -58,16 +67,20 @@ describe("updateReport side effects", () => {
         await updateReport("rep_1", { status: "resolved", actionTaken: "takedown", takedownReason: "Phishing" })
 
         expect(mocks.service.takedownAlias).toHaveBeenCalledWith("bad@anon.li")
-        expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({
-            action: "alias.takedown",
-            actorId: "admin_1",
-            targetId: "bad@anon.li",
-            metadata: expect.objectContaining({ reportId: "rep_1", reason: "Phishing" }),
-        }))
+        expect(mocks.audit).toHaveBeenCalledWith(
+            expect.objectContaining({
+                action: "alias.takedown",
+                actorId: "admin_1",
+                targetId: "bad@anon.li",
+                metadata: expect.objectContaining({ reportId: "rep_1", reason: "Phishing" }),
+            }),
+        )
     })
 
     it("does not audit a takedown that was already in place", async () => {
-        mocks.service.getReportWithContext.mockResolvedValue(reportContext({ serviceType: "drop", resourceId: "drop_1" }))
+        mocks.service.getReportWithContext.mockResolvedValue(
+            reportContext({ serviceType: "drop", resourceId: "drop_1" }),
+        )
         mocks.service.takedownDrop.mockResolvedValue({ violations: 1, banned: false, alreadyTakenDown: true })
 
         await updateReport("rep_1", { status: "resolved", actionTaken: "takedown" })
@@ -76,7 +89,9 @@ describe("updateReport side effects", () => {
     })
 
     it("re-saving a reviewed report with the same action does not repeat side effects", async () => {
-        mocks.service.getReportWithContext.mockResolvedValue(reportContext({ status: "reviewed", actionTaken: "warning" }))
+        mocks.service.getReportWithContext.mockResolvedValue(
+            reportContext({ status: "reviewed", actionTaken: "warning" }),
+        )
 
         const result = await updateReport("rep_1", { status: "resolved", actionTaken: "warning", notes: "closing" })
 
@@ -86,7 +101,9 @@ describe("updateReport side effects", () => {
     })
 
     it("runs a newly chosen action on an already-reviewed report", async () => {
-        mocks.service.getReportWithContext.mockResolvedValue(reportContext({ status: "reviewed", actionTaken: "warning" }))
+        mocks.service.getReportWithContext.mockResolvedValue(
+            reportContext({ status: "reviewed", actionTaken: "warning" }),
+        )
 
         await updateReport("rep_1", { status: "resolved", actionTaken: "ban" })
 
@@ -98,11 +115,13 @@ describe("updateReport side effects", () => {
 
         await updateReport("rep_1", { status: "resolved", actionTaken: "ban", notes: "spam" })
 
-        expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({
-            action: "user.ban",
-            targetId: "user_1",
-            metadata: expect.objectContaining({ aliasCreation: true, reason: "spam", reportId: "rep_1" }),
-        }))
+        expect(mocks.audit).toHaveBeenCalledWith(
+            expect.objectContaining({
+                action: "user.ban",
+                targetId: "user_1",
+                metadata: expect.objectContaining({ aliasCreation: true, reason: "spam", reportId: "rep_1" }),
+            }),
+        )
     })
 
     it("report-driven ban refuses to ban the acting admin", async () => {
@@ -129,10 +148,12 @@ describe("direct admin actions", () => {
 
         await deleteDomain("dom_1")
 
-        expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({
-            action: "domain.delete",
-            targetId: "dom_1",
-            metadata: { domain: "example.com", aliasesDeleted: 7 },
-        }))
+        expect(mocks.audit).toHaveBeenCalledWith(
+            expect.objectContaining({
+                action: "domain.delete",
+                targetId: "dom_1",
+                metadata: { domain: "example.com", aliasesDeleted: 7 },
+            }),
+        )
     })
 })

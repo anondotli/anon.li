@@ -45,13 +45,7 @@ function getDefaultUserName() {
     return "anon.li user"
 }
 
-export function LoginForm({
-    className,
-    mode = "login",
-    onEmailSentChange,
-    callbackUrl,
-    ...props
-}: LoginFormProps) {
+export function LoginForm({ className, mode = "login", onEmailSentChange, callbackUrl, ...props }: LoginFormProps) {
     const [notice, setNotice] = React.useState<NoticeState>(null)
     const [isLoading, setIsLoading] = React.useState(false)
     const [providerLoading, setProviderLoading] = React.useState<string | null>(null)
@@ -180,30 +174,29 @@ export function LoginForm({
     if (notice) {
         return (
             <div className={cn("grid gap-6 text-center", className)} {...props}>
-                <div className="relative mx-auto animate-in fade-in zoom-in-50 duration-500">
+                <div className="relative mx-auto duration-500 animate-in fade-in zoom-in-50">
                     <div className="absolute inset-0 h-20 w-20 rounded-full bg-primary/20 blur-xl" />
                     <div className="relative flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-primary/10 to-primary/5 ring-1 ring-primary/20">
-                        <Mail className="h-9 w-9 text-primary animate-in fade-in duration-700 delay-200" strokeWidth={1.5} />
-                        <div className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-green-500 ring-4 ring-background animate-in zoom-in duration-300 delay-500">
+                        <Mail
+                            className="h-9 w-9 text-primary delay-200 duration-700 animate-in fade-in"
+                            strokeWidth={1.5}
+                        />
+                        <div className="absolute -top-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-green-500 ring-4 ring-background delay-500 duration-300 animate-in zoom-in">
                             <Check className="h-4 w-4 text-white" strokeWidth={3} />
                         </div>
                     </div>
                 </div>
 
-                <div className="space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-500 delay-200">
-                    <h3 className="text-xl font-serif font-semibold tracking-tight">
-                        Check your inbox
-                    </h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                        We sent a magic link to
-                    </p>
+                <div className="space-y-3 delay-200 duration-500 animate-in fade-in slide-in-from-bottom-2">
+                    <h3 className="font-serif text-xl font-semibold tracking-tight">Check your inbox</h3>
+                    <p className="text-sm leading-relaxed text-muted-foreground">We sent a magic link to</p>
                     <div className="inline-flex items-center gap-2 rounded-full bg-muted/50 px-4 py-2 text-sm font-medium ring-1 ring-border/50">
                         <Mail className="h-3.5 w-3.5 text-muted-foreground" />
                         {notice.email}
                     </div>
                 </div>
 
-                <div className="rounded-lg border border-border/50 bg-muted/30 p-4 text-xs text-muted-foreground leading-relaxed">
+                <div className="rounded-lg border border-border/50 bg-muted/30 p-4 text-xs leading-relaxed text-muted-foreground">
                     Open the link to continue. If your vault needs setup, you will create its password after signing in.
                 </div>
 
@@ -310,9 +303,7 @@ export function LoginForm({
                     <span className="w-full border-t" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
-                        or continue with
-                    </span>
+                    <span className="bg-background px-2 text-muted-foreground">or continue with</span>
                 </div>
             </div>
 
@@ -320,7 +311,7 @@ export function LoginForm({
                 <Button
                     variant="outline"
                     type="button"
-                    className="flex-1 h-11"
+                    className="h-11 flex-1"
                     disabled={isLoading || !!providerLoading}
                     onClick={() => void handleSocialSignIn("google")}
                 >
@@ -334,7 +325,7 @@ export function LoginForm({
                 <Button
                     variant="outline"
                     type="button"
-                    className="flex-1 h-11"
+                    className="h-11 flex-1"
                     disabled={isLoading || !!providerLoading}
                     onClick={() => void handleSocialSignIn("github")}
                 >

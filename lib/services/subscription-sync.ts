@@ -114,18 +114,12 @@ async function syncOrganizationFormRetentionGrace(
             },
         },
         data: {
-            formRetentionGraceUntil: new Date(
-                Date.now() + SUBSCRIPTION_GRACE_PERIOD_DAYS * DAY_MS,
-            ),
+            formRetentionGraceUntil: new Date(Date.now() + SUBSCRIPTION_GRACE_PERIOD_DAYS * DAY_MS),
         },
     })
 }
 
-async function syncPersonalFormRetentionGrace(
-    userId: string,
-    status: string,
-    product: string,
-): Promise<void> {
+async function syncPersonalFormRetentionGrace(userId: string, status: string, product: string): Promise<void> {
     if (!grantsForm(product)) return
     if (isEntitlingStatus(status)) {
         await prisma.user.updateMany({
@@ -168,13 +162,14 @@ export async function upsertStripeSubscription(
 
     const plan = getPlanFromPriceId(priceId)
     if (!plan) {
-        logger.warn("Unknown Stripe price ID, skipping Subscription upsert", { priceId, subscriptionId: subscription.id })
+        logger.warn("Unknown Stripe price ID, skipping Subscription upsert", {
+            priceId,
+            subscriptionId: subscription.id,
+        })
         return false
     }
 
-    const customerId = typeof subscription.customer === "string"
-        ? subscription.customer
-        : subscription.customer.id
+    const customerId = typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id
 
     const item = subscription.items.data[0]
     const { start: periodStart, end: periodEnd } = getSubscriptionPeriod(subscription)
@@ -187,9 +182,7 @@ export async function upsertStripeSubscription(
         where: { providerSubscriptionId: subscription.id },
         select: { seats: true, organizationId: true },
     })
-    const organizationId = existing
-        ? existing.organizationId
-        : (subscription.metadata?.organizationId || null)
+    const organizationId = existing ? existing.organizationId : subscription.metadata?.organizationId || null
 
     // Business is the only organization-owned product. Enforce this at the
     // canonical billing boundary so missing/conflicting Stripe metadata cannot
@@ -209,7 +202,7 @@ export async function upsertStripeSubscription(
     // omits the item quantity on a webhook payload.
     const seats = item?.quantity ?? existing?.seats ?? 1
     // For org subs, the prior seat count lets us audit real seat changes.
-    const priorSeats = organizationId ? existing?.seats ?? null : null
+    const priorSeats = organizationId ? (existing?.seats ?? null) : null
 
     const status = mapStripeStatus(subscription.status)
     await prisma.subscription.upsert({
@@ -320,23 +313,21 @@ async function applySyncedTransition(
         const { LOST_STRIPE_STATUSES, handleLostSubscription, handleRecoveredSubscription } =
             await import("@/lib/services/subscription-loss")
         const isLost = stripeStatus === "missing" || LOST_STRIPE_STATUSES.has(stripeStatus)
-        const couldBeLost = isEntitlingStatus(prior.status)
-            || (prior.status === "past_due" && !prior.lossNotifiedAt)
+        const couldBeLost = isEntitlingStatus(prior.status) || (prior.status === "past_due" && !prior.lossNotifiedAt)
 
         if (isLost && couldBeLost) {
             const user = owner.userId
                 ? await prisma.user.findUnique({ where: { id: owner.userId }, select: { id: true, email: true } })
                 : null
             await handleLostSubscription(providerSubscriptionId, { organizationId: owner.organizationId, user })
-        } else if (
-            !isEntitlingStatus(prior.status)
-            && (stripeStatus === "active" || stripeStatus === "trialing")
-        ) {
+        } else if (!isEntitlingStatus(prior.status) && (stripeStatus === "active" || stripeStatus === "trialing")) {
             await handleRecoveredSubscription(owner)
         }
         return true
     } catch (error) {
-        logger.error("Failed to apply synced subscription transition", error, { subscriptionId: providerSubscriptionId })
+        logger.error("Failed to apply synced subscription transition", error, {
+            subscriptionId: providerSubscriptionId,
+        })
         return false
     }
 }
@@ -398,7 +389,9 @@ export async function syncSubscriptionFromStripe(userId: string): Promise<{
             })
             synced++
         } catch (error) {
-            logger.error("Failed to sync subscription from Stripe", error, { subscriptionId: sub.providerSubscriptionId })
+            logger.error("Failed to sync subscription from Stripe", error, {
+                subscriptionId: sub.providerSubscriptionId,
+            })
 
             // If subscription doesn't exist in Stripe, mark canonical row as canceled.
             if (error instanceof Stripe.errors.StripeInvalidRequestError && error.code === "resource_missing") {
@@ -523,7 +516,7 @@ export async function reconcileStaleStripeSubscriptions(limit = 100): Promise<{
             }
 
             // A missed payment_failed/deleted webhook: apply its loss effects.
-            if (!await applySyncedTransition(subId, row, subscription.status, row)) {
+            if (!(await applySyncedTransition(subId, row, subscription.status, row))) {
                 errors++
             }
 
@@ -544,7 +537,7 @@ export async function reconcileStaleStripeSubscriptions(limit = 100): Promise<{
                 } else if (row.userId) {
                     await syncPersonalFormRetentionGrace(row.userId, "canceled", row.product)
                 }
-                if (!await applySyncedTransition(subId, row, "missing", row)) {
+                if (!(await applySyncedTransition(subId, row, "missing", row))) {
                     errors++
                 }
                 revoked++
@@ -581,10 +574,7 @@ export async function findConflictingStripeSubscription(
             OR: [
                 {
                     status: { in: ["active", "trialing"] },
-                    OR: [
-                        { currentPeriodEnd: null },
-                        { currentPeriodEnd: { gt: new Date(Date.now() - DAY_MS) } },
-                    ],
+                    OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: new Date(Date.now() - DAY_MS) } }],
                 },
                 recentDunningWhere(),
             ],

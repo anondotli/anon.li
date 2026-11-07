@@ -3,7 +3,7 @@ import { getAdminDeletionRequests } from "@/lib/data/admin"
 import { DeletionTable } from "./deletion-table"
 
 export default async function MaintenanceDeletionPage({
-    searchParams
+    searchParams,
 }: {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {

@@ -41,19 +41,23 @@ beforeEach(() => {
 })
 
 function expiredSubmission() {
-    prisma.formSubmission.findMany.mockResolvedValueOnce([{
-        id: "submission-1",
-        formId: "form-1",
-        createdAt: new Date(Date.now() - 60 * DAY_MS),
-        attachedDropId: "drop-1",
-    }])
-    prisma.form.findMany.mockResolvedValueOnce([{
-        id: "form-1",
-        userId: "owner-1",
-        organizationId: null,
-        user: { downgradedAt: null, subscriptions: [] },
-        organization: null,
-    }])
+    prisma.formSubmission.findMany.mockResolvedValueOnce([
+        {
+            id: "submission-1",
+            formId: "form-1",
+            createdAt: new Date(Date.now() - 60 * DAY_MS),
+            attachedDropId: "drop-1",
+        },
+    ])
+    prisma.form.findMany.mockResolvedValueOnce([
+        {
+            id: "form-1",
+            userId: "owner-1",
+            organizationId: null,
+            user: { downgradedAt: null, subscriptions: [] },
+            organization: null,
+        },
+    ])
 }
 
 describe("attachment drops whose delete fails are never orphaned", () => {
@@ -80,13 +84,15 @@ describe("attachment drops whose delete fails are never orphaned", () => {
     })
 
     it("deleted-form cleanup marks attachments of an ownerless form instead of skipping them", async () => {
-        prisma.form.findMany.mockResolvedValueOnce([{
-            id: "form-1",
-            userId: null,
-            organizationId: null,
-            deletedAt: new Date(Date.now() - 30 * DAY_MS),
-            submissions: [{ id: "submission-1", attachedDropId: "drop-1" }],
-        }])
+        prisma.form.findMany.mockResolvedValueOnce([
+            {
+                id: "form-1",
+                userId: null,
+                organizationId: null,
+                deletedAt: new Date(Date.now() - 30 * DAY_MS),
+                submissions: [{ id: "submission-1", attachedDropId: "drop-1" }],
+            },
+        ])
 
         await expect(FormCleanupService.cleanupDeletedForms()).resolves.toMatchObject({ deleted: 1 })
         expect(prisma.drop.updateMany).toHaveBeenCalledWith(reapMark)

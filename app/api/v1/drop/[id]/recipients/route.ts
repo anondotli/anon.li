@@ -60,9 +60,6 @@ export const POST = withPolicy<RouteParams>(
             })),
             { restrict: parsed.data.restrict, notify: parsed.data.notify },
         )
-        return NextResponse.json(
-            { recipients },
-            { headers: { "Cache-Control": "no-store, max-age=0" } },
-        )
+        return NextResponse.json({ recipients }, { headers: { "Cache-Control": "no-store, max-age=0" } })
     },
 )

@@ -122,10 +122,9 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
         })
         ;(getPresignedDownloadUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("https://r2.example/file")
 
-        const response = await GET(
-            new NextRequest("http://localhost/api/v1/drop/drop-123/file/file-123?preview=1"),
-            { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) }
-        )
+        const response = await GET(new NextRequest("http://localhost/api/v1/drop/drop-123/file/file-123?preview=1"), {
+            params: Promise.resolve({ id: "drop-123", fileId: "file-123" }),
+        })
 
         expect(DropService.consumeDownload).toHaveBeenCalledWith("drop-123", null)
         expect(response.status).toBe(302)
@@ -198,7 +197,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
             new NextRequest("http://localhost/api/v1/drop/drop-123/file/file-123", {
                 headers: { Range: "bytes=1-" },
             }),
-            { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) }
+            { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) },
         )
 
         expect(DropService.consumeDownload).toHaveBeenCalledWith("drop-123", null)
@@ -232,7 +231,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
             new NextRequest("http://localhost/api/v1/drop/drop-123/file/file-123", {
                 headers: { Range: "bytes=1-" },
             }),
-            { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) }
+            { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) },
         )
 
         // Unlimited drop: count is just a stat, so a resumed transfer must not double-count.
@@ -361,17 +360,17 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         ;(abortMultipartUpload as ReturnType<typeof vi.fn>).mockResolvedValue(undefined)
         ;(deleteObject as ReturnType<typeof vi.fn>).mockResolvedValue(undefined)
 
-        const response = await DELETE(new Request(
-            "http://localhost/api/v1/drop/drop-123/file/file-123",
-            {
+        const response = await DELETE(
+            new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
                 method: "DELETE",
                 body: JSON.stringify({ s3UploadId: "upload-123" }),
                 headers: {
                     origin: "http://localhost",
                     "content-type": "application/json",
                 },
-            },
-        ), { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) })
+            }),
+            { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) },
+        )
 
         expect(response.status).toBe(200)
         await expect(response.json()).resolves.toEqual({ success: true })
@@ -396,17 +395,17 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         })
         deletePendingDropFileAndReleaseQuota.mockResolvedValueOnce(null)
 
-        const response = await DELETE(new Request(
-            "http://localhost/api/v1/drop/drop-123/file/file-123",
-            {
+        const response = await DELETE(
+            new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
                 method: "DELETE",
                 body: JSON.stringify({ s3UploadId: "upload-123" }),
                 headers: {
                     origin: "http://localhost",
                     "content-type": "application/json",
                 },
-            },
-        ), { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) })
+            }),
+            { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) },
+        )
 
         expect(response.status).toBe(200)
         expect(abortMultipartUpload).not.toHaveBeenCalled()
@@ -432,17 +431,17 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         ;(deleteObject as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("R2 unavailable"))
         ;(prisma.orphanedFile.create as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "orphan-1" })
 
-        const response = await DELETE(new Request(
-            "http://localhost/api/v1/drop/drop-123/file/file-123",
-            {
+        const response = await DELETE(
+            new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
                 method: "DELETE",
                 body: JSON.stringify({ s3UploadId: "upload-123" }),
                 headers: {
                     origin: "http://localhost",
                     "content-type": "application/json",
                 },
-            },
-        ), { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) })
+            }),
+            { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) },
+        )
 
         expect(response.status).toBe(200)
         expect(prisma.orphanedFile.create).toHaveBeenCalledWith({
@@ -477,17 +476,17 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
             },
         })
 
-        const response = await DELETE(new Request(
-            "http://localhost/api/v1/drop/drop-123/file/file-123",
-            {
+        const response = await DELETE(
+            new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
                 method: "DELETE",
                 body: JSON.stringify({ s3UploadId: "upload-123" }),
                 headers: {
                     authorization: "Bearer ak_org-key",
                     "content-type": "application/json",
                 },
-            },
-        ), { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) })
+            }),
+            { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) },
+        )
 
         expect(response.status).toBe(401)
         await expect(response.json()).resolves.toMatchObject({
@@ -527,17 +526,17 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         ;(abortMultipartUpload as ReturnType<typeof vi.fn>).mockResolvedValue(undefined)
         ;(deleteObject as ReturnType<typeof vi.fn>).mockResolvedValue(undefined)
 
-        const response = await DELETE(new Request(
-            "http://localhost/api/v1/drop/drop-123/file/file-123",
-            {
+        const response = await DELETE(
+            new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
                 method: "DELETE",
                 body: JSON.stringify({ s3UploadId: "upload-123" }),
                 headers: {
                     origin: "http://localhost",
                     "content-type": "application/json",
                 },
-            },
-        ), { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) })
+            }),
+            { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) },
+        )
 
         expect(response.status).toBe(200)
         await expect(response.json()).resolves.toEqual({ success: true })
@@ -547,10 +546,10 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
     })
 
     it("uses the dedicated upload-abort limiter", async () => {
-        const limitedResponse = new Response(
-            JSON.stringify({ error: "Too many requests" }),
-            { status: 429, headers: { "content-type": "application/json" } }
-        )
+        const limitedResponse = new Response(JSON.stringify({ error: "Too many requests" }), {
+            status: 429,
+            headers: { "content-type": "application/json" },
+        })
         rateLimit.mockResolvedValue(limitedResponse)
 
         const { DELETE } = await import("./route")
@@ -575,20 +574,21 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
     it("surfaces database failures instead of reporting a false successful abort", async () => {
         const { prisma } = await import("@/lib/prisma")
         const { DELETE } = await import("./route")
-        ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>)
-            .mockRejectedValueOnce(new Error("database unavailable"))
+        ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+            new Error("database unavailable"),
+        )
 
-        const response = await DELETE(new Request(
-            "http://localhost/api/v1/drop/drop-123/file/file-123",
-            {
+        const response = await DELETE(
+            new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
                 method: "DELETE",
                 body: JSON.stringify({ s3UploadId: "upload-123" }),
                 headers: {
                     origin: "http://localhost",
                     "content-type": "application/json",
                 },
-            },
-        ), { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) })
+            }),
+            { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) },
+        )
 
         expect(response.status).toBe(500)
         await expect(response.json()).resolves.toMatchObject({

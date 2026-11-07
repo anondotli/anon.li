@@ -63,11 +63,16 @@ const mockPolicyContext: {
 }
 
 vi.mock("@/lib/route-policy", () => ({
-    withPolicy: (_policy: unknown, handler: (ctx: unknown, routeContext: unknown) => Promise<Response>) =>
-        (request: Request, routeContext?: unknown) => handler({
-            ...mockPolicyContext,
-            request,
-        }, routeContext),
+    withPolicy:
+        (_policy: unknown, handler: (ctx: unknown, routeContext: unknown) => Promise<Response>) =>
+        (request: Request, routeContext?: unknown) =>
+            handler(
+                {
+                    ...mockPolicyContext,
+                    request,
+                },
+                routeContext,
+            ),
     scopeFromContext: (ctx: typeof mockPolicyContext) => ({
         userId: ctx.userId,
         organizationId: ctx.organizationId,
@@ -265,15 +270,17 @@ describe("extension parity routes", () => {
 
     it("stores wrapped drop keys for the authenticated owner", async () => {
         const { POST } = await import("@/app/api/v1/vault/drop-keys/route")
-        const response = await POST(new Request("http://localhost/api/v1/vault/drop-keys", {
-            method: "POST",
-            body: JSON.stringify({
-                drop_id: "drop-123",
-                wrapped_key: "wrapped-key-123456789012345678901234",
-                vault_id: "cmau000000000000000000001",
-                vault_generation: 4,
+        const response = await POST(
+            new Request("http://localhost/api/v1/vault/drop-keys", {
+                method: "POST",
+                body: JSON.stringify({
+                    drop_id: "drop-123",
+                    wrapped_key: "wrapped-key-123456789012345678901234",
+                    vault_id: "cmau000000000000000000001",
+                    vault_generation: 4,
+                }),
             }),
-        }))
+        )
         const payload = await readJson(response)
 
         expect(response.status).toBe(200)
@@ -293,15 +300,17 @@ describe("extension parity routes", () => {
 
     it("rejects wrapped drop key writes with a mismatched vault generation", async () => {
         const { POST } = await import("@/app/api/v1/vault/drop-keys/route")
-        const response = await POST(new Request("http://localhost/api/v1/vault/drop-keys", {
-            method: "POST",
-            body: JSON.stringify({
-                drop_id: "drop-123",
-                wrapped_key: "wrapped-key-123456789012345678901234",
-                vault_id: "cmau000000000000000000001",
-                vault_generation: 3,
+        const response = await POST(
+            new Request("http://localhost/api/v1/vault/drop-keys", {
+                method: "POST",
+                body: JSON.stringify({
+                    drop_id: "drop-123",
+                    wrapped_key: "wrapped-key-123456789012345678901234",
+                    vault_id: "cmau000000000000000000001",
+                    vault_generation: 3,
+                }),
             }),
-        }))
+        )
         const payload = await readJson(response)
 
         expect(response.status).toBe(409)

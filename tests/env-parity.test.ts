@@ -11,36 +11,17 @@ import { relative, resolve } from "path"
  */
 
 // Variables managed by Next.js/Node.js runtime — not ours to validate
-const FRAMEWORK_VARS = new Set([
-    "NODE_ENV",
-    "NEXT_RUNTIME",
-    "NEXT_PHASE",
-    "VERCEL",
-    "VERCEL_ENV",
-    "VERCEL_URL",
-    "CI",
-])
+const FRAMEWORK_VARS = new Set(["NODE_ENV", "NEXT_RUNTIME", "NEXT_PHASE", "VERCEL", "VERCEL_ENV", "VERCEL_URL", "CI"])
 
 // Variables only used in test setup files
-const TEST_ONLY_VARS = new Set([
-    "RESEND_API_KEY",
-])
+const TEST_ONLY_VARS = new Set(["RESEND_API_KEY"])
 
 const ALLOWLIST = new Set([...FRAMEWORK_VARS, ...TEST_ONLY_VARS])
 // Build output, dependencies, tests, and gitignored local-only directories.
 // `scripts/` is gitignored (maintainers' local ops scripts): it is absent in CI,
 // so scanning it locally would make this test disagree with CI. ESLint
 // (eslint.config.mjs) and tsc (tsconfig*.json) ignore it for the same reason.
-const IGNORED_SOURCE_DIRS = new Set([
-    ".git",
-    ".next",
-    ".vercel",
-    "build",
-    "node_modules",
-    "out",
-    "scripts",
-    "tests",
-])
+const IGNORED_SOURCE_DIRS = new Set([".git", ".next", ".vercel", "build", "node_modules", "out", "scripts", "tests"])
 
 function findSourceFiles(root: string, directory = root): string[] {
     const files: string[] = []
@@ -123,7 +104,10 @@ describe("env parity", () => {
             }
         }
 
-        expect(undeclared, `Undeclared env vars found. Add them to lib/env.ts or the test allowlist:\n${undeclared.join("\n")}`).toEqual([])
+        expect(
+            undeclared,
+            `Undeclared env vars found. Add them to lib/env.ts or the test allowlist:\n${undeclared.join("\n")}`,
+        ).toEqual([])
     })
 
     it("documents every server env schema key in .env.example", () => {

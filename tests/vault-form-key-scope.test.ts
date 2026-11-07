@@ -78,13 +78,7 @@ describe("legacy form-key write scope", () => {
             },
             select: { id: true },
         })
-        expect(persistOwnedFormKey).toHaveBeenCalledWith(
-            prisma,
-            "user-1",
-            "form-1",
-            "e".repeat(32),
-            3,
-        )
+        expect(persistOwnedFormKey).toHaveBeenCalledWith(prisma, "user-1", "form-1", "e".repeat(32), 3)
     })
 
     it("rejects an organization form created by the same user", async () => {

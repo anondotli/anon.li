@@ -138,9 +138,13 @@ describe("DeletionService", () => {
         expect(mocks.domainDeleteMany).toHaveBeenCalledWith({ where: { userId: "user_123", organizationId: null } })
         expect(mocks.formDeleteMany).toHaveBeenCalledWith({ where: { userId: "user_123", organizationId: null } })
         expect(mocks.dropDeleteMany).toHaveBeenCalledWith({ where: { userId: "user_123", organizationId: null } })
-        expect(mocks.dropOwnerKeyDeleteMany).toHaveBeenCalledWith({ where: { userId: "user_123", organizationId: null } })
+        expect(mocks.dropOwnerKeyDeleteMany).toHaveBeenCalledWith({
+            where: { userId: "user_123", organizationId: null },
+        })
         expect(mocks.recipientDeleteMany).toHaveBeenCalledWith({ where: { userId: "user_123", organizationId: null } })
-        expect(mocks.subscriptionDeleteMany).toHaveBeenCalledWith({ where: { userId: "user_123", organizationId: null } })
+        expect(mocks.subscriptionDeleteMany).toHaveBeenCalledWith({
+            where: { userId: "user_123", organizationId: null },
+        })
         expect(mocks.deletionRequestUpdate).toHaveBeenCalledWith({
             where: { id: "dr_123" },
             data: { status: "active_systems_deleted", completedAt: expect.any(Date) },
@@ -194,13 +198,17 @@ describe("DeletionService", () => {
 
         it("cancels billable personal Stripe subscriptions before revoking sessions", async () => {
             mocks.deletionRequestFindUnique.mockResolvedValue(pendingRequest)
-            mocks.subscriptionFindMany.mockResolvedValueOnce([{ id: "sub_local_1", providerSubscriptionId: "sub_stripe_1" }])
+            mocks.subscriptionFindMany.mockResolvedValueOnce([
+                { id: "sub_local_1", providerSubscriptionId: "sub_stripe_1" },
+            ])
 
             await DeletionService.requestDeletion("user_123")
 
-            expect(mocks.subscriptionFindMany).toHaveBeenCalledWith(expect.objectContaining({
-                where: expect.objectContaining({ userId: "user_123", organizationId: null, provider: "stripe" }),
-            }))
+            expect(mocks.subscriptionFindMany).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    where: expect.objectContaining({ userId: "user_123", organizationId: null, provider: "stripe" }),
+                }),
+            )
             expect(mocks.stripeCancel).toHaveBeenCalledWith("sub_stripe_1")
             expect(mocks.stripeCancel.mock.invocationCallOrder[0]).toBeLessThan(
                 mocks.sessionDeleteMany.mock.invocationCallOrder[0]!,
@@ -212,8 +220,12 @@ describe("DeletionService", () => {
         })
 
         it("treats an already-canceled Stripe subscription as done", async () => {
-            mocks.subscriptionFindMany.mockResolvedValueOnce([{ id: "sub_local_1", providerSubscriptionId: "sub_stripe_1" }])
-            mocks.stripeCancel.mockRejectedValueOnce(Object.assign(new Error("already canceled"), { code: "subscription_canceled" }))
+            mocks.subscriptionFindMany.mockResolvedValueOnce([
+                { id: "sub_local_1", providerSubscriptionId: "sub_stripe_1" },
+            ])
+            mocks.stripeCancel.mockRejectedValueOnce(
+                Object.assign(new Error("already canceled"), { code: "subscription_canceled" }),
+            )
             mocks.stripeRetrieve.mockResolvedValueOnce({ status: "canceled" })
 
             await expect(DeletionService.cancelPersonalStripeSubscriptions("user_123")).resolves.toBeUndefined()
@@ -221,15 +233,21 @@ describe("DeletionService", () => {
         })
 
         it("treats a subscription missing on Stripe as done", async () => {
-            mocks.subscriptionFindMany.mockResolvedValueOnce([{ id: "sub_local_1", providerSubscriptionId: "sub_stripe_1" }])
-            mocks.stripeCancel.mockRejectedValueOnce(Object.assign(new Error("No such subscription"), { code: "resource_missing" }))
+            mocks.subscriptionFindMany.mockResolvedValueOnce([
+                { id: "sub_local_1", providerSubscriptionId: "sub_stripe_1" },
+            ])
+            mocks.stripeCancel.mockRejectedValueOnce(
+                Object.assign(new Error("No such subscription"), { code: "resource_missing" }),
+            )
 
             await expect(DeletionService.cancelPersonalStripeSubscriptions("user_123")).resolves.toBeUndefined()
             expect(mocks.stripeRetrieve).not.toHaveBeenCalled()
         })
 
         it("aborts deletion without revoking sessions or erasing data when cancellation fails", async () => {
-            mocks.subscriptionFindMany.mockResolvedValueOnce([{ id: "sub_local_1", providerSubscriptionId: "sub_stripe_1" }])
+            mocks.subscriptionFindMany.mockResolvedValueOnce([
+                { id: "sub_local_1", providerSubscriptionId: "sub_stripe_1" },
+            ])
             mocks.stripeCancel.mockRejectedValueOnce(new Error("Stripe is down"))
             mocks.stripeRetrieve.mockRejectedValueOnce(new Error("Stripe is down"))
 

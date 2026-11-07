@@ -67,7 +67,9 @@ describe("one-question flow on the last question", () => {
         expect(screen.getByText("Pick one")).toBeTruthy()
 
         act(() => {
-            document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))
+            document.body.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+            )
         })
         expect(screen.getByText("Your name")).toBeTruthy()
     })

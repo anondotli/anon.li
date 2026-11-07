@@ -11,11 +11,7 @@ import { getAdminAliasDetail } from "@/lib/data/admin"
 import { AliasActions } from "./alias-actions"
 import { ArrowLeft, Mail, MailX, Clock, Tag, FileText, Globe, Inbox, Users } from "lucide-react"
 
-export default async function AliasDetailPage({
-    params
-}: {
-    params: Promise<{ aliasId: string }>
-}) {
+export default async function AliasDetailPage({ params }: { params: Promise<{ aliasId: string }> }) {
     const { aliasId } = await params
     const data = await getAdminAliasDetail(aliasId)
 
@@ -30,7 +26,7 @@ export default async function AliasDetailPage({
             <div className="flex items-center gap-4">
                 <Button variant="ghost" size="sm" asChild>
                     <Link href="/admin/aliases">
-                        <ArrowLeft className="h-4 w-4 mr-2" />
+                        <ArrowLeft className="mr-2 h-4 w-4" />
                         Back to Aliases
                     </Link>
                 </Button>
@@ -39,7 +35,16 @@ export default async function AliasDetailPage({
             <PageHeader
                 title={alias.email}
                 description="Alias details and statistics"
-                actions={<AliasActions alias={{ id: alias.id, email: alias.email, active: alias.active, takenDown: alias.takenDownAt !== null }} />}
+                actions={
+                    <AliasActions
+                        alias={{
+                            id: alias.id,
+                            email: alias.email,
+                            active: alias.active,
+                            takenDown: alias.takenDownAt !== null,
+                        }}
+                    />
+                }
             />
 
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -85,7 +90,7 @@ export default async function AliasDetailPage({
                         <CardTitle className="text-sm font-medium">Status</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <Badge variant={alias.active ? "default" : "secondary"} className="text-lg px-3 py-1">
+                        <Badge variant={alias.active ? "default" : "secondary"} className="px-3 py-1 text-lg">
                             {alias.active ? "Active" : "Inactive"}
                         </Badge>
                     </CardContent>
@@ -98,35 +103,35 @@ export default async function AliasDetailPage({
                         <CardTitle>Alias Information</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="flex justify-between items-start">
-                            <span className="text-muted-foreground flex items-center gap-2">
+                        <div className="flex items-start justify-between">
+                            <span className="flex items-center gap-2 text-muted-foreground">
                                 <Mail className="h-4 w-4" /> Email
                             </span>
-                            <span className="font-mono text-right">{alias.email}</span>
+                            <span className="text-right font-mono">{alias.email}</span>
                         </div>
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">Format</span>
                             <Badge variant="outline">{alias.format}</Badge>
                         </div>
                         {alias.encryptedLabel && (
-                            <div className="flex justify-between items-start">
-                                <span className="text-muted-foreground flex items-center gap-2">
+                            <div className="flex items-start justify-between">
+                                <span className="flex items-center gap-2 text-muted-foreground">
                                     <Tag className="h-4 w-4" /> Label
                                 </span>
                                 <Badge variant="outline">Encrypted</Badge>
                             </div>
                         )}
                         {alias.encryptedNote && (
-                            <div className="flex justify-between items-start">
-                                <span className="text-muted-foreground flex items-center gap-2">
+                            <div className="flex items-start justify-between">
+                                <span className="flex items-center gap-2 text-muted-foreground">
                                     <FileText className="h-4 w-4" /> Note
                                 </span>
                                 <Badge variant="outline">Encrypted</Badge>
                             </div>
                         )}
                         {(alias.legacyLabel || alias.legacyNote) && (
-                            <div className="flex justify-between items-start">
-                                <span className="text-muted-foreground flex items-center gap-2">
+                            <div className="flex items-start justify-between">
+                                <span className="flex items-center gap-2 text-muted-foreground">
                                     <FileText className="h-4 w-4" /> Legacy metadata
                                 </span>
                                 <Badge variant="secondary">Pending user vault migration</Badge>
@@ -144,15 +149,15 @@ export default async function AliasDetailPage({
                         <CardTitle>Related Resources</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="p-3 rounded-lg bg-muted/50">
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                        <div className="rounded-lg bg-muted/50 p-3">
+                            <div className="mb-1 flex items-center gap-2 text-sm text-muted-foreground">
                                 <Users className="h-4 w-4" /> Owner
                             </div>
                             <UserLink user={alias.user} />
                         </div>
 
-                        <div className="p-3 rounded-lg bg-muted/50">
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                        <div className="rounded-lg bg-muted/50 p-3">
+                            <div className="mb-1 flex items-center gap-2 text-sm text-muted-foreground">
                                 <Inbox className="h-4 w-4" /> Recipients
                             </div>
                             {alias.recipients.length > 0 ? (
@@ -167,7 +172,8 @@ export default async function AliasDetailPage({
                                                     {recipient.email}
                                                 </Link>
                                                 <div className="text-xs text-muted-foreground">
-                                                    {recipient.isPrimary ? "Primary" : `Route ${recipient.ordinal + 1}`} · {recipient.source}
+                                                    {recipient.isPrimary ? "Primary" : `Route ${recipient.ordinal + 1}`}{" "}
+                                                    · {recipient.source}
                                                 </div>
                                             </div>
                                             <VerificationBadge verified={recipient.verified} size="sm" />
@@ -179,8 +185,8 @@ export default async function AliasDetailPage({
                             )}
                         </div>
 
-                        <div className="p-3 rounded-lg bg-muted/50">
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                        <div className="rounded-lg bg-muted/50 p-3">
+                            <div className="mb-1 flex items-center gap-2 text-sm text-muted-foreground">
                                 <Globe className="h-4 w-4" /> Domain
                             </div>
                             {domain ? (

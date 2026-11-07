@@ -54,7 +54,7 @@ export async function GET() {
                         createdAt: true,
                     },
                 },
-            }
+            },
         })
 
         if (!user) {
@@ -186,7 +186,7 @@ export async function GET() {
                 currentPeriodEnd: primarySub?.currentPeriodEnd ?? null,
                 cancelAtPeriodEnd: primarySub?.cancelAtPeriodEnd ?? false,
             },
-            subscriptions: user.subscriptions.map(subscription => ({
+            subscriptions: user.subscriptions.map((subscription) => ({
                 ...subscription,
                 currentPeriodStart: subscription.currentPeriodStart?.toISOString() ?? null,
                 currentPeriodEnd: subscription.currentPeriodEnd?.toISOString() ?? null,
@@ -204,7 +204,7 @@ export async function GET() {
                 dropCount: drops.length,
                 formCount: forms.length,
             },
-            aliases: aliases.map(alias => ({
+            aliases: aliases.map((alias) => ({
                 email: alias.email,
                 localPart: alias.localPart,
                 domain: alias.domain,
@@ -214,15 +214,15 @@ export async function GET() {
                 createdAt: alias.createdAt.toISOString(),
                 updatedAt: alias.updatedAt.toISOString(),
             })),
-            domains: domains.map(domain => ({
+            domains: domains.map((domain) => ({
                 ...domain,
                 createdAt: domain.createdAt.toISOString(),
                 updatedAt: domain.updatedAt.toISOString(),
             })),
-            drops: drops.map(drop => ({
+            drops: drops.map((drop) => ({
                 ...drop,
                 totalSize: drop.files.reduce((sum, f) => sum + Number(f.size), 0),
-                files: drop.files.map(f => ({
+                files: drop.files.map((f) => ({
                     ...f,
                     size: Number(f.size),
                 })),
@@ -231,18 +231,18 @@ export async function GET() {
                 createdAt: drop.createdAt.toISOString(),
                 updatedAt: drop.updatedAt.toISOString(),
             })),
-            forms: forms.map(form => ({
+            forms: forms.map((form) => ({
                 ...form,
                 closesAt: form.closesAt?.toISOString() ?? null,
                 deletedAt: form.deletedAt?.toISOString() ?? null,
                 createdAt: form.createdAt.toISOString(),
                 updatedAt: form.updatedAt.toISOString(),
             })),
-            recipients: recipients.map(r => ({
+            recipients: recipients.map((r) => ({
                 ...r,
                 createdAt: r.createdAt.toISOString(),
             })),
-            apiKeys: apiKeys.map(key => ({
+            apiKeys: apiKeys.map((key) => ({
                 prefix: key.keyPrefix,
                 label: key.label,
                 createdAt: key.createdAt.toISOString(),
@@ -258,9 +258,6 @@ export async function GET() {
         })
     } catch (error) {
         logger.error("Error exporting user data", error)
-        return NextResponse.json(
-            { error: "Failed to export data" },
-            { status: 500 }
-        )
+        return NextResponse.json({ error: "Failed to export data" }, { status: 500 })
     }
 }

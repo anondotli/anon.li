@@ -12,20 +12,18 @@ import { createFormSchema, listFormsQuerySchema } from "@/lib/validations/form"
 import { getFormOwnerEntitlements } from "@/lib/services/form-entitlements"
 import { prisma } from "@/lib/prisma"
 import { UpgradeRequiredError } from "@/lib/api-error-utils"
-import {
-    vaultGenerationSchema,
-    vaultIdSchema,
-    wrappedFormKeySchema,
-} from "@/lib/vault/validation"
+import { vaultGenerationSchema, vaultIdSchema, wrappedFormKeySchema } from "@/lib/vault/validation"
 
-const createBodySchema = createFormSchema.and(z.object({
-    wrappedPrivateKey: wrappedFormKeySchema,
-    vaultGeneration: vaultGenerationSchema,
-    vaultId: vaultIdSchema.optional(),
-    // Organization forms are wrapped to this exact shared-vault generation.
-    // FormService verifies it again while holding the organization row lock.
-    orgKeyGeneration: z.number().int().positive().optional(),
-}))
+const createBodySchema = createFormSchema.and(
+    z.object({
+        wrappedPrivateKey: wrappedFormKeySchema,
+        vaultGeneration: vaultGenerationSchema,
+        vaultId: vaultIdSchema.optional(),
+        // Organization forms are wrapped to this exact shared-vault generation.
+        // FormService verifies it again while holding the organization row lock.
+        orgKeyGeneration: z.number().int().positive().optional(),
+    }),
+)
 
 export const GET = withPolicy(
     {
@@ -45,7 +43,13 @@ export const GET = withPolicy(
             includeDeleted: url.searchParams.get("includeDeleted"),
         })
         if (!parsed.success) {
-            return apiError("Invalid query", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400, zodErrorToDetails(parsed.error))
+            return apiError(
+                "Invalid query",
+                ErrorCodes.VALIDATION_ERROR,
+                ctx.requestId,
+                400,
+                zodErrorToDetails(parsed.error),
+            )
         }
 
         const scope = scopeFromContext(ctx)
@@ -73,14 +77,19 @@ export const GET = withPolicy(
             updated_at: f.updatedAt.toISOString(),
         }))
 
-        return apiList(data, ctx.requestId, { total: result.total, limit: parsed.data.limit, offset: parsed.data.offset }, {
-            plan: {
-                forms_limit: limits.forms,
-                submissions_per_month: limits.submissionsPerMonth,
-                submissions_used_current_month: submissionsUsedCurrentMonth,
-                retention_days: limits.retentionDays,
+        return apiList(
+            data,
+            ctx.requestId,
+            { total: result.total, limit: parsed.data.limit, offset: parsed.data.offset },
+            {
+                plan: {
+                    forms_limit: limits.forms,
+                    submissions_per_month: limits.submissionsPerMonth,
+                    submissions_used_current_month: submissionsUsedCurrentMonth,
+                    retention_days: limits.retentionDays,
+                },
             },
-        })
+        )
     },
 )
 
@@ -101,7 +110,13 @@ export const POST = withPolicy(
         const body = await ctx.request.json().catch(() => null)
         const validation = createBodySchema.safeParse(body)
         if (!validation.success) {
-            return apiError("Validation failed", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400, zodErrorToDetails(validation.error))
+            return apiError(
+                "Validation failed",
+                ErrorCodes.VALIDATION_ERROR,
+                ctx.requestId,
+                400,
+                zodErrorToDetails(validation.error),
+            )
         }
 
         const scope = scopeFromContext(ctx)
@@ -127,7 +142,7 @@ export const POST = withPolicy(
                     vaultId: validation.data.vaultId,
                     vaultGeneration: validation.data.vaultGeneration,
                 }),
-                ctx.requestId
+                ctx.requestId,
             )
             if (identityError) return identityError
         }
@@ -136,21 +151,20 @@ export const POST = withPolicy(
             const { vaultId: _vaultId, ...input } = validation.data
             void _vaultId
             const form = await FormService.createForm(scope, input)
-            return apiSuccess({
-                id: form.id,
-                title: form.title,
-                public_key: form.publicKey,
-                created_at: form.createdAt.toISOString(),
-            }, ctx.requestId)
+            return apiSuccess(
+                {
+                    id: form.id,
+                    title: form.title,
+                    public_key: form.publicKey,
+                    created_at: form.createdAt.toISOString(),
+                },
+                ctx.requestId,
+            )
         } catch (error) {
             if (error instanceof UpgradeRequiredError) {
-                return apiError(
-                    error.message,
-                    ErrorCodes.PAYMENT_REQUIRED,
-                    ctx.requestId,
-                    402,
-                    { upgrade: error.details },
-                )
+                return apiError(error.message, ErrorCodes.PAYMENT_REQUIRED, ctx.requestId, 402, {
+                    upgrade: error.details,
+                })
             }
             throw error
         }

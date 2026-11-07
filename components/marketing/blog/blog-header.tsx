@@ -8,26 +8,16 @@ interface BlogHeaderProps {
     summary?: string
 }
 
-export function BlogHeader({
-    title,
-    publishedAt,
-    author,
-    readingTime,
-    summary,
-}: BlogHeaderProps) {
+export function BlogHeader({ title, publishedAt, author, readingTime, summary }: BlogHeaderProps) {
     return (
         <header className="mb-12 space-y-6">
-            <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight leading-[1.1]">
+            <h1 className="font-serif text-3xl leading-[1.1] font-medium tracking-tight sm:text-4xl md:text-5xl">
                 {title}
             </h1>
 
-            {summary && (
-                <p className="text-xl text-muted-foreground font-light leading-relaxed max-w-2xl">
-                    {summary}
-                </p>
-            )}
+            {summary && <p className="max-w-2xl text-xl leading-relaxed font-light text-muted-foreground">{summary}</p>}
 
-            <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground pt-2">
+            <div className="flex flex-wrap items-center gap-4 pt-2 text-sm text-muted-foreground">
                 {publishedAt && (
                     <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4" />
@@ -56,7 +46,7 @@ export function BlogHeader({
                 )}
             </div>
 
-            <div className="h-px bg-border/50 mt-6" />
+            <div className="mt-6 h-px bg-border/50" />
         </header>
     )
 }

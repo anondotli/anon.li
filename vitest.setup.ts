@@ -1,19 +1,19 @@
-import { afterEach, vi } from 'vitest'
+import { afterEach, vi } from "vitest"
 
 // Prevent server-only from crashing in test environment
-vi.mock('server-only', () => ({}))
+vi.mock("server-only", () => ({}))
 
 // Mock @/lib/prisma globally so any test that transitively imports it never
 // constructs a real client (Prisma 7 throws PrismaClientConstructorValidationError
 // when DATABASE_URL is absent) or opens a connection. Per-file mocks override
 // this stub with their specific implementations.
-vi.mock('@/lib/prisma', () => ({
+vi.mock("@/lib/prisma", () => ({
   prisma: {},
 }))
 
 // Mock @/lib/resend globally so tests that transitively import it never render
 // React Email templates or construct a Resend client. Per-file mocks override it.
-vi.mock('@/lib/resend', () => ({
+vi.mock("@/lib/resend", () => ({
   getResendClient: vi.fn(),
   sendWelcomeEmail: vi.fn().mockResolvedValue({ success: true }),
   sendAccountVerificationEmail: vi.fn().mockResolvedValue({ success: true }),
@@ -39,40 +39,40 @@ vi.mock('@/lib/resend', () => ({
 // module load time) gets valid values regardless of import order across test files.
 // Keep test output readable; tests that assert on log output opt back in with
 // vi.stubEnv('LOG_LEVEL', 'debug').
-process.env.LOG_LEVEL ??= 'silent'
-process.env.NEXT_PUBLIC_APP_URL ??= 'http://localhost:3000'
-process.env.RESEND_API_KEY ??= 're_123456789'
+process.env.LOG_LEVEL ??= "silent"
+process.env.NEXT_PUBLIC_APP_URL ??= "http://localhost:3000"
+process.env.RESEND_API_KEY ??= "re_123456789"
 // Infra/crypto config is required in all environments (see lib/env.ts). Seed
 // fake-but-valid values so modules that read them at import/use don't break. The
 // Upstash REST client makes no network call at construction, and tests that
 // exercise rate limiting / Redis idempotency mock @upstash/redis or @/lib/rate-limit.
-process.env.UPSTASH_REDIS_REST_URL ??= 'https://test.upstash.io'
-process.env.UPSTASH_REDIS_REST_TOKEN ??= 'test_token'
-process.env.TURNSTILE_SECRET_KEY ??= 'test_turnstile_secret'
-process.env.STRIPE_SECRET_KEY ??= 'sk_test_vitest'
-process.env.IP_HASH_PEPPER ??= 'test-ip-pepper-with-at-least-thirty-two-characters'
-process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ??= 'test_turnstile_site_key'
-process.env.REPORT_ENCRYPTION_KEY ??= 'a'.repeat(64)
-process.env.DKIM_ENCRYPTION_KEY ??= 'b'.repeat(64)
-process.env.STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID ??= 'price_bundle_plus_monthly'
-process.env.STRIPE_BUNDLE_PLUS_YEARLY_PRICE_ID ??= 'price_bundle_plus_yearly'
-process.env.STRIPE_BUNDLE_PRO_MONTHLY_PRICE_ID ??= 'price_bundle_pro_monthly'
-process.env.STRIPE_BUNDLE_PRO_YEARLY_PRICE_ID ??= 'price_bundle_pro_yearly'
-process.env.STRIPE_ALIAS_PLUS_MONTHLY_PRICE_ID ??= 'price_alias_plus_monthly'
-process.env.STRIPE_ALIAS_PLUS_YEARLY_PRICE_ID ??= 'price_alias_plus_yearly'
-process.env.STRIPE_ALIAS_PRO_MONTHLY_PRICE_ID ??= 'price_alias_pro_monthly'
-process.env.STRIPE_ALIAS_PRO_YEARLY_PRICE_ID ??= 'price_alias_pro_yearly'
-process.env.STRIPE_DROP_PLUS_MONTHLY_PRICE_ID ??= 'price_drop_plus_monthly'
-process.env.STRIPE_DROP_PLUS_YEARLY_PRICE_ID ??= 'price_drop_plus_yearly'
-process.env.STRIPE_DROP_PRO_MONTHLY_PRICE_ID ??= 'price_drop_pro_monthly'
-process.env.STRIPE_DROP_PRO_YEARLY_PRICE_ID ??= 'price_drop_pro_yearly'
+process.env.UPSTASH_REDIS_REST_URL ??= "https://test.upstash.io"
+process.env.UPSTASH_REDIS_REST_TOKEN ??= "test_token"
+process.env.TURNSTILE_SECRET_KEY ??= "test_turnstile_secret"
+process.env.STRIPE_SECRET_KEY ??= "sk_test_vitest"
+process.env.IP_HASH_PEPPER ??= "test-ip-pepper-with-at-least-thirty-two-characters"
+process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ??= "test_turnstile_site_key"
+process.env.REPORT_ENCRYPTION_KEY ??= "a".repeat(64)
+process.env.DKIM_ENCRYPTION_KEY ??= "b".repeat(64)
+process.env.STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID ??= "price_bundle_plus_monthly"
+process.env.STRIPE_BUNDLE_PLUS_YEARLY_PRICE_ID ??= "price_bundle_plus_yearly"
+process.env.STRIPE_BUNDLE_PRO_MONTHLY_PRICE_ID ??= "price_bundle_pro_monthly"
+process.env.STRIPE_BUNDLE_PRO_YEARLY_PRICE_ID ??= "price_bundle_pro_yearly"
+process.env.STRIPE_ALIAS_PLUS_MONTHLY_PRICE_ID ??= "price_alias_plus_monthly"
+process.env.STRIPE_ALIAS_PLUS_YEARLY_PRICE_ID ??= "price_alias_plus_yearly"
+process.env.STRIPE_ALIAS_PRO_MONTHLY_PRICE_ID ??= "price_alias_pro_monthly"
+process.env.STRIPE_ALIAS_PRO_YEARLY_PRICE_ID ??= "price_alias_pro_yearly"
+process.env.STRIPE_DROP_PLUS_MONTHLY_PRICE_ID ??= "price_drop_plus_monthly"
+process.env.STRIPE_DROP_PLUS_YEARLY_PRICE_ID ??= "price_drop_plus_yearly"
+process.env.STRIPE_DROP_PRO_MONTHLY_PRICE_ID ??= "price_drop_pro_monthly"
+process.env.STRIPE_DROP_PRO_YEARLY_PRICE_ID ??= "price_drop_pro_yearly"
 
 // Node 25+ ships its own Web Storage globals, which are unusable (undefined)
 // without --localstorage-file and shadow jsdom's implementation. Point the
 // globals back at jsdom's storage so browser-side tests behave like a browser.
 const jsdomWindow = (globalThis as { jsdom?: { window: Window } }).jsdom?.window
 if (jsdomWindow) {
-  for (const key of ['localStorage', 'sessionStorage'] as const) {
+  for (const key of ["localStorage", "sessionStorage"] as const) {
     Object.defineProperty(globalThis, key, {
       configurable: true,
       get: () => jsdomWindow[key],
@@ -84,10 +84,10 @@ if (jsdomWindow) {
 // `@vitest-environment jsdom` docblock); node-environment tests skip them.
 
 // Mock matchMedia
-if (typeof window !== 'undefined') {
-  Object.defineProperty(window, 'matchMedia', {
+if (typeof window !== "undefined") {
+  Object.defineProperty(window, "matchMedia", {
     writable: true,
-    value: vi.fn().mockImplementation(query => ({
+    value: vi.fn().mockImplementation((query) => ({
       matches: false,
       media: query,
       onchange: null,
@@ -101,7 +101,7 @@ if (typeof window !== 'undefined') {
 }
 
 // Mock ResizeObserver
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
     observe: vi.fn(),
     unobserve: vi.fn(),
@@ -114,7 +114,7 @@ if (typeof window !== 'undefined') {
 // a finished test runs after its jsdom environment is torn down.
 if (jsdomWindow) {
   afterEach(async () => {
-    const { cleanup } = await import('@testing-library/react')
+    const { cleanup } = await import("@testing-library/react")
     cleanup()
   })
 }

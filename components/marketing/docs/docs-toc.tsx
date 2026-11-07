@@ -23,7 +23,7 @@ export function DocsTableOfContents({ headings }: DocsTableOfContentsProps) {
                     }
                 })
             },
-            { rootMargin: "-80px 0% -80% 0%" }
+            { rootMargin: "-80px 0% -80% 0%" },
         )
 
         headings.forEach(({ id }) => {
@@ -39,9 +39,9 @@ export function DocsTableOfContents({ headings }: DocsTableOfContentsProps) {
     }
 
     return (
-        <div className="hidden xl:block w-56 shrink-0">
-            <div className="sticky top-24 pl-8 border-l border-border/40">
-                <h4 className="font-medium text-sm uppercase tracking-wider text-muted-foreground mb-4">
+        <div className="hidden w-56 shrink-0 xl:block">
+            <div className="sticky top-24 border-l border-border/40 pl-8">
+                <h4 className="mb-4 text-sm font-medium tracking-wider text-muted-foreground uppercase">
                     On this page
                 </h4>
                 <nav className="space-y-1">
@@ -50,11 +50,11 @@ export function DocsTableOfContents({ headings }: DocsTableOfContentsProps) {
                             key={heading.id}
                             href={`#${heading.id}`}
                             className={cn(
-                                "block text-sm py-1 transition-colors duration-200",
+                                "block py-1 text-sm transition-colors duration-200",
                                 heading.level === 3 && "pl-4",
                                 activeId === heading.id
-                                    ? "text-primary font-medium"
-                                    : "text-muted-foreground hover:text-foreground"
+                                    ? "font-medium text-primary"
+                                    : "text-muted-foreground hover:text-foreground",
                             )}
                         >
                             {heading.text}

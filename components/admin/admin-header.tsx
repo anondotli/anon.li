@@ -4,13 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { Shield, Menu, LogOut, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-    SheetDescription,
-} from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { ModeToggle } from "@/components/shared/mode-toggle"
 import { AdminNav } from "./admin-nav"
 import { OPEN_COMMAND_PALETTE_EVENT } from "./command-palette"
@@ -24,12 +18,7 @@ export function AdminHeader() {
         <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-md">
             <div className="container flex h-16 items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="md:hidden"
-                        onClick={() => setMobileOpen(true)}
-                    >
+                    <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileOpen(true)}>
                         <Menu className="h-5 w-5" />
                         <span className="sr-only">Open menu</span>
                     </Button>
@@ -52,12 +41,7 @@ export function AdminHeader() {
                             ⌘K
                         </kbd>
                     </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={openPalette}
-                        className="sm:hidden"
-                    >
+                    <Button variant="ghost" size="icon" onClick={openPalette} className="sm:hidden">
                         <Search className="h-5 w-5" />
                         <span className="sr-only">Search</span>
                     </Button>
@@ -76,16 +60,14 @@ export function AdminHeader() {
 
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetContent side="left" className="w-64 p-0">
-                    <SheetHeader className="px-6 pt-6 pb-4 border-b">
+                    <SheetHeader className="border-b px-6 pt-6 pb-4">
                         <SheetTitle className="flex items-center gap-2">
                             <Shield className="h-5 w-5 text-destructive" />
                             Admin Panel
                         </SheetTitle>
-                        <SheetDescription className="sr-only">
-                            Admin navigation menu
-                        </SheetDescription>
+                        <SheetDescription className="sr-only">Admin navigation menu</SheetDescription>
                     </SheetHeader>
-                    <div className="px-4 py-4 overflow-y-auto" onClick={() => setMobileOpen(false)}>
+                    <div className="overflow-y-auto px-4 py-4" onClick={() => setMobileOpen(false)}>
                         <AdminNav />
                     </div>
                 </SheetContent>

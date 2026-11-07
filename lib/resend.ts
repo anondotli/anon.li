@@ -49,16 +49,19 @@ export async function sendWelcomeEmail(email: string, userId: string) {
         const resend = getResendClient()
         const { WelcomeEmail } = await import("@/components/email/welcome")
 
-        const { data, error } = await resend.emails.send({
-            from: emailFrom(),
-            to: email,
-            subject: "Welcome to anon.li — your privacy toolkit is ready",
-            react: React.createElement(WelcomeEmail),
-        }, {
-            // Sent from either the create hook or the verification hook; the
-            // key collapses any overlap (e.g. a double-clicked verify link).
-            idempotencyKey: `welcome/${userId}`,
-        })
+        const { data, error } = await resend.emails.send(
+            {
+                from: emailFrom(),
+                to: email,
+                subject: "Welcome to anon.li — your privacy toolkit is ready",
+                react: React.createElement(WelcomeEmail),
+            },
+            {
+                // Sent from either the create hook or the verification hook; the
+                // key collapses any overlap (e.g. a double-clicked verify link).
+                idempotencyKey: `welcome/${userId}`,
+            },
+        )
 
         if (error) {
             logger.error("Failed to send welcome email", error)
@@ -128,10 +131,10 @@ export async function sendSubscriptionCanceledEmail(email: string, expiryDate: D
     try {
         const resend = getResendClient()
         const { SubscriptionCanceledEmail } = await import("@/components/email/subscription-canceled")
-        const formattedDate = expiryDate.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
+        const formattedDate = expiryDate.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
         })
 
         const { data, error } = await resend.emails.send({
@@ -347,12 +350,7 @@ export async function sendOrganizationInvitationEmail(
  * be keyless (`/d/{id}?r={token}`) — the decryption key never travels through
  * email. The download page immediately scrubs the access token from history.
  */
-export async function sendDropSharedEmail(
-    email: string,
-    url: string,
-    senderName: string,
-    passwordProtected: boolean,
-) {
+export async function sendDropSharedEmail(email: string, url: string, senderName: string, passwordProtected: boolean) {
     try {
         const resend = getResendClient()
         const { DropSharedEmail } = await import("@/components/email/drop-shared")
@@ -382,10 +380,10 @@ export async function sendDropSharedEmail(
 }
 
 interface SendEmailProps {
-    to: string;
-    subject: string;
-    react: React.ReactElement;
-    from?: string;
+    to: string
+    subject: string
+    react: React.ReactElement
+    from?: string
 }
 
 export async function sendEmail({ to, subject, react, from = emailFrom() }: SendEmailProps) {
@@ -446,7 +444,8 @@ export async function sendDowngradeWarningEmail(
     try {
         const resend = getResendClient()
         const { DowngradeWarningEmail } = await import("@/components/email/downgrade-warning")
-        const formatDate = (d: Date) => d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+        const formatDate = (d: Date) =>
+            d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
 
         const { data, error } = await resend.emails.send({
             from: emailFrom(),
@@ -484,7 +483,11 @@ export async function sendResourcesScheduledForRemovalEmail(
     try {
         const resend = getResendClient()
         const { ResourcesScheduledRemovalEmail } = await import("@/components/email/resources-scheduled-removal")
-        const formattedDate = deletionDate.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+        const formattedDate = deletionDate.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+        })
 
         const { data, error } = await resend.emails.send({
             from: emailFrom(),
@@ -544,7 +547,7 @@ export async function sendResourcesDeletedEmail(
 
 export async function sendCryptoPaymentConfirmationEmail(
     email: string,
-    details: { product: string; tier: string; periodEnd: Date }
+    details: { product: string; tier: string; periodEnd: Date },
 ) {
     try {
         const resend = getResendClient()
@@ -584,15 +587,18 @@ export async function sendDripDay1Email(email: string, userId: string) {
         const { DripDay1Email } = await import("@/components/email/drip-day1")
         const unsub = buildUnsubscribeUrl(userId)
 
-        const { data, error } = await resend.emails.send({
-            from: emailFrom(),
-            to: email,
-            subject: "Create your first anon.li alias in 30 seconds",
-            react: React.createElement(DripDay1Email, { unsubscribeUrl: unsub }),
-            headers: unsubscribeHeaders(userId),
-        }, {
-            idempotencyKey: `drip-day-1/${userId}`,
-        })
+        const { data, error } = await resend.emails.send(
+            {
+                from: emailFrom(),
+                to: email,
+                subject: "Create your first anon.li alias in 30 seconds",
+                react: React.createElement(DripDay1Email, { unsubscribeUrl: unsub }),
+                headers: unsubscribeHeaders(userId),
+            },
+            {
+                idempotencyKey: `drip-day-1/${userId}`,
+            },
+        )
 
         if (error) {
             logger.error("Failed to send drip day-1 email", error)
@@ -612,15 +618,18 @@ export async function sendDripDay3Email(email: string, userId: string) {
         const { DripDay3Email } = await import("@/components/email/drip-day3")
         const unsub = buildUnsubscribeUrl(userId)
 
-        const { data, error } = await resend.emails.send({
-            from: emailFrom(),
-            to: email,
-            subject: "Send a file with end-to-end encryption",
-            react: React.createElement(DripDay3Email, { unsubscribeUrl: unsub }),
-            headers: unsubscribeHeaders(userId),
-        }, {
-            idempotencyKey: `drip-day-3/${userId}`,
-        })
+        const { data, error } = await resend.emails.send(
+            {
+                from: emailFrom(),
+                to: email,
+                subject: "Send a file with end-to-end encryption",
+                react: React.createElement(DripDay3Email, { unsubscribeUrl: unsub }),
+                headers: unsubscribeHeaders(userId),
+            },
+            {
+                idempotencyKey: `drip-day-3/${userId}`,
+            },
+        )
 
         if (error) {
             logger.error("Failed to send drip day-3 email", error)
@@ -640,15 +649,18 @@ export async function sendDripDay7Email(email: string, userId: string) {
         const { DripDay7Email } = await import("@/components/email/drip-day7")
         const unsub = buildUnsubscribeUrl(userId)
 
-        const { data, error } = await resend.emails.send({
-            from: emailFrom(),
-            to: email,
-            subject: "anon.li in your browser, terminal, and AI agent",
-            react: React.createElement(DripDay7Email, { unsubscribeUrl: unsub }),
-            headers: unsubscribeHeaders(userId),
-        }, {
-            idempotencyKey: `drip-day-7/${userId}`,
-        })
+        const { data, error } = await resend.emails.send(
+            {
+                from: emailFrom(),
+                to: email,
+                subject: "anon.li in your browser, terminal, and AI agent",
+                react: React.createElement(DripDay7Email, { unsubscribeUrl: unsub }),
+                headers: unsubscribeHeaders(userId),
+            },
+            {
+                idempotencyKey: `drip-day-7/${userId}`,
+            },
+        )
 
         if (error) {
             logger.error("Failed to send drip day-7 email", error)
@@ -668,15 +680,18 @@ export async function sendDripDay14Email(email: string, userId: string) {
         const { DripDay14Email } = await import("@/components/email/drip-day14")
         const unsub = buildUnsubscribeUrl(userId)
 
-        const { data, error } = await resend.emails.send({
-            from: emailFrom(),
-            to: email,
-            subject: "Free is great. Here's when Plus earns its keep.",
-            react: React.createElement(DripDay14Email, { unsubscribeUrl: unsub }),
-            headers: unsubscribeHeaders(userId),
-        }, {
-            idempotencyKey: `drip-day-14/${userId}`,
-        })
+        const { data, error } = await resend.emails.send(
+            {
+                from: emailFrom(),
+                to: email,
+                subject: "Free is great. Here's when Plus earns its keep.",
+                react: React.createElement(DripDay14Email, { unsubscribeUrl: unsub }),
+                headers: unsubscribeHeaders(userId),
+            },
+            {
+                idempotencyKey: `drip-day-14/${userId}`,
+            },
+        )
 
         if (error) {
             logger.error("Failed to send drip day-14 email", error)
@@ -699,14 +714,17 @@ export async function sendCryptoInvoiceReminderEmail(
         const resend = getResendClient()
         const { CryptoInvoiceReminderEmail } = await import("@/components/email/crypto-invoice-reminder")
 
-        const { data, error } = await resend.emails.send({
-            from: emailFrom("billing"),
-            to: email,
-            subject: "Your anon.li crypto payment is still pending",
-            react: React.createElement(CryptoInvoiceReminderEmail, details),
-        }, {
-            idempotencyKey,
-        })
+        const { data, error } = await resend.emails.send(
+            {
+                from: emailFrom("billing"),
+                to: email,
+                subject: "Your anon.li crypto payment is still pending",
+                react: React.createElement(CryptoInvoiceReminderEmail, details),
+            },
+            {
+                idempotencyKey,
+            },
+        )
 
         if (error) {
             logger.error("Failed to send crypto invoice reminder email", error)
@@ -729,14 +747,17 @@ export async function sendCryptoInvoiceExpiredEmail(
         const resend = getResendClient()
         const { CryptoInvoiceExpiredEmail } = await import("@/components/email/crypto-invoice-expired")
 
-        const { data, error } = await resend.emails.send({
-            from: emailFrom("billing"),
-            to: email,
-            subject: "Your crypto invoice expired — finish with a card in 30 seconds",
-            react: React.createElement(CryptoInvoiceExpiredEmail, details),
-        }, {
-            idempotencyKey,
-        })
+        const { data, error } = await resend.emails.send(
+            {
+                from: emailFrom("billing"),
+                to: email,
+                subject: "Your crypto invoice expired — finish with a card in 30 seconds",
+                react: React.createElement(CryptoInvoiceExpiredEmail, details),
+            },
+            {
+                idempotencyKey,
+            },
+        )
 
         if (error) {
             logger.error("Failed to send crypto invoice expired email", error)
@@ -753,7 +774,14 @@ export async function sendCryptoInvoiceExpiredEmail(
 export async function sendPowerUserUpsellEmail(
     email: string,
     userId: string,
-    details: { aliasCount: number; emailsForwarded: number; suggestedTier: "plus" | "pro"; aliasLimit: number; price: string; bundlePrice: string }
+    details: {
+        aliasCount: number
+        emailsForwarded: number
+        suggestedTier: "plus" | "pro"
+        aliasLimit: number
+        price: string
+        bundlePrice: string
+    },
 ) {
     try {
         const resend = getResendClient()
@@ -761,15 +789,18 @@ export async function sendPowerUserUpsellEmail(
 
         const planLabel = details.suggestedTier === "pro" ? "Pro" : "Plus"
         const unsub = buildUnsubscribeUrl(userId)
-        const { data, error } = await resend.emails.send({
-            from: emailFrom(),
-            to: email,
-            subject: `You've forwarded ${details.emailsForwarded.toLocaleString()} emails — ${planLabel} lifts your limits`,
-            react: React.createElement(PowerUserUpsellEmail, { ...details, unsubscribeUrl: unsub }),
-            headers: unsubscribeHeaders(userId),
-        }, {
-            idempotencyKey: `power-user-upsell/${userId}`,
-        })
+        const { data, error } = await resend.emails.send(
+            {
+                from: emailFrom(),
+                to: email,
+                subject: `You've forwarded ${details.emailsForwarded.toLocaleString()} emails — ${planLabel} lifts your limits`,
+                react: React.createElement(PowerUserUpsellEmail, { ...details, unsubscribeUrl: unsub }),
+                headers: unsubscribeHeaders(userId),
+            },
+            {
+                idempotencyKey: `power-user-upsell/${userId}`,
+            },
+        )
 
         if (error) {
             logger.error("Failed to send power-user upsell email", error)
@@ -792,18 +823,21 @@ export async function sendCryptoRenewalReminderEmail(
         const resend = getResendClient()
         const { CryptoRenewalReminderEmail } = await import("@/components/email/crypto-renewal-reminder")
 
-        const { data, error } = await resend.emails.send({
-            from: emailFrom(),
-            to: email,
-            subject: `Your anon.li plan expires in ${details.daysRemaining} ${details.daysRemaining === 1 ? "day" : "days"}`,
-            react: React.createElement(CryptoRenewalReminderEmail, {
-                daysRemaining: details.daysRemaining,
-                product: details.product,
-                tier: details.tier,
-            }),
-        }, {
-            idempotencyKey,
-        })
+        const { data, error } = await resend.emails.send(
+            {
+                from: emailFrom(),
+                to: email,
+                subject: `Your anon.li plan expires in ${details.daysRemaining} ${details.daysRemaining === 1 ? "day" : "days"}`,
+                react: React.createElement(CryptoRenewalReminderEmail, {
+                    daysRemaining: details.daysRemaining,
+                    product: details.product,
+                    tier: details.tier,
+                }),
+            },
+            {
+                idempotencyKey,
+            },
+        )
 
         if (error) {
             logger.error("Failed to send crypto renewal reminder email", error)
@@ -835,19 +869,22 @@ export async function sendCheckoutRecoveryEmail(
         const { CheckoutRecoveryEmail } = await import("@/components/email/checkout-recovery")
 
         const unsub = buildUnsubscribeUrl(userId)
-        const { data, error } = await resend.emails.send({
-            from: emailFrom(),
-            to: email,
-            subject: "Everything OK? Your anon.li checkout expired",
-            react: React.createElement(CheckoutRecoveryEmail, {
-                product: details.product,
-                tier: details.tier,
-                unsubscribeUrl: unsub,
-            }),
-            headers: unsubscribeHeaders(userId),
-        }, {
-            idempotencyKey,
-        })
+        const { data, error } = await resend.emails.send(
+            {
+                from: emailFrom(),
+                to: email,
+                subject: "Everything OK? Your anon.li checkout expired",
+                react: React.createElement(CheckoutRecoveryEmail, {
+                    product: details.product,
+                    tier: details.tier,
+                    unsubscribeUrl: unsub,
+                }),
+                headers: unsubscribeHeaders(userId),
+            },
+            {
+                idempotencyKey,
+            },
+        )
 
         if (error) {
             logger.error("Failed to send checkout recovery email", error)
@@ -877,7 +914,9 @@ export async function sendAbuseReportNotificationEmail(
         const { data, error } = await resend.emails.send({
             from: emailFrom(),
             to: email,
-            subject: sanitizeEmailSubject(`[${report.priority}] New ${report.serviceType} abuse report: ${report.reason}`),
+            subject: sanitizeEmailSubject(
+                `[${report.priority}] New ${report.serviceType} abuse report: ${report.reason}`,
+            ),
             react: React.createElement(AbuseReportNotificationEmail, {
                 serviceType: report.serviceType,
                 resourceId: sanitizeEmailUserContent(report.resourceId, 500),

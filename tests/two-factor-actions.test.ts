@@ -256,7 +256,10 @@ describe("2FA management actions", () => {
     it.each([
         ["initiateTwoFactorSetup", (m: typeof import("@/actions/two-factor")) => m.initiateTwoFactorSetup()],
         ["getTwoFactorStatus", (m: typeof import("@/actions/two-factor")) => m.getTwoFactorStatus()],
-        ["verifyAndEnableTwoFactor", (m: typeof import("@/actions/two-factor")) => m.verifyAndEnableTwoFactor("123456")],
+        [
+            "verifyAndEnableTwoFactor",
+            (m: typeof import("@/actions/two-factor")) => m.verifyAndEnableTwoFactor("123456"),
+        ],
         ["disableTwoFactor", (m: typeof import("@/actions/two-factor")) => m.disableTwoFactor("123456")],
         ["regenerateBackupCodes", (m: typeof import("@/actions/two-factor")) => m.regenerateBackupCodes("123456")],
     ])("%s rejects a suspended account before touching 2FA state", async (_name, run) => {

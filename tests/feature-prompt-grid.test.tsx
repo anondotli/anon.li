@@ -27,7 +27,7 @@ describe("FeaturePromptGrid", () => {
                 description="Controls that make aliases easier to manage."
                 featureIds={DASHBOARD_FEATURE_PROMPTS.alias}
                 dismissStorageKey={ALIAS_STORAGE_KEY}
-            />
+            />,
         )
 
         await waitFor(() => {
@@ -49,7 +49,7 @@ describe("FeaturePromptGrid", () => {
                 description="Controls that make drops easier to manage."
                 featureIds={DASHBOARD_FEATURE_PROMPTS.drop}
                 dismissStorageKey={DROP_STORAGE_KEY}
-            />
+            />,
         )
 
         await waitFor(() => {

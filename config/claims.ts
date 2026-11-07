@@ -14,12 +14,7 @@
 
 export type ClaimClass = "verified_in_repo" | "depends_on_external_infra" | "marketing_only"
 
-export type ClaimCategory =
-    | "cryptography"
-    | "email"
-    | "infrastructure"
-    | "access_control"
-    | "positioning"
+export type ClaimCategory = "cryptography" | "email" | "infrastructure" | "access_control" | "positioning"
 
 export interface Claim {
     id: string
@@ -47,7 +42,8 @@ export const VERIFICATION_CLASS_META: Record<ClaimClass, { label: string; descri
     },
     depends_on_external_infra: {
         label: "Depends on infrastructure",
-        description: "This claim depends on runtime configuration or the deployed service, not just the published source.",
+        description:
+            "This claim depends on runtime configuration or the deployed service, not just the published source.",
     },
     marketing_only: {
         label: "Positioning copy",
@@ -155,9 +151,7 @@ export const CLAIMS: Claim[] = [
         category: "email",
         lastVerified: "2026-04-04",
         sourceUrl: "https://github.com/anondotli/mx/tree/main/config/plugins",
-        caveats: [
-            "Custom domains still require correct DNS records for deliverability",
-        ],
+        caveats: ["Custom domains still require correct DNS records for deliverability"],
         appliesTo: ["alias"],
     },
     {
@@ -167,9 +161,7 @@ export const CLAIMS: Claim[] = [
         category: "email",
         lastVerified: "2026-04-04",
         sourceUrl: "https://github.com/anondotli/mx/blob/main/plugins/rcpt_to.reply.js",
-        caveats: [
-            "Reply tokens are cryptographically validated and expire after 7 days",
-        ],
+        caveats: ["Reply tokens are cryptographically validated and expire after 7 days"],
         appliesTo: ["alias"],
     },
     {
@@ -212,9 +204,7 @@ export const CLAIMS: Claim[] = [
         category: "infrastructure",
         lastVerified: "2026-04-05",
         sourceUrl: "https://github.com/anondotli/anon.li/blob/main/content/docs/security.mdx",
-        caveats: [
-            "Log retention is configured at the infrastructure level, not in this codebase",
-        ],
+        caveats: ["Log retention is configured at the infrastructure level, not in this codebase"],
         appliesTo: ["both"],
     },
 
@@ -257,9 +247,7 @@ export const CLAIMS: Claim[] = [
         category: "access_control",
         verificationPath: "lib/rate-limit.ts",
         lastVerified: "2026-04-16",
-        caveats: [
-            "Applied per-route; internal and public endpoints use different limiters based on risk",
-        ],
+        caveats: ["Applied per-route; internal and public endpoints use different limiters based on risk"],
         appliesTo: ["both"],
     },
 
@@ -280,9 +268,7 @@ export const CLAIMS: Claim[] = [
         category: "infrastructure",
         verificationPath: "config/plans.ts",
         lastVerified: "2026-04-16",
-        caveats: [
-            "250GB is the Pro tier limit; free tier is 5GB",
-        ],
+        caveats: ["250GB is the Pro tier limit; free tier is 5GB"],
         appliesTo: ["drop"],
     },
 ]
@@ -306,9 +292,7 @@ export function getClaimById(id: string): Claim | undefined {
 }
 
 export function getClaimsByIds(ids: readonly string[]): Claim[] {
-    return ids
-        .map((id) => getClaimById(id))
-        .filter((claim): claim is Claim => Boolean(claim))
+    return ids.map((id) => getClaimById(id)).filter((claim): claim is Claim => Boolean(claim))
 }
 
 export function getVerificationSummary() {
@@ -324,9 +308,7 @@ export function getVerificationSummary() {
  */
 export function getTrustIndicators(product: "alias" | "drop"): { label: string; claimId: string }[] {
     const productClaims = getClaimsByProduct(product)
-    return productClaims
-        .filter((c) => c.shortLabel)
-        .map((c) => ({ label: c.shortLabel!, claimId: c.id }))
+    return productClaims.filter((c) => c.shortLabel).map((c) => ({ label: c.shortLabel!, claimId: c.id }))
 }
 
 /**

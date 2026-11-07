@@ -49,8 +49,8 @@ function FieldSummary({ field, rows, total }: { field: FormFieldMeta; rows: Read
     return (
         <section className="flex flex-col rounded-xl border border-border/60 bg-card p-5 luxury-shadow-sm">
             <header className="mb-4 flex items-start justify-between gap-3">
-                <h3 className="font-medium leading-snug">{field.label}</h3>
-                <span className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">
+                <h3 className="leading-snug font-medium">{field.label}</h3>
+                <span className="shrink-0 font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                     {answered} of {total}
                 </span>
             </header>
@@ -61,7 +61,7 @@ function FieldSummary({ field, rows, total }: { field: FormFieldMeta; rows: Read
 
 function SummaryBody({ field, rows, answered }: { field: FormFieldMeta; rows: ReadyRow[]; answered: number }) {
     if (answered === 0) {
-        return <p className="text-sm italic text-muted-foreground">No answers yet</p>
+        return <p className="text-sm text-muted-foreground italic">No answers yet</p>
     }
 
     if (isChoiceField(field.type) && field.options) {
@@ -93,7 +93,7 @@ function Bar({ label, count, total, hint }: { label: string; count: number; tota
                 <span className="min-w-0 flex-1 truncate" title={label}>
                     {label}
                 </span>
-                <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
                     {hint ?? `${count} · ${pct}%`}
                 </span>
             </div>
@@ -136,9 +136,7 @@ function ChoiceDistribution({ field, rows }: { field: FormFieldMeta; rows: Ready
 function RatingSummary({ field, rows }: { field: FormFieldMeta; rows: ReadyRow[] }) {
     const { values, average, max } = useMemo(() => {
         const max = field.max ?? 5
-        const values = rows
-            .map((r) => r.answers[field.id])
-            .filter((v): v is number => typeof v === "number")
+        const values = rows.map((r) => r.answers[field.id]).filter((v): v is number => typeof v === "number")
         const average = values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0
         return { values, average, max }
     }, [field, rows])
@@ -179,9 +177,7 @@ function LinearScaleSummary({ field, rows }: { field: FormFieldMeta; rows: Ready
     const { values, average, min, max } = useMemo(() => {
         const min = field.min ?? 1
         const max = field.max ?? 5
-        const values = rows
-            .map((r) => r.answers[field.id])
-            .filter((v): v is number => typeof v === "number")
+        const values = rows.map((r) => r.answers[field.id]).filter((v): v is number => typeof v === "number")
         const average = values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0
         return { values, average, min, max }
     }, [field, rows])
@@ -199,7 +195,9 @@ function LinearScaleSummary({ field, rows }: { field: FormFieldMeta; rows: Ready
         <div className="space-y-4">
             <div className="flex items-baseline gap-2">
                 <span className="font-mono text-3xl font-medium tabular-nums">{average.toFixed(1)}</span>
-                <span className="text-sm text-muted-foreground">avg · {min}–{max}</span>
+                <span className="text-sm text-muted-foreground">
+                    avg · {min}–{max}
+                </span>
             </div>
             <div className="space-y-2">
                 {histogram.map((bucket) => (
@@ -248,12 +246,15 @@ function RankingSummary({ field, rows }: { field: FormFieldMeta; rows: ReadyRow[
                             <span className="min-w-0 flex-1 truncate" title={option}>
                                 {option}
                             </span>
-                            <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                            <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
                                 avg {avg.toFixed(2)}
                             </span>
                         </div>
                         <div className="h-2 overflow-hidden rounded-full bg-secondary">
-                            <div className="h-full rounded-full bg-primary/70 transition-all" style={{ width: `${pct}%` }} />
+                            <div
+                                className="h-full rounded-full bg-primary/70 transition-all"
+                                style={{ width: `${pct}%` }}
+                            />
                         </div>
                     </div>
                 )
@@ -278,7 +279,7 @@ function NumberSummary({ field, rows }: { field: FormFieldMeta; rows: ReadyRow[]
         }
     }, [field, rows])
 
-    if (!stats) return <p className="text-sm italic text-muted-foreground">No numeric answers</p>
+    if (!stats) return <p className="text-sm text-muted-foreground italic">No numeric answers</p>
 
     return (
         <div className="grid grid-cols-3 gap-3">

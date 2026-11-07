@@ -244,7 +244,11 @@ describe("FormBuilderPage", () => {
         await waitFor(() => {
             expect(screen.queryByLabelText(/Confirm password/)).toBeNull()
         })
-        expect((screen.getByRole("switch", { name: /password protection/i }) as HTMLInputElement).getAttribute("aria-checked")).toBe("true")
+        expect(
+            (screen.getByRole("switch", { name: /password protection/i }) as HTMLInputElement).getAttribute(
+                "aria-checked",
+            ),
+        ).toBe("true")
 
         fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
 
@@ -422,11 +426,12 @@ describe("FormBuilderPage", () => {
         )
 
         fireEvent.mouseDown(screen.getByRole("tab", { name: /json/i }), { button: 0 })
-        await new Promise(r => setTimeout(r, 50))
+        await new Promise((r) => setTimeout(r, 50))
 
         const jsonTextarea = await waitFor(() => {
-            const found = Array.from(document.querySelectorAll("textarea"))
-                .find((box) => (box as HTMLTextAreaElement).value.includes('"notifyOnSubmission"'))
+            const found = Array.from(document.querySelectorAll("textarea")).find((box) =>
+                (box as HTMLTextAreaElement).value.includes('"notifyOnSubmission"'),
+            )
             expect(found).toBeTruthy()
             return found as HTMLTextAreaElement
         })
@@ -473,8 +478,9 @@ describe("FormBuilderPage", () => {
 
         fireEvent.mouseDown(screen.getByRole("tab", { name: /json/i }), { button: 0 })
         const jsonTextarea = await waitFor(() => {
-            const found = Array.from(document.querySelectorAll("textarea"))
-                .find((box) => (box as HTMLTextAreaElement).value.includes('"Original title"'))
+            const found = Array.from(document.querySelectorAll("textarea")).find((box) =>
+                (box as HTMLTextAreaElement).value.includes('"Original title"'),
+            )
             expect(found).toBeTruthy()
             return found as HTMLTextAreaElement
         })

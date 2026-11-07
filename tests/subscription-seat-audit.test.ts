@@ -33,10 +33,7 @@ vi.mock("@/lib/logger", () => ({
     createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }))
 
-import {
-    reconcileStaleStripeSubscriptions,
-    upsertStripeSubscription,
-} from "@/lib/services/subscription-sync"
+import { reconcileStaleStripeSubscriptions, upsertStripeSubscription } from "@/lib/services/subscription-sync"
 
 type SubArg = Parameters<typeof upsertStripeSubscription>[1]
 
@@ -91,12 +88,16 @@ describe("upsertStripeSubscription — seat-change audit", () => {
 
         await upsertStripeSubscription("owner-1", makeSub({ seats: 5, organizationId: "org-metadata" }))
 
-        expect(prisma.subscription.upsert).toHaveBeenCalledWith(expect.objectContaining({
-            update: expect.objectContaining({ organizationId: "org-canonical" }),
-        }))
-        expect(audit).toHaveBeenCalledWith(expect.objectContaining({
-            organizationId: "org-canonical",
-        }))
+        expect(prisma.subscription.upsert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                update: expect.objectContaining({ organizationId: "org-canonical" }),
+            }),
+        )
+        expect(audit).toHaveBeenCalledWith(
+            expect.objectContaining({
+                organizationId: "org-canonical",
+            }),
+        )
     })
 
     it("uses the system actor when the org subscription buyer was deleted", async () => {
@@ -133,10 +134,9 @@ describe("upsertStripeSubscription — seat-change audit", () => {
     it("rejects a Business subscription without organization ownership", async () => {
         prisma.subscription.findUnique.mockResolvedValue(null)
 
-        await expect(upsertStripeSubscription(
-            "user-1",
-            makeSub({ seats: 1, organizationId: null }),
-        )).rejects.toThrow("Business subscriptions require organization ownership")
+        await expect(upsertStripeSubscription("user-1", makeSub({ seats: 1, organizationId: null }))).rejects.toThrow(
+            "Business subscriptions require organization ownership",
+        )
 
         expect(prisma.subscription.upsert).not.toHaveBeenCalled()
         expect(prisma.subscription.updateMany).toHaveBeenCalledWith({
@@ -149,10 +149,9 @@ describe("upsertStripeSubscription — seat-change audit", () => {
         getPlanFromPriceId.mockReturnValue({ product: "bundle", tier: "pro" })
         prisma.subscription.findUnique.mockResolvedValue(null)
 
-        await expect(upsertStripeSubscription(
-            "user-1",
-            makeSub({ organizationId: "org-9" }),
-        )).rejects.toThrow("bundle subscriptions cannot be organization-owned")
+        await expect(upsertStripeSubscription("user-1", makeSub({ organizationId: "org-9" }))).rejects.toThrow(
+            "bundle subscriptions cannot be organization-owned",
+        )
 
         expect(prisma.subscription.upsert).not.toHaveBeenCalled()
     })
@@ -161,10 +160,7 @@ describe("upsertStripeSubscription — seat-change audit", () => {
         getPlanFromPriceId.mockReturnValue({ product: "bundle", tier: "pro" })
         prisma.subscription.findUnique.mockResolvedValue(null)
 
-        await upsertStripeSubscription(
-            "user-1",
-            makeSub({ seats: 1, organizationId: null, status: "past_due" }),
-        )
+        await upsertStripeSubscription("user-1", makeSub({ seats: 1, organizationId: null, status: "past_due" }))
 
         expect(prisma.user.updateMany).toHaveBeenCalledWith({
             where: {
@@ -203,12 +199,14 @@ describe("upsertStripeSubscription — seat-change audit", () => {
     })
 
     it("establishes grace during missed-webhook reconciliation", async () => {
-        prisma.subscription.findMany.mockResolvedValue([{
-            providerSubscriptionId: "sub_123",
-            organizationId: "org-9",
-            userId: null,
-            product: "business",
-        }])
+        prisma.subscription.findMany.mockResolvedValue([
+            {
+                providerSubscriptionId: "sub_123",
+                organizationId: "org-9",
+                userId: null,
+                product: "business",
+            },
+        ])
         prisma.subscription.updateMany.mockResolvedValue({ count: 1 })
         retrieveSubscription.mockResolvedValue(makeSub({ status: "past_due" }))
 

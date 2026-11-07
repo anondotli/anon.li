@@ -1,4 +1,3 @@
-
 import { z } from "zod"
 import { randomBytes } from "crypto"
 import { getPlanLimits, getEffectiveTier, assertOrgPlanActive, type UserSub } from "@/lib/limits"
@@ -17,54 +16,260 @@ import { getRecipientById, getDefaultRecipient, getRecipientByScopeAndEmail } fr
 import { prisma } from "@/lib/prisma"
 import { Prisma, type Recipient } from "@prisma/client"
 import { ErrorCodes } from "@/lib/api-response"
-import { ValidationError, NotFoundError, ForbiddenError, ConflictError, UpgradeRequiredError } from "@/lib/api-error-utils"
+import {
+    ValidationError,
+    NotFoundError,
+    ForbiddenError,
+    ConflictError,
+    UpgradeRequiredError,
+} from "@/lib/api-error-utils"
 import { LOCAL_PART_PATTERN } from "@/lib/validations/alias"
 
-const logger = createLogger("AliasService");
+const logger = createLogger("AliasService")
 
 const RESERVED_ALIASES = new Set([
-    "about", "abuse", "account", "accounts", "admin", "administrator", "api", "auth",
-    "billing", "blog", "bounce", "careers", "compliance", "contact", "dev", "developer",
-    "feedback", "hello", "help", "hi", "hostmaster", "hr", "info", "invoice", "it",
-    "jobs", "legal", "login", "mail", "mailer-daemon", "marketing", "media", "news",
-    "newsletter", "no-reply", "noc", "noreply", "office", "post", "postmaster", "press",
-    "privacy", "register", "reply", "report", "root", "sales", "security", "signup",
-    "staff", "status", "support", "sysadmin", "team", "terms", "verify", "webmaster", "welcome",
-    "ceo", "cfo", "cio", "coo", "cto", "cmo", "ciso",
-    "president", "vicepresident", "vp", "director", "manager", "management",
-    "founder", "owner", "co-founder", "cofounder", "exec", "executive",
-    "board", "investors", "shareholders",
-    "accounting", "finance", "audit", "auditor", "payroll",
-    "purchasing", "orders", "ordering", "logistics", "shipping", "returns",
-    "refund", "refunds", "payments", "payment", "receipts",
-    "recruit", "recruitment", "hiring", "talent", "people",
-    "partners", "partnership", "affiliate", "affiliates",
-    "franchise", "brand", "branding", "design", "ux", "ui",
-    "app", "apps", "bot", "bots", "robot", "chatbot",
-    "code", "git", "svn", "repo", "source",
-    "computer", "server", "servers", "cloud", "network", "system", "systems",
-    "database", "db", "sql", "data", "analytics", "metrics",
-    "dns", "ftp", "http", "https", "imap", "pop", "smtp", "ssh", "ssl", "tls",
-    "www", "web", "site", "website", "domain", "url",
-    "maintenance", "ops", "operations", "engineering", "eng", "tech",
-    "prod", "production", "stage", "staging", "test", "testing", "beta", "demo",
-    "bug", "bugs", "error", "errors", "exception",
-    "alert", "alerts", "notification", "notifications", "notify",
-    "announce", "announcement", "announcements", "broadcast",
-    "moderator", "mod", "moderation", "admin-security", "trust", "safety",
-    "password", "passwords", "secret", "secrets", "credential", "credentials",
-    "verify", "verification", "auth", "authentication", "authorize",
-    "gdpr", "dpo", "ccpa", "lawyer", "attorney", "corporate",
-    "unsubscribe", "optout", "remove", "delete",
-    "all", "everyone", "everybody", "public",
-    "user", "users", "username", "client", "clients",
-    "guest", "guests", "customer", "member", "members",
-    "unknown", "anonymous", "anon",
-    "null", "none", "void", "undefined", "nan",
-    "example", "sample", "foobar",
-    "official", "service", "community", "forum", "forums",
-    "group", "groups", "mailing", "list", "lists",
-]);
+    "about",
+    "abuse",
+    "account",
+    "accounts",
+    "admin",
+    "administrator",
+    "api",
+    "auth",
+    "billing",
+    "blog",
+    "bounce",
+    "careers",
+    "compliance",
+    "contact",
+    "dev",
+    "developer",
+    "feedback",
+    "hello",
+    "help",
+    "hi",
+    "hostmaster",
+    "hr",
+    "info",
+    "invoice",
+    "it",
+    "jobs",
+    "legal",
+    "login",
+    "mail",
+    "mailer-daemon",
+    "marketing",
+    "media",
+    "news",
+    "newsletter",
+    "no-reply",
+    "noc",
+    "noreply",
+    "office",
+    "post",
+    "postmaster",
+    "press",
+    "privacy",
+    "register",
+    "reply",
+    "report",
+    "root",
+    "sales",
+    "security",
+    "signup",
+    "staff",
+    "status",
+    "support",
+    "sysadmin",
+    "team",
+    "terms",
+    "verify",
+    "webmaster",
+    "welcome",
+    "ceo",
+    "cfo",
+    "cio",
+    "coo",
+    "cto",
+    "cmo",
+    "ciso",
+    "president",
+    "vicepresident",
+    "vp",
+    "director",
+    "manager",
+    "management",
+    "founder",
+    "owner",
+    "co-founder",
+    "cofounder",
+    "exec",
+    "executive",
+    "board",
+    "investors",
+    "shareholders",
+    "accounting",
+    "finance",
+    "audit",
+    "auditor",
+    "payroll",
+    "purchasing",
+    "orders",
+    "ordering",
+    "logistics",
+    "shipping",
+    "returns",
+    "refund",
+    "refunds",
+    "payments",
+    "payment",
+    "receipts",
+    "recruit",
+    "recruitment",
+    "hiring",
+    "talent",
+    "people",
+    "partners",
+    "partnership",
+    "affiliate",
+    "affiliates",
+    "franchise",
+    "brand",
+    "branding",
+    "design",
+    "ux",
+    "ui",
+    "app",
+    "apps",
+    "bot",
+    "bots",
+    "robot",
+    "chatbot",
+    "code",
+    "git",
+    "svn",
+    "repo",
+    "source",
+    "computer",
+    "server",
+    "servers",
+    "cloud",
+    "network",
+    "system",
+    "systems",
+    "database",
+    "db",
+    "sql",
+    "data",
+    "analytics",
+    "metrics",
+    "dns",
+    "ftp",
+    "http",
+    "https",
+    "imap",
+    "pop",
+    "smtp",
+    "ssh",
+    "ssl",
+    "tls",
+    "www",
+    "web",
+    "site",
+    "website",
+    "domain",
+    "url",
+    "maintenance",
+    "ops",
+    "operations",
+    "engineering",
+    "eng",
+    "tech",
+    "prod",
+    "production",
+    "stage",
+    "staging",
+    "test",
+    "testing",
+    "beta",
+    "demo",
+    "bug",
+    "bugs",
+    "error",
+    "errors",
+    "exception",
+    "alert",
+    "alerts",
+    "notification",
+    "notifications",
+    "notify",
+    "announce",
+    "announcement",
+    "announcements",
+    "broadcast",
+    "moderator",
+    "mod",
+    "moderation",
+    "admin-security",
+    "trust",
+    "safety",
+    "password",
+    "passwords",
+    "secret",
+    "secrets",
+    "credential",
+    "credentials",
+    "verify",
+    "verification",
+    "auth",
+    "authentication",
+    "authorize",
+    "gdpr",
+    "dpo",
+    "ccpa",
+    "lawyer",
+    "attorney",
+    "corporate",
+    "unsubscribe",
+    "optout",
+    "remove",
+    "delete",
+    "all",
+    "everyone",
+    "everybody",
+    "public",
+    "user",
+    "users",
+    "username",
+    "client",
+    "clients",
+    "guest",
+    "guests",
+    "customer",
+    "member",
+    "members",
+    "unknown",
+    "anonymous",
+    "anon",
+    "null",
+    "none",
+    "void",
+    "undefined",
+    "nan",
+    "example",
+    "sample",
+    "foobar",
+    "official",
+    "service",
+    "community",
+    "forum",
+    "forums",
+    "group",
+    "groups",
+    "mailing",
+    "list",
+    "lists",
+])
 
 /**
  * Shared domains operated by anon.li. Reserved local parts (role addresses like
@@ -161,28 +366,34 @@ function writesOrgCiphertext(
     scope: OwnerScope,
     data: { encryptedLabel?: string | null; encryptedNote?: string | null },
 ): scope is OwnerScope & { organizationId: string } {
-    return scope.organizationId !== null
-        && (typeof data.encryptedLabel === "string" || typeof data.encryptedNote === "string")
+    return (
+        scope.organizationId !== null &&
+        (typeof data.encryptedLabel === "string" || typeof data.encryptedNote === "string")
+    )
 }
 
-const createAliasSchema = z.object({
-    localPart: z.string().optional(),
-    domain: z.string().min(1, "Domain is required"),
-    format: z.enum(["RANDOM", "CUSTOM"]).default("CUSTOM"),
-    recipientId: z.string().optional(),
-    recipientEmail: z.string().optional(),
-}).refine(data => {
-    if (data.format === "CUSTOM" && !data.localPart) {
-        return false;
-    }
-    return true;
-}, {
-    message: "Username is required for custom aliases",
-    path: ["localPart"]
-});
+const createAliasSchema = z
+    .object({
+        localPart: z.string().optional(),
+        domain: z.string().min(1, "Domain is required"),
+        format: z.enum(["RANDOM", "CUSTOM"]).default("CUSTOM"),
+        recipientId: z.string().optional(),
+        recipientEmail: z.string().optional(),
+    })
+    .refine(
+        (data) => {
+            if (data.format === "CUSTOM" && !data.localPart) {
+                return false
+            }
+            return true
+        },
+        {
+            message: "Username is required for custom aliases",
+            path: ["localPart"],
+        },
+    )
 
 export class AliasService {
-
     static async getAliases(scope: OwnerScope, options?: { limit?: number; offset?: number }) {
         return await dbGetAliases(scope, options)
     }
@@ -191,13 +402,21 @@ export class AliasService {
         return await dbCountAliases(scope)
     }
 
-    static async createAlias(scope: OwnerScope, data: {
-        localPart?: string, domain: string, format?: "RANDOM" | "CUSTOM",
-        recipientId?: string, recipientEmail?: string, recipientIds?: string[],
-        encryptedLabel?: string | null, encryptedNote?: string | null,
-        /** Required with org-scope ciphertext: the team key generation used. */
-        orgKeyGeneration?: number
-    }) {
+    static async createAlias(
+        scope: OwnerScope,
+        data: {
+            localPart?: string
+            domain: string
+            format?: "RANDOM" | "CUSTOM"
+            recipientId?: string
+            recipientEmail?: string
+            recipientIds?: string[]
+            encryptedLabel?: string | null
+            encryptedNote?: string | null
+            /** Required with org-scope ciphertext: the team key generation used. */
+            orgKeyGeneration?: number
+        },
+    ) {
         const result = createAliasSchema.safeParse(data)
         if (!result.success) {
             const message = result.error.issues[0]?.message || "Validation failed"
@@ -212,9 +431,7 @@ export class AliasService {
         // Limit values derive from the OWNING plan: in org scope from the org's
         // own subscription (Business), not the creating member's personal plan;
         // usage counts are already pooled across the org via ownerWhere(scope).
-        const limitContext = scope.organizationId
-            ? await getOrgLimitContext(scope.organizationId)
-            : user
+        const limitContext = scope.organizationId ? await getOrgLimitContext(scope.organizationId) : user
 
         // Purchase-first Teams: an unsubscribed org is a zero-capacity workspace.
         if (scope.organizationId) assertOrgPlanActive(limitContext, "aliases", "alias_random")
@@ -222,7 +439,11 @@ export class AliasService {
         // Resolve recipients: prefer recipientIds array, fall back to single recipientId/recipientEmail.
         // Recipient lookups are scope-aware (ownerWhere), so org scope resolves the org's shared recipients.
         const recipients = await this._resolveRecipients(
-            scope, user.email || "", data.recipientIds, data.recipientId, data.recipientEmail
+            scope,
+            user.email || "",
+            data.recipientIds,
+            data.recipientId,
+            data.recipientEmail,
         )
 
         if (recipients.length === 0) {
@@ -238,69 +459,77 @@ export class AliasService {
         const email = `${localPart}@${domain}`
 
         // Use a serializable transaction to prevent TOCTOU race conditions
-        return await prisma.$transaction(async (tx) => {
-            if (writesOrgCiphertext(scope, data)) {
-                await assertCurrentOrgKeyGeneration(tx, scope.organizationId, data.orgKeyGeneration)
-            }
-
-            const existing = await tx.alias.findUnique({ where: { email } })
-            if (existing) {
-                throw new ConflictError("Alias already taken on this domain")
-            }
-
-            // Re-check limits inside the transaction (counted within the owner scope;
-            // limit values come from limitContext, which is the org plan in org scope).
-            const currentCount = await tx.alias.count({
-                where: { ...ownerWhere(scope), format },
-            })
-            const { random: randomLimit, custom: customLimit } = getPlanLimits(limitContext)
-            const limit = format === "CUSTOM" ? customLimit : randomLimit
-            if (limit !== -1 && currentCount >= limit) {
-                const currentTier = getEffectiveTier(limitContext)
-                throw new UpgradeRequiredError(
-                    format === "CUSTOM"
-                        ? `Custom alias limit reached (${limit}). Upgrade to add more.`
-                        : `Random alias limit reached (${limit}). Upgrade to add more.`,
-                    {
-                        scope: format === "CUSTOM" ? "alias_custom" : "alias_random",
-                        currentTier,
-                        suggestedTier: currentTier === "pro" ? "pro" : currentTier === "plus" ? "pro" : "plus",
-                        currentValue: currentCount,
-                        limitValue: limit,
-                    }
-                )
-            }
-
-            const alias = await tx.alias.create({
-                data: {
-                    email,
-                    localPart,
-                    domain,
-                    userId: user.id,
-                    organizationId: scope.organizationId,
-                    // Legacy field: set to primary recipient for backward compat
-                    recipientId: recipients[0]!.id,
-                    format: format,
-                    encryptedLabel: data.encryptedLabel || null,
-                    encryptedNote: data.encryptedNote || null,
+        return await prisma.$transaction(
+            async (tx) => {
+                if (writesOrgCiphertext(scope, data)) {
+                    await assertCurrentOrgKeyGeneration(tx, scope.organizationId, data.orgKeyGeneration)
                 }
-            })
 
-            // Create AliasRecipient join rows
-            await tx.aliasRecipient.createMany({
-                data: recipients.map((r, i) => ({
-                    aliasId: alias.id,
-                    recipientId: r.id,
-                    ordinal: i,
-                    isPrimary: i === 0,
-                })),
-            })
+                const existing = await tx.alias.findUnique({ where: { email } })
+                if (existing) {
+                    throw new ConflictError("Alias already taken on this domain")
+                }
 
-            return alias
-        }, { isolationLevel: "Serializable" })
+                // Re-check limits inside the transaction (counted within the owner scope;
+                // limit values come from limitContext, which is the org plan in org scope).
+                const currentCount = await tx.alias.count({
+                    where: { ...ownerWhere(scope), format },
+                })
+                const { random: randomLimit, custom: customLimit } = getPlanLimits(limitContext)
+                const limit = format === "CUSTOM" ? customLimit : randomLimit
+                if (limit !== -1 && currentCount >= limit) {
+                    const currentTier = getEffectiveTier(limitContext)
+                    throw new UpgradeRequiredError(
+                        format === "CUSTOM"
+                            ? `Custom alias limit reached (${limit}). Upgrade to add more.`
+                            : `Random alias limit reached (${limit}). Upgrade to add more.`,
+                        {
+                            scope: format === "CUSTOM" ? "alias_custom" : "alias_random",
+                            currentTier,
+                            suggestedTier: currentTier === "pro" ? "pro" : currentTier === "plus" ? "pro" : "plus",
+                            currentValue: currentCount,
+                            limitValue: limit,
+                        },
+                    )
+                }
+
+                const alias = await tx.alias.create({
+                    data: {
+                        email,
+                        localPart,
+                        domain,
+                        userId: user.id,
+                        organizationId: scope.organizationId,
+                        // Legacy field: set to primary recipient for backward compat
+                        recipientId: recipients[0]!.id,
+                        format: format,
+                        encryptedLabel: data.encryptedLabel || null,
+                        encryptedNote: data.encryptedNote || null,
+                    },
+                })
+
+                // Create AliasRecipient join rows
+                await tx.aliasRecipient.createMany({
+                    data: recipients.map((r, i) => ({
+                        aliasId: alias.id,
+                        recipientId: r.id,
+                        ordinal: i,
+                        isPrimary: i === 0,
+                    })),
+                })
+
+                return alias
+            },
+            { isolationLevel: "Serializable" },
+        )
     }
 
-    private static async _validateRecipient(scope: OwnerScope, recipientId?: string, _fallbackEmail?: string, recipientEmail?: string) {
+    private static async _validateRecipient(
+        scope: OwnerScope,
+        recipientId?: string,
+        _fallbackEmail?: string,
+        recipientEmail?: string,
+    ) {
         // If recipientEmail is provided, resolve to a recipient by email within scope
         if (recipientEmail) {
             const recipient = await getRecipientByScopeAndEmail(scope, recipientEmail)
@@ -340,9 +569,11 @@ export class AliasService {
         if (!user) throw new NotFoundError("User not found")
 
         if (user.banned || user.banAliasCreation) {
-            throw new ForbiddenError(user.banned
-                ? (user.banReason || "Your account has been suspended.")
-                : "Alias creation has been restricted for your account.")
+            throw new ForbiddenError(
+                user.banned
+                    ? user.banReason || "Your account has been suspended."
+                    : "Alias creation has been restricted for your account.",
+            )
         }
         return user
     }
@@ -372,7 +603,7 @@ export class AliasService {
         limitContext: UserSub,
         domain: string,
         format: "RANDOM" | "CUSTOM",
-        localPart?: string
+        localPart?: string,
     ) {
         // Early-exit limit check (authoritative re-check is inside the create
         // transaction). Limits come from the OWNING plan (the org's in org
@@ -386,7 +617,9 @@ export class AliasService {
             // Must be lowercase alphanumeric with optional dots (not consecutive, not at start/end)
             // RFC 5321 compliant: no consecutive dots, no leading/trailing dots
             if (!localPart || !LOCAL_PART_PATTERN.test(localPart)) {
-                throw new ValidationError("Username can only contain lowercase letters, numbers, and single dots (not at start/end)")
+                throw new ValidationError(
+                    "Username can only contain lowercase letters, numbers, and single dots (not at start/end)",
+                )
             }
 
             // Length limits
@@ -396,7 +629,7 @@ export class AliasService {
 
             // Reserved Check (shared anon.li domains only)
             if (await isReservedLocalPart(localPart, domain)) {
-                logger.info(`Reserved alias attempted`, { localPart, domain, userId: user.id });
+                logger.info(`Reserved alias attempted`, { localPart, domain, userId: user.id })
                 throw new ValidationError(`This alias is reserved: "${localPart}"`)
             }
 
@@ -404,16 +637,13 @@ export class AliasService {
             const currentCustomCount = customLimit === -1 ? 0 : await countFormat("CUSTOM")
             if (customLimit !== -1 && currentCustomCount >= customLimit) {
                 const currentTier = getEffectiveTier(limitContext)
-                throw new UpgradeRequiredError(
-                    `Custom alias limit reached (${customLimit}). Upgrade to add more.`,
-                    {
-                        scope: "alias_custom",
-                        currentTier,
-                        suggestedTier: currentTier === "pro" ? "pro" : currentTier === "plus" ? "pro" : "plus",
-                        currentValue: currentCustomCount,
-                        limitValue: customLimit,
-                    }
-                )
+                throw new UpgradeRequiredError(`Custom alias limit reached (${customLimit}). Upgrade to add more.`, {
+                    scope: "alias_custom",
+                    currentTier,
+                    suggestedTier: currentTier === "pro" ? "pro" : currentTier === "plus" ? "pro" : "plus",
+                    currentValue: currentCustomCount,
+                    limitValue: customLimit,
+                })
             }
             return localPart
         } else {
@@ -421,16 +651,13 @@ export class AliasService {
             const currentRandomCount = randomLimit === -1 ? 0 : await countFormat("RANDOM")
             if (randomLimit !== -1 && currentRandomCount >= randomLimit) {
                 const currentTier = getEffectiveTier(limitContext)
-                throw new UpgradeRequiredError(
-                    `Random alias limit reached (${randomLimit}). Upgrade to add more.`,
-                    {
-                        scope: "alias_random",
-                        currentTier,
-                        suggestedTier: currentTier === "pro" ? "pro" : currentTier === "plus" ? "pro" : "plus",
-                        currentValue: currentRandomCount,
-                        limitValue: randomLimit,
-                    }
-                )
+                throw new UpgradeRequiredError(`Random alias limit reached (${randomLimit}). Upgrade to add more.`, {
+                    scope: "alias_random",
+                    currentTier,
+                    suggestedTier: currentTier === "pro" ? "pro" : currentTier === "plus" ? "pro" : "plus",
+                    currentValue: currentRandomCount,
+                    limitValue: randomLimit,
+                })
             }
 
             // Generate Random Local Part
@@ -451,11 +678,11 @@ export class AliasService {
                         }
                     }
                 }
-                generatedPart = chars.join('')
+                generatedPart = chars.join("")
 
                 // Check uniqueness on this specific domain
                 const exists = await prisma.alias.findUnique({
-                    where: { email: `${generatedPart}@${domain}` }
+                    where: { email: `${generatedPart}@${domain}` },
                 })
                 if (!exists) unique = true
                 attempts++
@@ -479,10 +706,14 @@ export class AliasService {
         if (reactivating && alias.takenDownAt) {
             throw new ForbiddenError(ALIAS_TAKEN_DOWN_MESSAGE)
         }
-        return await updateAliasRow(prisma, {
-            where: reactivating ? { id: aliasId, takenDownAt: null } : { id: aliasId },
-            data: { active: !alias.active }
-        }, reactivating)
+        return await updateAliasRow(
+            prisma,
+            {
+                where: reactivating ? { id: aliasId, takenDownAt: null } : { id: aliasId },
+                data: { active: !alias.active },
+            },
+            reactivating,
+        )
     }
 
     static async deleteAlias(scope: OwnerScope, aliasId: string) {
@@ -500,15 +731,18 @@ export class AliasService {
         scope: OwnerScope,
         aliasId: string,
         data: {
-            encryptedLabel?: string | null; encryptedNote?: string | null;
-            clearLegacyLabel?: boolean; clearLegacyNote?: boolean;
-            recipientId?: string; recipientEmail?: string;
-            recipientIds?: string[];
+            encryptedLabel?: string | null
+            encryptedNote?: string | null
+            clearLegacyLabel?: boolean
+            clearLegacyNote?: boolean
+            recipientId?: string
+            recipientEmail?: string
+            recipientIds?: string[]
             /** Idempotent set (not a toggle); applied atomically with the rest. */
-            active?: boolean;
+            active?: boolean
             /** Required with org-scope ciphertext: the team key generation used. */
-            orgKeyGeneration?: number;
-        }
+            orgKeyGeneration?: number
+        },
     ) {
         const alias = await getAliasById(aliasId, scope)
         if (!alias) {
@@ -521,10 +755,11 @@ export class AliasService {
         // `active` only counts when it actually changes, so full-object PATCH
         // clients resending the current value can still edit labels as members.
         const changesActive = data.active !== undefined && data.active !== alias.active
-        const changesRouting = data.recipientIds !== undefined
-            || data.recipientId !== undefined
-            || data.recipientEmail !== undefined
-            || changesActive
+        const changesRouting =
+            data.recipientIds !== undefined ||
+            data.recipientId !== undefined ||
+            data.recipientEmail !== undefined ||
+            changesActive
         if (changesRouting) {
             assertCanManage(alias, scope)
         }
@@ -538,7 +773,7 @@ export class AliasService {
         const aliasWhere = reactivating ? { id: aliasId, takenDownAt: null } : { id: aliasId }
         const checkOrgKey = writesOrgCiphertext(scope, data)
             ? (tx: Prisma.TransactionClient) =>
-                assertCurrentOrgKeyGeneration(tx, scope.organizationId!, data.orgKeyGeneration)
+                  assertCurrentOrgKeyGeneration(tx, scope.organizationId!, data.orgKeyGeneration)
             : null
 
         // If updating recipients (array), replace the full list
@@ -562,17 +797,21 @@ export class AliasService {
                 })
 
                 // Update alias: legacy recipientId + metadata
-                return await updateAliasRow(tx, {
-                    where: aliasWhere,
-                    data: {
-                        recipientId: recipients[0]!.id,
-                        ...activeUpdate,
-                        ...(data.encryptedLabel !== undefined && { encryptedLabel: data.encryptedLabel }),
-                        ...(data.encryptedNote !== undefined && { encryptedNote: data.encryptedNote }),
-                        ...(data.clearLegacyLabel && { legacyLabel: null }),
-                        ...(data.clearLegacyNote && { legacyNote: null }),
+                return await updateAliasRow(
+                    tx,
+                    {
+                        where: aliasWhere,
+                        data: {
+                            recipientId: recipients[0]!.id,
+                            ...activeUpdate,
+                            ...(data.encryptedLabel !== undefined && { encryptedLabel: data.encryptedLabel }),
+                            ...(data.encryptedNote !== undefined && { encryptedNote: data.encryptedNote }),
+                            ...(data.clearLegacyLabel && { legacyLabel: null }),
+                            ...(data.clearLegacyNote && { legacyNote: null }),
+                        },
                     },
-                }, reactivating)
+                    reactivating,
+                )
             })
         }
 
@@ -596,17 +835,21 @@ export class AliasService {
                     },
                 })
 
-                return await updateAliasRow(tx, {
-                    where: aliasWhere,
-                    data: {
-                        ...(data.encryptedLabel !== undefined && { encryptedLabel: data.encryptedLabel }),
-                        ...(data.encryptedNote !== undefined && { encryptedNote: data.encryptedNote }),
-                        ...(data.clearLegacyLabel && { legacyLabel: null }),
-                        ...(data.clearLegacyNote && { legacyNote: null }),
-                        ...activeUpdate,
-                        recipientId: recipient.id,
+                return await updateAliasRow(
+                    tx,
+                    {
+                        where: aliasWhere,
+                        data: {
+                            ...(data.encryptedLabel !== undefined && { encryptedLabel: data.encryptedLabel }),
+                            ...(data.encryptedNote !== undefined && { encryptedNote: data.encryptedNote }),
+                            ...(data.clearLegacyLabel && { legacyLabel: null }),
+                            ...(data.clearLegacyNote && { legacyNote: null }),
+                            ...activeUpdate,
+                            recipientId: recipient.id,
+                        },
                     },
-                }, reactivating)
+                    reactivating,
+                )
             })
         }
 
@@ -618,7 +861,7 @@ export class AliasService {
                 ...(data.encryptedNote !== undefined && { encryptedNote: data.encryptedNote }),
                 ...(data.clearLegacyLabel && { legacyLabel: null }),
                 ...(data.clearLegacyNote && { legacyNote: null }),
-            }
+            },
         }
         if (!checkOrgKey) {
             return await updateAliasRow(prisma, update, reactivating)
@@ -656,13 +899,15 @@ export class AliasService {
             include: { recipient: { select: { id: true, email: true, pgpPublicKey: true } } },
         })
         if (alias?.recipient) {
-            return [{
-                id: alias.recipient.id,
-                email: alias.recipient.email,
-                pgpPublicKey: alias.recipient.pgpPublicKey,
-                isPrimary: true,
-                ordinal: 0,
-            }]
+            return [
+                {
+                    id: alias.recipient.id,
+                    email: alias.recipient.email,
+                    pgpPublicKey: alias.recipient.pgpPublicKey,
+                    isPrimary: true,
+                    ordinal: 0,
+                },
+            ]
         }
 
         return []
@@ -709,16 +954,13 @@ export class AliasService {
         const { recipientsPerAlias } = getPlanLimits(limitContext)
         if (recipientsPerAlias !== undefined && recipientIds.length > recipientsPerAlias) {
             const currentTier = getEffectiveTier(limitContext)
-            throw new UpgradeRequiredError(
-                `Maximum ${recipientsPerAlias} recipients per alias on your plan.`,
-                {
-                    scope: "alias_recipients_per_alias",
-                    currentTier,
-                    suggestedTier: currentTier === "pro" ? "pro" : currentTier === "plus" ? "pro" : "plus",
-                    currentValue: recipientIds.length,
-                    limitValue: recipientsPerAlias,
-                }
-            )
+            throw new UpgradeRequiredError(`Maximum ${recipientsPerAlias} recipients per alias on your plan.`, {
+                scope: "alias_recipients_per_alias",
+                currentTier,
+                suggestedTier: currentTier === "pro" ? "pro" : currentTier === "plus" ? "pro" : "plus",
+                currentValue: recipientIds.length,
+                limitValue: recipientsPerAlias,
+            })
         }
 
         const recipients = await prisma.recipient.findMany({

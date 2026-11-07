@@ -4,13 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/admin/confirm-dialog"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { updateOrgMemberRole, removeOrgMember, cancelOrgInvitation } from "@/actions/admin"
@@ -81,7 +75,9 @@ export function MemberActions({
 
             <ConfirmDialog
                 open={pendingRole !== null}
-                onOpenChange={(open) => { if (!open) setPendingRole(null) }}
+                onOpenChange={(open) => {
+                    if (!open) setPendingRole(null)
+                }}
                 title="Change member role"
                 description={`Change ${member.email}'s role from ${member.role} to ${pendingRole ?? member.role}.`}
                 confirmLabel="Change role"

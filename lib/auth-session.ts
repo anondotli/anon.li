@@ -48,8 +48,7 @@ async function getSessionInternal(): Promise<AppSession | null> {
         ? (authUser.memberships.find((m) => m.organizationId === sessionActiveOrgId) ?? null)
         : null
     const activeOrganizationId = activeMembership ? sessionActiveOrgId : null
-    const activeOrgRole =
-        activeMembership && isOrgRole(activeMembership.role) ? activeMembership.role : null
+    const activeOrgRole = activeMembership && isOrgRole(activeMembership.role) ? activeMembership.role : null
 
     return {
         user: {

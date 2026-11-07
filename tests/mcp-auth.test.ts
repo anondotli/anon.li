@@ -40,7 +40,7 @@ interface Delegated {
 }
 
 async function delegated(response: Response): Promise<Delegated> {
-    return await response.json() as Delegated
+    return (await response.json()) as Delegated
 }
 
 function form(values: Record<string, string>): RequestInit {
@@ -54,12 +54,13 @@ function form(values: Record<string, string>): RequestInit {
 describe("/api/auth OAuth provider boundary (better-auth 1.7)", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        const echo = async (request: Request) => Response.json({
-            url: request.url,
-            method: request.method,
-            body: request.method === "GET" ? "" : await request.text(),
-            authorization: request.headers.get("authorization"),
-        })
+        const echo = async (request: Request) =>
+            Response.json({
+                url: request.url,
+                method: request.method,
+                body: request.method === "GET" ? "" : await request.text(),
+                authorization: request.headers.get("authorization"),
+            })
         nextAuthHandlers.GET.mockImplementation(echo)
         nextAuthHandlers.POST.mockImplementation(echo)
         findOauthClient.mockResolvedValue(null)
@@ -67,9 +68,11 @@ describe("/api/auth OAuth provider boundary (better-auth 1.7)", () => {
 
     it("forces consent, strips OIDC scopes and binds the MCP resource on authorize", async () => {
         const { GET } = await import("@/app/api/auth/[...all]/route")
-        const response = await GET(new Request(
-            "https://anon.li/api/auth/oauth2/authorize?client_id=client-1&scope=openid%20profile%20anon.li%3Aaliases%20offline_access&prompt=none&max_age=0",
-        ))
+        const response = await GET(
+            new Request(
+                "https://anon.li/api/auth/oauth2/authorize?client_id=client-1&scope=openid%20profile%20anon.li%3Aaliases%20offline_access&prompt=none&max_age=0",
+            ),
+        )
         const url = new URL((await delegated(response)).url)
 
         expect(url.pathname).toBe("/api/auth/oauth2/authorize")
@@ -82,9 +85,11 @@ describe("/api/auth OAuth provider boundary (better-auth 1.7)", () => {
 
     it("forces consent on the legacy 1.6 authorize path and maps it to /oauth2/authorize", async () => {
         const { GET } = await import("@/app/api/auth/[...all]/route")
-        const response = await GET(new Request(
-            "https://anon.li/api/auth/mcp/authorize?client_id=client-1&scope=openid%20profile%20email&resource=https%3A%2F%2Fanon.li",
-        ))
+        const response = await GET(
+            new Request(
+                "https://anon.li/api/auth/mcp/authorize?client_id=client-1&scope=openid%20profile%20email&resource=https%3A%2F%2Fanon.li",
+            ),
+        )
         const url = new URL((await delegated(response)).url)
 
         expect(url.pathname).toBe("/api/auth/oauth2/authorize")
@@ -98,10 +103,12 @@ describe("/api/auth OAuth provider boundary (better-auth 1.7)", () => {
 
     it("leaves unknown resources for the provider to reject", async () => {
         const { GET } = await import("@/app/api/auth/[...all]/route")
-        const response = await GET(new Request(
-            "https://anon.li/api/auth/oauth2/authorize?client_id=c&resource=https%3A%2F%2Fevil.example",
-        ))
-        expect(new URL((await delegated(response)).url).searchParams.getAll("resource")).toEqual(["https://evil.example"])
+        const response = await GET(
+            new Request("https://anon.li/api/auth/oauth2/authorize?client_id=c&resource=https%3A%2F%2Fevil.example"),
+        )
+        expect(new URL((await delegated(response)).url).searchParams.getAll("resource")).toEqual([
+            "https://evil.example",
+        ])
     })
 
     it("does not offer form-encoded authorize POSTs (they would bypass forced consent)", async () => {
@@ -123,11 +130,16 @@ describe("/api/auth OAuth provider boundary (better-auth 1.7)", () => {
 
     it("binds token requests to the MCP resource and serves the legacy token path", async () => {
         const { POST } = await import("@/app/api/auth/[...all]/route")
-        const response = await POST(new Request("https://anon.li/api/auth/mcp/token", form({
-            grant_type: "refresh_token",
-            client_id: "public-client",
-            refresh_token: "rt",
-        })))
+        const response = await POST(
+            new Request(
+                "https://anon.li/api/auth/mcp/token",
+                form({
+                    grant_type: "refresh_token",
+                    client_id: "public-client",
+                    refresh_token: "rt",
+                }),
+            ),
+        )
         const forwarded = await delegated(response)
         expect(new URL(forwarded.url).pathname).toBe("/api/auth/oauth2/token")
         const body = new URLSearchParams(forwarded.body)
@@ -142,12 +154,17 @@ describe("/api/auth OAuth provider boundary (better-auth 1.7)", () => {
             metadata: { anonli_legacy_import: "better-auth-1.6-mcp" },
         })
         const { POST } = await import("@/app/api/auth/[...all]/route")
-        const response = await POST(new Request("https://anon.li/api/auth/oauth2/token", form({
-            grant_type: "refresh_token",
-            client_id: "legacy client",
-            client_secret: "s3cr:et",
-            refresh_token: "rt",
-        })))
+        const response = await POST(
+            new Request(
+                "https://anon.li/api/auth/oauth2/token",
+                form({
+                    grant_type: "refresh_token",
+                    client_id: "legacy client",
+                    client_secret: "s3cr:et",
+                    refresh_token: "rt",
+                }),
+            ),
+        )
         const forwarded = await delegated(response)
         const body = new URLSearchParams(forwarded.body)
         expect(body.has("client_id")).toBe(false)
@@ -157,17 +174,27 @@ describe("/api/auth OAuth provider boundary (better-auth 1.7)", () => {
 
     it.each([
         ["a client registered after the upgrade", { tokenEndpointAuthMethod: "client_secret_basic", metadata: null }],
-        ["an imported client_secret_post client", { tokenEndpointAuthMethod: "client_secret_post", metadata: { anonli_legacy_import: "x" } }],
+        [
+            "an imported client_secret_post client",
+            { tokenEndpointAuthMethod: "client_secret_post", metadata: { anonli_legacy_import: "x" } },
+        ],
         ["an unknown client", null],
     ])("leaves credentials alone for %s", async (_label, client) => {
         findOauthClient.mockResolvedValue(client)
         const { POST } = await import("@/app/api/auth/[...all]/route")
-        const forwarded = await delegated(await POST(new Request("https://anon.li/api/auth/oauth2/token", form({
-            grant_type: "authorization_code",
-            client_id: "c",
-            client_secret: "s",
-            code: "x",
-        }))))
+        const forwarded = await delegated(
+            await POST(
+                new Request(
+                    "https://anon.li/api/auth/oauth2/token",
+                    form({
+                        grant_type: "authorization_code",
+                        client_id: "c",
+                        client_secret: "s",
+                        code: "x",
+                    }),
+                ),
+            ),
+        )
         expect(new URLSearchParams(forwarded.body).get("client_secret")).toBe("s")
         expect(forwarded.authorization).toBeNull()
     })
@@ -175,20 +202,25 @@ describe("/api/auth OAuth provider boundary (better-auth 1.7)", () => {
     it("normalizes dynamic client registrations on both registration paths", async () => {
         const { POST } = await import("@/app/api/auth/[...all]/route")
         for (const path of ["/api/auth/oauth2/register", "/api/auth/mcp/register"]) {
-            const response = await POST(new Request(`https://anon.li${path}`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    client_name: "Claude Code",
-                    redirect_uris: ["http://localhost:33418/callback"],
-                    token_endpoint_auth_method: "none",
-                    scope: "openid profile",
+            const response = await POST(
+                new Request(`https://anon.li${path}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        client_name: "Claude Code",
+                        redirect_uris: ["http://localhost:33418/callback"],
+                        token_endpoint_auth_method: "none",
+                        scope: "openid profile",
+                    }),
                 }),
-            }))
+            )
             const forwarded = await delegated(response)
             expect(new URL(forwarded.url).pathname).toBe("/api/auth/oauth2/register")
             const body = JSON.parse(forwarded.body) as Record<string, unknown>
-            expect(body).toMatchObject({ application_type: "native", grant_types: ["authorization_code", "refresh_token"] })
+            expect(body).toMatchObject({
+                application_type: "native",
+                grant_types: ["authorization_code", "refresh_token"],
+            })
             expect(body).not.toHaveProperty("scope")
         }
     })
@@ -197,24 +229,29 @@ describe("/api/auth OAuth provider boundary (better-auth 1.7)", () => {
 describe("/.well-known/oauth-authorization-server", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        getOAuthServerMetadata.mockResolvedValue(Response.json({
-            client_id_metadata_document_supported: true,
-            scopes_supported: ["anon.li:aliases", "anon.li:drops", "anon.li:forms", "offline_access"],
-            issuer: "https://anon.li",
-            authorization_endpoint: "https://anon.li/api/auth/oauth2/authorize",
-            token_endpoint: "https://anon.li/api/auth/oauth2/token",
-            jwks_uri: "https://anon.li/api/auth/jwks",
-            registration_endpoint: "https://anon.li/api/auth/oauth2/register",
-            introspection_endpoint: "https://anon.li/api/auth/oauth2/introspect",
-            introspection_endpoint_auth_methods_supported: ["client_secret_basic"],
-            revocation_endpoint: "https://anon.li/api/auth/oauth2/revoke",
-            response_types_supported: ["code"],
-            grant_types_supported: ["authorization_code", "refresh_token"],
-            code_challenge_methods_supported: ["S256"],
-            token_endpoint_auth_methods_supported: ["none", "client_secret_basic", "client_secret_post"],
-            backchannel_logout_supported: true,
-            backchannel_logout_session_supported: true,
-        }, { headers: { "Cache-Control": "public, max-age=15" } }))
+        getOAuthServerMetadata.mockResolvedValue(
+            Response.json(
+                {
+                    client_id_metadata_document_supported: true,
+                    scopes_supported: ["anon.li:aliases", "anon.li:drops", "anon.li:forms", "offline_access"],
+                    issuer: "https://anon.li",
+                    authorization_endpoint: "https://anon.li/api/auth/oauth2/authorize",
+                    token_endpoint: "https://anon.li/api/auth/oauth2/token",
+                    jwks_uri: "https://anon.li/api/auth/jwks",
+                    registration_endpoint: "https://anon.li/api/auth/oauth2/register",
+                    introspection_endpoint: "https://anon.li/api/auth/oauth2/introspect",
+                    introspection_endpoint_auth_methods_supported: ["client_secret_basic"],
+                    revocation_endpoint: "https://anon.li/api/auth/oauth2/revoke",
+                    response_types_supported: ["code"],
+                    grant_types_supported: ["authorization_code", "refresh_token"],
+                    code_challenge_methods_supported: ["S256"],
+                    token_endpoint_auth_methods_supported: ["none", "client_secret_basic", "client_secret_post"],
+                    backchannel_logout_supported: true,
+                    backchannel_logout_session_supported: true,
+                },
+                { headers: { "Cache-Control": "public, max-age=15" } },
+            ),
+        )
     })
 
     it("returns the provider's RFC 8414 document trimmed to what anon.li serves", async () => {
@@ -244,19 +281,29 @@ describe("/.well-known/oauth-authorization-server", () => {
 describe("/.well-known/oauth-protected-resource", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        authHandler.mockResolvedValue(Response.json({
-            resource: "https://anon.li/api/mcp",
-            authorization_servers: ["https://anon.li"],
-            bearer_methods_supported: ["header"],
-            scopes_supported: ["anon.li:aliases", "anon.li:drops", "anon.li:forms"],
-        }))
+        authHandler.mockResolvedValue(
+            Response.json({
+                resource: "https://anon.li/api/mcp",
+                authorization_servers: ["https://anon.li"],
+                bearer_methods_supported: ["header"],
+                scopes_supported: ["anon.li:aliases", "anon.li:drops", "anon.li:forms"],
+            }),
+        )
     })
 
     it.each([
-        ["root", "@/app/.well-known/oauth-protected-resource/route", "https://anon.li/.well-known/oauth-protected-resource"],
-        ["path-suffixed", "@/app/.well-known/oauth-protected-resource/api/mcp/route", "https://anon.li/.well-known/oauth-protected-resource/api/mcp"],
+        [
+            "root",
+            "@/app/.well-known/oauth-protected-resource/route",
+            "https://anon.li/.well-known/oauth-protected-resource",
+        ],
+        [
+            "path-suffixed",
+            "@/app/.well-known/oauth-protected-resource/api/mcp/route",
+            "https://anon.li/.well-known/oauth-protected-resource/api/mcp",
+        ],
     ])("serves the mcp() plugin's RFC 9728 document at the %s URL with CORS", async (_label, modulePath, url) => {
-        const { GET } = await import(modulePath) as { GET: (request: Request) => Promise<Response> }
+        const { GET } = (await import(modulePath)) as { GET: (request: Request) => Promise<Response> }
         const request = new Request(url)
         const response = await GET(request)
         expect(authHandler).toHaveBeenCalledWith(request)
@@ -280,8 +327,9 @@ describe("normalizeMcpRequestedScope", () => {
 
     it("strips OIDC-compatibility scopes while keeping functional ones", async () => {
         const { normalizeMcpRequestedScope } = await import("@/lib/mcp/oauth-metadata")
-        expect(normalizeMcpRequestedScope("openid profile anon.li:aliases offline_access"))
-            .toBe("anon.li:aliases offline_access")
+        expect(normalizeMcpRequestedScope("openid profile anon.li:aliases offline_access")).toBe(
+            "anon.li:aliases offline_access",
+        )
     })
 
     it("falls back to the default set when only OIDC scopes are requested", async () => {

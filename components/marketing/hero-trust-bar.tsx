@@ -17,8 +17,8 @@ export function HeroTrustBar({ items, className }: { items: HeroTrustItem[]; cla
     return (
         <div
             className={cn(
-                "flex flex-wrap justify-center gap-x-8 gap-y-3 font-medium text-foreground/50 uppercase tracking-widest text-xs",
-                className
+                "flex flex-wrap justify-center gap-x-8 gap-y-3 text-xs font-medium tracking-widest text-foreground/50 uppercase",
+                className,
             )}
         >
             {items.map((item) => {
@@ -32,7 +32,7 @@ export function HeroTrustBar({ items, className }: { items: HeroTrustItem[]; cla
                     <Link
                         key={item.label}
                         href={item.href}
-                        className="flex items-center gap-3 hover:text-foreground/70 transition-colors"
+                        className="flex items-center gap-3 transition-colors hover:text-foreground/70"
                     >
                         {content}
                     </Link>

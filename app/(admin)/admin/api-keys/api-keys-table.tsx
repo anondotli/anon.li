@@ -24,48 +24,47 @@ interface ApiKeysTableProps {
     filter: string
 }
 
-export function ApiKeysTable({
-    apiKeys,
-    total,
-    page,
-    totalPages,
-    search,
-    filter
-}: ApiKeysTableProps) {
+export function ApiKeysTable({ apiKeys, total, page, totalPages, search, filter }: ApiKeysTableProps) {
     const columns: Column<ApiKeyWithUser>[] = [
         {
             header: "Key Prefix",
-            accessor: (row) => (
-                <code className="text-sm bg-muted px-2 py-1 rounded">
-                    {row.keyPrefix}...
-                </code>
-            )
+            accessor: (row) => <code className="rounded bg-muted px-2 py-1 text-sm">{row.keyPrefix}...</code>,
         },
         {
             header: "Label",
-            accessor: (row) => row.label || <span className="text-muted-foreground">-</span>
+            accessor: (row) => row.label || <span className="text-muted-foreground">-</span>,
         },
         {
             header: "Owner",
-            accessor: (row) => <UserLink user={row.user} />
+            accessor: (row) => <UserLink user={row.user} />,
         },
         {
             header: "Created",
-            accessor: (row) => formatRelativeTime(row.createdAt)
+            accessor: (row) => formatRelativeTime(row.createdAt),
         },
         {
             header: "Last Used",
-            accessor: (row) => row.lastUsedAt ? formatRelativeTime(row.lastUsedAt) : <span className="text-muted-foreground">Never</span>
+            accessor: (row) =>
+                row.lastUsedAt ? (
+                    formatRelativeTime(row.lastUsedAt)
+                ) : (
+                    <span className="text-muted-foreground">Never</span>
+                ),
         },
         {
             header: "Expires",
-            accessor: (row) => row.expiresAt ? formatRelativeTime(row.expiresAt) : <span className="text-muted-foreground">Never</span>
+            accessor: (row) =>
+                row.expiresAt ? (
+                    formatRelativeTime(row.expiresAt)
+                ) : (
+                    <span className="text-muted-foreground">Never</span>
+                ),
         },
         {
             header: "Actions",
             accessor: (row) => <ApiKeyActions apiKey={row} />,
-            className: "w-24"
-        }
+            className: "w-24",
+        },
     ]
 
     return (

@@ -49,15 +49,19 @@ describe("vault crypto integration", () => {
             field: "note",
         })
 
-        await expect(decryptVaultText(encrypted, vaultKey, {
-            aliasId: "alias-1",
-            field: "note",
-        })).resolves.toBe("private")
+        await expect(
+            decryptVaultText(encrypted, vaultKey, {
+                aliasId: "alias-1",
+                field: "note",
+            }),
+        ).resolves.toBe("private")
 
-        await expect(decryptVaultText(encrypted, vaultKey, {
-            aliasId: "alias-2",
-            field: "note",
-        })).rejects.toBeTruthy()
+        await expect(
+            decryptVaultText(encrypted, vaultKey, {
+                aliasId: "alias-2",
+                field: "note",
+            }),
+        ).rejects.toBeTruthy()
     })
 
     it("supports legacy derived key material and rejects malformed inputs", () => {

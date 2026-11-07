@@ -41,9 +41,7 @@ describe("org entitlement inheritance (seat-based)", () => {
             subscriptions: [], // no personal subscription
             memberships: [{ organizationId: "org1", role: "member" }],
         })
-        findMany.mockResolvedValue([
-            { status: "active", product: "business", tier: "pro", currentPeriodEnd: null },
-        ])
+        findMany.mockResolvedValue([{ status: "active", product: "business", tier: "pro", currentPeriodEnd: null }])
 
         const state = await getAuthUserState("u1")
         expect(state).not.toBeNull()
@@ -91,13 +89,15 @@ describe("org entitlement inheritance (seat-based)", () => {
         const user = await getUserById("u1")
 
         expect(user?.subscriptions).toEqual([personal, team])
-        expect(findUnique).toHaveBeenCalledWith(expect.objectContaining({
-            where: { id: "u1" },
-            include: expect.objectContaining({
-                subscriptions: expect.objectContaining({
-                    where: expect.objectContaining({ organizationId: null }),
+        expect(findUnique).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: { id: "u1" },
+                include: expect.objectContaining({
+                    subscriptions: expect.objectContaining({
+                        where: expect.objectContaining({ organizationId: null }),
+                    }),
                 }),
             }),
-        }))
+        )
     })
 })

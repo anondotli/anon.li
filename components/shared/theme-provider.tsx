@@ -9,9 +9,10 @@ import { ThemeProvider as NextThemesProvider } from "next-themes"
 // tag" unless the element is marked as a data block.
 const scriptProps = typeof window === "undefined" ? undefined : { type: "application/json" }
 
-export function ThemeProvider({
-    children,
-    ...props
-}: React.ComponentProps<typeof NextThemesProvider>) {
-    return <NextThemesProvider scriptProps={scriptProps} {...props}>{children}</NextThemesProvider>
+export function ThemeProvider({ children, ...props }: React.ComponentProps<typeof NextThemesProvider>) {
+    return (
+        <NextThemesProvider scriptProps={scriptProps} {...props}>
+            {children}
+        </NextThemesProvider>
+    )
 }

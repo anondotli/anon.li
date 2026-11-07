@@ -57,9 +57,10 @@ async function cancelStripeSubscriptions(
             const current = isStripeResourceMissing(error)
                 ? null
                 : await stripe.subscriptions.retrieve(providerSubscriptionId).catch(() => null)
-            const alreadyEnded = isStripeResourceMissing(error)
-                || current?.status === "canceled"
-                || current?.status === "incomplete_expired"
+            const alreadyEnded =
+                isStripeResourceMissing(error) ||
+                current?.status === "canceled" ||
+                current?.status === "incomplete_expired"
             if (!alreadyEnded) {
                 logger.error("Failed to cancel Stripe subscription before deletion", error, {
                     ...logContext,
@@ -94,9 +95,7 @@ export class DeletionService {
             where: { userId },
             select: { organizationId: true, role: true },
         })
-        const ownerOrgIds = memberships
-            .filter((m) => m.role.split(",").includes("owner"))
-            .map((m) => m.organizationId)
+        const ownerOrgIds = memberships.filter((m) => m.role.split(",").includes("owner")).map((m) => m.organizationId)
         if (ownerOrgIds.length === 0) return []
 
         const orgs = await prisma.organization.findMany({
@@ -256,9 +255,7 @@ export class DeletionService {
                     where: { id: requestId },
                     data: {
                         storageDeleted: true,
-                        failedStorageKeys: result.failedKeys > 0
-                            ? JSON.stringify({ count: result.failedKeys })
-                            : null,
+                        failedStorageKeys: result.failedKeys > 0 ? JSON.stringify({ count: result.failedKeys }) : null,
                     },
                 })
             }

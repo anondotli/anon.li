@@ -47,8 +47,8 @@ export function StatCard({
         <Card
             className={cn(
                 "relative overflow-hidden",
-                href && "transition-colors hover:bg-muted/50 cursor-pointer",
-                variant === "destructive" && "border-destructive/40 bg-destructive/5 hover:bg-destructive/10"
+                href && "cursor-pointer transition-colors hover:bg-muted/50",
+                variant === "destructive" && "border-destructive/40 bg-destructive/5 hover:bg-destructive/10",
             )}
         >
             <span className={cn("absolute inset-y-0 left-0 w-0.5", accentBar[variant])} aria-hidden />
@@ -57,7 +57,7 @@ export function StatCard({
                     <p
                         className={cn(
                             "text-sm font-medium",
-                            variant === "destructive" ? "text-destructive" : "text-muted-foreground"
+                            variant === "destructive" ? "text-destructive" : "text-muted-foreground",
                         )}
                     >
                         {title}
@@ -65,7 +65,7 @@ export function StatCard({
                     <Icon
                         className={cn(
                             "h-4 w-4 shrink-0",
-                            variant === "destructive" ? "text-destructive" : "text-muted-foreground"
+                            variant === "destructive" ? "text-destructive" : "text-muted-foreground",
                         )}
                     />
                 </div>
@@ -76,14 +76,10 @@ export function StatCard({
                         <span
                             className={cn(
                                 "flex items-center gap-0.5 text-xs font-medium",
-                                delta >= 0 ? "text-[hsl(var(--success))]" : "text-destructive"
+                                delta >= 0 ? "text-[hsl(var(--success))]" : "text-destructive",
                             )}
                         >
-                            {delta >= 0 ? (
-                                <ArrowUpRight className="h-3 w-3" />
-                            ) : (
-                                <ArrowDownRight className="h-3 w-3" />
-                            )}
+                            {delta >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
                             {Math.abs(delta)}%
                         </span>
                     )}
@@ -95,7 +91,7 @@ export function StatCard({
                     <p
                         className={cn(
                             "mt-1 text-xs",
-                            variant === "destructive" ? "text-destructive/80" : "text-muted-foreground"
+                            variant === "destructive" ? "text-destructive/80" : "text-muted-foreground",
                         )}
                     >
                         {description}

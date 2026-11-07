@@ -8,13 +8,7 @@ import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("FormError")
 
-export default function Error({
-    error,
-    retry,
-}: {
-    error: Error & { digest?: string }
-    retry: () => void
-}) {
+export default function Error({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
     useEffect(() => {
         logger.error("Unhandled error", error)
     }, [error])

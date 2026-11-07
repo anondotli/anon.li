@@ -2,10 +2,7 @@
  * @vitest-environment jsdom
  */
 import { afterEach, describe, expect, it, vi } from "vitest"
-import {
-    MAX_IN_MEMORY_DOWNLOAD_SIZE,
-    prepareDownloadDestination,
-} from "@/lib/drop-download-destination.client"
+import { MAX_IN_MEMORY_DOWNLOAD_SIZE, prepareDownloadDestination } from "@/lib/drop-download-destination.client"
 
 interface PickerWindow extends Window {
     showSaveFilePicker?: () => Promise<unknown>
@@ -70,10 +67,9 @@ describe("Drop download destinations", () => {
         setPicker(undefined)
         setStorage({})
 
-        await expect(prepareDownloadDestination(
-            "large.bin",
-            MAX_IN_MEMORY_DOWNLOAD_SIZE + 1,
-        )).rejects.toThrow("cannot safely save this large file")
+        await expect(prepareDownloadDestination("large.bin", MAX_IN_MEMORY_DOWNLOAD_SIZE + 1)).rejects.toThrow(
+            "cannot safely save this large file",
+        )
     })
 
     it("streams through an OPFS temp file instead of buffering", async () => {

@@ -25,18 +25,9 @@
 import type { SealedBox } from "@/lib/crypto/asymmetric"
 import { rekeyAliasMetadata } from "@/components/alias/alias-metadata-key"
 import { readVaultApiData, VaultApiError } from "@/lib/vault/client"
-import {
-    unwrapVaultManagedKey,
-    unwrapVaultPayload,
-    wrapVaultManagedKey,
-    wrapVaultPayload,
-} from "@/lib/vault/crypto"
+import { unwrapVaultManagedKey, unwrapVaultPayload, wrapVaultManagedKey, wrapVaultPayload } from "@/lib/vault/crypto"
 import { recoverIdentityPrivateKey } from "@/lib/vault/identity-keypair"
-import {
-    generateOrgVaultKey,
-    unwrapOrgVaultKeyForMember,
-    wrapOrgVaultKeyForMember,
-} from "@/lib/vault/org-vault-key"
+import { generateOrgVaultKey, unwrapOrgVaultKeyForMember, wrapOrgVaultKeyForMember } from "@/lib/vault/org-vault-key"
 import { broadcastVaultMessage } from "@/lib/vault/sync"
 import { hashCiphertext, hashNullableCiphertext } from "@/lib/vault/ciphertext-hash"
 import {
@@ -69,11 +60,17 @@ interface OwnMemberKeyResponse {
     currentGeneration: number
 }
 
-const SealedBoxSchema = z.object({
-    ephemeralPublicKey: z.string().regex(/^[A-Za-z0-9_-]{87}$/),
-    iv: aesGcmIvSchema,
-    ciphertext: z.string().min(1).max(1_024).regex(/^[A-Za-z0-9_-]+$/),
-}).strict()
+const SealedBoxSchema = z
+    .object({
+        ephemeralPublicKey: z.string().regex(/^[A-Za-z0-9_-]{87}$/),
+        iv: aesGcmIvSchema,
+        ciphertext: z
+            .string()
+            .min(1)
+            .max(1_024)
+            .regex(/^[A-Za-z0-9_-]+$/),
+    })
+    .strict()
 
 export interface OrgVaultKeyHandle {
     key: CryptoKey
@@ -149,9 +146,11 @@ export function observeOrgKeyGeneration(
 
 /** True for an error / action result carrying ORG_KEY_GENERATION_MISMATCH. */
 function isOrgKeyGenerationMismatch(value: unknown): boolean {
-    return typeof value === "object"
-        && value !== null
-        && (value as { code?: unknown }).code === ORG_KEY_GENERATION_MISMATCH_CODE
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        (value as { code?: unknown }).code === ORG_KEY_GENERATION_MISMATCH_CODE
+    )
 }
 
 /**
@@ -161,10 +160,7 @@ function isOrgKeyGenerationMismatch(value: unknown): boolean {
  * (e.g. via getOrgVaultKeyHandle) on every call so the retry re-encrypts with
  * the current key. Handles both thrown errors and returned `{ code }` results.
  */
-export async function withOrgKeyGenerationRetry<T>(
-    organizationId: string,
-    attempt: () => Promise<T>,
-): Promise<T> {
+export async function withOrgKeyGenerationRetry<T>(organizationId: string, attempt: () => Promise<T>): Promise<T> {
     try {
         const result = await attempt()
         if (!isOrgKeyGenerationMismatch(result)) return result
@@ -223,12 +219,7 @@ async function releaseOwnMemberKey(orgId: string, memberKey: OwnMemberKey): Prom
     await readVaultApiData(`/api/vault/org-keys/own?${query.toString()}`, { method: "DELETE" })
 }
 
-async function grant(
-    orgId: string,
-    targetUserId: string,
-    wrapped: SealedBox,
-    generation: number,
-): Promise<void> {
+async function grant(orgId: string, targetUserId: string, wrapped: SealedBox, generation: number): Promise<void> {
     await readVaultApiData("/api/vault/org-keys", {
         method: "POST",
         body: JSON.stringify({
@@ -312,19 +303,13 @@ async function resolveOrgVaultKey(
  * `vaultKey`. Returns null when the caller has no current grant or no identity
  * keypair. Use [getOrgKeyAccessState] when you need to tell those two apart.
  */
-export async function getOrgVaultKey(
-    orgId: string,
-    vaultKey: CryptoKey,
-): Promise<OrgVaultKeyHandle | null> {
+export async function getOrgVaultKey(orgId: string, vaultKey: CryptoKey): Promise<OrgVaultKeyHandle | null> {
     const result = await resolveOrgVaultKey(orgId, vaultKey)
     return result.status === "granted" ? result.handle : null
 }
 
 /** Like [getOrgVaultKey] but returns the discriminated access state for the UI. */
-export async function getOrgKeyAccessState(
-    orgId: string,
-    vaultKey: CryptoKey,
-): Promise<OrgVaultKeyResult["status"]> {
+export async function getOrgKeyAccessState(orgId: string, vaultKey: CryptoKey): Promise<OrgVaultKeyResult["status"]> {
     return (await resolveOrgVaultKey(orgId, vaultKey)).status
 }
 
@@ -377,11 +362,15 @@ async function reconcileOrgGrants(orgId: string, vaultKey: CryptoKey): Promise<n
     const { pending, currentGeneration } = await readVaultApiData(
         `/api/vault/org-keys/pending?organizationId=${encodeURIComponent(orgId)}`,
         undefined,
-        parseVaultData(z.object({
-            pending: PendingMemberSchema.array(),
-            currentGeneration: z.number().int().nonnegative(),
-            seeded: z.boolean(),
-        }).strict()),
+        parseVaultData(
+            z
+                .object({
+                    pending: PendingMemberSchema.array(),
+                    currentGeneration: z.number().int().nonnegative(),
+                    seeded: z.boolean(),
+                })
+                .strict(),
+        ),
     )
 
     observeOrgKeyGeneration(orgId, currentGeneration)
@@ -407,11 +396,7 @@ async function reconcileOrgGrants(orgId: string, vaultKey: CryptoKey): Promise<n
  * on team-page load. See the four outcomes inline.
  * Fail-soft: callers should swallow rejections (best-effort reconcile).
  */
-export async function bootstrapOrgVault(opts: {
-    orgId: string
-    vaultKey: CryptoKey
-    canManage: boolean
-}): Promise<{
+export async function bootstrapOrgVault(opts: { orgId: string; vaultKey: CryptoKey; canManage: boolean }): Promise<{
     status: "ready" | "pending" | "seeded" | "granted" | "regrant-required" | "key-unrecoverable"
     grantedCount: number
 }> {
@@ -441,11 +426,15 @@ export async function bootstrapOrgVault(opts: {
     const { seeded } = await readVaultApiData(
         `/api/vault/org-keys/pending?organizationId=${encodeURIComponent(opts.orgId)}`,
         undefined,
-        parseVaultData(z.object({
-            pending: PendingMemberSchema.array(),
-            seeded: z.boolean(),
-            currentGeneration: z.number().int().nonnegative(),
-        }).strict()),
+        parseVaultData(
+            z
+                .object({
+                    pending: PendingMemberSchema.array(),
+                    seeded: z.boolean(),
+                    currentGeneration: z.number().int().nonnegative(),
+                })
+                .strict(),
+        ),
     )
     if (!seeded) {
         await seedOrgVaultKey(opts.orgId)
@@ -512,23 +501,37 @@ async function attemptOrgVaultKeyRotation(
     }
 
     // Re-wrap every org-owned owner key from the old key to the new key.
-    const ownerKeyRecord = z.object({
-        id: z.string().min(1).max(64),
-        wrappedKey: z.string().min(16).max(2_048).regex(/^[A-Za-z0-9_-]+$/),
-    }).strict()
+    const ownerKeyRecord = z
+        .object({
+            id: z.string().min(1).max(64),
+            wrappedKey: z
+                .string()
+                .min(16)
+                .max(2_048)
+                .regex(/^[A-Za-z0-9_-]+$/),
+        })
+        .strict()
     const aliasEnvelope = z.string().min(1).max(2_048).nullable()
     const { dropKeys, formKeys, aliasMetadata } = await readVaultApiData(
         `/api/vault/org-keys/rekey?organizationId=${encodeURIComponent(orgId)}`,
         undefined,
-        parseVaultData(z.object({
-            dropKeys: ownerKeyRecord.array(),
-            formKeys: ownerKeyRecord.array(),
-            aliasMetadata: z.object({
-                id: z.string().min(1).max(64),
-                encryptedLabel: aliasEnvelope,
-                encryptedNote: aliasEnvelope,
-            }).strict().array().default([]),
-        }).strict()),
+        parseVaultData(
+            z
+                .object({
+                    dropKeys: ownerKeyRecord.array(),
+                    formKeys: ownerKeyRecord.array(),
+                    aliasMetadata: z
+                        .object({
+                            id: z.string().min(1).max(64),
+                            encryptedLabel: aliasEnvelope,
+                            encryptedNote: aliasEnvelope,
+                        })
+                        .strict()
+                        .array()
+                        .default([]),
+                })
+                .strict(),
+        ),
     )
 
     // Drop owner keys are raw AES content keys (AES-KW via wrapVaultManagedKey).
@@ -565,7 +568,10 @@ async function attemptOrgVaultKeyRotation(
             const envelope = field === "label" ? rec.encryptedLabel : rec.encryptedNote
             if (!envelope) continue
             try {
-                const rekeyed = await rekeyAliasMetadata(envelope, current.key, newOrgVaultKey, { aliasId: rec.id, field })
+                const rekeyed = await rekeyAliasMetadata(envelope, current.key, newOrgVaultKey, {
+                    aliasId: rec.id,
+                    field,
+                })
                 if (field === "label") update.encryptedLabel = rekeyed
                 else update.encryptedNote = rekeyed
             } catch {

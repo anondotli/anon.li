@@ -14,7 +14,11 @@ const { subscriptionFindFirst, memberCount, invitationCount } = vi.hoisted(() =>
 }))
 vi.mock("server-only", () => ({}))
 vi.mock("@/lib/prisma", () => ({
-    prisma: { subscription: { findFirst: subscriptionFindFirst }, member: { count: memberCount }, invitation: { count: invitationCount } },
+    prisma: {
+        subscription: { findFirst: subscriptionFindFirst },
+        member: { count: memberCount },
+        invitation: { count: invitationCount },
+    },
 }))
 
 import {
@@ -63,20 +67,29 @@ describe("entitlingSubscriptionWhere / activeTeamSubscriptionWhere", () => {
 
 describe("consumers share the definition", () => {
     it("assertOrgPlanActive rejects an org whose only 'active' row has lapsed", () => {
-        expect(() => assertOrgPlanActive(
-            { subscriptions: [{ status: "active", currentPeriodEnd: new Date(Date.now() - 3 * 86_400_000) }] },
-            "aliases",
-            "alias_random",
-        )).toThrow(UpgradeRequiredError)
-        expect(() => assertOrgPlanActive(
-            { subscriptions: [{ status: "active", currentPeriodEnd: new Date(Date.now() + 86_400_000) }] },
-            "aliases",
-            "alias_random",
-        )).not.toThrow()
+        expect(() =>
+            assertOrgPlanActive(
+                { subscriptions: [{ status: "active", currentPeriodEnd: new Date(Date.now() - 3 * 86_400_000) }] },
+                "aliases",
+                "alias_random",
+            ),
+        ).toThrow(UpgradeRequiredError)
+        expect(() =>
+            assertOrgPlanActive(
+                { subscriptions: [{ status: "active", currentPeriodEnd: new Date(Date.now() + 86_400_000) }] },
+                "aliases",
+                "alias_random",
+            ),
+        ).not.toThrow()
     })
 
     it("plan limits ignore a lapsed team row", () => {
-        const lapsed = { status: "active", product: "business", tier: "pro", currentPeriodEnd: new Date(Date.now() - 3 * 86_400_000) }
+        const lapsed = {
+            status: "active",
+            product: "business",
+            tier: "pro",
+            currentPeriodEnd: new Date(Date.now() - 3 * 86_400_000),
+        }
         expect(getPlanLimits({ subscriptions: [lapsed] })).toEqual(getPlanLimits({ subscriptions: [] }))
     })
 

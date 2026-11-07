@@ -10,9 +10,9 @@ export function buildDropShareUrl(
     keyString: string | null,
     customKey: boolean,
 ): string {
-    const base = `${origin}/d/${dropId}`;
-    if (customKey || !keyString) return base;
-    return `${base}#${keyString}`;
+    const base = `${origin}/d/${dropId}`
+    if (customKey || !keyString) return base
+    return `${base}#${keyString}`
 }
 
 /**
@@ -29,8 +29,8 @@ export function buildRecipientShareUrl(
     keyString: string | null,
     customKey: boolean,
 ): string {
-    const fragment = new URLSearchParams();
-    if (!customKey && keyString) fragment.set("k", keyString);
-    fragment.set("r", token);
-    return `${origin}/d/${dropId}#${fragment.toString()}`;
+    const fragment = new URLSearchParams()
+    if (!customKey && keyString) fragment.set("k", keyString)
+    fragment.set("r", token)
+    return `${origin}/d/${dropId}#${fragment.toString()}`
 }

@@ -42,10 +42,13 @@ const createCheckoutSession = vi.fn()
 class DropOwnerKeyConflictError extends Error {}
 
 vi.mock("@/lib/route-policy", () => ({
-    withPolicy: (
-        _policy: unknown,
-        handler: (ctx: TestContext & { request: Request }, routeContext?: unknown) => Promise<Response>,
-    ) => (request: Request, routeContext?: unknown) => handler({ ...context, request }, routeContext),
+    withPolicy:
+        (
+            _policy: unknown,
+            handler: (ctx: TestContext & { request: Request }, routeContext?: unknown) => Promise<Response>,
+        ) =>
+        (request: Request, routeContext?: unknown) =>
+            handler({ ...context, request }, routeContext),
     scopeFromContext: (ctx: TestContext) => ({
         userId: ctx.userId,
         organizationId: ctx.organizationId,
@@ -150,22 +153,26 @@ describe("v1 drop-owner-key tenancy", () => {
         const { GET } = await import("@/app/api/v1/vault/drop-keys/route")
 
         await GET(new Request("https://anon.li/api/v1/vault/drop-keys"))
-        expect(prisma.dropOwnerKey.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
-            where: {
-                userId: "user-1",
-                organizationId: null,
-                drop: { userId: "user-1", organizationId: null },
-            },
-        }))
+        expect(prisma.dropOwnerKey.findMany).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                where: {
+                    userId: "user-1",
+                    organizationId: null,
+                    drop: { userId: "user-1", organizationId: null },
+                },
+            }),
+        )
 
         useOrgScope()
         await GET(new Request("https://anon.li/api/v1/vault/drop-keys"))
-        expect(prisma.dropOwnerKey.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
-            where: {
-                organizationId: "org-1",
-                drop: { organizationId: "org-1" },
-            },
-        }))
+        expect(prisma.dropOwnerKey.findMany).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                where: {
+                    organizationId: "org-1",
+                    drop: { organizationId: "org-1" },
+                },
+            }),
+        )
     })
 
     it("rejects an organization write aimed outside the active organization", async () => {
@@ -191,14 +198,10 @@ describe("v1 drop-owner-key tenancy", () => {
 
         expect(response.status).toBe(200)
         expect(prisma.userSecurity.findUnique).not.toHaveBeenCalled()
-        expect(persistOwnedDropKey).toHaveBeenCalledWith(
-            prisma,
-            "user-1",
-            "drop-1",
-            WRAPPED_KEY,
-            4,
-            { organizationId: "org-1", orgKeyGeneration: 7 },
-        )
+        expect(persistOwnedDropKey).toHaveBeenCalledWith(prisma, "user-1", "drop-1", WRAPPED_KEY, 4, {
+            organizationId: "org-1",
+            orgKeyGeneration: 7,
+        })
     })
 
     it("keeps personal key writes explicitly personal", async () => {
@@ -211,14 +214,7 @@ describe("v1 drop-owner-key tenancy", () => {
             where: { id: "drop-1", userId: "user-1", organizationId: null },
             select: { id: true },
         })
-        expect(persistOwnedDropKey).toHaveBeenCalledWith(
-            prisma,
-            "user-1",
-            "drop-1",
-            WRAPPED_KEY,
-            4,
-            undefined,
-        )
+        expect(persistOwnedDropKey).toHaveBeenCalledWith(prisma, "user-1", "drop-1", WRAPPED_KEY, 4, undefined)
     })
 
     it("binds owner-key persistence during organization drop creation", async () => {
@@ -233,14 +229,10 @@ describe("v1 drop-owner-key tenancy", () => {
             { userId: "user-1", organizationId: "org-1", role: "member" },
             expect.objectContaining({ iv: "AAAAAAAAAAAAAAAA" }),
         )
-        expect(persistOwnedDropKey).toHaveBeenCalledWith(
-            prisma,
-            "user-1",
-            "drop-1",
-            WRAPPED_KEY,
-            4,
-            { organizationId: "org-1", orgKeyGeneration: 7 },
-        )
+        expect(persistOwnedDropKey).toHaveBeenCalledWith(prisma, "user-1", "drop-1", WRAPPED_KEY, 4, {
+            organizationId: "org-1",
+            orgKeyGeneration: 7,
+        })
     })
 
     it("retains personal vault validation during personal drop creation", async () => {
@@ -254,14 +246,7 @@ describe("v1 drop-owner-key tenancy", () => {
             select: { id: true, vaultGeneration: true },
         })
         expect(prisma.organization.findUnique).not.toHaveBeenCalled()
-        expect(persistOwnedDropKey).toHaveBeenCalledWith(
-            prisma,
-            "user-1",
-            "drop-1",
-            WRAPPED_KEY,
-            4,
-            undefined,
-        )
+        expect(persistOwnedDropKey).toHaveBeenCalledWith(prisma, "user-1", "drop-1", WRAPPED_KEY, 4, undefined)
     })
 })
 
@@ -292,10 +277,12 @@ describe("personal-only v1 endpoints", () => {
 
     it("keeps personal checkout behavior available", async () => {
         const { POST } = await import("@/app/api/v1/checkout/route")
-        const response = await POST(new Request("https://anon.li/api/v1/checkout", {
-            method: "POST",
-            body: JSON.stringify({ product: "drop", tier: "plus", frequency: "monthly" }),
-        }))
+        const response = await POST(
+            new Request("https://anon.li/api/v1/checkout", {
+                method: "POST",
+                body: JSON.stringify({ product: "drop", tier: "plus", frequency: "monthly" }),
+            }),
+        )
 
         expect(response.status).toBe(200)
         expect(prisma.subscription.findFirst).toHaveBeenCalledWith({
@@ -327,10 +314,12 @@ describe("personal-only v1 endpoints", () => {
         prisma.subscription.findFirst.mockResolvedValueOnce({ id: "sub-1", status: "active" })
         const { POST } = await import("@/app/api/v1/checkout/route")
 
-        const response = await POST(new Request("https://anon.li/api/v1/checkout", {
-            method: "POST",
-            body: JSON.stringify({ product: "drop", tier: "plus", frequency: "monthly" }),
-        }))
+        const response = await POST(
+            new Request("https://anon.li/api/v1/checkout", {
+                method: "POST",
+                body: JSON.stringify({ product: "drop", tier: "plus", frequency: "monthly" }),
+            }),
+        )
 
         expect(response.status).toBe(409)
         expect(getUserBillingState).not.toHaveBeenCalled()

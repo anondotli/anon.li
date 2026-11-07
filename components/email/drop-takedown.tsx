@@ -1,19 +1,22 @@
-import { EmailLayout } from "./layout";
-import { emailUrl } from "./styles";
-import { EmailHeader, InfoBox, FileInfoCard, AccentCard, EmailCTA, ContentRow, emailColors } from "./primitives";
+import { EmailLayout } from "./layout"
+import { emailUrl } from "./styles"
+import { EmailHeader, InfoBox, FileInfoCard, AccentCard, EmailCTA, ContentRow, emailColors } from "./primitives"
 
 interface DropTakedownEmailProps {
-    fileId: string;
-    reason: string;
-    strikeCount: number;
-    isBanned: boolean;
+    fileId: string
+    reason: string
+    strikeCount: number
+    isBanned: boolean
 }
 
 export function DropTakedownEmail({ fileId, reason, strikeCount, isBanned }: DropTakedownEmailProps) {
-    const strikesRemaining = 3 - strikeCount;
+    const strikesRemaining = 3 - strikeCount
 
     return (
-        <EmailLayout title="Drop Removed" preheader="A drop has been removed from your account due to a policy violation">
+        <EmailLayout
+            title="Drop Removed"
+            preheader="A drop has been removed from your account due to a policy violation"
+        >
             <EmailHeader
                 icon="&#9888;&#65039;"
                 iconBgColor={emailColors.errorBg}
@@ -27,7 +30,9 @@ export function DropTakedownEmail({ fileId, reason, strikeCount, isBanned }: Dro
                     </p>
                 ) : (
                     <p style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: emailColors.warning }}>
-                        &#9888;&#65039; Strike {strikeCount} of 3 - {strikesRemaining === 1 ? "1 more violation" : `${strikesRemaining} more violations`} will result in a permanent ban.
+                        &#9888;&#65039; Strike {strikeCount} of 3 -{" "}
+                        {strikesRemaining === 1 ? "1 more violation" : `${strikesRemaining} more violations`} will
+                        result in a permanent ban.
                     </p>
                 )}
             </InfoBox>
@@ -49,5 +54,5 @@ export function DropTakedownEmail({ fileId, reason, strikeCount, isBanned }: Dro
                 </EmailCTA>
             </ContentRow>
         </EmailLayout>
-    );
+    )
 }

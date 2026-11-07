@@ -90,16 +90,12 @@ export const POST = withPolicy(
             return apiError("User email not found", ErrorCodes.INTERNAL_ERROR, ctx.requestId, 500)
         }
 
-        const sanitizedPromo = promoCode
-            ? promoCode.replace(/[^a-zA-Z0-9_-]/g, "").toUpperCase()
-            : undefined
+        const sanitizedPromo = promoCode ? promoCode.replace(/[^a-zA-Z0-9_-]/g, "").toUpperCase() : undefined
 
         const baseConfig = {
             mode: "subscription" as const,
             allowed_payment_method_types: ["card" as const],
-            ...(user.stripeCustomerId
-                ? { customer: user.stripeCustomerId }
-                : { customer_email: user.email }),
+            ...(user.stripeCustomerId ? { customer: user.stripeCustomerId } : { customer_email: user.email }),
             client_reference_id: ctx.userId,
             line_items: [{ price: priceId, quantity: 1 }],
             success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/billing?success=true`,
@@ -125,13 +121,13 @@ export const POST = withPolicy(
                 const matchedPromo = promotionCodes.data[0]
                 checkoutConfig = matchedPromo
                     ? {
-                        ...baseConfig,
-                        discounts: [{ promotion_code: matchedPromo.id }],
-                    }
+                          ...baseConfig,
+                          discounts: [{ promotion_code: matchedPromo.id }],
+                      }
                     : {
-                        ...baseConfig,
-                        allow_promotion_codes: true,
-                    }
+                          ...baseConfig,
+                          allow_promotion_codes: true,
+                      }
             } catch {
                 checkoutConfig = { ...baseConfig, allow_promotion_codes: true }
             }

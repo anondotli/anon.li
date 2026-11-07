@@ -12,12 +12,7 @@ import { VaultPasswordInput } from "@/components/vault/vault-password-input"
 import { TrustBrowserToggle } from "@/components/vault/trust-browser-toggle"
 import { cn } from "@/lib/utils"
 import { broadcastVaultMessage } from "@/lib/vault/sync"
-import {
-    persistTrustedBrowser,
-    readVaultApiData,
-    signOutWithVaultCleanup,
-    VaultApiError,
-} from "@/lib/vault/client"
+import { persistTrustedBrowser, readVaultApiData, signOutWithVaultCleanup, VaultApiError } from "@/lib/vault/client"
 import { VAULT_ALREADY_CONFIGURED_CODE } from "@/lib/vault/error-codes"
 import { SESSION_NOT_FRESH_ERROR_CODE } from "@/lib/vault/session-freshness"
 import {
@@ -72,7 +67,7 @@ export function SetupPasswordPageContent({
     // checks up front, and the server's SESSION_NOT_FRESH flips this too.
     const [needsReauth, setNeedsReauth] = React.useState(!sessionFresh)
 
-    const trustBrowser = trustBrowserOverride ?? (support?.trustedBrowser ?? true)
+    const trustBrowser = trustBrowserOverride ?? support?.trustedBrowser ?? true
     const setTrustBrowser = (next: boolean) => setTrustBrowserOverride(next)
 
     const showConfirmPassword = isPasswordFocused || password.length > 0
@@ -189,19 +184,21 @@ export function SetupPasswordPageContent({
             {needsReauth ? (
                 <div role="alert" className="mt-7 grid w-full gap-3 rounded-xl border border-border/60 bg-muted/40 p-4">
                     <p className="text-sm text-muted-foreground">
-                        For your security, setting your vault password requires a recent sign-in.
-                        Sign in again to continue.
+                        For your security, setting your vault password requires a recent sign-in. Sign in again to
+                        continue.
                     </p>
                     <Button
                         type="button"
                         size="lg"
                         className="h-12 w-full rounded-xl text-sm font-medium"
-                        onClick={() => signOutWithVaultCleanup(
-                            "setup-password-reauth",
-                            `/login?callbackUrl=${encodeURIComponent(
-                                `/setup?callbackUrl=${encodeURIComponent(callbackUrl)}`,
-                            )}`,
-                        )}
+                        onClick={() =>
+                            signOutWithVaultCleanup(
+                                "setup-password-reauth",
+                                `/login?callbackUrl=${encodeURIComponent(
+                                    `/setup?callbackUrl=${encodeURIComponent(callbackUrl)}`,
+                                )}`,
+                            )
+                        }
                     >
                         Sign in again
                     </Button>

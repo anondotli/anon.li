@@ -6,7 +6,7 @@ export default function DropLoading() {
         <div className="space-y-8">
             <div className="flex items-center justify-between border-b border-border/40 pb-6">
                 <div className="space-y-1">
-                    <Skeleton className="h-9 w-24 mb-2" />
+                    <Skeleton className="mb-2 h-9 w-24" />
                     <Skeleton className="h-5 w-80" />
                 </div>
             </div>
@@ -30,11 +30,11 @@ export default function DropLoading() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                     {[1, 2, 3].map((i) => (
-                        <div key={i} className="flex items-center justify-between p-4 border rounded-lg">
+                        <div key={i} className="flex items-center justify-between rounded-lg border p-4">
                             <div className="flex items-center gap-4">
                                 <Skeleton className="h-10 w-10 rounded" />
                                 <div>
-                                    <Skeleton className="h-5 w-40 mb-1" />
+                                    <Skeleton className="mb-1 h-5 w-40" />
                                     <Skeleton className="h-4 w-24" />
                                 </div>
                             </div>

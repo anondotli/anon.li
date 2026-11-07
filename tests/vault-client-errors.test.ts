@@ -11,7 +11,10 @@ import { readVaultApiData, VaultApiError } from "@/lib/vault/client"
 
 function stubResponse(status: number, body: unknown) {
     const text = typeof body === "string" ? body : JSON.stringify(body)
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(text, { status })))
+    vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(text, { status })),
+    )
 }
 
 async function readError(): Promise<VaultApiError> {

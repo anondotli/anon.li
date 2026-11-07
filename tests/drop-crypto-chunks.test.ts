@@ -13,11 +13,13 @@ describe("Drop multipart chunk sizing", () => {
         const params = CryptoConfig.getChunkParams(fileSize)
 
         expect(params).toEqual({ chunkSize: fileSize, chunkCount: 1 })
-        expect(buildMultipartUploadParts(
-            calculateEncryptedSize(fileSize, params.chunkSize),
-            params.chunkSize,
-            params.chunkCount,
-        )).toEqual([{ partNumber: 1, contentLength: fileSize + AUTH_TAG_SIZE }])
+        expect(
+            buildMultipartUploadParts(
+                calculateEncryptedSize(fileSize, params.chunkSize),
+                params.chunkSize,
+                params.chunkCount,
+            ),
+        ).toEqual([{ partNumber: 1, contentLength: fileSize + AUTH_TAG_SIZE }])
     })
 
     it("uses 1,024 bounded parts for a 50 GiB file", () => {
@@ -64,10 +66,7 @@ describe("Drop chunk nonces", () => {
     it("uses the complete 96-bit base IV for new ciphertext", async () => {
         const keyString = await cryptoService.generateKey()
         const key = await cryptoService.importKey(keyString)
-        const baseIv = new Uint8Array([
-            1, 2, 3, 4, 5, 6, 7, 8,
-            0x10, 0x20, 0x30, 0x40,
-        ])
+        const baseIv = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 0x10, 0x20, 0x30, 0x40])
         const plaintext = new TextEncoder().encode("nonce regression").buffer
         const ciphertext = await cryptoService.encryptChunk(plaintext, key, baseIv, 3)
 
@@ -75,34 +74,21 @@ describe("Drop chunk nonces", () => {
         legacyIv.set(baseIv.slice(0, 8))
         new DataView(legacyIv.buffer).setUint32(8, 3, false)
 
-        await expect(crypto.subtle.decrypt(
-            { name: "AES-GCM", iv: legacyIv },
-            key,
-            ciphertext,
-        )).rejects.toThrow()
-        await expect(cryptoService.decryptChunk(ciphertext, key, baseIv, 3))
-            .resolves.toEqual(plaintext)
+        await expect(crypto.subtle.decrypt({ name: "AES-GCM", iv: legacyIv }, key, ciphertext)).rejects.toThrow()
+        await expect(cryptoService.decryptChunk(ciphertext, key, baseIv, 3)).resolves.toEqual(plaintext)
     })
 
     it("still decrypts ciphertext written with the legacy 64-bit-prefix nonce", async () => {
         const keyString = await cryptoService.generateKey()
         const key = await cryptoService.importKey(keyString)
-        const baseIv = new Uint8Array([
-            9, 8, 7, 6, 5, 4, 3, 2,
-            0xaa, 0xbb, 0xcc, 0xdd,
-        ])
+        const baseIv = new Uint8Array([9, 8, 7, 6, 5, 4, 3, 2, 0xaa, 0xbb, 0xcc, 0xdd])
         const legacyIv = new Uint8Array(12)
         legacyIv.set(baseIv.slice(0, 8))
         new DataView(legacyIv.buffer).setUint32(8, 7, false)
         const plaintext = new TextEncoder().encode("legacy ciphertext").buffer
-        const ciphertext = await crypto.subtle.encrypt(
-            { name: "AES-GCM", iv: legacyIv },
-            key,
-            plaintext,
-        )
+        const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: legacyIv }, key, plaintext)
 
-        await expect(cryptoService.decryptChunk(ciphertext, key, baseIv, 7))
-            .resolves.toEqual(plaintext)
+        await expect(cryptoService.decryptChunk(ciphertext, key, baseIv, 7)).resolves.toEqual(plaintext)
     })
 })
 
@@ -111,18 +97,8 @@ describe("Drop decryption stream integrity", () => {
         const keyString = await cryptoService.generateKey()
         const key = await cryptoService.importKey(keyString)
         const baseIv = crypto.getRandomValues(new Uint8Array(12))
-        const first = await cryptoService.encryptChunk(
-            new TextEncoder().encode("abc").buffer,
-            key,
-            baseIv,
-            0,
-        )
-        const second = await cryptoService.encryptChunk(
-            new TextEncoder().encode("de").buffer,
-            key,
-            baseIv,
-            1,
-        )
+        const first = await cryptoService.encryptChunk(new TextEncoder().encode("abc").buffer, key, baseIv, 0)
+        const second = await cryptoService.encryptChunk(new TextEncoder().encode("de").buffer, key, baseIv, 1)
         const encryptedSize = first.byteLength + second.byteLength
 
         const complete = new ReadableStream<Uint8Array>({
@@ -131,10 +107,12 @@ describe("Drop decryption stream integrity", () => {
                 controller.enqueue(new Uint8Array(second))
                 controller.close()
             },
-        }).pipeThrough(cryptoService.createDecryptionStream(key, baseIv, 3, {
-            encryptedSize,
-            chunkCount: 2,
-        }))
+        }).pipeThrough(
+            cryptoService.createDecryptionStream(key, baseIv, 3, {
+                encryptedSize,
+                chunkCount: 2,
+            }),
+        )
 
         await expect(new Response(complete).text()).resolves.toBe("abcde")
     })
@@ -143,26 +121,21 @@ describe("Drop decryption stream integrity", () => {
         const keyString = await cryptoService.generateKey()
         const key = await cryptoService.importKey(keyString)
         const baseIv = crypto.getRandomValues(new Uint8Array(12))
-        const first = await cryptoService.encryptChunk(
-            new TextEncoder().encode("abc").buffer,
-            key,
-            baseIv,
-            0,
-        )
+        const first = await cryptoService.encryptChunk(new TextEncoder().encode("abc").buffer, key, baseIv, 0)
 
         const truncated = new ReadableStream<Uint8Array>({
             start(controller) {
                 controller.enqueue(new Uint8Array(first))
                 controller.close()
             },
-        }).pipeThrough(cryptoService.createDecryptionStream(key, baseIv, 3, {
-            encryptedSize: first.byteLength + 18,
-            chunkCount: 2,
-        }))
-
-        await expect(new Response(truncated).arrayBuffer()).rejects.toThrow(
-            "Encrypted file is incomplete or malformed",
+        }).pipeThrough(
+            cryptoService.createDecryptionStream(key, baseIv, 3, {
+                encryptedSize: first.byteLength + 18,
+                chunkCount: 2,
+            }),
         )
+
+        await expect(new Response(truncated).arrayBuffer()).rejects.toThrow("Encrypted file is incomplete or malformed")
     })
 })
 
@@ -209,11 +182,12 @@ describe("Drop decryption stream buffering", () => {
         const { key, baseIv, ciphertext, chunkCount } = await encryptFile(plaintext, chunkSize)
         expect(ciphertext.byteLength).toBe(chunkCount * (chunkSize + AUTH_TAG_SIZE))
 
-        const decrypted = streamInReads(ciphertext, [1, 7, 3, 53, 2, 101, 13])
-            .pipeThrough(cryptoService.createDecryptionStream(key, baseIv, chunkSize, {
+        const decrypted = streamInReads(ciphertext, [1, 7, 3, 53, 2, 101, 13]).pipeThrough(
+            cryptoService.createDecryptionStream(key, baseIv, chunkSize, {
                 encryptedSize: ciphertext.byteLength,
                 chunkCount,
-            }))
+            }),
+        )
 
         expect(new Uint8Array(await new Response(decrypted).arrayBuffer())).toEqual(plaintext)
     })
@@ -226,11 +200,12 @@ describe("Drop decryption stream buffering", () => {
 
         // A 200-byte read spans multiple encrypted chunks; 5-byte reads split
         // the final short chunk.
-        const decrypted = streamInReads(ciphertext, [200, 5])
-            .pipeThrough(cryptoService.createDecryptionStream(key, baseIv, chunkSize, {
+        const decrypted = streamInReads(ciphertext, [200, 5]).pipeThrough(
+            cryptoService.createDecryptionStream(key, baseIv, chunkSize, {
                 encryptedSize: ciphertext.byteLength,
                 chunkCount,
-            }))
+            }),
+        )
 
         expect(new Uint8Array(await new Response(decrypted).arrayBuffer())).toEqual(plaintext)
     })
@@ -240,11 +215,12 @@ describe("Drop decryption stream buffering", () => {
         const plaintext = crypto.getRandomValues(new Uint8Array(chunkSize * 3 + 1))
         const { key, baseIv, ciphertext, chunkCount } = await encryptFile(plaintext, chunkSize)
 
-        const decrypted = streamInReads(ciphertext, [ciphertext.byteLength])
-            .pipeThrough(cryptoService.createDecryptionStream(key, baseIv, chunkSize, {
+        const decrypted = streamInReads(ciphertext, [ciphertext.byteLength]).pipeThrough(
+            cryptoService.createDecryptionStream(key, baseIv, chunkSize, {
                 encryptedSize: ciphertext.byteLength,
                 chunkCount,
-            }))
+            }),
+        )
 
         expect(new Uint8Array(await new Response(decrypted).arrayBuffer())).toEqual(plaintext)
     })
@@ -254,14 +230,13 @@ describe("Drop decryption stream buffering", () => {
         const plaintext = crypto.getRandomValues(new Uint8Array(chunkSize * 3))
         const { key, baseIv, ciphertext } = await encryptFile(plaintext, chunkSize)
 
-        const decrypted = streamInReads(ciphertext, [9])
-            .pipeThrough(cryptoService.createDecryptionStream(key, baseIv, chunkSize, {
+        const decrypted = streamInReads(ciphertext, [9]).pipeThrough(
+            cryptoService.createDecryptionStream(key, baseIv, chunkSize, {
                 encryptedSize: ciphertext.byteLength,
                 chunkCount: 2,
-            }))
-
-        await expect(new Response(decrypted).arrayBuffer()).rejects.toThrow(
-            "Encrypted file contains too many chunks",
+            }),
         )
+
+        await expect(new Response(decrypted).arrayBuffer()).rejects.toThrow("Encrypted file contains too many chunks")
     })
 })

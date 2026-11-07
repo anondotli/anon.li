@@ -1,12 +1,5 @@
 import { describe, it, expect } from "vitest"
-import {
-    personalScope,
-    orgScope,
-    isOrgScope,
-    ownerWhere,
-    assertCanAccess,
-    type Ownable,
-} from "@/lib/ownership"
+import { personalScope, orgScope, isOrgScope, ownerWhere, assertCanAccess, type Ownable } from "@/lib/ownership"
 import { ForbiddenError, NotFoundError } from "@/lib/api-error-utils"
 
 const USER_A = "user-a"
@@ -85,9 +78,9 @@ describe("assertCanAccess — organization scope", () => {
 
 describe("assertCanAccess — minRole gating", () => {
     it("member is denied an admin-only action (in scope, but Forbidden)", () => {
-        expect(() =>
-            assertCanAccess(orgResourceA, orgScope(USER_A, ORG_A, "member"), { minRole: "admin" }),
-        ).toThrow(ForbiddenError)
+        expect(() => assertCanAccess(orgResourceA, orgScope(USER_A, ORG_A, "member"), { minRole: "admin" })).toThrow(
+            ForbiddenError,
+        )
     })
 
     it("admin satisfies a minRole of admin", () => {
@@ -103,21 +96,21 @@ describe("assertCanAccess — minRole gating", () => {
     })
 
     it("owner-only action denied to admin", () => {
-        expect(() =>
-            assertCanAccess(orgResourceA, orgScope(USER_A, ORG_A, "admin"), { minRole: "owner" }),
-        ).toThrow(ForbiddenError)
+        expect(() => assertCanAccess(orgResourceA, orgScope(USER_A, ORG_A, "admin"), { minRole: "owner" })).toThrow(
+            ForbiddenError,
+        )
     })
 
     it("minRole on a personal scope is Forbidden (no org role exists)", () => {
-        expect(() =>
-            assertCanAccess(personalResourceA, personalScope(USER_A), { minRole: "admin" }),
-        ).toThrow(ForbiddenError)
+        expect(() => assertCanAccess(personalResourceA, personalScope(USER_A), { minRole: "admin" })).toThrow(
+            ForbiddenError,
+        )
     })
 
     it("out-of-scope check takes precedence over role check (NotFound wins)", () => {
         // Different org + insufficient role → must still be NotFound (don't leak existence).
-        expect(() =>
-            assertCanAccess(orgResourceB, orgScope(USER_A, ORG_A, "member"), { minRole: "owner" }),
-        ).toThrow(NotFoundError)
+        expect(() => assertCanAccess(orgResourceB, orgScope(USER_A, ORG_A, "member"), { minRole: "owner" })).toThrow(
+            NotFoundError,
+        )
     })
 })

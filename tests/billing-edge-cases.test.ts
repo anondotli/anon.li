@@ -20,7 +20,12 @@ vi.mock("@/lib/posthog.server", () => ({
 }))
 vi.mock("next/server", async (importOriginal) => {
     const actual = await importOriginal<typeof import("next/server")>()
-    return { ...actual, after: (fn: () => unknown) => { void fn() } }
+    return {
+        ...actual,
+        after: (fn: () => unknown) => {
+            void fn()
+        },
+    }
 })
 
 vi.mock("@/lib/stripe", () => ({
@@ -97,7 +102,10 @@ vi.mock("@/lib/services/billing-downgrade", () => ({
         recordDowngrade: vi.fn().mockResolvedValue(undefined),
         cancelDowngrade: vi.fn().mockResolvedValue(undefined),
         calculateExcess: vi.fn().mockResolvedValue({
-            excessRandom: 0, excessCustom: 0, excessDomains: 0, excessRecipients: 0,
+            excessRandom: 0,
+            excessCustom: 0,
+            excessDomains: 0,
+            excessRecipients: 0,
         }),
     },
 }))
@@ -172,7 +180,13 @@ describe("Billing Edge Cases", () => {
                 current_period_end: Math.floor(Date.now() / 1000) + 86400 * 30,
                 cancel_at_period_end: false,
                 items: {
-                    data: [{ price: { id: "price_123" }, current_period_start: Math.floor(Date.now() / 1000), current_period_end: Math.floor(Date.now() / 1000) + 86400 * 30 }],
+                    data: [
+                        {
+                            price: { id: "price_123" },
+                            current_period_start: Math.floor(Date.now() / 1000),
+                            current_period_end: Math.floor(Date.now() / 1000) + 86400 * 30,
+                        },
+                    ],
                 },
             } as never)
 
@@ -247,11 +261,7 @@ describe("Billing Edge Cases", () => {
             // Should release claim (DEL) so Stripe retry can re-process
             expect(mockRedisDel).toHaveBeenCalledWith("stripe:event:evt_transient")
             // Should NOT mark as permanently processed
-            expect(mockRedisSet).not.toHaveBeenCalledWith(
-                "stripe:event:evt_transient",
-                "done",
-                expect.anything(),
-            )
+            expect(mockRedisSet).not.toHaveBeenCalledWith("stripe:event:evt_transient", "done", expect.anything())
         })
 
         it("should return 200 on permanent error to stop retries", async () => {
@@ -293,5 +303,4 @@ describe("Billing Edge Cases", () => {
             expect(prisma.user.update).not.toHaveBeenCalled()
         })
     })
-
 })

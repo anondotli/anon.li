@@ -47,17 +47,15 @@ export function AcceptInvitationClient({ invitationId }: { invitationId: string 
 
     useEffect(() => {
         let active = true
-        authClient.organization
-            .getInvitation({ query: { id: invitationId } })
-            .then(({ data, error }) => {
-                if (!active) return
-                if (error || !data) {
-                    setError(friendlyInvitationError(error?.message, "This invitation is invalid or has expired."))
-                } else {
-                    setInvitation(data as InvitationView)
-                }
-                setLoading(false)
-            })
+        authClient.organization.getInvitation({ query: { id: invitationId } }).then(({ data, error }) => {
+            if (!active) return
+            if (error || !data) {
+                setError(friendlyInvitationError(error?.message, "This invitation is invalid or has expired."))
+            } else {
+                setInvitation(data as InvitationView)
+            }
+            setLoading(false)
+        })
         return () => {
             active = false
         }
@@ -132,7 +130,8 @@ export function AcceptInvitationClient({ invitationId }: { invitationId: string 
                 </div>
                 <CardTitle>Join {invitation?.organizationName ?? "the team"}</CardTitle>
                 <CardDescription>
-                    You&apos;ve been invited to collaborate on anon.li{invitation?.role ? ` as ${invitation.role}` : ""}.
+                    You&apos;ve been invited to collaborate on anon.li{invitation?.role ? ` as ${invitation.role}` : ""}
+                    .
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">

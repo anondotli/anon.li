@@ -1,30 +1,30 @@
-import "server-only";
+import "server-only"
 
-import { PrismaClient } from "@prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { databaseSslOption } from "@/lib/database-ssl";
+import { PrismaClient } from "@prisma/client"
+import { PrismaPg } from "@prisma/adapter-pg"
+import { databaseSslOption } from "@/lib/database-ssl"
 
 const prismaClientSingleton = () => {
-  const DATABASE_URL = process.env.DATABASE_URL;
+    const DATABASE_URL = process.env.DATABASE_URL
 
-  if (!DATABASE_URL) {
-    throw new Error("DATABASE_URL is not set");
-  }
+    if (!DATABASE_URL) {
+        throw new Error("DATABASE_URL is not set")
+    }
 
-  const adapter = new PrismaPg({
-    connectionString: DATABASE_URL,
-    ssl: databaseSslOption(DATABASE_URL),
-  });
+    const adapter = new PrismaPg({
+        connectionString: DATABASE_URL,
+        ssl: databaseSslOption(DATABASE_URL),
+    })
 
-  return new PrismaClient({ adapter });
-};
-
-declare global {
-  var prisma: undefined | ReturnType<typeof prismaClientSingleton>;
+    return new PrismaClient({ adapter })
 }
 
-export const prisma = globalThis.prisma ?? prismaClientSingleton();
+declare global {
+    var prisma: undefined | ReturnType<typeof prismaClientSingleton>
+}
+
+export const prisma = globalThis.prisma ?? prismaClientSingleton()
 
 if (process.env.NODE_ENV !== "production") {
-  globalThis.prisma = prisma;
+    globalThis.prisma = prisma
 }

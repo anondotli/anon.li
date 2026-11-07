@@ -59,13 +59,17 @@ function toApiFormat(domain: {
                 host: domain.domain,
                 value: "v=spf1 include:anon.li ~all",
             },
-            dkim: domain.dkimPublicKey && domain.dkimSelector
-                ? {
-                    type: "TXT",
-                    host: `${domain.dkimSelector}._domainkey.${domain.domain}`,
-                    value: `v=DKIM1; k=rsa; p=${domain.dkimPublicKey.replace(/-----BEGIN PUBLIC KEY-----/g, "").replace(/-----END PUBLIC KEY-----/g, "").replace(/[\n\r\s]/g, "")}`,
-                }
-                : null,
+            dkim:
+                domain.dkimPublicKey && domain.dkimSelector
+                    ? {
+                          type: "TXT",
+                          host: `${domain.dkimSelector}._domainkey.${domain.domain}`,
+                          value: `v=DKIM1; k=rsa; p=${domain.dkimPublicKey
+                              .replace(/-----BEGIN PUBLIC KEY-----/g, "")
+                              .replace(/-----END PUBLIC KEY-----/g, "")
+                              .replace(/[\n\r\s]/g, "")}`,
+                      }
+                    : null,
         },
     }
 }

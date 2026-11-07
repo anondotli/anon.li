@@ -35,23 +35,25 @@ const getHandler = withPolicy<RouteParams>(
 
         try {
             const form = await FormService.getPublicForm(id)
-            return withNoStore(NextResponse.json({
-                id: form.id,
-                title: form.title,
-                description: form.description,
-                schema: form.schema,
-                field_count: form.fieldCount,
-                public_key: form.publicKey,
-                custom_key: form.customKey,
-                salt: form.salt,
-                custom_key_data: form.customKeyData,
-                custom_key_iv: form.customKeyIv,
-                active: form.active,
-                hide_branding: form.hideBranding,
-                closes_at: form.closesAt?.toISOString() ?? null,
-                allow_file_uploads: form.allowFileUploads,
-                max_file_size_override: form.maxFileSizeOverride,
-            }))
+            return withNoStore(
+                NextResponse.json({
+                    id: form.id,
+                    title: form.title,
+                    description: form.description,
+                    schema: form.schema,
+                    field_count: form.fieldCount,
+                    public_key: form.publicKey,
+                    custom_key: form.customKey,
+                    salt: form.salt,
+                    custom_key_data: form.customKeyData,
+                    custom_key_iv: form.customKeyIv,
+                    active: form.active,
+                    hide_branding: form.hideBranding,
+                    closes_at: form.closesAt?.toISOString() ?? null,
+                    allow_file_uploads: form.allowFileUploads,
+                    max_file_size_override: form.maxFileSizeOverride,
+                }),
+            )
         } catch (error) {
             const status = (error as { status?: number }).status
             if (status === 410) return NextResponse.json({ error: "Form has been taken down" }, { status: 410 })
@@ -103,23 +105,28 @@ const updateHandler = withPolicy<RouteParams>(
         const body = await ctx.request.json().catch(() => null)
         const parsed = updateFormSchema.safeParse(body)
         if (!parsed.success) {
-            return apiError("Validation failed", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400, zodErrorToDetails(parsed.error))
+            return apiError(
+                "Validation failed",
+                ErrorCodes.VALIDATION_ERROR,
+                ctx.requestId,
+                400,
+                zodErrorToDetails(parsed.error),
+            )
         }
         try {
             const updated = await FormService.updateForm(id, scopeFromContext(ctx), parsed.data)
-            return apiSuccess({
-                id: updated.id,
-                updated_at: updated.updatedAt.toISOString(),
-            }, ctx.requestId)
+            return apiSuccess(
+                {
+                    id: updated.id,
+                    updated_at: updated.updatedAt.toISOString(),
+                },
+                ctx.requestId,
+            )
         } catch (error) {
             if (error instanceof UpgradeRequiredError) {
-                return apiError(
-                    error.message,
-                    ErrorCodes.PAYMENT_REQUIRED,
-                    ctx.requestId,
-                    402,
-                    { upgrade: error.details },
-                )
+                return apiError(error.message, ErrorCodes.PAYMENT_REQUIRED, ctx.requestId, 402, {
+                    upgrade: error.details,
+                })
             }
             throw error
         }

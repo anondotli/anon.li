@@ -24,8 +24,20 @@ const org = {
         { id: "m1", userId: "owner-1", role: "owner", user: { name: "Owner", email: "owner@acme.com", image: "" } },
     ],
     invitations: [
-        { id: "inv-live", email: "live@acme.com", role: "member", status: "pending", expiresAt: new Date(Date.now() + 24 * hour) },
-        { id: "inv-old", email: "old@acme.com", role: "admin", status: "pending", expiresAt: new Date(Date.now() - hour) },
+        {
+            id: "inv-live",
+            email: "live@acme.com",
+            role: "member",
+            status: "pending",
+            expiresAt: new Date(Date.now() + 24 * hour),
+        },
+        {
+            id: "inv-old",
+            email: "old@acme.com",
+            role: "admin",
+            status: "pending",
+            expiresAt: new Date(Date.now() - hour),
+        },
     ],
 }
 
@@ -59,7 +71,12 @@ function renderTeam() {
     render(
         <TeamManagement
             currentUserId="owner-1"
-            plan={{ seats: 5, status: "active", currentPeriodEnd: new Date(Date.now() + 720 * hour), cancelAtPeriodEnd: false }}
+            plan={{
+                seats: 5,
+                status: "active",
+                currentPeriodEnd: new Date(Date.now() + 720 * hour),
+                cancelAtPeriodEnd: false,
+            }}
             seatLimit={5}
             keyRotationRecommended={false}
             enforce2FA={false}

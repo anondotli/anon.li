@@ -6,14 +6,7 @@ import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/admin/confirm-dialog"
 import { RotateCcw, Trash2 } from "lucide-react"
 import { toast } from "sonner"
-import {
-    restoreDrop,
-    hardDeleteDrop,
-    restoreForm,
-    hardDeleteForm,
-    toggleAlias,
-    deleteAlias,
-} from "@/actions/admin"
+import { restoreDrop, hardDeleteDrop, restoreForm, hardDeleteForm, toggleAlias, deleteAlias } from "@/actions/admin"
 
 interface TakedownItem {
     type: "drop" | "form" | "alias"
@@ -106,7 +99,9 @@ export function TakedownActions({ item }: { item: TakedownItem }) {
                 description={RESTORE_DESCRIPTIONS[item.type]}
                 confirmLabel="Restore"
                 variant="default"
-                onConfirm={() => run(() => restore(item), `${label} restored successfully`, `Failed to restore ${item.type}`)}
+                onConfirm={() =>
+                    run(() => restore(item), `${label} restored successfully`, `Failed to restore ${item.type}`)
+                }
                 loading={loading}
             />
 
@@ -116,7 +111,9 @@ export function TakedownActions({ item }: { item: TakedownItem }) {
                 title={`Permanently Delete ${label}`}
                 description={DELETE_DESCRIPTIONS[item.type]}
                 confirmLabel="Delete Forever"
-                onConfirm={() => run(() => remove(item), `${label} permanently deleted`, `Failed to delete ${item.type}`)}
+                onConfirm={() =>
+                    run(() => remove(item), `${label} permanently deleted`, `Failed to delete ${item.type}`)
+                }
                 loading={loading}
             />
         </>

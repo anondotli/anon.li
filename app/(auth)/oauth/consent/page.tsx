@@ -38,8 +38,8 @@ function ExpiredRequest() {
                 <CardHeader className="space-y-3 text-center">
                     <CardTitle>Authorization request expired</CardTitle>
                     <CardDescription>
-                        This authorization link is invalid or has expired. Return to the app and connect
-                        to anon.li again.
+                        This authorization link is invalid or has expired. Return to the app and connect to anon.li
+                        again.
                     </CardDescription>
                 </CardHeader>
             </Card>
@@ -63,16 +63,18 @@ export default async function OAuthConsentPage({ searchParams }: ConsentPageProp
     // (The consent endpoint enforces the same rule server-side.)
     if (requiresTwoFactorChallenge(session)) redirect(`/2fa?callbackUrl=${encodeURIComponent(next)}`)
 
-    const client = await prisma.oauthClient.findUnique({
-        where: { clientId: request.clientId },
-        select: { name: true, clientId: true, disabled: true, redirectUris: true, clientDiscoveryId: true },
-    }).catch(() => null)
+    const client = await prisma.oauthClient
+        .findUnique({
+            where: { clientId: request.clientId },
+            select: { name: true, clientId: true, disabled: true, redirectUris: true, clientDiscoveryId: true },
+        })
+        .catch(() => null)
 
     if (!client || client.disabled) notFound()
 
     // Client ID Metadata Document clients are identified by an HTTPS URL; show
     // whose domain published the metadata.
-    const publisher = client.clientDiscoveryId ? parseHttpsUrl(client.clientId)?.host ?? null : null
+    const publisher = client.clientDiscoveryId ? (parseHttpsUrl(client.clientId)?.host ?? null) : null
     const target = parseHttpsOrLoopbackHttpUrl(request.redirectUri)?.origin ?? null
     const redirectOrigins = registeredRedirectOrigins(client.redirectUris)
 
@@ -81,7 +83,9 @@ export default async function OAuthConsentPage({ searchParams }: ConsentPageProp
             oauthQuery={request.oauthQuery}
             clientName={client.name?.trim() || client.clientId}
             publisher={publisher}
-            redirectOrigins={target ? [target, ...redirectOrigins.filter((origin) => origin !== target)] : redirectOrigins}
+            redirectOrigins={
+                target ? [target, ...redirectOrigins.filter((origin) => origin !== target)] : redirectOrigins
+            }
             scopes={request.scopes.map((s) => ({
                 key: s,
                 description: SCOPE_DESCRIPTIONS[s] ?? `Scope: ${s}`,

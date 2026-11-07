@@ -82,10 +82,7 @@ function getBestAcceptMatch(values: ParsedAcceptValue[], mediaType: string): Acc
         if (specificity < 0) continue
 
         const explicit = value.type === targetType && (value.subtype === targetSubtype || value.subtype === "*")
-        if (
-            value.q > bestMatch.q
-            || (value.q === bestMatch.q && specificity > bestMatch.specificity)
-        ) {
+        if (value.q > bestMatch.q || (value.q === bestMatch.q && specificity > bestMatch.specificity)) {
             bestMatch = {
                 explicit,
                 q: value.q,

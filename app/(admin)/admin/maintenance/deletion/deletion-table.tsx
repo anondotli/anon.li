@@ -37,9 +37,7 @@ interface DeletionTableProps {
     status: string
 }
 
-type DialogState =
-    | { type: "process"; request: DeletionRequestRow }
-    | null
+type DialogState = { type: "process"; request: DeletionRequestRow } | null
 
 function progressText(request: DeletionRequestRow) {
     const complete = [
@@ -76,16 +74,20 @@ export function DeletionTable({ requests, total, page, totalPages, search, statu
     const columns: Column<DeletionRequestRow>[] = [
         {
             header: "User",
-            accessor: (row) => <UserLink user={row.user} />
+            accessor: (row) => <UserLink user={row.user} />,
         },
         {
             header: "Status",
             accessor: (row) => (
                 <div className="flex flex-wrap gap-1">
-                    <Badge variant={row.status === "active_systems_deleted" ? "destructive" : "outline"}>{row.status}</Badge>
-                    {row.failedStorageKeyCount ? <Badge variant="destructive">{row.failedStorageKeyCount} storage failures</Badge> : null}
+                    <Badge variant={row.status === "active_systems_deleted" ? "destructive" : "outline"}>
+                        {row.status}
+                    </Badge>
+                    {row.failedStorageKeyCount ? (
+                        <Badge variant="destructive">{row.failedStorageKeyCount} storage failures</Badge>
+                    ) : null}
                 </div>
-            )
+            ),
         },
         {
             header: "Progress",
@@ -94,7 +96,7 @@ export function DeletionTable({ requests, total, page, totalPages, search, statu
                     {progressText(row)}
                     <span className="text-muted-foreground"> active-system steps</span>
                 </span>
-            )
+            ),
         },
         {
             header: "Requested",
@@ -103,7 +105,7 @@ export function DeletionTable({ requests, total, page, totalPages, search, statu
                     <div>{formatRelativeTime(row.requestedAt)}</div>
                     <div className="text-xs text-muted-foreground">{formatDateTime(row.requestedAt)}</div>
                 </div>
-            )
+            ),
         },
         {
             header: "Actions",
@@ -115,8 +117,8 @@ export function DeletionTable({ requests, total, page, totalPages, search, statu
                     </Button>
                 </div>
             ),
-            className: "w-28"
-        }
+            className: "w-28",
+        },
     ]
 
     return (

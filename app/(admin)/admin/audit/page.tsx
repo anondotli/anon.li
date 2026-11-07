@@ -4,7 +4,7 @@ import { getAdminAuditLogs } from "@/lib/data/admin"
 import { AuditTable } from "./audit-table"
 
 export default async function AuditPage({
-    searchParams
+    searchParams,
 }: {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
@@ -13,10 +13,7 @@ export default async function AuditPage({
 
     return (
         <div className="space-y-8">
-            <PageHeader
-                title="Audit Logs"
-                description="Sensitive admin and security events."
-            />
+            <PageHeader title="Audit Logs" description="Sensitive admin and security events." />
 
             <Suspense>
                 <AuditTable

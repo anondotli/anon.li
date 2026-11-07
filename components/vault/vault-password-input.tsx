@@ -22,13 +22,13 @@ export const VaultPasswordInput = React.forwardRef<HTMLInputElement, VaultPasswo
 
         return (
             <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                     ref={ref}
                     type={show ? "text" : "password"}
                     disabled={disabled}
                     className={cn(
-                        "h-14 rounded-xl pl-10 pr-11 text-base transition-colors duration-200 md:h-12 md:text-sm",
+                        "h-14 rounded-xl pr-11 pl-10 text-base transition-colors duration-200 md:h-12 md:text-sm",
                         invalid && "border-destructive text-destructive focus-visible:ring-destructive",
                         valid && "border-success text-success focus-visible:ring-success",
                         className,
@@ -41,7 +41,7 @@ export const VaultPasswordInput = React.forwardRef<HTMLInputElement, VaultPasswo
                     disabled={disabled}
                     tabIndex={-1}
                     aria-label={show ? "Hide password" : "Show password"}
-                    className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+                    className="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
                 >
                     {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>

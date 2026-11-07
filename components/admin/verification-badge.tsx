@@ -8,12 +8,7 @@ interface VerificationBadgeProps {
     size?: "sm" | "md"
 }
 
-export function VerificationBadge({
-    verified,
-    label,
-    showIcon = true,
-    size = "md"
-}: VerificationBadgeProps) {
+export function VerificationBadge({ verified, label, showIcon = true, size = "md" }: VerificationBadgeProps) {
     const sizeClasses = size === "sm" ? "text-xs px-1.5 py-0.5" : "text-sm px-2 py-1"
     const iconSize = size === "sm" ? "h-3 w-3" : "h-4 w-4"
 
@@ -24,16 +19,10 @@ export function VerificationBadge({
                 sizeClasses,
                 verified
                     ? "bg-green-500/10 text-green-600 dark:text-green-400"
-                    : "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400"
+                    : "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400",
             )}
         >
-            {showIcon && (
-                verified ? (
-                    <CheckCircle2 className={iconSize} />
-                ) : (
-                    <AlertCircle className={iconSize} />
-                )
-            )}
+            {showIcon && (verified ? <CheckCircle2 className={iconSize} /> : <AlertCircle className={iconSize} />)}
             {label || (verified ? "Verified" : "Unverified")}
         </span>
     )
@@ -58,16 +47,20 @@ export function DomainVerificationStatus({ domain, compact = false }: DomainVeri
         { key: "dkim", label: "DKIM", verified: domain.dkimVerified },
     ]
 
-    const passedCount = checks.filter(c => c.verified).length
+    const passedCount = checks.filter((c) => c.verified).length
 
     if (compact) {
         return (
-            <span className={cn(
-                "text-sm font-medium",
-                passedCount === 4 ? "text-green-600 dark:text-green-400" :
-                passedCount > 0 ? "text-yellow-600 dark:text-yellow-400" :
-                "text-muted-foreground"
-            )}>
+            <span
+                className={cn(
+                    "text-sm font-medium",
+                    passedCount === 4
+                        ? "text-green-600 dark:text-green-400"
+                        : passedCount > 0
+                          ? "text-yellow-600 dark:text-yellow-400"
+                          : "text-muted-foreground",
+                )}
+            >
                 {passedCount}/4
             </span>
         )
@@ -79,17 +72,13 @@ export function DomainVerificationStatus({ domain, compact = false }: DomainVeri
                 <span
                     key={check.key}
                     className={cn(
-                        "inline-flex items-center gap-1 text-xs px-2 py-1 rounded",
+                        "inline-flex items-center gap-1 rounded px-2 py-1 text-xs",
                         check.verified
                             ? "bg-green-500/10 text-green-600 dark:text-green-400"
-                            : "bg-muted text-muted-foreground"
+                            : "bg-muted text-muted-foreground",
                     )}
                 >
-                    {check.verified ? (
-                        <CheckCircle2 className="h-3 w-3" />
-                    ) : (
-                        <XCircle className="h-3 w-3" />
-                    )}
+                    {check.verified ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
                     {check.label}
                 </span>
             ))}

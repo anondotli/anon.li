@@ -6,7 +6,7 @@ export default function AliasLoading() {
         <div className="space-y-8">
             <div className="flex items-center justify-between">
                 <div>
-                    <Skeleton className="h-9 w-48 mb-2" />
+                    <Skeleton className="mb-2 h-9 w-48" />
                     <Skeleton className="h-5 w-64" />
                 </div>
                 <Skeleton className="h-10 w-32" />
@@ -19,7 +19,7 @@ export default function AliasLoading() {
                     </CardHeader>
                     <CardContent>
                         <Skeleton className="h-8 w-16" />
-                        <Skeleton className="h-2 w-full mt-2" />
+                        <Skeleton className="mt-2 h-2 w-full" />
                     </CardContent>
                 </Card>
                 <Card>
@@ -28,7 +28,7 @@ export default function AliasLoading() {
                     </CardHeader>
                     <CardContent>
                         <Skeleton className="h-8 w-16" />
-                        <Skeleton className="h-2 w-full mt-2" />
+                        <Skeleton className="mt-2 h-2 w-full" />
                     </CardContent>
                 </Card>
             </div>
@@ -42,7 +42,7 @@ export default function AliasLoading() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                     {[1, 2, 3, 4, 5].map((i) => (
-                        <div key={i} className="flex items-center justify-between p-4 border rounded-lg">
+                        <div key={i} className="flex items-center justify-between rounded-lg border p-4">
                             <div className="space-y-1">
                                 <Skeleton className="h-5 w-56" />
                                 <Skeleton className="h-4 w-40" />

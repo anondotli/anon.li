@@ -18,9 +18,7 @@ const baseInput = {
         displayMode: "classic",
         submitButtonText: "Send",
         thankYouMessage: "Received.",
-        fields: [
-            { id: "name", type: "short_text", label: "Name", required: false },
-        ],
+        fields: [{ id: "name", type: "short_text", label: "Name", required: false }],
     },
     publicKey: "A".repeat(43) + "_" + "B".repeat(43), // 87 chars
     wrappedPrivateKey: "x".repeat(64),
@@ -105,13 +103,18 @@ describe("form password validation", () => {
 
 describe("form list query validation", () => {
     it("applies defaults when URLSearchParams supplies null values", () => {
-        expect(listFormsQuerySchema.parse({ limit: null, offset: null, includeDeleted: null }))
-            .toEqual({ limit: 25, offset: 0, includeDeleted: undefined })
+        expect(listFormsQuerySchema.parse({ limit: null, offset: null, includeDeleted: null })).toEqual({
+            limit: 25,
+            offset: 0,
+            includeDeleted: undefined,
+        })
     })
 
     it("parses explicit false rather than treating every non-empty string as true", () => {
-        expect(listSubmissionsQuerySchema.parse({ unreadOnly: "false", includePayload: "true" }))
-            .toMatchObject({ unreadOnly: false, includePayload: true })
+        expect(listSubmissionsQuerySchema.parse({ unreadOnly: "false", includePayload: "true" })).toMatchObject({
+            unreadOnly: false,
+            includePayload: true,
+        })
     })
 
     it("rejects ambiguous boolean query values", () => {

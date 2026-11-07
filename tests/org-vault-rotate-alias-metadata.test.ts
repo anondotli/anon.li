@@ -16,13 +16,18 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/vault/client", () => ({
     readVaultApiData: mocks.readVaultApiData,
     VaultApiError: class VaultApiError extends Error {
-        constructor(message: string, readonly code: string) {
+        constructor(
+            message: string,
+            readonly code: string,
+        ) {
             super(message)
         }
     },
 }))
 vi.mock("@/components/alias/alias-metadata-key", () => ({ rekeyAliasMetadata: mocks.rekeyAliasMetadata }))
-vi.mock("@/lib/vault/identity-keypair", () => ({ recoverIdentityPrivateKey: vi.fn(async () => "identity-private-key") }))
+vi.mock("@/lib/vault/identity-keypair", () => ({
+    recoverIdentityPrivateKey: vi.fn(async () => "identity-private-key"),
+}))
 vi.mock("@/lib/vault/org-vault-key", () => ({
     generateOrgVaultKey: vi.fn(async () => NEW_KEY),
     unwrapOrgVaultKeyForMember: mocks.unwrapOrgVaultKeyForMember,
@@ -52,7 +57,11 @@ beforeEach(() => {
             return { memberKey: { wrappedOrgVaultKey: sealed, orgKeyGeneration: 1 }, currentGeneration: 1 }
         }
         if (input === "/api/vault/identity") {
-            return { identityPublicKey: "P".repeat(88), wrappedIdentityPrivateKey: "W".repeat(120), identityKeyGeneration: 1 }
+            return {
+                identityPublicKey: "P".repeat(88),
+                wrappedIdentityPrivateKey: "W".repeat(120),
+                identityKeyGeneration: 1,
+            }
         }
         if (input.startsWith("/api/vault/org-keys/members")) return { members: [] }
         if (input.startsWith("/api/vault/org-keys/rekey?")) {
@@ -72,19 +81,24 @@ beforeEach(() => {
         }
         throw new Error(`unexpected ${input}`)
     })
-    mocks.rekeyAliasMetadata.mockImplementation(async (envelope: string, oldKey: CryptoKey, newKey: CryptoKey, ctx: { aliasId: string; field: string }) => {
-        if (envelope.startsWith("legacy")) throw new DOMException("bad", "OperationError")
-        expect(oldKey).toBe(CURRENT_KEY)
-        expect(newKey).toBe(NEW_KEY)
-        return `rekeyed:${ctx.aliasId}:${ctx.field}`
-    })
+    mocks.rekeyAliasMetadata.mockImplementation(
+        async (envelope: string, oldKey: CryptoKey, newKey: CryptoKey, ctx: { aliasId: string; field: string }) => {
+            if (envelope.startsWith("legacy")) throw new DOMException("bad", "OperationError")
+            expect(oldKey).toBe(CURRENT_KEY)
+            expect(newKey).toBe(NEW_KEY)
+            return `rekeyed:${ctx.aliasId}:${ctx.field}`
+        },
+    )
 })
 
 describe("rotateOrgVaultKey alias metadata", () => {
     it("re-encrypts org-key fields and omits legacy personal-key fields", async () => {
         await rotateOrgVaultKey("org-1", {} as CryptoKey)
 
-        expect(mocks.rekeyAliasMetadata).toHaveBeenCalledWith("org-label", CURRENT_KEY, NEW_KEY, { aliasId: "a1", field: "label" })
+        expect(mocks.rekeyAliasMetadata).toHaveBeenCalledWith("org-label", CURRENT_KEY, NEW_KEY, {
+            aliasId: "a1",
+            field: "label",
+        })
         const orgLabel = await hashCiphertext("org-label")
         const orgNote = await hashCiphertext("org-note")
         const legacy = await hashCiphertext("legacy-personal-label")
@@ -104,23 +118,31 @@ describe("rotateOrgVaultKey alias metadata", () => {
     })
 
     it("re-prepares and retries once when the server reports ROTATION_DATA_CHANGED", async () => {
-        postResponses = [() => {
-            throw new VaultApiError("Rotation data changed", "ROTATION_DATA_CHANGED")
-        }]
+        postResponses = [
+            () => {
+                throw new VaultApiError("Rotation data changed", "ROTATION_DATA_CHANGED")
+            },
+        ]
 
         await expect(rotateOrgVaultKey("org-1", {} as CryptoKey)).resolves.toMatchObject({ generation: 2 })
 
-        const rekeyGets = mocks.readVaultApiData.mock.calls.filter(([input]) => String(input).startsWith("/api/vault/org-keys/rekey?"))
+        const rekeyGets = mocks.readVaultApiData.mock.calls.filter(([input]) =>
+            String(input).startsWith("/api/vault/org-keys/rekey?"),
+        )
         expect(rekeyGets).toHaveLength(2)
     })
 
     it("does not retry other conflicts (e.g. a concurrent rotation)", async () => {
-        postResponses = [() => {
-            throw new VaultApiError("Concurrent rotation", "CONFLICT")
-        }]
+        postResponses = [
+            () => {
+                throw new VaultApiError("Concurrent rotation", "CONFLICT")
+            },
+        ]
 
         await expect(rotateOrgVaultKey("org-1", {} as CryptoKey)).rejects.toThrow("Concurrent rotation")
-        const posts = mocks.readVaultApiData.mock.calls.filter(([input, init]) => input === "/api/vault/org-keys/rekey" && init?.method === "POST")
+        const posts = mocks.readVaultApiData.mock.calls.filter(
+            ([input, init]) => input === "/api/vault/org-keys/rekey" && init?.method === "POST",
+        )
         expect(posts).toHaveLength(1)
     })
 })
