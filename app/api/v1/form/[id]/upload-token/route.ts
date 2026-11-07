@@ -26,6 +26,7 @@ import { getClientIp, rateLimit } from "@/lib/rate-limit"
 import { validateTurnstileToken } from "@/lib/turnstile"
 import { FormId } from "@/lib/validations/form"
 import { MAX_FORM_SUBMISSION_FILES } from "@/lib/form-schema"
+import { aesGcmIvSchema } from "@/lib/validations/encoding"
 
 const MAX_LIVE_FORM_STAGING_DROPS = 10
 
@@ -34,7 +35,7 @@ interface RouteParams {
 }
 
 const bodySchema = z.object({
-    iv: z.string().regex(/^[A-Za-z0-9_-]{16}$/, "IV must be 16 base64url characters"),
+    iv: aesGcmIvSchema,
     files: z.array(z.object({
         fieldId: z.string().min(1).max(64),
         size: z.number().int().positive(),

@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { FormSchemaDoc } from "@/lib/form-schema"
+import { aesGcmIvSchema } from "@/lib/validations/encoding"
 
 // 8 chars for new forms; 12-char legacy ids must keep resolving. Only these two
 // formats were ever minted, so match them exactly rather than allowing a range.
@@ -28,7 +29,7 @@ const customKeyFields = {
     customKey: z.boolean().default(false),
     salt: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),
     customKeyData: z.string().min(70).max(512).optional(),
-    customKeyIv: z.string().regex(/^[A-Za-z0-9_-]{16}$/).optional(),
+    customKeyIv: aesGcmIvSchema.optional(),
     customKeyVerifier: Base64UrlSha256.optional(),
 }
 
@@ -76,7 +77,7 @@ const updateFormBaseSchema = z.object({
     customKey: z.boolean().optional(),
     salt: z.string().regex(/^[A-Za-z0-9_-]{43}$/).nullable().optional(),
     customKeyData: z.string().min(70).max(512).nullable().optional(),
-    customKeyIv: z.string().regex(/^[A-Za-z0-9_-]{16}$/).nullable().optional(),
+    customKeyIv: aesGcmIvSchema.nullable().optional(),
     customKeyVerifier: Base64UrlSha256.nullable().optional(),
 }).strict()
 
@@ -95,7 +96,7 @@ export const updateFormSchema = updateFormBaseSchema.superRefine((data, ctx) => 
 
 export const submitFormSchema = z.object({
     ephemeralPubKey: PublicKey,
-    iv: z.string().regex(/^[A-Za-z0-9_-]{16}$/, "IV must be 16 base64url characters"),
+    iv: aesGcmIvSchema,
     encryptedPayload: Base64Url.min(1).max(5 * 1024 * 1024), // ~5MB cap before ciphertext is rejected
     attachedDropId: z.string().min(1).max(64).optional(),
     attachmentUploadToken: Base64UrlSha256.optional(),

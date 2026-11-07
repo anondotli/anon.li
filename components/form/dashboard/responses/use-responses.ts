@@ -13,6 +13,7 @@ import {
     type ResponseStats,
     type SubmissionMeta,
 } from "./shared"
+import { aesGcmIvSchema } from "@/lib/validations/encoding"
 
 const PAGE_SIZE = 100
 const DECRYPT_CONCURRENCY = 8
@@ -54,7 +55,7 @@ const CiphertextRowSchema = z.object({
     created_at: z.iso.datetime(),
     read_at: z.iso.datetime().nullable(),
     ephemeral_pub_key: z.string().regex(/^[A-Za-z0-9_-]{87}$/),
-    iv: z.string().regex(/^[A-Za-z0-9_-]{16}$/),
+    iv: aesGcmIvSchema,
     encrypted_payload: z.string().min(1).max(5 * 1024 * 1024).regex(/^[A-Za-z0-9_-]+$/),
 }).passthrough()
 

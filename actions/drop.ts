@@ -14,11 +14,15 @@ import {
 import { prisma } from "@/lib/prisma"
 import type { DropMetadata } from "@/lib/drop.client"
 import { getPublicDropMetadata } from "@/lib/drop-metadata"
-import { MAX_CHUNKS_PER_FILE } from "@/lib/constants"
 import { z } from "zod"
 import { createLogger } from "@/lib/logger"
 import { type ActionState, runScopedAction } from "@/lib/safe-action"
-import { addFileActionSchema, addRecipientsSchema } from "@/lib/validations/drop"
+import {
+    addFileActionSchema,
+    addRecipientsSchema,
+    createDropActionSchema,
+    finishDropActionSchema,
+} from "@/lib/validations/drop"
 import { assertVaultIdentity } from "@/lib/vault/identity"
 import { ApiError, type UpgradeRequiredDetails } from "@/lib/api-error-utils"
 import {
@@ -26,11 +30,6 @@ import {
     persistOwnedDropKey,
 } from "@/lib/vault/drop-owner-keys"
 import { getOrgKeyGeneration } from "@/lib/vault/org-access"
-import {
-    vaultGenerationSchema,
-    vaultIdSchema,
-    wrappedDropKeySchema,
-} from "@/lib/vault/validation"
 
 const logger = createLogger("DropActions")
 
@@ -74,51 +73,6 @@ export interface StorageData {
 // ============================================================================
 // Schemas
 // ============================================================================
-
-const createDropSchema = z.object({
-    iv: z.string().length(16),
-    encryptedTitle: z.string().max(1024).optional(),
-    encryptedMessage: z.string().max(4096).optional(),
-    expiry: z.number().int().min(1).max(30).optional(),
-    maxDownloads: z.number().int().min(1).max(1_000_000).optional(),
-    customKey: z.boolean().optional(),
-    salt: z.string().length(43).optional(),
-    customKeyData: z.string().min(70).max(512).optional(),
-    customKeyIv: z.string().length(16).optional(),
-    hideBranding: z.boolean().optional(),
-    notifyOnDownload: z.boolean().optional(),
-    fileCount: z.number().int().min(1).max(50).optional(),
-    wrappedKey: wrappedDropKeySchema,
-    vaultId: vaultIdSchema,
-    vaultGeneration: vaultGenerationSchema,
-    // Present only for org-context drops: the wrappedKey is wrapped to the org
-    // vault key (not the creator's personal vault) at this generation, so any
-    // granted team member can open it. The trusted scope (not this field)
-    // decides org-ownership; this only records which org key generation was used.
-    orgKeyGeneration: z.number().int().positive().optional(),
-}).refine((data) => {
-    if (data.customKey) {
-        return !!data.salt && !!data.customKeyData && !!data.customKeyIv;
-    }
-    return true;
-}, {
-    message: "Custom key drops must include salt, encrypted key, and IV",
-    path: ["customKey"],
-});
-
-// addFileActionSchema imported from @/lib/validations/drop
-const addFileSchema = addFileActionSchema;
-
-const finishDropSchema = z.object({
-    dropId: z.string().min(1).max(64),
-    files: z.array(z.object({
-        fileId: z.string().min(1).max(64),
-        chunks: z.array(z.object({
-            chunkIndex: z.number().int().min(0),
-            etag: z.string().min(1).max(256),
-        }).strict()).min(1).max(MAX_CHUNKS_PER_FILE),
-    }).strict()).min(1).max(50),
-}).strict();
 
 // ============================================================================
 // Response Types
@@ -180,10 +134,10 @@ async function persistOrgDropOwnerKey(
  * Requires authentication.
  */
 export async function createDropAction(
-    input: z.infer<typeof createDropSchema>
+    input: z.infer<typeof createDropActionSchema>
 ): Promise<CreateDropActionResult> {
     const result = await runScopedAction(
-        { schema: createDropSchema, data: input, rateLimitKey: "dropCreate" },
+        { schema: createDropActionSchema, data: input, rateLimitKey: "dropCreate" },
         async (validated, scope): Promise<CreateDropActionResult> => {
             // Owner key + rollback bind to the creating user. In org context the
             // wrappedKey is wrapped to the org vault key (shared with the team);
@@ -253,10 +207,10 @@ export async function createDropAction(
  * Returns presigned URLs for chunk uploads.
  */
 export async function addFileToDropAction(
-    input: z.infer<typeof addFileSchema>
+    input: z.infer<typeof addFileActionSchema>
 ): Promise<AddFileActionResult> {
     const result = await runScopedAction(
-        { schema: addFileSchema, data: input, rateLimitKey: "fileUploadAuth" },
+        { schema: addFileActionSchema, data: input, rateLimitKey: "fileUploadAuth" },
         async (validated, scope): Promise<AddFileActionResult> => {
             const uploadParts = buildMultipartUploadParts(
                 validated.size,
@@ -296,10 +250,10 @@ export async function addFileToDropAction(
  * Replaces three sequential round-trips with one.
  */
 export async function finishDropAction(
-    input: z.infer<typeof finishDropSchema>
+    input: z.infer<typeof finishDropActionSchema>
 ): Promise<FinishDropActionResult> {
     const result = await runScopedAction(
-        { schema: finishDropSchema, data: input, rateLimitKey: "dropOps" },
+        { schema: finishDropActionSchema, data: input, rateLimitKey: "dropOps" },
         async (validated, scope): Promise<FinishDropActionResult> => {
             const { dropId, files } = validated
 

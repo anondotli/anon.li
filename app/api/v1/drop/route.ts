@@ -5,7 +5,6 @@
  * CLI-friendly API with client-side E2EE
  */
 
-import { z } from "zod"
 
 import { apiError, apiList, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api-response"
 import { checkVaultIdentity, vaultIdentityErrorResponse } from "@/lib/vault/identity"
@@ -19,46 +18,11 @@ import { withPolicy, scopeFromContext } from "@/lib/route-policy"
 import { DropService, type DropListItem } from "@/lib/services/drop"
 import { issueUploadToken } from "@/lib/services/drop-upload-token"
 import { getTurnstileError } from "@/lib/turnstile"
+import { createDropApiSchema } from "@/lib/validations/drop"
 import {
     DropOwnerKeyConflictError,
     persistOwnedDropKey,
 } from "@/lib/vault/drop-owner-keys"
-import {
-    vaultGenerationSchema,
-    vaultIdSchema,
-    wrappedDropKeySchema,
-} from "@/lib/vault/validation"
-
-const ownerKeySchema = z.object({
-    wrappedKey: wrappedDropKeySchema,
-    vaultId: vaultIdSchema,
-    vaultGeneration: vaultGenerationSchema,
-})
-
-const createDropSchema = z.object({
-    iv: z.string().regex(/^[A-Za-z0-9_-]{16}$/, "IV must be 16 base64url characters"),
-    encryptedTitle: z.string().max(1024).optional(),
-    encryptedMessage: z.string().max(4096).optional(),
-    expiry: z.number().int().min(1).max(30).optional(),
-    maxDownloads: z.number().int().min(1).max(1_000_000).optional(),
-    customKey: z.boolean().optional(),
-    salt: z.string().length(43).optional(),
-    customKeyData: z.string().min(70).max(512).optional(),
-    customKeyIv: z.string().length(16).optional(),
-    hideBranding: z.boolean().optional(),
-    notifyOnDownload: z.boolean().optional(),
-    fileCount: z.number().int().min(1).max(50).optional(),
-    turnstileToken: z.string().min(1).max(2048).optional(),
-    ownerKey: ownerKeySchema.optional(),
-}).refine((data) => {
-    if (data.customKey) {
-        return !!data.salt && !!data.customKeyData && !!data.customKeyIv
-    }
-    return true
-}, {
-    message: "Custom key drops must include salt, encrypted key, and IV",
-    path: ["customKey"],
-})
 
 export const GET = withPolicy(
     {
@@ -117,7 +81,7 @@ export const POST = withPolicy(
     },
     async (ctx) => {
         const body = await ctx.request.json().catch(() => null)
-        const validation = createDropSchema.safeParse(body)
+        const validation = createDropApiSchema.safeParse(body)
 
         if (!validation.success) {
             return apiError(

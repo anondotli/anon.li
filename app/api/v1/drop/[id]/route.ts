@@ -19,23 +19,13 @@ import { type OwnerScope } from "@/lib/ownership"
 import { DropService } from "@/lib/services/drop"
 import { resolveTokenUploadAccess, scopeForTokenUploadAccess } from "@/lib/services/form-upload"
 import { getPublicDropMetadata } from "@/lib/drop-metadata"
-import { MAX_CHUNKS_PER_FILE } from "@/lib/constants"
+import { finishDropApiSchema } from "@/lib/validations/drop"
 
 interface RouteParams {
     params: Promise<{ id: string }>
 }
 
 const completeDropSchema = z.object({}).strict()
-
-const finishDropSchema = z.object({
-    files: z.array(z.object({
-        fileId: z.string().min(1).max(64),
-        chunks: z.array(z.object({
-            chunkIndex: z.number().int().min(0),
-            etag: z.string().min(1).max(256),
-        }).strict()).min(1).max(MAX_CHUNKS_PER_FILE),
-    }).strict()).min(1).max(50),
-}).strict()
 
 const getHandler = withPolicy<RouteParams>(
     {
@@ -133,7 +123,7 @@ const finishHandler = withPolicy<RouteParams>(
         }
 
         const body = await ctx.request.json().catch(() => null)
-        const validation = finishDropSchema.safeParse(body)
+        const validation = finishDropApiSchema.safeParse(body)
 
         if (!validation.success) {
             return apiError("Invalid request body", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400)

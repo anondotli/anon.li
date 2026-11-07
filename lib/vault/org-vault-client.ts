@@ -51,6 +51,7 @@ import {
     parseVaultData,
 } from "@/lib/vault/client-schemas"
 import { z } from "zod"
+import { aesGcmIvSchema } from "@/lib/validations/encoding"
 
 interface IdentityMaterial {
     identityPublicKey: string | null
@@ -70,7 +71,7 @@ interface OwnMemberKeyResponse {
 
 const SealedBoxSchema = z.object({
     ephemeralPublicKey: z.string().regex(/^[A-Za-z0-9_-]{87}$/),
-    iv: z.string().regex(/^[A-Za-z0-9_-]{16}$/),
+    iv: aesGcmIvSchema,
     ciphertext: z.string().min(1).max(1_024).regex(/^[A-Za-z0-9_-]+$/),
 }).strict()
 
