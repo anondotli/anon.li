@@ -6,6 +6,7 @@ import { z } from "zod"
 import { runScopedAction, type ActionState } from "@/lib/api/safe-action"
 import { AliasService } from "@/lib/services/alias"
 import { createAliasSchema, updateAliasEncryptedMetadataSchema, updateAliasSchema } from "@/lib/validations/alias"
+import { EntityId, entityIdInput } from "@/lib/validations/id"
 
 // Dashboard edits can set the full forwarding list (primary first), matching
 // the v1 API's recipient_ids, so extra recipients are never silently dropped.
@@ -39,17 +40,23 @@ export async function createAliasAction(data: {
 }
 
 export async function toggleAliasAction(id: string): Promise<ActionState> {
-    return runScopedAction({ rateLimitKey: "recipientOps" }, async (_, scope) => {
-        await AliasService.toggleAlias(scope, id)
-        revalidatePath("/dashboard/alias")
-    })
+    return runScopedAction(
+        { schema: entityIdInput, data: { id }, rateLimitKey: "recipientOps" },
+        async (input, scope) => {
+            await AliasService.toggleAlias(scope, input.id)
+            revalidatePath("/dashboard/alias")
+        },
+    )
 }
 
 export async function deleteAliasAction(id: string): Promise<ActionState> {
-    return runScopedAction({ rateLimitKey: "recipientOps" }, async (_, scope) => {
-        await AliasService.deleteAlias(scope, id)
-        revalidatePath("/dashboard/alias")
-    })
+    return runScopedAction(
+        { schema: entityIdInput, data: { id }, rateLimitKey: "recipientOps" },
+        async (input, scope) => {
+            await AliasService.deleteAlias(scope, input.id)
+            revalidatePath("/dashboard/alias")
+        },
+    )
 }
 
 export async function updateAliasAction(
@@ -58,12 +65,12 @@ export async function updateAliasAction(
 ): Promise<ActionState> {
     return runScopedAction(
         {
-            schema: updateAliasRoutingSchema,
-            data,
+            schema: z.object({ id: EntityId, routing: updateAliasRoutingSchema }),
+            data: { id, routing: data },
             rateLimitKey: "recipientOps",
         },
         async (validated, scope) => {
-            await AliasService.updateAlias(scope, id, validated)
+            await AliasService.updateAlias(scope, validated.id, validated.routing)
             revalidatePath("/dashboard/alias")
         },
     )
@@ -88,12 +95,12 @@ export async function updateAliasEncryptedMetadataAction(
     // runScopedAction, so the client can drop its cached team key and retry.
     return runScopedAction(
         {
-            schema: updateAliasMetadataWithGenerationSchema,
-            data,
+            schema: z.object({ id: EntityId, metadata: updateAliasMetadataWithGenerationSchema }),
+            data: { id, metadata: data },
             rateLimitKey: "recipientOps",
         },
         async (validated, scope) => {
-            await AliasService.updateAlias(scope, id, validated)
+            await AliasService.updateAlias(scope, validated.id, validated.metadata)
             revalidatePath("/dashboard/alias")
         },
     )

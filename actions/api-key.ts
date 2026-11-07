@@ -5,6 +5,7 @@ import { z } from "zod"
 
 import { runScopedAction, type ActionState } from "@/lib/api/safe-action"
 import { ApiKeyService } from "@/lib/services/api-key"
+import { entityIdInput } from "@/lib/validations/id"
 
 const createApiKeySchema = z.object({
     label: z.string().trim().min(1, "Label is required").max(100, "Label must be 100 characters or less"),
@@ -24,8 +25,8 @@ export async function createApiKeyAction(formData: FormData): Promise<ActionStat
 }
 
 export async function deleteApiKeyAction(id: string): Promise<ActionState> {
-    return runScopedAction({ rateLimitKey: "apiKey" }, async (_data, scope) => {
-        await ApiKeyService.delete(scope, id)
+    return runScopedAction({ schema: entityIdInput, data: { id }, rateLimitKey: "apiKey" }, async (input, scope) => {
+        await ApiKeyService.delete(scope, input.id)
         revalidatePath("/dashboard/api-keys")
         revalidatePath("/dashboard/settings")
     })

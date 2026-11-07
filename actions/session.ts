@@ -9,6 +9,7 @@ import { getTurnstileError } from "@/lib/auth/turnstile"
 import { createLogger } from "@/lib/logger"
 import { publicEnv } from "@/lib/public-env"
 import { revokeOtherUserSessions, revokeUserSession } from "@/lib/services/session"
+import { entityIdInput } from "@/lib/validations/id"
 import { normalizeEmail } from "@/lib/vault/server"
 
 const logger = createLogger("SessionActions")
@@ -51,12 +52,15 @@ export async function requestPasswordResetAction(
  * Revoke a specific session (sign out a device)
  */
 export async function revokeSessionAction(sessionId: string): Promise<ActionState> {
-    return runSecureAction({ rateLimitKey: "auth" }, async (_data, userId) => {
-        await revokeUserSession(userId, sessionId)
+    return runSecureAction(
+        { schema: entityIdInput, data: { id: sessionId }, rateLimitKey: "auth" },
+        async ({ id }, userId) => {
+            await revokeUserSession(userId, id)
 
-        logger.info("Session revoked", { userId, sessionId })
-        revalidatePath("/dashboard/settings")
-    })
+            logger.info("Session revoked", { userId, sessionId: id })
+            revalidatePath("/dashboard/settings")
+        },
+    )
 }
 
 /**
