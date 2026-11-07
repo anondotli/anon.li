@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { analytics } from "@/lib/analytics"
 import { useClipboard } from "@/hooks/use-clipboard"
+import { readLocalStorage, writeLocalStorage } from "@/lib/browser-storage"
 
 /**
  * localStorage key storing the referral count at the moment of dismissal.
@@ -35,7 +36,7 @@ export function InviteBanner({ link, successfulReferrals, rewardDays }: InviteBa
 
     useEffect(() => {
         const timer = window.setTimeout(() => {
-            const raw = localStorage.getItem(DISMISS_KEY)
+            const raw = readLocalStorage(DISMISS_KEY)
             if (raw === null) {
                 setVisible(true)
                 return
@@ -55,7 +56,7 @@ export function InviteBanner({ link, successfulReferrals, rewardDays }: InviteBa
     }
 
     const dismiss = () => {
-        localStorage.setItem(DISMISS_KEY, String(successfulReferrals))
+        writeLocalStorage(DISMISS_KEY, String(successfulReferrals))
         setVisible(false)
     }
 

@@ -5,6 +5,7 @@ import { X, Sparkles, HardDrive, Gauge, Clock, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DROP_PRO_LIMIT_LABELS } from "@/config/features";
+import { readLocalStorage, writeLocalStorage } from "@/lib/browser-storage";
 
 const STORAGE_KEY = "anon-li-upgrade-card-dismissed";
 
@@ -39,14 +40,14 @@ export function DismissibleUpgradeCard() {
     const [isDismissed, setIsDismissed] = useState(true); // Start hidden to prevent flash
 
     useEffect(() => {
-        const dismissed = localStorage.getItem(STORAGE_KEY);
+        const dismissed = readLocalStorage(STORAGE_KEY);
         // Defer state update to avoid synchronous update warning
         const timer = window.setTimeout(() => setIsDismissed(dismissed === "true"), 0);
         return () => window.clearTimeout(timer);
     }, []);
 
     const handleDismiss = () => {
-        localStorage.setItem(STORAGE_KEY, "true");
+        writeLocalStorage(STORAGE_KEY, "true");
         setIsDismissed(true);
     };
 

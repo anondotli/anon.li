@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import type { Promotion } from "@/config/promotions"
 import { useClipboard } from "@/hooks/use-clipboard"
 import { cn } from "@/lib/utils"
+import { readLocalStorage, writeLocalStorage } from "@/lib/browser-storage"
 
 const endDayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
 const endTimeFmt = new Intl.DateTimeFormat("en-US", {
@@ -61,23 +62,14 @@ export function PromoBar({ promotion }: { promotion: Promotion }) {
 
     useEffect(() => {
         const timer = window.setTimeout(() => {
-            let dismissed = false
-            try {
-                dismissed = localStorage.getItem(dismissKey(promotion.id)) !== null
-            } catch {
-                // Storage blocked: show the offer, dismissal just won't persist.
-            }
-            setVisible(!dismissed)
+            // Storage blocked reads as "not dismissed": show the offer.
+            setVisible(readLocalStorage(dismissKey(promotion.id)) === null)
         }, 0)
         return () => window.clearTimeout(timer)
     }, [promotion.id])
 
     const dismiss = () => {
-        try {
-            localStorage.setItem(dismissKey(promotion.id), "1")
-        } catch {
-            // Storage blocked: hide for this page view only.
-        }
+        writeLocalStorage(dismissKey(promotion.id), "1")
         setVisible(false)
     }
 

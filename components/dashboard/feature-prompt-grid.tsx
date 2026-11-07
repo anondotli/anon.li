@@ -22,6 +22,7 @@ import type { LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { getFeaturesByIds } from "@/config/features"
 import { cn } from "@/lib/utils"
+import { readLocalStorage, writeLocalStorage } from "@/lib/browser-storage"
 
 const ICONS: Record<string, LucideIcon> = {
     alias_recipients: Users,
@@ -59,14 +60,14 @@ export function FeaturePromptGrid({
     useEffect(() => {
         if (!dismissStorageKey) return
         const timer = window.setTimeout(() => {
-            setIsDismissed(localStorage.getItem(dismissStorageKey) === "true")
+            setIsDismissed(readLocalStorage(dismissStorageKey) === "true")
         }, 0)
         return () => window.clearTimeout(timer)
     }, [dismissStorageKey])
 
     const dismiss = () => {
         if (dismissStorageKey) {
-            localStorage.setItem(dismissStorageKey, "true")
+            writeLocalStorage(dismissStorageKey, "true")
         }
         setIsDismissed(true)
     }
