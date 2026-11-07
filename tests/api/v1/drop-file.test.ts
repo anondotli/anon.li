@@ -117,7 +117,7 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
     })
 
     it("should fail if chunkCount exceeds 10000", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/[id]/file/route")
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
 
         const request = new Request("http://localhost/api/v1/drop/drop-123/file", {
@@ -142,7 +142,7 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
     })
 
     it("validates CSRF for session-authenticated file mutations", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/[id]/file/route")
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
 
         const request = new Request("http://localhost/api/v1/drop/drop-123/file", {
@@ -164,7 +164,7 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
     })
 
     it("should pass validation for a multi-chunk upload with GCM encryption overhead", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/[id]/file/route")
         const { DropService } = await import("@/lib/services/drop/service")
         const { buildMultipartUploadParts, getChunkPresignedUrls } = await import("@/lib/infra/storage")
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
@@ -198,7 +198,7 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
     })
 
     it("rolls back the file reservation if URL signing fails", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/[id]/file/route")
         const { DropService } = await import("@/lib/services/drop/service")
         const { getChunkPresignedUrls } = await import("@/lib/infra/storage")
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })

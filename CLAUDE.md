@@ -32,7 +32,7 @@ Package manager is **Bun**. Always use `bun` / `bunx`, never npm/pnpm/yarn.
 - `bun run db:migrate --name <name>` — create + apply a migration after editing `prisma/schema.prisma`; commit it
 - `bun run db:push` — throwaway prototyping only: skips migration-only SQL (e.g. the partial unique index `domains_domain_verified_key`) and writes no migration history, so the DB can no longer take `db:migrate:deploy`
 
-> Tests are **Vitest** (`vitest.setup.ts`). `*.test.ts` runs in the `node` project, `*.test.tsx` in `jsdom`; a `.ts` test needing browser globals adds a `@vitest-environment jsdom` docblock. Use `bun run test`; bare `bun test` (Bun's runner) is blocked by a `bunfig.toml` preload that exits non-zero.
+> Tests are **Vitest** (`tests/setup.ts`). `*.test.ts` runs in the `node` project, `*.test.tsx` in `jsdom`; a `.ts` test needing browser globals adds a `@vitest-environment jsdom` docblock. Use `bun run test`; bare `bun test` (Bun's runner) is blocked by a `bunfig.toml` preload that exits non-zero.
 
 Local dev needs PostgreSQL, Redis (Upstash REST), and a private R2-compatible bucket; `compose.yml` provides local stand-ins — see `docs/local-development.md`. Copy `.env.example` to `.env`. Drop presigned URLs use `R2_ENDPOINT`, the account S3 API endpoint; never enable public bucket access because it bypasses application download controls.
 

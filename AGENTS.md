@@ -27,7 +27,7 @@ Write TypeScript with strict types; avoid `any`. Use the `@/` path alias for rep
 
 ## Testing Guidelines
 
-Tests run on Vitest (`bun run test`; bare `bun test` is blocked) with setup from `vitest.setup.ts`. `*.test.ts` runs in Node and `*.test.tsx` in jsdom; a `.ts` test that needs browser globals adds a `@vitest-environment jsdom` docblock. Name tests `*.test.ts` or `*.test.tsx` and place broad tests in `tests/`; colocated route tests are also used for API handlers. Add focused coverage for changed behavior, especially authentication, billing, vault, crypto, storage, rate limiting, and API validation paths. Run `bun run check` before submitting changes.
+Tests run on Vitest (`bun run test`; bare `bun test` is blocked) with setup from `tests/setup.ts`. `*.test.ts` runs in Node and `*.test.tsx` in jsdom; a `.ts` test that needs browser globals adds a `@vitest-environment jsdom` docblock. Name tests `*.test.ts` or `*.test.tsx` and place broad tests in `tests/`; colocated route tests are also used for API handlers. Add focused coverage for changed behavior, especially authentication, billing, vault, crypto, storage, rate limiting, and API validation paths. Run `bun run check` before submitting changes.
 
 ## Commit & Pull Request Guidelines
 

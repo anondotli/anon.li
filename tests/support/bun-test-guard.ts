@@ -1,5 +1,5 @@
 // Preloaded by bunfig.toml for bare `bun test` only. This suite runs on Vitest
-// (vi.mock hoisting, jsdom projects, vitest.setup.ts); Bun's built-in runner
+// (vi.mock hoisting, jsdom projects, tests/setup.ts); Bun's built-in runner
 // cannot execute it faithfully, so fail fast with a pointer instead of a wall
 // of misleading failures. `bun run test` invokes Vitest and never loads this.
 console.error(

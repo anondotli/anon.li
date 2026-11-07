@@ -73,7 +73,7 @@ export default defineConfig([
     // The logger itself, and the guard that tells people bare `bun test` is
     // blocked, are the only console writers.
     name: "anon.li/console",
-    files: ["lib/logger.ts", "tests/bun-test-guard.ts"],
+    files: ["lib/logger.ts", "tests/support/bun-test-guard.ts"],
     rules: { "no-console": "off" },
   },
   // Formatting is Prettier's job; turn off any stylistic rule it would fight.

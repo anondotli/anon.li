@@ -3,8 +3,7 @@ import { InMemoryTransport, McpServer } from "@modelcontextprotocol/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { personalScope } from "@/lib/auth/ownership"
-
-import { fakeGate } from "./helpers/mcp-fake-gate"
+import { fakeGate } from "@/tests/helpers/mcp-fake-gate"
 
 const getAliases = vi.fn()
 const countAliases = vi.fn(async () => 1)

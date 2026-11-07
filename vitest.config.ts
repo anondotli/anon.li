@@ -7,7 +7,7 @@ export default defineConfig({
     // Server code is the majority of the suite; a jsdom environment costs
     // ~0.5s per file to create, so only component tests get one (see projects).
     environment: "node",
-    setupFiles: ["./vitest.setup.ts"],
+    setupFiles: ["./tests/setup.ts"],
     // Reset per-test state automatically: mock call history, vi.spyOn spies,
     // and env vars stubbed with vi.stubEnv.
     clearMocks: true,

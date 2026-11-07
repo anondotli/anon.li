@@ -35,7 +35,7 @@ function findSourceFiles(root: string, directory = root): string[] {
             continue
         }
 
-        if (entry.isFile() && relativePath !== "vitest.setup.ts" && /\.(ts|tsx)$/.test(entry.name)) {
+        if (entry.isFile() && relativePath !== "tests/setup.ts" && /\.(ts|tsx)$/.test(entry.name)) {
             files.push(relativePath)
         }
     }
@@ -44,7 +44,7 @@ function findSourceFiles(root: string, directory = root): string[] {
 }
 
 function getEnvVarsFromSchema(): Set<string> {
-    const envTs = readFileSync(resolve(__dirname, "../lib/env.ts"), "utf-8")
+    const envTs = readFileSync(resolve(process.cwd(), "lib/env.ts"), "utf-8")
     const varNames = new Set<string>()
 
     // Match uppercase environment properties regardless of whether their
@@ -57,7 +57,7 @@ function getEnvVarsFromSchema(): Set<string> {
 }
 
 function getEnvVarsFromExample(): Set<string> {
-    const envExample = readFileSync(resolve(__dirname, "../.env.example"), "utf-8")
+    const envExample = readFileSync(resolve(process.cwd(), ".env.example"), "utf-8")
     const varNames = new Set<string>()
     const matches = envExample.matchAll(/^([A-Z0-9_]+)=/gm)
 
@@ -69,7 +69,7 @@ function getEnvVarsFromExample(): Set<string> {
 }
 
 function getEnvVarsFromCode(): Map<string, string[]> {
-    const root = resolve(__dirname, "..")
+    const root = process.cwd()
     const files = findSourceFiles(root)
 
     const envUsage = new Map<string, string[]>()

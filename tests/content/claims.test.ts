@@ -21,7 +21,7 @@ describe("claims registry", () => {
     })
 
     it("every local verificationPath points to an existing file", () => {
-        const root = resolve(__dirname, "..")
+        const root = process.cwd()
         const localClaims = CLAIMS.filter((c) => c.verificationPath && !c.verificationPath.startsWith("http"))
 
         for (const claim of localClaims) {

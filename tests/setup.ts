@@ -8,40 +8,40 @@ vi.mock("server-only", () => ({}))
 // when DATABASE_URL is absent) or opens a connection. Per-file mocks override
 // this stub with their specific implementations.
 vi.mock("@/lib/prisma", () => ({
-  prisma: {},
+    prisma: {},
 }))
 
 // Mock @/lib/email/send globally so tests that transitively import it never render
 // React Email templates or construct a Resend client. Per-file mocks override it.
 vi.mock("@/lib/email/send", () => ({
-  sendWelcomeEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendAccountVerificationEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendPasswordResetEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendSubscriptionCanceledEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendPaymentActionRequiredEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendDropExpiringEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendDownloadLimitReachedEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendDomainDeletedEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendDomainUnverifiedEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendMagicLinkEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendOrganizationInvitationEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendDropSharedEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendRecipientVerificationEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendDowngradeWarningEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendResourcesScheduledForRemovalEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendResourcesDeletedEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendCryptoPaymentConfirmationEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendDripDay1Email: vi.fn().mockResolvedValue({ success: true }),
-  sendDripDay3Email: vi.fn().mockResolvedValue({ success: true }),
-  sendDripDay7Email: vi.fn().mockResolvedValue({ success: true }),
-  sendDripDay14Email: vi.fn().mockResolvedValue({ success: true }),
-  sendCryptoInvoiceReminderEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendCryptoInvoiceExpiredEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendPowerUserUpsellEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendCryptoRenewalReminderEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendCheckoutRecoveryEmail: vi.fn().mockResolvedValue({ success: true }),
-  sendAbuseReportNotificationEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendWelcomeEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendAccountVerificationEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendPasswordResetEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendSubscriptionCanceledEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendPaymentActionRequiredEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendDropExpiringEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendDownloadLimitReachedEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendDomainDeletedEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendDomainUnverifiedEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendMagicLinkEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendOrganizationInvitationEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendDropSharedEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendRecipientVerificationEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendDowngradeWarningEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendResourcesScheduledForRemovalEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendResourcesDeletedEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendCryptoPaymentConfirmationEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendDripDay1Email: vi.fn().mockResolvedValue({ success: true }),
+    sendDripDay3Email: vi.fn().mockResolvedValue({ success: true }),
+    sendDripDay7Email: vi.fn().mockResolvedValue({ success: true }),
+    sendDripDay14Email: vi.fn().mockResolvedValue({ success: true }),
+    sendCryptoInvoiceReminderEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendCryptoInvoiceExpiredEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendPowerUserUpsellEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendCryptoRenewalReminderEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendCheckoutRecoveryEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendAbuseReportNotificationEmail: vi.fn().mockResolvedValue({ success: true }),
 }))
 
 // Set Stripe price ID env vars globally so config/plans.ts (which reads them at
@@ -86,12 +86,12 @@ process.env.STRIPE_BUSINESS_YEARLY_PRICE_ID ??= "price_business_yearly"
 // globals back at jsdom's storage so browser-side tests behave like a browser.
 const jsdomWindow = (globalThis as { jsdom?: { window: Window } }).jsdom?.window
 if (jsdomWindow) {
-  for (const key of ["localStorage", "sessionStorage"] as const) {
-    Object.defineProperty(globalThis, key, {
-      configurable: true,
-      get: () => jsdomWindow[key],
-    })
-  }
+    for (const key of ["localStorage", "sessionStorage"] as const) {
+        Object.defineProperty(globalThis, key, {
+            configurable: true,
+            get: () => jsdomWindow[key],
+        })
+    }
 }
 
 // DOM shims below apply only to jsdom tests (`*.test.tsx` or files with a
@@ -99,36 +99,36 @@ if (jsdomWindow) {
 
 // Mock matchMedia
 if (typeof window !== "undefined") {
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: vi.fn().mockImplementation((query) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(), // deprecated
-      removeListener: vi.fn(), // deprecated
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  })
+    Object.defineProperty(window, "matchMedia", {
+        writable: true,
+        value: vi.fn().mockImplementation((query) => ({
+            matches: false,
+            media: query,
+            onchange: null,
+            addListener: vi.fn(), // deprecated
+            removeListener: vi.fn(), // deprecated
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+        })),
+    })
 }
 
 // Mock ResizeObserver
 if (typeof window !== "undefined") {
-  globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
-    observe: vi.fn(),
-    unobserve: vi.fn(),
-    disconnect: vi.fn(),
-  }))
+    globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
+        observe: vi.fn(),
+        unobserve: vi.fn(),
+        disconnect: vi.fn(),
+    }))
 }
 
 // Testing Library only auto-registers cleanup when Vitest globals are enabled
 // (they aren't here). Unmount after every DOM test so no React work scheduled by
 // a finished test runs after its jsdom environment is torn down.
 if (jsdomWindow) {
-  afterEach(async () => {
-    const { cleanup } = await import("@testing-library/react")
-    cleanup()
-  })
+    afterEach(async () => {
+        const { cleanup } = await import("@testing-library/react")
+        cleanup()
+    })
 }

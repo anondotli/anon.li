@@ -100,7 +100,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
         const { prisma } = await import("@/lib/prisma")
         const { DropService } = await import("@/lib/services/drop/service")
         const { getPresignedDownloadUrl } = await import("@/lib/infra/storage")
-        const { GET } = await import("./route")
+        const { GET } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             id: "file-123",
@@ -130,7 +130,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
     it("returns JSON instead of redirecting a recipient token to R2", async () => {
         const { prisma } = await import("@/lib/prisma")
         const { getPresignedDownloadUrl } = await import("@/lib/infra/storage")
-        const { GET } = await import("./route")
+        const { GET } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             id: "file-123",
@@ -169,7 +169,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
         const { prisma } = await import("@/lib/prisma")
         const { DropService } = await import("@/lib/services/drop/service")
         const { getPresignedDownloadUrl } = await import("@/lib/infra/storage")
-        const { GET } = await import("./route")
+        const { GET } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             id: "file-123",
@@ -205,7 +205,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
         const { prisma } = await import("@/lib/prisma")
         const { DropService } = await import("@/lib/services/drop/service")
         const { getPresignedDownloadUrl } = await import("@/lib/infra/storage")
-        const { GET } = await import("./route")
+        const { GET } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             id: "file-123",
@@ -240,7 +240,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
         const { prisma } = await import("@/lib/prisma")
         const { DropService } = await import("@/lib/services/drop/service")
         const { getPresignedDownloadUrl } = await import("@/lib/infra/storage")
-        const { GET } = await import("./route")
+        const { GET } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             id: "file-123",
@@ -281,7 +281,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
         const { prisma } = await import("@/lib/prisma")
         const { DropService } = await import("@/lib/services/drop/service")
         const { getPresignedDownloadUrl } = await import("@/lib/infra/storage")
-        const { GET } = await import("./route")
+        const { GET } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             id: "file-123",
@@ -341,7 +341,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
     it("claims a pending row before aborting and deleting its returned storage key", async () => {
         const { prisma } = await import("@/lib/prisma")
         const { abortMultipartUpload, deleteObject } = await import("@/lib/infra/storage")
-        const { DELETE } = await import("./route")
+        const { DELETE } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             id: "file-123",
@@ -382,7 +382,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
     it("does not touch storage when a completed file wins the pending claim race", async () => {
         const { prisma } = await import("@/lib/prisma")
         const { abortMultipartUpload, deleteObject } = await import("@/lib/infra/storage")
-        const { DELETE } = await import("./route")
+        const { DELETE } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             id: "file-123",
@@ -412,7 +412,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
     it("records an orphan retry when claimed-object deletion fails", async () => {
         const { prisma } = await import("@/lib/prisma")
         const { deleteObject } = await import("@/lib/infra/storage")
-        const { DELETE } = await import("./route")
+        const { DELETE } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             id: "file-123",
@@ -449,7 +449,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
     it("rejects an org API key aborting the same user's personal drop", async () => {
         const { prisma } = await import("@/lib/prisma")
         const { abortMultipartUpload, deleteObject } = await import("@/lib/infra/storage")
-        const { DELETE } = await import("./route")
+        const { DELETE } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         validateApiKey.mockResolvedValue({
             user: { id: "user-123", subscriptions: [] },
@@ -498,7 +498,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
     it("allows an org session to abort a same-org drop created by another member", async () => {
         const { prisma } = await import("@/lib/prisma")
         const { abortMultipartUpload, deleteObject } = await import("@/lib/infra/storage")
-        const { DELETE } = await import("./route")
+        const { DELETE } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         auth.mockResolvedValue({
             user: { id: "user-123" },
@@ -549,7 +549,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         })
         rateLimit.mockResolvedValue(limitedResponse)
 
-        const { DELETE } = await import("./route")
+        const { DELETE } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         const request = new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
             method: "DELETE",
@@ -570,7 +570,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
 
     it("surfaces database failures instead of reporting a false successful abort", async () => {
         const { prisma } = await import("@/lib/prisma")
-        const { DELETE } = await import("./route")
+        const { DELETE } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
         ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
             new Error("database unavailable"),
         )

@@ -74,7 +74,7 @@ describe("POST /api/v1/drop/[id]/download", () => {
 
     it("returns the documented v1 error envelope when the allowance is exhausted", async () => {
         consumeDownload.mockResolvedValue(false)
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/[id]/download/route")
         const response = await POST(
             new Request("http://localhost/api/v1/drop/drop-123/download", {
                 method: "POST",
@@ -91,7 +91,7 @@ describe("POST /api/v1/drop/[id]/download", () => {
     })
 
     it("presigns the entire batch before atomically consuming allowances", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/[id]/download/route")
         const response = await POST(
             new Request("http://localhost/api/v1/drop/drop-123/download", {
                 method: "POST",
@@ -109,7 +109,7 @@ describe("POST /api/v1/drop/[id]/download", () => {
     })
 
     it("consumes neither allowance when any presign fails", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/[id]/download/route")
         getPresignedDownloadUrl
             .mockResolvedValueOnce("https://r2.example/d/fi/file-1")
             .mockRejectedValueOnce(new Error("R2 signing failed"))
@@ -128,7 +128,7 @@ describe("POST /api/v1/drop/[id]/download", () => {
     })
 
     it("does not disclose already-presigned URLs when the atomic cap check fails", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/[id]/download/route")
         consumeDownload.mockResolvedValue(false)
 
         const response = await POST(
@@ -145,7 +145,7 @@ describe("POST /api/v1/drop/[id]/download", () => {
     })
 
     it("still records download statistics for an unlimited anonymous drop", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/[id]/download/route")
         findDrop.mockResolvedValue({
             ...availableDrop,
             maxDownloads: null,
@@ -163,7 +163,7 @@ describe("POST /api/v1/drop/[id]/download", () => {
     })
 
     it("does not expose presigned URLs for a staged form attachment", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/[id]/download/route")
         findDrop.mockResolvedValue({ ...availableDrop, formStagingId: "form-1" })
 
         const response = await POST(new Request("http://localhost/api/v1/drop/drop-123/download", { method: "POST" }), {
@@ -176,7 +176,7 @@ describe("POST /api/v1/drop/[id]/download", () => {
     })
 
     it("keeps token-only staging private during a rolling deployment", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/[id]/download/route")
         findDrop.mockResolvedValue({
             ...availableDrop,
             formStagingId: null,

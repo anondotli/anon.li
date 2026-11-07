@@ -124,7 +124,7 @@ describe("GET /api/v1/drop limits", () => {
 
     it("should return limit from getDropLimits", async () => {
         // Dynamic import to ensure mocks are applied
-        const { GET } = await import("./route")
+        const { GET } = await import("@/app/api/v1/drop/route")
 
         // Mock authenticated user
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -179,7 +179,7 @@ describe("GET /api/v1/drop storage limit", () => {
     })
 
     it("reports an admin storage grant above the plan limit, matching /api/v1/me", async () => {
-        const { GET } = await import("./route")
+        const { GET } = await import("@/app/api/v1/drop/route")
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
         ;(prisma.user.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             storageUsed: BigInt(100),
@@ -203,7 +203,7 @@ describe("POST /api/v1/drop validation", () => {
     })
 
     it("should fail if customKey is true but missing crypto fields", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/route")
 
         // Mock authenticated user
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -232,7 +232,7 @@ describe("POST /api/v1/drop validation", () => {
     })
 
     it("should succeed with valid custom key fields", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/route")
 
         // Mock authenticated user
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -269,7 +269,7 @@ describe("POST /api/v1/drop validation", () => {
     })
 
     it("should succeed with valid public drop fields", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/route")
 
         // Mock authenticated user
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -299,7 +299,7 @@ describe("POST /api/v1/drop validation", () => {
     })
 
     it("should fail if encryptedTitle is too long", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/route")
 
         // Mock authenticated user
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -327,7 +327,7 @@ describe("POST /api/v1/drop validation", () => {
     })
 
     it("fails closed when the guest allocation limiter is unavailable", async () => {
-        const { POST } = await import("./route")
+        const { POST } = await import("@/app/api/v1/drop/route")
         const { checkRateLimit } = await import("@/lib/infra/rate-limit")
         const { DropService } = await import("@/lib/services/drop/service")
 

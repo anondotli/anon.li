@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { personalScope } from "@/lib/auth/ownership"
-
-import { fakeGate } from "./helpers/mcp-fake-gate"
+import { fakeGate } from "@/tests/helpers/mcp-fake-gate"
 
 const getRecipients = vi.fn()
 const addRecipient = vi.fn()

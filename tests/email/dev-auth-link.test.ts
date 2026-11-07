@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-// vitest.setup.ts mocks @/lib/email/send globally; this file tests the real module.
+// tests/setup.ts mocks @/lib/email/send globally; this file tests the real module.
 vi.unmock("@/lib/email/send")
 
 const send = vi.hoisted(() => vi.fn())

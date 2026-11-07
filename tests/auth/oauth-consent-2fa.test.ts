@@ -2,7 +2,7 @@
  *
  * A session that hasn't passed its 2FA challenge (e.g. signed in by magic link
  * with TOTP enrolled) must not be able to grant an OAuth client access. The
- * consent endpoint enforces the same rule server-side (tests/auth-hooks.test.ts).
+ * consent endpoint enforces the same rule server-side (tests/auth/hooks.test.ts).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 

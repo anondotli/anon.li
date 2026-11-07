@@ -1,10 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest"
 
+import { POST } from "@/app/api/webhooks/stripe/route"
 import { trackServerEvent } from "@/lib/analytics/posthog.server"
 import { stripe } from "@/lib/billing/stripe"
 import { prisma } from "@/lib/prisma"
-
-import { POST } from "./route"
 
 // Mock modules BEFORE imports that use them
 vi.mock("@/lib/analytics/posthog.server", () => ({

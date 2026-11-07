@@ -10,17 +10,7 @@
   "tailwindFunctions": ["cn", "cva"],
   "overrides": [
     {
-      "files": [
-        "components/ui/**",
-        "*.css",
-        "*.json",
-        "*.jsonc",
-        "*.yml",
-        "*.yaml",
-        "*.config.ts",
-        "*.config.mjs",
-        "vitest.setup.ts"
-      ],
+      "files": ["components/ui/**", "*.css", "*.json", "*.jsonc", "*.yml", "*.yaml", "*.config.ts", "*.config.mjs"],
       "options": {
         "tabWidth": 2
       }

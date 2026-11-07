@@ -2,8 +2,7 @@ import { SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/server"
 import { describe, expect, it } from "vitest"
 
 import { API_CATALOG_PROFILE, HOMEPAGE_LINK_HEADER } from "@/config/agent-discovery"
-
-import nextConfig from "../next.config"
+import nextConfig from "@/next.config"
 
 describe("agent discovery", () => {
     it("adds agent-useful Link headers to the homepage response", async () => {

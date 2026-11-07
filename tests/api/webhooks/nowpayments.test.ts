@@ -139,10 +139,9 @@ function sortObjectForMock(obj: Record<string, unknown>): Record<string, unknown
 }
 
 // Must import after mocks
+import { POST } from "@/app/api/webhooks/nowpayments/route"
 import { prisma } from "@/lib/prisma"
 import { createCryptoSubscription } from "@/lib/services/billing/subscription-sync"
-
-import { POST } from "./route"
 
 const IPN_SECRET = "test-ipn-secret"
 const originalEnv = process.env

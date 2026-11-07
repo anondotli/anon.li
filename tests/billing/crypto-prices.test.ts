@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 
-// config/plans.ts reads the Stripe price ids at module load; vitest.setup.ts
+// config/plans.ts reads the Stripe price ids at module load; tests/setup.ts
 // seeds everything except the Form plans, so seed those here before import.
 vi.hoisted(() => {
     process.env.STRIPE_FORM_PLUS_MONTHLY_PRICE_ID ??= "price_form_plus_monthly"
