@@ -1,3 +1,4 @@
+import { cache } from "react"
 import { prisma } from "@/lib/prisma"
 import type { SubscriptionLike } from "@/lib/limits"
 import type { Prisma } from "@prisma/client"
@@ -141,7 +142,15 @@ export async function getOrganizationSuspension(
     return { suspended: Boolean(org?.suspendedAt), reason: org?.suspendedReason ?? null }
 }
 
-export async function getAuthUserState(userId: string): Promise<AuthUserState | null> {
+/**
+ * Auth-relevant user state (admin/ban flags, 2FA, subscriptions incl. inherited
+ * team plans). Memoized per request with React `cache`: the session, the
+ * action/route wrapper, and the handler all need it, and it costs up to two
+ * queries. Outside a React request scope (cron, scripts, tests) it runs uncached.
+ */
+export const getAuthUserState = cache(loadAuthUserState)
+
+async function loadAuthUserState(userId: string): Promise<AuthUserState | null> {
     const user = await prisma.user.findUnique({
         where: { id: userId },
         select: {
