@@ -1,7 +1,11 @@
 "use server"
 
-import { RecipientService } from "@/lib/services/recipient"
+import { ApiError } from "@/lib/api-error-utils"
+import { createLogger } from "@/lib/logger"
+import { RECIPIENT_TOKEN_EXPIRED, RecipientService } from "@/lib/services/recipient"
 import { getTurnstileError } from "@/lib/turnstile"
+
+const logger = createLogger("RecipientVerification")
 
 // Unauthenticated by design: this backs the public recipient-verification email
 // link (token + Turnstile), so it cannot use the session-based safe-action
@@ -34,7 +38,10 @@ export async function verifyRecipientByTokenAction(
 
         return { status: "success", email: verifyResult.recipient.email }
     } catch (error) {
-        const message = error instanceof Error ? error.message : "Verification failed"
-        return { status: "error", message, isExpired: message.includes("expired") }
+        if (error instanceof ApiError && error.statusCode < 500) {
+            return { status: "error", message: error.message, isExpired: error.code === RECIPIENT_TOKEN_EXPIRED }
+        }
+        logger.error("Recipient verification failed", error)
+        return { status: "error", message: "Verification failed. Please try again.", isExpired: false }
     }
 }

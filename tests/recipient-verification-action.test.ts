@@ -7,6 +7,7 @@ const verifyByToken = vi.fn()
 const getTurnstileError = vi.fn()
 
 vi.mock("@/lib/services/recipient", () => ({
+    RECIPIENT_TOKEN_EXPIRED: "RECIPIENT_TOKEN_EXPIRED",
     RecipientService: {
         verifyByToken,
     },
@@ -51,5 +52,40 @@ describe("verifyRecipientByTokenAction", () => {
             status: "success",
             email: "recipient@example.com",
         })
+    })
+
+    it("flags an expired link by error code, not by message text", async () => {
+        const { ValidationError } = await import("@/lib/api-error-utils")
+        verifyByToken.mockRejectedValueOnce(
+            new ValidationError("Verification link has expired. Please request a new one.", "RECIPIENT_TOKEN_EXPIRED"),
+        )
+
+        const { verifyRecipientByTokenAction } = await import("@/actions/recipient-verification")
+        const result = await verifyRecipientByTokenAction("recipient-token", "captcha-token")
+
+        expect(result).toEqual({
+            status: "error",
+            message: "Verification link has expired. Please request a new one.",
+            isExpired: true,
+        })
+    })
+
+    it("does not treat other messages mentioning expiry as an expired link", async () => {
+        const { NotFoundError } = await import("@/lib/api-error-utils")
+        verifyByToken.mockRejectedValueOnce(new NotFoundError("Invalid or expired verification token"))
+
+        const { verifyRecipientByTokenAction } = await import("@/actions/recipient-verification")
+        const result = await verifyRecipientByTokenAction("recipient-token", "captcha-token")
+
+        expect(result).toMatchObject({ status: "error", isExpired: false })
+    })
+
+    it("hides unexpected internal errors", async () => {
+        verifyByToken.mockRejectedValueOnce(new Error("relation \"recipients\" does not exist"))
+
+        const { verifyRecipientByTokenAction } = await import("@/actions/recipient-verification")
+        const result = await verifyRecipientByTokenAction("recipient-token", "captcha-token")
+
+        expect(result).toEqual({ status: "error", message: "Verification failed. Please try again.", isExpired: false })
     })
 })

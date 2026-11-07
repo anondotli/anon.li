@@ -26,6 +26,9 @@ import { createLogger } from "@/lib/logger"
 import { NotFoundError, ValidationError, ConflictError, UpgradeRequiredError } from "@/lib/api-error-utils"
 import { ownerWhere, personalScope, assertCanManage, type OwnerScope } from "@/lib/ownership"
 
+/** Error code for an expired recipient-verification link. */
+export const RECIPIENT_TOKEN_EXPIRED = "RECIPIENT_TOKEN_EXPIRED"
+
 const logger = createLogger("RecipientService")
 
 const emailSchema = z.string().email("Invalid email address").max(254, "Email too long")
@@ -216,7 +219,7 @@ export class RecipientService {
         }
 
         if (recipient.verificationExpiry && recipient.verificationExpiry < new Date()) {
-            throw new ValidationError("Verification link has expired. Please request a new one.")
+            throw new ValidationError("Verification link has expired. Please request a new one.", RECIPIENT_TOKEN_EXPIRED)
         }
 
         const verified = await verifyRecipient(recipient.id)
