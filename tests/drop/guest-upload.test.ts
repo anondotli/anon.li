@@ -13,7 +13,7 @@ const issueUploadTokenMock = vi.fn()
 const revokeUploadTokensMock = vi.fn()
 const resolveTokenUploadAccessMock = vi.fn()
 const validateFormDropFileMock = vi.fn()
-const getTurnstileErrorMock = vi.fn()
+const requireTurnstileMock = vi.fn()
 const checkRateLimitMock = vi.fn()
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }))
@@ -63,7 +63,7 @@ vi.mock("@/lib/services/form/upload", () => ({
     validateFormDropFile: validateFormDropFileMock,
 }))
 vi.mock("@/lib/auth/turnstile", () => ({
-    getTurnstileError: getTurnstileErrorMock,
+    requireTurnstile: requireTurnstileMock,
 }))
 vi.mock("@/lib/infra/storage", () => ({
     abortMultipartUpload: vi.fn(),
@@ -125,6 +125,7 @@ vi.mock("@/lib/billing/limits", () => ({
 }))
 
 import { getSession } from "@/lib/auth/session"
+import { ValidationError } from "@/lib/errors"
 import { DropService } from "@/lib/services/drop/service"
 
 const validDropBody = {
@@ -151,7 +152,7 @@ describe("POST /api/v1/drop guest branch", () => {
             dropId: "drop-new",
             expiresAt: new Date("2026-04-22T00:00:00Z"),
         })
-        getTurnstileErrorMock.mockResolvedValue(null)
+        requireTurnstileMock.mockResolvedValue(undefined)
         checkRateLimitMock.mockResolvedValue(null)
     })
 
@@ -178,13 +179,15 @@ describe("POST /api/v1/drop guest branch", () => {
 
     it("rejects guest create when turnstile validation fails", async () => {
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
-        getTurnstileErrorMock.mockResolvedValueOnce("Verification required. Please complete the challenge.")
+        requireTurnstileMock.mockRejectedValueOnce(
+            new ValidationError("Verification required. Please complete the challenge."),
+        )
 
         const { POST } = await import("@/app/api/v1/drop/route")
         const response = await POST(makeRequest(validDropBody))
 
         expect(response.status).toBe(400)
-        expect(getTurnstileErrorMock).toHaveBeenCalledWith(undefined)
+        expect(requireTurnstileMock).toHaveBeenCalledWith(undefined)
         expect(DropService.createDrop).not.toHaveBeenCalled()
         expect(issueUploadTokenMock).not.toHaveBeenCalled()
     })
@@ -202,7 +205,7 @@ describe("POST /api/v1/drop guest branch", () => {
         )
 
         expect(response.status).toBe(200)
-        expect(getTurnstileErrorMock).toHaveBeenCalledWith("captcha-token")
+        expect(requireTurnstileMock).toHaveBeenCalledWith("captcha-token")
         expect(DropService.createDrop).toHaveBeenCalledWith(
             null,
             expect.objectContaining({
@@ -233,7 +236,7 @@ describe("POST /api/v1/drop guest branch", () => {
         const body = await response.json()
         expect(body.data.upload_token).toBeNull()
         expect(issueUploadTokenMock).not.toHaveBeenCalled()
-        expect(getTurnstileErrorMock).not.toHaveBeenCalled()
+        expect(requireTurnstileMock).not.toHaveBeenCalled()
     })
 
     it("rejects an ownerKey payload from guest callers", async () => {

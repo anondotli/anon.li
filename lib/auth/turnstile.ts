@@ -1,6 +1,7 @@
 import "server-only"
 
 import { env } from "@/lib/env"
+import { ValidationError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("Turnstile")
@@ -38,4 +39,10 @@ export async function getTurnstileError(token: string | null | undefined): Promi
 
     const isValidToken = await validateTurnstileToken(token)
     return isValidToken ? null : "Bot verification failed. Please try again."
+}
+
+/** Throwing form of {@link getTurnstileError}: a missing or failed challenge is a ValidationError. */
+export async function requireTurnstile(token: string | null | undefined): Promise<void> {
+    const error = await getTurnstileError(token)
+    if (error) throw new ValidationError(error)
 }

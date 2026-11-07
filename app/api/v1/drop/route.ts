@@ -8,7 +8,7 @@
 import { apiError, apiList, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
 import { isOrgScope, type OwnerScope } from "@/lib/auth/ownership"
-import { getTurnstileError } from "@/lib/auth/turnstile"
+import { requireTurnstile } from "@/lib/auth/turnstile"
 import { effectiveStorageLimit, getDropLimits } from "@/lib/billing/limits"
 import { getOrgLimitContext } from "@/lib/data/auth"
 import { getUserById } from "@/lib/data/user"
@@ -96,10 +96,7 @@ export const POST = withPolicy(
         const scope: OwnerScope | null = ctx.userId ? scopeFromContext(ctx) : null
 
         if (!ctx.userId) {
-            const turnstileError = await getTurnstileError(turnstileToken)
-            if (turnstileError) {
-                return apiError(turnstileError, ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400)
-            }
+            await requireTurnstile(turnstileToken)
             // Per-IP daily ceiling for anonymous drops, on top of the hourly
             // dropCreate burst limit — bounds anonymous bandwidth cost/abuse.
             // Anonymous storage allocation fails closed when Redis is

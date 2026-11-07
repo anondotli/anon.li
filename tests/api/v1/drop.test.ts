@@ -83,7 +83,7 @@ vi.mock("@/lib/infra/rate-limit", () => ({
 }))
 
 vi.mock("@/lib/auth/turnstile", () => ({
-    getTurnstileError: vi.fn().mockResolvedValue(null),
+    requireTurnstile: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock("@/lib/services/drop/upload-token", () => ({

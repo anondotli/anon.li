@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { recordSubmission, validateTurnstileToken, rateLimit } = vi.hoisted(() => ({
+const { recordSubmission, requireTurnstile, rateLimit } = vi.hoisted(() => ({
     recordSubmission: vi.fn(),
-    validateTurnstileToken: vi.fn(),
+    requireTurnstile: vi.fn(),
     rateLimit: vi.fn(),
 }))
 
@@ -10,28 +10,24 @@ vi.mock("next/server", async (importOriginal) => {
     const actual = await importOriginal<typeof import("next/server")>()
     return { ...actual, after: vi.fn() }
 })
-vi.mock("@/lib/api/route-policy", () => ({
-    withPolicy:
-        (_policy: unknown, handler: (ctx: Record<string, unknown>, route: unknown) => unknown) =>
-        (request: Request, route: unknown) =>
-            handler(
-                {
-                    request,
-                    requestId: "request-1",
-                    userId: "authenticated-attacker",
-                },
-                route,
-            ),
-}))
+vi.mock("@/lib/api/route-policy", async () =>
+    (await import("@/tests/helpers/route-policy")).fakeRoutePolicy(() => ({
+        requestId: "request-1",
+        userId: "authenticated-attacker",
+        organizationId: null,
+        orgRole: null,
+    })),
+)
 vi.mock("@/lib/services/form/service", () => ({ FormService: { recordSubmission } }))
 vi.mock("@/lib/services/form/notifications", () => ({ notifyFormSubmission: vi.fn() }))
-vi.mock("@/lib/auth/turnstile", () => ({ validateTurnstileToken }))
+vi.mock("@/lib/auth/turnstile", () => ({ requireTurnstile }))
 vi.mock("@/lib/infra/rate-limit", () => ({
     getClientIp: vi.fn().mockResolvedValue("203.0.113.10"),
     rateLimit,
 }))
 
 import { POST } from "@/app/api/v1/form/[id]/submit/route"
+import { ValidationError } from "@/lib/errors"
 
 function request(turnstileToken?: string): Request {
     return new Request("https://anon.li/api/v1/form/abcdefghijkl/submit", {
@@ -53,24 +49,27 @@ beforeEach(() => {
 
 describe("public Form submission abuse gates", () => {
     it("requires Turnstile even when the respondent is authenticated", async () => {
+        requireTurnstile.mockRejectedValue(new ValidationError("Verification required. Please complete the challenge."))
+
         const response = await POST(request(), {
             params: Promise.resolve({ id: "abcdefghijkl" }),
         })
 
         expect(response.status).toBe(400)
+        expect(requireTurnstile).toHaveBeenCalledWith(undefined)
         expect(recordSubmission).not.toHaveBeenCalled()
         expect(rateLimit).toHaveBeenCalledWith("formSubmit", "203.0.113.10")
     })
 
     it("rejects a failed Turnstile check before spending the target quota", async () => {
-        validateTurnstileToken.mockResolvedValue(false)
+        requireTurnstile.mockRejectedValue(new ValidationError("Bot verification failed. Please try again."))
 
         const response = await POST(request("captcha-token"), {
             params: Promise.resolve({ id: "abcdefghijkl" }),
         })
 
         expect(response.status).toBe(400)
-        expect(validateTurnstileToken).toHaveBeenCalledWith("captcha-token")
+        expect(requireTurnstile).toHaveBeenCalledWith("captcha-token")
         expect(recordSubmission).not.toHaveBeenCalled()
     })
 })
@@ -99,7 +98,7 @@ describe("Form id length compatibility at the route boundary", () => {
     }
 
     beforeEach(() => {
-        validateTurnstileToken.mockResolvedValue(true)
+        requireTurnstile.mockResolvedValue(undefined)
         recordSubmission.mockResolvedValue({ id: "s".repeat(14), createdAt: new Date() })
     })
 
@@ -120,7 +119,7 @@ describe("Form id length compatibility at the route boundary", () => {
         await expect(response.json()).resolves.toMatchObject({
             error: expect.objectContaining({ message: "Invalid form ID" }),
         })
-        expect(validateTurnstileToken).not.toHaveBeenCalled()
+        expect(requireTurnstile).not.toHaveBeenCalled()
         expect(recordSubmission).not.toHaveBeenCalled()
     })
 })

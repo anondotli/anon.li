@@ -7,7 +7,7 @@ import { after } from "next/server"
 
 import { apiError, apiSuccess, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy } from "@/lib/api/route-policy"
-import { validateTurnstileToken } from "@/lib/auth/turnstile"
+import { requireTurnstile } from "@/lib/auth/turnstile"
 import { ForbiddenError, NotFoundError, ValidationError, UpgradeRequiredError } from "@/lib/errors"
 import { getClientIp, rateLimit } from "@/lib/infra/rate-limit"
 import { notifyFormSubmission } from "@/lib/services/form/notifications"
@@ -48,15 +48,7 @@ export const POST = withPolicy<RouteParams>(
         // A login belongs to the respondent, not the Form owner, so it must not
         // bypass bot protection on a public target. Attachment submissions reuse
         // the one-time upload token issued after an earlier Turnstile check.
-        if (!parsed.data.attachedDropId) {
-            if (!parsed.data.turnstileToken) {
-                return apiError("Verification required", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400)
-            }
-            const isValid = await validateTurnstileToken(parsed.data.turnstileToken)
-            if (!isValid) {
-                return apiError("Bot verification failed", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400)
-            }
-        }
+        if (!parsed.data.attachedDropId) await requireTurnstile(parsed.data.turnstileToken)
 
         try {
             const ip = await getClientIp().catch(() => null)

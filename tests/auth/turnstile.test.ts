@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { validateTurnstileToken } from "@/lib/auth/turnstile"
+import { requireTurnstile, validateTurnstileToken } from "@/lib/auth/turnstile"
 
 describe("Turnstile verification", () => {
     beforeEach(() => {
@@ -46,5 +46,25 @@ describe("Turnstile verification", () => {
         vi.stubEnv("TURNSTILE_SECRET_KEY", "turnstile-secret")
         await expect(validateTurnstileToken("x".repeat(2049))).resolves.toBe(false)
         expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it("requireTurnstile rejects a missing or failed challenge as a validation error", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi
+                .fn()
+                .mockResolvedValueOnce(new Response(JSON.stringify({ success: false }), { status: 200 }))
+                .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 })),
+        )
+
+        await expect(requireTurnstile(undefined)).rejects.toMatchObject({
+            name: "ValidationError",
+            message: "Verification required. Please complete the challenge.",
+        })
+        await expect(requireTurnstile("failed-token")).rejects.toMatchObject({
+            name: "ValidationError",
+            message: "Bot verification failed. Please try again.",
+        })
+        await expect(requireTurnstile("valid-token")).resolves.toBeUndefined()
     })
 })
