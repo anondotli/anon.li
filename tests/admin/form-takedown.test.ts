@@ -1,13 +1,5 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 
-const { sendEmail } = vi.hoisted(() => ({ sendEmail: vi.fn() }))
-
-vi.mock("resend", () => ({
-    Resend: class {
-        emails = { send: sendEmail }
-    },
-}))
-
 vi.mock("@/lib/prisma", () => {
     const mock = {
         form: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
@@ -25,6 +17,7 @@ vi.mock("@/lib/services/drop/storage", () => ({
 }))
 vi.mock("@/lib/infra/storage", () => ({ abortMultipartUpload: vi.fn() }))
 
+import { sendFormTakedownEmail } from "@/lib/email/send"
 import { prisma } from "@/lib/prisma"
 import { AdminService } from "@/lib/services/admin"
 
@@ -149,6 +142,6 @@ describe("AdminService — form takedown / restore", () => {
         })
 
         expect(db.$queryRaw).not.toHaveBeenCalled()
-        expect(sendEmail).not.toHaveBeenCalled()
+        expect(sendFormTakedownEmail).not.toHaveBeenCalled()
     })
 })

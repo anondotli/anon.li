@@ -8,12 +8,6 @@ const processDeletion = vi.fn()
 const completeDeletion = vi.fn()
 const cleanupOrphanedFiles = vi.fn()
 
-vi.mock("resend", () => ({
-    Resend: class {
-        emails = { send: vi.fn() }
-    },
-}))
-
 vi.mock("@/lib/prisma", () => ({
     prisma: {
         user: {

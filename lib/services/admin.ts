@@ -1,37 +1,22 @@
 import "server-only"
 
-import { Resend } from "resend"
-
 import { safeDecryptReportKey } from "@/lib/crypto/report-encryption"
-import { emailFrom } from "@/lib/email/from"
-import { AbuseWarningEmail } from "@/lib/email/templates/abuse-warning"
-import { DropTakedownEmail } from "@/lib/email/templates/drop-takedown"
-import { FormTakedownEmail } from "@/lib/email/templates/form-takedown"
-import { ReportResolvedEmail } from "@/lib/email/templates/report-resolved"
-import { env } from "@/lib/env"
+import {
+    sendAbuseWarningEmail,
+    sendDropTakedownEmail,
+    sendFormTakedownEmail,
+    sendReportResolvedEmail,
+} from "@/lib/email/send"
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors"
 import { abortMultipartUpload } from "@/lib/infra/storage"
-import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { deleteDropFilesAndReleaseQuota, type ClaimedDropFile } from "@/lib/services/drop/storage"
-
-const SYSTEM_EMAIL_FROM = emailFrom()
 
 // Legacy takedownDrop wrote disabledAt right after takenDownAt in one update.
 const LEGACY_TAKEDOWN_DISABLE_WINDOW_MS = 2000
 
 /** ToS strikes at which an account is automatically fully banned. */
 const AUTO_BAN_STRIKES = 3
-
-const logger = createLogger("AdminService")
-
-let _resend: Resend | null = null
-function getResend(): Resend {
-    if (!_resend) {
-        _resend = new Resend(env.AUTH_RESEND_KEY)
-    }
-    return _resend
-}
 
 interface BanOptions {
     full?: boolean
@@ -95,23 +80,12 @@ export class AdminService {
 
             // Send takedown notification email
             if (drop.user.email) {
-                try {
-                    const { error } = await getResend().emails.send({
-                        from: SYSTEM_EMAIL_FROM,
-                        to: drop.user.email,
-                        subject: "Your anon.li drop was removed",
-                        react: DropTakedownEmail({
-                            fileId: dropId,
-                            reason,
-                            strikeCount: newViolations,
-                            isBanned: shouldBan,
-                        }),
-                    })
-                    // Resend reports API failures in the result, not by throwing.
-                    if (error) logger.error("Failed to send takedown email", error, { dropId })
-                } catch (error) {
-                    logger.error("Failed to send takedown email", error)
-                }
+                await sendDropTakedownEmail(drop.user.email, {
+                    fileId: dropId,
+                    reason,
+                    strikeCount: newViolations,
+                    isBanned: shouldBan,
+                })
             }
 
             return { violations: newViolations, banned: shouldBan }
@@ -163,23 +137,13 @@ export class AdminService {
             shouldBan = strike.banned
 
             if (form.user.email) {
-                try {
-                    const { error } = await getResend().emails.send({
-                        from: SYSTEM_EMAIL_FROM,
-                        to: form.user.email,
-                        subject: "Your anon.li form was removed",
-                        react: FormTakedownEmail({
-                            formId,
-                            formTitle: form.title,
-                            reason,
-                            strikeCount: newViolations,
-                            isBanned: shouldBan,
-                        }),
-                    })
-                    if (error) logger.error("Failed to send form takedown email", error, { formId })
-                } catch (error) {
-                    logger.error("Failed to send form takedown email", error)
-                }
+                await sendFormTakedownEmail(form.user.email, {
+                    formId,
+                    formTitle: form.title,
+                    reason,
+                    strikeCount: newViolations,
+                    isBanned: shouldBan,
+                })
             }
         }
 
@@ -276,17 +240,7 @@ export class AdminService {
 
         if (!user?.email) return
 
-        try {
-            const { error } = await getResend().emails.send({
-                from: SYSTEM_EMAIL_FROM,
-                to: user.email,
-                subject: "Policy Warning - anon.li",
-                react: AbuseWarningEmail({ reason }),
-            })
-            if (error) logger.error("Failed to send warning email", error, { userId })
-        } catch (error) {
-            logger.error("Failed to send warning email", error)
-        }
+        await sendAbuseWarningEmail(user.email, reason)
     }
 
     static async banUser(userId: string, options: BanOptions) {
@@ -449,20 +403,7 @@ export class AdminService {
 
         if (!report?.contactEmail) return
 
-        try {
-            const { error } = await getResend().emails.send({
-                from: SYSTEM_EMAIL_FROM,
-                to: report.contactEmail,
-                subject:
-                    status === "resolved"
-                        ? "Your abuse report has been resolved"
-                        : "Your abuse report has been reviewed",
-                react: ReportResolvedEmail({ status }),
-            })
-            if (error) logger.error("Failed to send reporter notification email", error, { reportId })
-        } catch (error) {
-            logger.error("Failed to send reporter notification email", error)
-        }
+        await sendReportResolvedEmail(report.contactEmail, status)
     }
     static async deleteDomain(domainId: string) {
         const domain = await prisma.domain.findUnique({

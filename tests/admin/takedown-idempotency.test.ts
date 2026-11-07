@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 
-const { sendEmail, clearReservedAliasCache } = vi.hoisted(() => ({
-    sendEmail: vi.fn(),
+const { sendDropTakedownEmail, clearReservedAliasCache } = vi.hoisted(() => ({
+    sendDropTakedownEmail: vi.fn(),
     clearReservedAliasCache: vi.fn(),
 }))
 
-vi.mock("resend", () => ({
-    Resend: class {
-        emails = { send: sendEmail }
-    },
+vi.mock("@/lib/email/send", () => ({
+    sendDropTakedownEmail,
+    sendFormTakedownEmail: vi.fn(),
+    sendAbuseWarningEmail: vi.fn(),
+    sendReportResolvedEmail: vi.fn(),
 }))
 
 vi.mock("@/lib/prisma", () => {
@@ -141,7 +142,7 @@ describe("AdminService — takedowns are idempotent (one strike per takedown)", 
 
         expect(repeat).toMatchObject({ alreadyTakenDown: true, banned: false })
         expect(db.$queryRaw).toHaveBeenCalledTimes(1)
-        expect(sendEmail).toHaveBeenCalledTimes(1)
+        expect(sendDropTakedownEmail).toHaveBeenCalledTimes(1)
     })
 
     it("form: a repeat takedown applies no strike and sends no email", async () => {
@@ -153,7 +154,7 @@ describe("AdminService — takedowns are idempotent (one strike per takedown)", 
         expect(result).toMatchObject({ alreadyTakenDown: true })
         expect(firstArg(db.form.updateMany).where).toEqual({ id: "form_1", takenDown: false })
         expect(db.$queryRaw).not.toHaveBeenCalled()
-        expect(sendEmail).not.toHaveBeenCalled()
+        expect(sendDropTakedownEmail).not.toHaveBeenCalled()
     })
 
     it("alias: strikes once per takedown, keyed on the takedown marker", async () => {

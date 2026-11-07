@@ -1,28 +1,17 @@
 import crypto from "crypto"
 
 import { NextResponse } from "next/server"
-import { Resend } from "resend"
 import { z } from "zod"
 
 import { validateTurnstileToken } from "@/lib/auth/turnstile"
 import { DAY_MS } from "@/lib/constants"
 import { hashIp } from "@/lib/crypto/ip-hash"
 import { encryptReportKey } from "@/lib/crypto/report-encryption"
-import { emailFrom, mailboxAddress } from "@/lib/email/from"
-import { sendAbuseReportNotificationEmail } from "@/lib/email/send"
-import { ReportConfirmationEmail } from "@/lib/email/templates/report-confirmation"
-import { env } from "@/lib/env"
+import { mailboxAddress } from "@/lib/email/from"
+import { sendAbuseReportNotificationEmail, sendReportConfirmationEmail } from "@/lib/email/send"
 import { rateLimit, getClientIp, checkRateLimit, rateLimiters } from "@/lib/infra/rate-limit"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
-
-let _resend: Resend | null = null
-function getResend(): Resend {
-    if (!_resend) {
-        _resend = new Resend(env.AUTH_RESEND_KEY)
-    }
-    return _resend
-}
 
 const logger = createLogger("ReportAbuseAPI")
 
@@ -243,20 +232,7 @@ export async function POST(req: Request) {
 
         // Send confirmation email to reporter if email provided
         if (data.contactEmail) {
-            try {
-                const { error: sendError } = await getResend().emails.send({
-                    from: emailFrom(),
-                    to: data.contactEmail,
-                    subject: "Abuse Report Received - anon.li",
-                    react: ReportConfirmationEmail({ trackingToken }),
-                })
-                // Resend reports API failures in the result, not by throwing.
-                if (sendError) {
-                    logger.error("Failed to send report confirmation email", sendError)
-                }
-            } catch (emailError) {
-                logger.error("Failed to send report confirmation email", emailError)
-            }
+            await sendReportConfirmationEmail(data.contactEmail, trackingToken)
         }
 
         return NextResponse.json(

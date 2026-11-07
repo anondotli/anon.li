@@ -53,13 +53,10 @@ vi.mock("@/lib/prisma", () => ({
 
 vi.mock("@/lib/auth/turnstile", () => ({ validateTurnstileToken: vi.fn().mockResolvedValue(true) }))
 vi.mock("@/lib/crypto/report-encryption", () => ({ encryptReportKey: vi.fn((k: string) => `enc:${k}`) }))
-vi.mock("resend", () => ({
-    Resend: class {
-        emails = { send: vi.fn() }
-    },
+vi.mock("@/lib/email/send", () => ({
+    sendAbuseReportNotificationEmail,
+    sendReportConfirmationEmail: vi.fn().mockResolvedValue({ success: true }),
 }))
-vi.mock("@/lib/email/templates/report-confirmation", () => ({ ReportConfirmationEmail: () => null }))
-vi.mock("@/lib/email/send", () => ({ sendAbuseReportNotificationEmail }))
 
 describe("GET /api/abuse/status", () => {
     beforeEach(() => {

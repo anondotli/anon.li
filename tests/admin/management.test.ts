@@ -10,12 +10,6 @@ vi.mock("@/lib/billing/stripe", () => ({
     stripe: { subscriptions: { cancel: stripeMocks.cancel, retrieve: stripeMocks.retrieve } },
 }))
 
-vi.mock("resend", () => ({
-    Resend: class {
-        emails = { send: vi.fn() }
-    },
-}))
-
 vi.mock("@/lib/prisma", () => {
     const mock = {
         organization: { findUnique: vi.fn(), update: vi.fn(), delete: vi.fn() },

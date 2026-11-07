@@ -11,11 +11,6 @@ const mocks = vi.hoisted(() => ({
     audit: vi.fn(),
 }))
 
-vi.mock("resend", () => ({
-    Resend: class {
-        emails = { send: vi.fn() }
-    },
-}))
 vi.mock("@/lib/prisma", () => ({ prisma: { cryptoPayment: { findUnique: mocks.cryptoPaymentFindUnique } } }))
 vi.mock("@/lib/services/drop/storage", () => ({ deleteDropFilesAndReleaseQuota: vi.fn() }))
 vi.mock("@/lib/infra/storage", () => ({ abortMultipartUpload: vi.fn() }))

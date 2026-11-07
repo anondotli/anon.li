@@ -42,6 +42,11 @@ vi.mock("@/lib/email/send", () => ({
     sendCryptoRenewalReminderEmail: vi.fn().mockResolvedValue({ success: true }),
     sendCheckoutRecoveryEmail: vi.fn().mockResolvedValue({ success: true }),
     sendAbuseReportNotificationEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendReportConfirmationEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendReportResolvedEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendDropTakedownEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendFormTakedownEmail: vi.fn().mockResolvedValue({ success: true }),
+    sendAbuseWarningEmail: vi.fn().mockResolvedValue({ success: true }),
 }))
 
 // Keep test output readable; tests that assert on log output opt back in with
