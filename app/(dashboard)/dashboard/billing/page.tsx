@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 import { getSession } from "@/lib/auth/session"
 import { getCryptoIntervalForStripePriceId } from "@/lib/billing/crypto-prices"
 import { getUserSubscriptionPlan } from "@/lib/billing/subscription"
-import { prisma } from "@/lib/prisma"
+import { userExists } from "@/lib/data/user"
 import { getReferralStats, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
 
 import { BillingContent } from "./billing-content"
@@ -13,14 +13,9 @@ export default async function BillingPage() {
     const session = await getSession()
     if (!session?.user?.id) redirect("/login")
 
-    const user = await prisma.user.findUnique({
-        where: { id: session.user.id },
-        select: { id: true },
-    })
+    if (!(await userExists(session.user.id))) redirect("/login")
 
-    if (!user) redirect("/login")
-
-    const subscriptionPlan = await getUserSubscriptionPlan(user)
+    const subscriptionPlan = await getUserSubscriptionPlan({ id: session.user.id })
     const currentTier = subscriptionPlan.tier
 
     const isExpired = Boolean(subscriptionPlan.isExpired)

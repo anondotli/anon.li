@@ -66,6 +66,12 @@ export async function getUserRecord(id: string) {
     return await prisma.user.findUnique({ where: { id } })
 }
 
+/** Whether the account still exists (a session can outlive a deleted user for a moment). */
+export async function userExists(id: string): Promise<boolean> {
+    const user = await prisma.user.findUnique({ where: { id }, select: { id: true } })
+    return user !== null
+}
+
 /** The user's suspension/restriction flags (and ban reason), or null when the account is gone. */
 export async function getUserBanFlags(id: string) {
     return await prisma.user.findUnique({

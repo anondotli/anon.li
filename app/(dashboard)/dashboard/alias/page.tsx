@@ -9,15 +9,14 @@ import { InviteBanner } from "@/components/referral/invite-banner"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { DASHBOARD_FEATURE_PROMPTS } from "@/config/features"
-import { meetsMinRole, ownerWhere } from "@/lib/auth/ownership"
+import { meetsMinRole } from "@/lib/auth/ownership"
 import { getSession, scopeFromSession } from "@/lib/auth/session"
 import { getDisplayPlanLimits } from "@/lib/billing/limits"
 import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
-import { countAliasesByFormat } from "@/lib/data/alias"
+import { countAliasesByFormat, getDashboardAliasList } from "@/lib/data/alias"
 import { getOrgLimitContext, isOrgSubscribed } from "@/lib/data/auth"
 import { getDomains } from "@/lib/data/domain"
 import { getUserById } from "@/lib/data/user"
-import { prisma } from "@/lib/prisma"
 import { publicEnv } from "@/lib/public-env"
 import { RecipientService } from "@/lib/services/recipient"
 import { getReferralStats, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
@@ -52,47 +51,9 @@ export default async function DashboardPage() {
     // Fetch verified recipients (org recipients when a team is active)
     const recipients = await RecipientService.getVerifiedRecipients(scope)
 
-    // Safety bound: the AliasList client component filters/sorts/decrypts the
-    // full set in the browser, so it expects all aliases — but Pro accounts have
-    // unlimited random aliases, so we cap the server fetch to avoid an unbounded
-    // query/payload. Usage counts come from a DB aggregate below, so the bars
-    // stay accurate even when the rendered list is capped. (True scale would
-    // call for server-side pagination + search; unreachable at current volume.)
-    const ALIAS_RENDER_CAP = 1000
-    const [aliases, aliasCounts] = await Promise.all([
-        // `include` returns every scalar, so takenDownAt (admin takedown
-        // marker) reaches AliasItem, which shows it and locks re-enabling.
-        prisma.alias.findMany({
-            where: ownerWhere(scope),
-            orderBy: { createdAt: "desc" },
-            take: ALIAS_RENDER_CAP,
-            include: {
-                recipient: {
-                    select: {
-                        id: true,
-                        email: true,
-                        pgpPublicKey: true,
-                    },
-                },
-                // Full forwarding list so the UI shows/edits every recipient,
-                // not just the legacy primary.
-                aliasRecipients: {
-                    orderBy: { ordinal: "asc" },
-                    select: {
-                        isPrimary: true,
-                        recipient: {
-                            select: {
-                                id: true,
-                                email: true,
-                                pgpPublicKey: true,
-                            },
-                        },
-                    },
-                },
-            },
-        }),
-        countAliasesByFormat(scope),
-    ])
+    // The rendered list is capped (see getDashboardAliasList); usage counts come
+    // from a DB aggregate, so the bars stay accurate even when the list is capped.
+    const [aliases, aliasCounts] = await Promise.all([getDashboardAliasList(scope), countAliasesByFormat(scope)])
     const customCount = aliasCounts.custom
     const randomCount = aliasCounts.random
 

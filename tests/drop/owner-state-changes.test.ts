@@ -30,8 +30,9 @@ vi.mock("@/lib/prisma", () => ({
 }))
 
 import { personalScope } from "@/lib/auth/ownership"
+import { standaloneDropWhere } from "@/lib/data/drop"
 import { NotFoundError } from "@/lib/errors"
-import { DropService, standaloneDropWhere } from "@/lib/services/drop/service"
+import { DropService } from "@/lib/services/drop/service"
 
 const scope = personalScope("user-1")
 

@@ -19,9 +19,10 @@ import { customAlphabet } from "nanoid"
 
 import { DROP_FEATURES, GUEST_MAX_DROP_BYTES, GUEST_MAX_FILES_PER_DROP, PLAN_ENTITLEMENTS } from "@/config/plans"
 import { pMapLimit } from "@/lib/async-utils"
-import { ownerWhere, assertCanManage, isWithinScope, type OwnerScope } from "@/lib/auth/ownership"
+import { assertCanManage, isWithinScope, type OwnerScope } from "@/lib/auth/ownership"
 import { getDropLimits, getEffectiveTier, assertOrgPlanActive } from "@/lib/billing/limits"
 import { getOrgLimitContext } from "@/lib/data/auth"
+import { standaloneDropWhere } from "@/lib/data/drop"
 import { getUserById } from "@/lib/data/user"
 import { encryptedStorageLimit, plaintextSizeFromEncrypted } from "@/lib/drop/size"
 import {
@@ -469,22 +470,6 @@ export interface AccessEventItem {
     createdAt: Date
     recipientEmail: string | null
     recipientLabel: string | null
-}
-
-/**
- * Owner-visible standalone drops in a scope. Form attachments are managed from
- * their response, not as standalone shares, so both staging and submitted
- * attachment drops are hidden (and cannot be deleted out from under a
- * submission from the drop dashboard).
- */
-export function standaloneDropWhere(scope: OwnerScope) {
-    return {
-        ...ownerWhere(scope),
-        deletedAt: null,
-        formSubmission: null,
-        formStagingId: null,
-        uploadTokens: { none: { formId: { not: null } } },
-    } satisfies Prisma.DropWhereInput
 }
 
 export interface DropMutationOptions {

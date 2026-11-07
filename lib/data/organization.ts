@@ -1,4 +1,5 @@
 import "server-only"
+import { activeTeamSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
 import { prisma } from "@/lib/prisma"
 
 /**
@@ -16,4 +17,32 @@ export async function getOrgAdminEmails(organizationId: string): Promise<string[
     })
     const emails = members.map((m) => m.user?.email).filter((email): email is string => Boolean(email))
     return Array.from(new Set(emails))
+}
+
+/** The organization's display name, or null when it no longer exists. */
+export async function getOrganizationName(organizationId: string): Promise<string | null> {
+    const organization = await prisma.organization.findUnique({
+        where: { id: organizationId },
+        select: { name: true },
+    })
+    return organization?.name ?? null
+}
+
+/**
+ * The Team page's plan facts (the entitling subscription with the most seats)
+ * and the org's key-rotation / 2FA settings, fetched in parallel.
+ */
+export async function getTeamOverview(organizationId: string) {
+    const [subscription, organization] = await Promise.all([
+        prisma.subscription.findFirst({
+            where: activeTeamSubscriptionWhere(organizationId),
+            orderBy: { seats: "desc" },
+            select: { seats: true, status: true, currentPeriodEnd: true, cancelAtPeriodEnd: true },
+        }),
+        prisma.organization.findUnique({
+            where: { id: organizationId },
+            select: { keyRotationRecommendedAt: true, enforce2FA: true, orgKeyGeneration: true },
+        }),
+    ])
+    return { subscription, organization }
 }

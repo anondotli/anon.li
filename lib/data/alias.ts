@@ -33,6 +33,53 @@ export async function getAliases(
     })
 }
 
+/**
+ * Safety bound for the dashboard alias list: the AliasList client component
+ * filters/sorts/decrypts the full set in the browser, but Pro accounts have
+ * unlimited random aliases, so the server fetch is capped to avoid an unbounded
+ * query/payload. (True scale would call for server-side pagination + search;
+ * unreachable at current volume.)
+ */
+const DASHBOARD_ALIAS_RENDER_CAP = 1000
+
+/**
+ * Newest-first aliases in a scope for the dashboard list (capped), each with its
+ * legacy primary recipient and full ordered forwarding list.
+ */
+export async function getDashboardAliasList(scope: OwnerScope) {
+    return await prisma.alias.findMany({
+        where: ownerWhere(scope),
+        orderBy: { createdAt: "desc" },
+        take: DASHBOARD_ALIAS_RENDER_CAP,
+        // `include` returns every scalar, so takenDownAt (admin takedown
+        // marker) reaches AliasItem, which shows it and locks re-enabling.
+        include: {
+            recipient: {
+                select: {
+                    id: true,
+                    email: true,
+                    pgpPublicKey: true,
+                },
+            },
+            // Full forwarding list so the UI shows/edits every recipient,
+            // not just the legacy primary.
+            aliasRecipients: {
+                orderBy: { ordinal: "asc" },
+                select: {
+                    isPrimary: true,
+                    recipient: {
+                        select: {
+                            id: true,
+                            email: true,
+                            pgpPublicKey: true,
+                        },
+                    },
+                },
+            },
+        },
+    })
+}
+
 export async function countAliases(scope: OwnerScope): Promise<number> {
     return await prisma.alias.count({ where: ownerWhere(scope) })
 }

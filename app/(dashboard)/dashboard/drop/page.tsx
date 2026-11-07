@@ -12,9 +12,8 @@ import { getSession, scopeFromSession } from "@/lib/auth/session"
 import { getEffectiveTier, getDropLimits } from "@/lib/billing/limits"
 import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
 import { getOrgLimitContext, isOrgSubscribed } from "@/lib/data/auth"
+import { getDashboardDrops } from "@/lib/data/drop"
 import { getUserById } from "@/lib/data/user"
-import { prisma } from "@/lib/prisma"
-import { standaloneDropWhere } from "@/lib/services/drop/service"
 
 export default async function DropDashboardPage() {
     const session = await getSession()
@@ -52,27 +51,7 @@ export default async function DropDashboardPage() {
     const limits = getDropLimits(limitContext)
 
     // Fetch drops with files in a single query
-    const drops = await prisma.drop.findMany({
-        // Same visibility rules as DropService.listDrops: form attachment and
-        // staging drops belong to their submission, not the drop dashboard.
-        where: {
-            ...standaloneDropWhere(scope),
-            uploadComplete: true,
-        },
-        orderBy: { createdAt: "desc" },
-        include: {
-            files: {
-                where: { uploadComplete: true },
-                select: {
-                    id: true,
-                    encryptedName: true,
-                    size: true,
-                    mimeType: true,
-                    iv: true,
-                },
-            },
-        },
-    })
+    const drops = await getDashboardDrops(scope)
 
     // Transform to serializable format
     const dropsData: DropData[] = drops.map((drop) => {

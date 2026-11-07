@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth/session"
 import { getPromotionForUser } from "@/lib/billing/promotions"
 import { getPricingJsonLd } from "@/lib/billing/public-pricing"
 import { getUserSubscriptionPlan } from "@/lib/billing/subscription"
-import { prisma } from "@/lib/prisma"
+import { getUserRecord } from "@/lib/data/user"
 
 import { PricingGrid } from "./grid"
 import { PricingSummary } from "./pricing-summary"
@@ -29,7 +29,7 @@ export default async function PricingPage() {
 
     let currentPlanId: string | null = null
     if (session?.user?.id) {
-        const user = await prisma.user.findUnique({ where: { id: session.user.id } })
+        const user = await getUserRecord(session.user.id)
         if (user) {
             const subscriptionPlan = await getUserSubscriptionPlan(user)
             if (subscriptionPlan.isPaid) {

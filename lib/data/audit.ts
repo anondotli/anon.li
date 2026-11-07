@@ -37,3 +37,11 @@ export async function getOrgAuditLogs(
         take: limit,
     })
 }
+
+/** Display fields (email, name) of the users an org's audit rows reference by id. */
+export async function getAuditUsers(userIds: string[]) {
+    return await prisma.user.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true, email: true, name: true },
+    })
+}

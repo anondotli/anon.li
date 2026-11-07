@@ -10,9 +10,9 @@ import { personalScope } from "@/lib/auth/ownership"
 import { getSession } from "@/lib/auth/session"
 import { getDisplayPlanLimits, getDropLimits, getEffectiveTier, getFormLimitsAsync } from "@/lib/billing/limits"
 import { countAliasesByFormat } from "@/lib/data/alias"
+import { countDomains } from "@/lib/data/domain"
 import { getUserById } from "@/lib/data/user"
 import { formatBytes } from "@/lib/format"
-import { prisma } from "@/lib/prisma"
 import { FormService } from "@/lib/services/form/service"
 
 export default async function UsagePage() {
@@ -32,7 +32,7 @@ export default async function UsagePage() {
         // and form submissions in the current UTC calendar month (the monthly
         // cap's window), not a rolling 30 days.
         countAliasesByFormat(scope),
-        prisma.domain.count({ where: { userId: user.id, organizationId: null } }),
+        countDomains(scope),
         FormService.countActiveForms(user.id),
         FormService.countCurrentMonthSubmissions(scope),
         getFormLimitsAsync(user.id),

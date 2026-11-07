@@ -8,7 +8,7 @@ import { isOrgScope } from "@/lib/auth/ownership"
 import { getSession, scopeFromSession } from "@/lib/auth/session"
 import { getApiKeys } from "@/lib/data/api-key"
 import { isOrgSubscribed } from "@/lib/data/auth"
-import { prisma } from "@/lib/prisma"
+import { getOrganizationName } from "@/lib/data/organization"
 
 import { ApiKeyList } from "./api-key-list"
 import { CreateApiKeyForm } from "./create-api-key-form"
@@ -23,17 +23,12 @@ export default async function ApiKeysPage() {
     // reach. Personal context: the user's own keys; team context: the team's.
     const scope = scopeFromSession(session)
     const teamScope = isOrgScope(scope)
-    const [apiKeys, organization, teamSubscribed] = await Promise.all([
+    const [apiKeys, organizationName, teamSubscribed] = await Promise.all([
         getApiKeys(scope),
-        teamScope
-            ? prisma.organization.findUnique({
-                  where: { id: scope.organizationId },
-                  select: { name: true },
-              })
-            : null,
+        teamScope ? getOrganizationName(scope.organizationId) : null,
         teamScope ? isOrgSubscribed(scope.organizationId) : true,
     ])
-    const teamName = organization?.name ?? "your team"
+    const teamName = organizationName ?? "your team"
 
     return (
         <div className="space-y-8">

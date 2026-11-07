@@ -3,9 +3,8 @@ import { redirect } from "next/navigation"
 import { TeamCheckoutReturn } from "@/components/dashboard/team/team-checkout-return"
 import { TeamManagement } from "@/components/dashboard/team/team-management"
 import { getSession } from "@/lib/auth/session"
-import { activeTeamSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
+import { getTeamOverview } from "@/lib/data/organization"
 import { FREE_TEAM_MEMBER_LIMIT } from "@/lib/org/seats"
-import { prisma } from "@/lib/prisma"
 
 export const metadata = {
     title: "Team",
@@ -20,19 +19,9 @@ export default async function TeamPage() {
     // authClient. Switching teams calls router.refresh(), which re-runs this
     // for the new active org.
     const orgId = session.activeOrganizationId
-    const [subscription, organization] = orgId
-        ? await Promise.all([
-              prisma.subscription.findFirst({
-                  where: activeTeamSubscriptionWhere(orgId),
-                  orderBy: { seats: "desc" },
-                  select: { seats: true, status: true, currentPeriodEnd: true, cancelAtPeriodEnd: true },
-              }),
-              prisma.organization.findUnique({
-                  where: { id: orgId },
-                  select: { keyRotationRecommendedAt: true, enforce2FA: true, orgKeyGeneration: true },
-              }),
-          ])
-        : [null, null]
+    const { subscription, organization } = orgId
+        ? await getTeamOverview(orgId)
+        : { subscription: null, organization: null }
 
     return (
         <>

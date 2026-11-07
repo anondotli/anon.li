@@ -7,8 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { meetsMinRole } from "@/lib/auth/ownership"
 import { getSession } from "@/lib/auth/session"
-import { getOrgAuditLogs } from "@/lib/data/audit"
-import { prisma } from "@/lib/prisma"
+import { getAuditUsers, getOrgAuditLogs } from "@/lib/data/audit"
 
 export const metadata = {
     title: "Audit log",
@@ -70,9 +69,7 @@ export default async function TeamAuditPage() {
 
     // Resolve actor/target user ids to display names (audit rows store raw ids).
     const ids = [...new Set(logs.flatMap((l) => [l.actorId, l.targetId]).filter((x): x is string => Boolean(x)))]
-    const users = ids.length
-        ? await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, email: true, name: true } })
-        : []
+    const users = ids.length ? await getAuditUsers(ids) : []
     const nameById = new Map(users.map((u) => [u.id, u.name || u.email || shorten(u.id)]))
     const label = (id: string | null) => (id ? (nameById.get(id) ?? shorten(id)) : "—")
 

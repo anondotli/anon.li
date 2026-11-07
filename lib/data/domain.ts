@@ -11,3 +11,8 @@ export async function getDomains(scope: OwnerScope): Promise<Domain[]> {
         where: ownerWhere(scope),
     })
 }
+
+/** Number of domains within an owner scope, verified or not (what the domain limit counts). */
+export async function countDomains(scope: OwnerScope): Promise<number> {
+    return await prisma.domain.count({ where: ownerWhere(scope) })
+}
