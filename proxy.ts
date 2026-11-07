@@ -249,7 +249,7 @@ export default async function proxy(req: NextRequest) {
         } else if (origin && appUrl && origin === new URL(appUrl).origin) {
             response.headers.set("Access-Control-Allow-Origin", origin)
             response.headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-            response.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Api-Secret")
+            response.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization")
             response.headers.set("Access-Control-Max-Age", "86400")
         }
 

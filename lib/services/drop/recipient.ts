@@ -42,8 +42,8 @@ export type ValidRecipient = {
  * when the token exists, belongs to this drop, is not revoked, not expired, and
  * is under its per-recipient download cap. Otherwise null.
  *
- * This only checks eligibility; the atomic cap consumption happens in
- * consumeRecipientDownload so concurrent downloads can't exceed the cap.
+ * This only checks eligibility; the cap is consumed atomically in
+ * DropService.consumeDownload so concurrent downloads can't exceed it.
  */
 export async function validateRecipientAccess(dropId: string, rawToken: string): Promise<ValidRecipient | null> {
     if (!/^[A-Za-z0-9_-]{43}$/.test(rawToken)) return null
@@ -70,23 +70,6 @@ export async function validateRecipientAccess(dropId: string, rawToken: string):
     if (r.maxDownloads !== null && r.downloads >= r.maxDownloads) return null
 
     return { id: r.id, dropId: r.dropId, email: r.email, requireVerification: r.requireVerification }
-}
-
-/**
- * Atomically consume one download against a recipient's per-recipient cap and
- * stamp lastAccessAt. Returns false when the recipient is revoked or the cap is
- * already reached. Mirrors DropService.incrementDownloadCount's guarded raw SQL
- * (Prisma updateMany can't compare two columns of the same row).
- */
-export async function consumeRecipientDownload(recipientId: string): Promise<boolean> {
-    const rowsAffected = await prisma.$executeRaw`
-        UPDATE "drop_recipients"
-        SET "downloads" = "downloads" + 1, "lastAccessAt" = NOW()
-        WHERE "id" = ${recipientId}
-          AND "revokedAt" IS NULL
-          AND ("maxDownloads" IS NULL OR "downloads" < "maxDownloads")
-    `
-    return rowsAffected > 0
 }
 
 /**

@@ -1500,11 +1500,6 @@ export class DropService {
         return true
     }
 
-    /** Backward-compatible anonymous/global counter entry point. */
-    static async incrementDownloadCount(dropId: string): Promise<boolean> {
-        return this.consumeDownload(dropId)
-    }
-
     /** Send owner notifications and schedule cleanup after a committed count. */
     private static async handleCommittedDownload(dropId: string): Promise<void> {
         // Fetch fresh drop data for notifications and limit check.

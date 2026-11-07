@@ -27,7 +27,6 @@ import {
     generateRecipientToken,
     validateRecipientAccess,
     resolveDownloadAccess,
-    consumeRecipientDownload,
     recordAccessEvent,
 } from "@/lib/services/drop/recipient"
 
@@ -153,20 +152,6 @@ describe("resolveDownloadAccess (restricted vs anonymous matrix)", () => {
         recipientFindUnique.mockResolvedValue(validRow())
         const r = await resolveDownloadAccess("drop-123", true, RAW_TOKEN)
         expect(r).toEqual({ allowed: true, recipientId: "rec-1" })
-    })
-})
-
-describe("consumeRecipientDownload (atomic cap)", () => {
-    beforeEach(() => vi.clearAllMocks())
-
-    it("returns true when a row is updated (under cap)", async () => {
-        executeRaw.mockResolvedValue(1)
-        expect(await consumeRecipientDownload("rec-1")).toBe(true)
-    })
-
-    it("returns false when no row is updated (revoked or cap reached)", async () => {
-        executeRaw.mockResolvedValue(0)
-        expect(await consumeRecipientDownload("rec-1")).toBe(false)
     })
 })
 

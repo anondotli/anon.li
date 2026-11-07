@@ -871,47 +871,6 @@ export class AliasService {
     }
 
     /**
-     * Get all recipients for an alias via the join table,
-     * ordered by ordinal. Falls back to legacy recipientId if no join rows exist.
-     */
-    static async getAliasRecipients(aliasId: string) {
-        const joinRows = await prisma.aliasRecipient.findMany({
-            where: { aliasId },
-            include: { recipient: true },
-            orderBy: { ordinal: "asc" as const },
-        })
-
-        if (joinRows.length > 0) {
-            return joinRows.map((row: { recipient: Recipient; isPrimary: boolean; ordinal: number }) => ({
-                id: row.recipient.id,
-                email: row.recipient.email,
-                pgpPublicKey: row.recipient.pgpPublicKey,
-                isPrimary: row.isPrimary,
-                ordinal: row.ordinal,
-            }))
-        }
-
-        // Fallback: legacy single recipient
-        const alias = await prisma.alias.findUnique({
-            where: { id: aliasId },
-            include: { recipient: { select: { id: true, email: true, pgpPublicKey: true } } },
-        })
-        if (alias?.recipient) {
-            return [
-                {
-                    id: alias.recipient.id,
-                    email: alias.recipient.email,
-                    pgpPublicKey: alias.recipient.pgpPublicKey,
-                    isPrimary: true,
-                    ordinal: 0,
-                },
-            ]
-        }
-
-        return []
-    }
-
-    /**
      * Resolve recipients from various input formats.
      * Priority: recipientIds array > single recipientId/email > default recipient.
      */

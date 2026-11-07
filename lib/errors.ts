@@ -11,13 +11,6 @@ export class ApiError extends Error {
         super(message)
         this.name = "ApiError"
     }
-
-    toJSON() {
-        return {
-            error: this.message,
-            ...(this.code && { code: this.code }),
-        }
-    }
 }
 
 // Convenience error classes for common scenarios
@@ -87,14 +80,6 @@ export class UpgradeRequiredError extends ApiError {
         super(message, 402, "UPGRADE_REQUIRED")
         this.name = "UpgradeRequiredError"
         this.details = details
-    }
-
-    override toJSON() {
-        return {
-            error: this.message,
-            code: this.code,
-            details: this.details,
-        }
     }
 }
 

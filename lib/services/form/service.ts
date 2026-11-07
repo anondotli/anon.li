@@ -17,11 +17,8 @@ import crypto from "node:crypto"
 import type { Prisma, Form, FormSubmission, FormOwnerKey } from "@prisma/client"
 import { customAlphabet } from "nanoid"
 
-import { PLAN_ENTITLEMENTS } from "@/config/plans"
 import { trackServerEvent } from "@/lib/analytics/posthog.server"
 import { ownerWhere, assertCanAccess, assertCanManage, personalScope, type OwnerScope } from "@/lib/auth/ownership"
-import { getFormLimitsAsync } from "@/lib/billing/limits"
-import { DAY_MS } from "@/lib/constants"
 import { hashIp } from "@/lib/crypto/ip-hash"
 import { plaintextSizeFromEncrypted } from "@/lib/drop/size"
 import {
@@ -1199,39 +1196,13 @@ export class FormService {
 
         await prisma.formSubmission.delete({ where: { id: submissionId } })
     }
-
-    static async getOwnerKeyRecord(formId: string, scope: OwnerScope) {
-        const form = await prisma.form.findUnique({
-            where: { id: formId },
-            include: { ownerKey: true },
-        })
-        if (!form || form.deletedAt) throw new NotFoundError("Form not found")
-        assertCanAccess(form, scope)
-        return form.ownerKey
-    }
-
     static async countActiveForms(userId: string) {
         // Personal forms only — org forms count against the org, not the user.
         return prisma.form.count({ where: { userId, organizationId: null, deletedAt: null } })
     }
-
-    static async countRecentSubmissions(scope: OwnerScope, windowDays = 30): Promise<number> {
-        return countRecentOwnerSubmissions(prisma, scope, new Date(Date.now() - windowDays * DAY_MS))
-    }
-
     static async countCurrentMonthSubmissions(scope: OwnerScope): Promise<number> {
         return countRecentOwnerSubmissions(prisma, scope, startOfCurrentUtcMonth())
     }
-
-    static async getRetentionWindowDays(userId: string): Promise<number> {
-        const limits = await getFormLimitsAsync(userId)
-        return limits.retentionDays
-    }
-
-    static async getFreeFallbackRetentionDays(): Promise<number> {
-        return PLAN_ENTITLEMENTS.form.free.retentionDays
-    }
-
     /**
      * Fast, read-only preflight before provisioning attachment storage. The
      * final submission transaction repeats every mutable check under locks.

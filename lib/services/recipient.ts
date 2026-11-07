@@ -346,21 +346,6 @@ export class RecipientService {
     }
 
     /**
-     * Get default recipient for a user (creates one if doesn't exist).
-     * Personal context — used by the signup / account flows.
-     */
-    static async getOrCreateDefaultRecipient(userId: string, userEmail: string) {
-        let defaultRecipient = await getDefaultRecipient(personalScope(userId))
-
-        if (!defaultRecipient) {
-            // Create default recipient with user's email
-            defaultRecipient = await createDefaultRecipientForUser(userId, userEmail)
-        }
-
-        return defaultRecipient
-    }
-
-    /**
      * Ensure user has a default recipient (called after user creation).
      * Only creates a default if no default exists - does NOT override user's choice.
      */

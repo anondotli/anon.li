@@ -1,6 +1,5 @@
 import "server-only"
 
-import type { Prisma } from "@prisma/client"
 import { Resend } from "resend"
 
 import { safeDecryptReportKey } from "@/lib/crypto/report-encryption"
@@ -39,17 +38,6 @@ interface BanOptions {
     aliasCreation?: boolean
     fileUpload?: boolean
     reason?: string
-}
-
-interface ListFilters {
-    search?: string
-    page?: number
-    limit?: number
-}
-
-interface DomainFilters extends ListFilters {
-    verified?: boolean
-    userId?: string
 }
 
 export class AdminService {
@@ -476,58 +464,6 @@ export class AdminService {
             logger.error("Failed to send reporter notification email", error)
         }
     }
-
-    static async listDomains(filters: DomainFilters = {}) {
-        const { search, page = 1, limit = 50, verified, userId } = filters
-        const skip = (page - 1) * limit
-
-        const where: Prisma.DomainWhereInput = {}
-
-        if (verified !== undefined) where.verified = verified
-        if (userId) where.userId = userId
-        if (search) {
-            where.domain = { contains: search, mode: "insensitive" }
-        }
-
-        const [domains, total] = await Promise.all([
-            prisma.domain.findMany({
-                where,
-                include: {
-                    user: { select: { id: true, email: true, name: true } },
-                },
-                orderBy: { createdAt: "desc" },
-                skip,
-                take: limit,
-            }),
-            prisma.domain.count({ where }),
-        ])
-
-        // Batch alias count query instead of N+1
-        const domainNames = domains.map((d) => d.domain)
-        const aliasCounts = await prisma.alias.groupBy({
-            by: ["domain"],
-            where: { domain: { in: domainNames } },
-            _count: { domain: true },
-        })
-
-        const countsMap = new Map<string, number>()
-        aliasCounts.forEach((ac) => {
-            countsMap.set(ac.domain, ac._count.domain)
-        })
-
-        const domainsWithCounts = domains.map((domain) => ({
-            ...domain,
-            aliasCount: countsMap.get(domain.domain) ?? 0,
-        }))
-
-        return {
-            domains: domainsWithCounts,
-            total,
-            page,
-            totalPages: Math.ceil(total / limit),
-        }
-    }
-
     static async deleteDomain(domainId: string) {
         const domain = await prisma.domain.findUnique({
             where: { id: domainId },

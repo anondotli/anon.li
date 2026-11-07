@@ -364,7 +364,7 @@ export class DropCleanupService {
 
     /**
      * Fallback: soft-delete drops that have exceeded their download limit but
-     * were never marked deletedAt by incrementDownloadCount (e.g. the
+     * were never marked deletedAt by consumeDownload (e.g. the
      * markDropLimitReached UPDATE failed). Storage deletion and quota
      * reclamation happen in cleanupSoftDeletedDrops on the next pass — we do
      * NOT delete storage here, because doing so would race with the single
