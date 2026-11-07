@@ -1,0 +1,6 @@
+# Mechanical, behavior-free commits hidden from `git blame`.
+# GitHub applies this file automatically; locally run:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format the codebase with Prettier
+02931ff70c0a9a966625c52a69223173ea43c90f

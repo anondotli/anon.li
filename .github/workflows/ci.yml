@@ -37,8 +37,8 @@ jobs:
       - name: Audit dependencies
         run: bun run audit
 
-  migrations:
-    name: Migrations are append-only
+  repository:
+    name: Repository checks
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -47,6 +47,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      # Only real scripts may be executable; anything else is a filesystem
+      # artifact that makes diffs and reviews noisy.
+      - name: Reject executable non-script files
+        run: |
+          unexpected="$(git ls-files -s | awk '$1 == "100755" { print $4 }' | grep -vxF 'public/cli/install.sh' || true)"
+          if [ -n "$unexpected" ]; then
+            echo "::error::These files must not be executable (git update-index --chmod=-x <file>):"
+            echo "$unexpected"
+            exit 1
+          fi
 
       # A migration that has been committed may already be applied in
       # production; editing or removing it silently forks the schema history.
@@ -149,6 +160,9 @@ jobs:
       # i.e. a schema edit was committed without its migration.
       - name: Check migrations match schema
         run: bunx --no-install prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
+      - name: Check formatting
+        run: bun run format:check
 
       - name: Lint
         run: bun run lint

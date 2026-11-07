@@ -55,7 +55,7 @@ bun run check
 
 Tests run on Vitest: use `bun run test`, not bare `bun test` (Bun's built-in runner is deliberately blocked with a pointer to the right command). `*.test.ts` files run in a Node environment and `*.test.tsx` in jsdom; a `.ts` test that needs browser globals adds a `// @vitest-environment jsdom` docblock.
 
-`bun run check` runs ESLint (zero warnings allowed), strict type-checking, Knip, the dependency audit, the complete Vitest suite, and a production build.
+`bun run check` runs the Prettier format check, ESLint (zero warnings allowed), strict type-checking, Knip, the dependency audit, the complete Vitest suite, and a production build. Run `bun run format` to apply formatting; configure `git config blame.ignoreRevsFile .git-blame-ignore-revs` so blame skips mechanical reformat commits.
 
 ## Dependencies
 

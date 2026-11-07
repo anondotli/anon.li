@@ -24,7 +24,7 @@
     "build": "bunx --no-install prisma generate && next build",
     "start": "next start",
     "audit": "bun audit",
-    "check": "bun run lint && bun run typecheck && bun run deadcode && bun run audit && bun run test && bun run build",
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun run deadcode && bun run audit && bun run test && bun run build",
     "deadcode": "knip --reporter compact",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
