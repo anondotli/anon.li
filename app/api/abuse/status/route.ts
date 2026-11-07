@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 
+import { getAbuseReportStatus } from "@/lib/data/abuse-report"
 import { checkRateLimit, getClientIp, rateLimiters } from "@/lib/infra/rate-limit"
-import { prisma } from "@/lib/prisma"
 
 export async function GET(req: Request) {
     const ip = await getClientIp()
@@ -15,13 +15,7 @@ export async function GET(req: Request) {
         return NextResponse.json({ error: "Invalid tracking token" }, { status: 400 })
     }
 
-    const report = await prisma.abuseReport.findUnique({
-        where: { trackingToken: token },
-        select: {
-            status: true,
-            createdAt: true,
-        },
-    })
+    const report = await getAbuseReportStatus(token)
 
     if (!report) {
         return NextResponse.json({ error: "Report not found" }, { status: 404 })

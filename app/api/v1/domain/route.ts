@@ -9,8 +9,7 @@ import { z } from "zod"
 
 import { apiError, apiList, apiSuccessWithStatus, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
-import { ownerWhere } from "@/lib/auth/ownership"
-import { prisma } from "@/lib/prisma"
+import { getDomainsNewestFirst } from "@/lib/data/domain"
 import { DomainService } from "@/lib/services/domain"
 
 export const dynamic = "force-dynamic"
@@ -63,10 +62,7 @@ export const GET = withPolicy(
             return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401)
         }
 
-        const domains = await prisma.domain.findMany({
-            where: ownerWhere(scopeFromContext(ctx)),
-            orderBy: { createdAt: "desc" },
-        })
+        const domains = await getDomainsNewestFirst(scopeFromContext(ctx))
 
         const data = domains.map(toApiFormat)
         return apiList(data, ctx.requestId, { total: data.length, limit: data.length, offset: 0 })

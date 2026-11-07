@@ -152,6 +152,35 @@ export async function getUserUploadBanFlags(userId: string) {
 }
 
 /**
+ * Profile, storage, and PERSONAL resource counts (org-owned rows excluded;
+ * soft-deleted drops excluded) for the user-facing usage summary in /api/v1/me.
+ */
+export async function getUserWithPersonalCounts(userId: string) {
+    return prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+            id: true,
+            email: true,
+            name: true,
+            storageUsed: true,
+            // Admin-grantable storage floor; enforcement
+            // (getUserAndLimits) uses max(plan, grant).
+            storageLimit: true,
+            createdAt: true,
+            referralPlusUntil: true,
+            _count: {
+                select: {
+                    aliases: { where: { organizationId: null } },
+                    drops: { where: { organizationId: null, deletedAt: null } },
+                    domains: { where: { organizationId: null } },
+                    recipients: { where: { organizationId: null } },
+                },
+            },
+        },
+    })
+}
+
+/**
  * Look up a user by Stripe customer ID via the canonical Subscription table.
  */
 export async function getUserIdByStripeCustomerId(stripeCustomerId: string) {

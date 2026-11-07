@@ -121,3 +121,15 @@ export async function expireCryptoInvoice(id: string) {
         data: { status: "expired" },
     })
 }
+
+/** Status, product, and tier of the user's crypto payment for `orderId`, or null if it isn't theirs. */
+export async function getCryptoPaymentStatus(orderId: string, userId: string) {
+    return prisma.cryptoPayment.findFirst({
+        where: { orderId, userId },
+        select: {
+            status: true,
+            product: true,
+            tier: true,
+        },
+    })
+}

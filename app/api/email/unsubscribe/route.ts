@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 
 import { verifyUnsubscribeToken } from "@/lib/email/unsubscribe"
 import { createLogger } from "@/lib/logger"
-import { prisma } from "@/lib/prisma"
+import { UserService } from "@/lib/services/user"
 
 const logger = createLogger("EmailUnsubscribe")
 
@@ -28,10 +28,7 @@ async function unsubscribe(token: string | null): Promise<{ ok: boolean; message
     if (!userId) return { ok: false, message: "This unsubscribe link is invalid or tampered." }
 
     try {
-        await prisma.user.update({
-            where: { id: userId },
-            data: { dripUnsubscribed: true },
-        })
+        await UserService.unsubscribeFromGrowthEmails(userId)
         return {
             ok: true,
             message:

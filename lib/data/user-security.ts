@@ -10,3 +10,11 @@ export async function hasVaultSecurity(userId: string): Promise<boolean> {
     })
     return Boolean(security)
 }
+
+/** The user's current vault identity (`UserSecurity` id + generation), or null before vault setup. */
+export async function getVaultIdentity(userId: string): Promise<{ id: string; vaultGeneration: number } | null> {
+    return prisma.userSecurity.findUnique({
+        where: { userId },
+        select: { id: true, vaultGeneration: true },
+    })
+}

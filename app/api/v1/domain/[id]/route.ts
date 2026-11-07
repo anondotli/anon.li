@@ -7,8 +7,7 @@
 
 import { apiError, apiSuccess, ErrorCodes } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
-import { isWithinScope } from "@/lib/auth/ownership"
-import { prisma } from "@/lib/prisma"
+import { getDomainById } from "@/lib/data/domain"
 import { DomainService } from "@/lib/services/domain"
 
 export const dynamic = "force-dynamic"
@@ -86,8 +85,8 @@ export const GET = withPolicy<RouteParams>(
         }
 
         const { id } = await routeContext.params
-        const domain = await prisma.domain.findUnique({ where: { id } })
-        if (!domain || !isWithinScope(domain, scopeFromContext(ctx))) {
+        const domain = await getDomainById(id, scopeFromContext(ctx))
+        if (!domain) {
             return apiError("Domain not found", ErrorCodes.NOT_FOUND, ctx.requestId, 404)
         }
 

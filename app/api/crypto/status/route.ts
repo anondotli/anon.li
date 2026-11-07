@@ -1,8 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server"
 
 import { requireSession } from "@/lib/api/auth"
+import { getCryptoPaymentStatus } from "@/lib/data/crypto-payment"
 import { checkRateLimit, rateLimiters } from "@/lib/infra/rate-limit"
-import { prisma } from "@/lib/prisma"
 
 const ORDER_ID_PATTERN = /^crypto_[A-Za-z0-9_-]{1,64}$/
 
@@ -21,14 +21,7 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ error: "Invalid orderId" }, { status: 400 })
     }
 
-    const payment = await prisma.cryptoPayment.findFirst({
-        where: { orderId, userId: session.userId },
-        select: {
-            status: true,
-            product: true,
-            tier: true,
-        },
-    })
+    const payment = await getCryptoPaymentStatus(orderId, session.userId)
 
     if (!payment) {
         return NextResponse.json({ error: "Payment not found" }, { status: 404 })

@@ -16,7 +16,9 @@ import {
     getProductTier,
 } from "@/lib/billing/limits"
 import { DAY_MS } from "@/lib/constants"
-import { prisma } from "@/lib/prisma"
+import { countAliasesByFormat } from "@/lib/data/alias"
+import { getUserWithPersonalCounts } from "@/lib/data/user"
+import { hasVaultSecurity } from "@/lib/data/user-security"
 import { FormService } from "@/lib/services/form/service"
 
 export const dynamic = "force-dynamic"
@@ -35,38 +37,10 @@ export const GET = withPolicy(
         }
 
         const scope = personalScope(ctx.userId)
-        const [user, aliasByFormat, security, formLimits, formCount, monthlySubmissions] = await Promise.all([
-            prisma.user.findUnique({
-                where: { id: ctx.userId },
-                select: {
-                    id: true,
-                    email: true,
-                    name: true,
-                    storageUsed: true,
-                    // Admin-grantable storage floor; enforcement
-                    // (getUserAndLimits) uses max(plan, grant).
-                    storageLimit: true,
-                    createdAt: true,
-                    referralPlusUntil: true,
-                    _count: {
-                        select: {
-                            aliases: { where: { organizationId: null } },
-                            drops: { where: { organizationId: null, deletedAt: null } },
-                            domains: { where: { organizationId: null } },
-                            recipients: { where: { organizationId: null } },
-                        },
-                    },
-                },
-            }),
-            prisma.alias.groupBy({
-                by: ["format"],
-                where: { userId: ctx.userId, organizationId: null },
-                _count: { _all: true },
-            }),
-            prisma.userSecurity.findUnique({
-                where: { userId: ctx.userId },
-                select: { id: true },
-            }),
+        const [user, aliasCounts, vaultConfigured, formLimits, formCount, monthlySubmissions] = await Promise.all([
+            getUserWithPersonalCounts(ctx.userId),
+            countAliasesByFormat(scope),
+            hasVaultSecurity(ctx.userId),
             // Same helpers form enforcement uses: per-product form tier, and the
             // calendar-month (UTC) submission ledger the monthly cap counts.
             getFormLimitsAsync(ctx.userId),
@@ -98,8 +72,6 @@ export const GET = withPolicy(
             limitContext.subscriptions
                 .filter((s) => !s.currentPeriodEnd || s.currentPeriodEnd.getTime() + DAY_MS > now)
                 .find((s) => s.tier === "plus" || s.tier === "pro")?.product ?? null
-        const randomCount = aliasByFormat.find((group) => group.format === "RANDOM")?._count._all ?? 0
-        const customCount = aliasByFormat.find((group) => group.format === "CUSTOM")?._count._all ?? 0
 
         return apiSuccess(
             {
@@ -110,8 +82,8 @@ export const GET = withPolicy(
                 product,
                 created_at: user.createdAt.toISOString(),
                 aliases: {
-                    random: { used: randomCount, limit: aliasLimits.random },
-                    custom: { used: customCount, limit: aliasLimits.custom },
+                    random: { used: aliasCounts.random, limit: aliasLimits.random },
+                    custom: { used: aliasCounts.custom, limit: aliasLimits.custom },
                 },
                 domains: {
                     used: user._count.domains,
@@ -143,7 +115,7 @@ export const GET = withPolicy(
                     api_requests_by_product: apiRequests,
                 },
                 features: dropLimits.features,
-                vault_configured: Boolean(security),
+                vault_configured: vaultConfigured,
             },
             ctx.requestId,
         )

@@ -21,4 +21,12 @@ export class UserService {
     static async revokeAllSessions(userId: string): Promise<void> {
         await prisma.session.deleteMany({ where: { userId } })
     }
+
+    /** Opt the user out of growth emails (drip + upsell); transactional mail is unaffected. */
+    static async unsubscribeFromGrowthEmails(userId: string) {
+        await prisma.user.update({
+            where: { id: userId },
+            data: { dripUnsubscribed: true },
+        })
+    }
 }

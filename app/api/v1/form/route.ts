@@ -7,8 +7,8 @@ import { z } from "zod"
 
 import { apiError, apiList, apiSuccess, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { getVaultIdentity } from "@/lib/data/user-security"
 import { UpgradeRequiredError } from "@/lib/errors"
-import { prisma } from "@/lib/prisma"
 import { getFormOwnerEntitlements } from "@/lib/services/form/entitlements"
 import { FormService } from "@/lib/services/form/service"
 import { createFormSchema, listFormsQuerySchema } from "@/lib/validations/form"
@@ -134,10 +134,7 @@ export const POST = withPolicy(
             if (!validation.data.vaultId) {
                 return apiError("Missing vault identity", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400)
             }
-            const security = await prisma.userSecurity.findUnique({
-                where: { userId: ctx.userId },
-                select: { id: true, vaultGeneration: true },
-            })
+            const security = await getVaultIdentity(ctx.userId)
             const identityError = vaultIdentityErrorResponse(
                 checkVaultIdentity(security, {
                     vaultId: validation.data.vaultId,
