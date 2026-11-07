@@ -6,7 +6,7 @@ import { z } from "zod"
 import { type ActionState, runScopedAction } from "@/lib/api/safe-action"
 import { getUserUploadBanFlags } from "@/lib/data/user"
 import { evaluateBan } from "@/lib/data/user-bans"
-import type { UpgradeRequiredDetails } from "@/lib/errors"
+import { ConflictError, ForbiddenError, ValidationError, type UpgradeRequiredDetails } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { FormService } from "@/lib/services/form/service"
 import { createFormSchema, updateFormSchema, FormId, SubmissionId } from "@/lib/validations/form"
@@ -59,19 +59,19 @@ async function canCreateForm(userId: string): Promise<{ allowed: true } | { allo
 export async function createFormAction(input: z.input<typeof createFormActionSchema>): Promise<CreateFormActionResult> {
     const result = await runScopedAction(
         { schema: createFormActionSchema, data: input, rateLimitKey: "formCreate" },
-        async (validated, scope): Promise<CreateFormActionResult> => {
+        async (validated, scope): Promise<{ formId: string }> => {
             const userId = scope.userId
             const { vaultId, ...formInput } = validated
 
             const permission = await canCreateForm(userId)
-            if (!permission.allowed) return { error: permission.error, code: "FORBIDDEN" }
+            if (!permission.allowed) throw new ForbiddenError(permission.error)
 
             if (scope.organizationId) {
                 // Org form: the owner key is wrapped to the shared org vault key,
                 // so there is no personal vault identity to assert. Require the
                 // org key generation the client wrapped with.
                 if (!formInput.orgKeyGeneration) {
-                    return { error: "Missing team key generation for an organization form" }
+                    throw new ValidationError("Missing team key generation for an organization form")
                 }
             } else {
                 await assertVaultIdentity(userId, vaultId, formInput.vaultGeneration)
@@ -84,7 +84,7 @@ export async function createFormAction(input: z.input<typeof createFormActionSch
             } catch (err) {
                 if (err instanceof FormOwnerKeyConflictError) {
                     logger.warn("Form owner key conflict during creation", { userId })
-                    return { error: "Unable to persist form key" }
+                    throw new ConflictError("Unable to persist form key")
                 }
                 throw err
             }

@@ -101,7 +101,6 @@ export async function takedownDrop(dropId: string, reason: string) {
         logger.info("Drop taken down", { adminId, dropId: validated.dropId, reason: validated.reason })
         revalidatePath(`/admin/drops/${validated.dropId}`)
         revalidatePath("/admin/takedowns")
-        return { success: true }
     })
 }
 
@@ -112,7 +111,6 @@ export async function deleteDrop(dropId: string) {
         logger.info("Drop deleted", { adminId, dropId: validated.id })
         revalidatePath("/admin/drops")
         revalidatePath("/admin/maintenance/storage")
-        return { success: true }
     })
 }
 
@@ -138,7 +136,6 @@ export async function banUser(
         })
         revalidatePath(`/admin/users/${validated.userId}`)
         revalidatePath("/admin/users")
-        return { success: true }
     })
 }
 
@@ -149,7 +146,6 @@ export async function unbanUser(userId: string) {
         logger.info("User unbanned", { adminId, userId: validated.id })
         revalidatePath(`/admin/users/${validated.id}`)
         revalidatePath("/admin/users")
-        return { success: true }
     })
 }
 
@@ -169,7 +165,6 @@ export async function deleteUser(userId: string) {
         revalidatePath("/admin/users")
         revalidatePath("/admin/maintenance/deletion")
         revalidatePath("/admin/maintenance/storage")
-        return { success: true }
     })
 }
 
@@ -190,7 +185,6 @@ export async function toggleAlias(aliasId: string, active: boolean) {
         revalidatePath(`/admin/aliases/${validated.aliasId}`)
         revalidatePath("/admin/aliases")
         revalidatePath("/admin/takedowns")
-        return { success: true }
     })
 }
 
@@ -201,7 +195,6 @@ export async function deleteAlias(aliasId: string) {
         logger.info("Alias deleted", { adminId, aliasId: validated.id })
         revalidatePath("/admin/aliases")
         revalidatePath("/admin/takedowns")
-        return { success: true }
     })
 }
 
@@ -216,7 +209,6 @@ export async function forceVerifyDomain(domainId: string) {
         logger.info("Domain force-verified", { adminId, domainId: validated.id })
         revalidatePath(`/admin/domains/${validated.id}`)
         revalidatePath("/admin/domains")
-        return { success: true }
     })
 }
 
@@ -231,7 +223,6 @@ export async function deleteDomain(domainId: string) {
         })
         logger.info("Domain deleted", { adminId, domainId: validated.id })
         revalidatePath("/admin/domains")
-        return { success: true }
     })
 }
 
@@ -250,7 +241,6 @@ export async function deleteRecipient(recipientId: string) {
         })
         logger.info("Recipient deleted", { adminId, recipientId: validated.id })
         revalidatePath("/admin/recipients")
-        return { success: true }
     })
 }
 
@@ -264,7 +254,6 @@ export async function revokeApiKey(keyId: string) {
         await audit({ action: "api_key.delete", actorId: adminId, targetId: validated.id })
         logger.info("API key revoked", { adminId, keyId: validated.id })
         revalidatePath("/admin/api-keys")
-        return { success: true }
     })
 }
 
@@ -279,7 +268,6 @@ export async function restoreDrop(dropId: string) {
         logger.info("Drop restored", { adminId, dropId: validated.id })
         revalidatePath("/admin/takedowns")
         revalidatePath(`/admin/drops/${validated.id}`)
-        return { success: true }
     })
 }
 
@@ -295,7 +283,6 @@ export async function hardDeleteDrop(dropId: string) {
         logger.info("Drop hard-deleted", { adminId, dropId: validated.id })
         revalidatePath("/admin/takedowns")
         revalidatePath("/admin/maintenance/storage")
-        return { success: true }
     })
 }
 
@@ -314,7 +301,6 @@ export async function activateHeldCryptoPayment(paymentId: string) {
         })
         logger.info("Held crypto payment activated", { adminId, paymentId: validated.id })
         revalidatePath("/admin/billing")
-        return { success: true }
     })
 }
 
@@ -335,7 +321,6 @@ export async function takedownForm(formId: string, reason: string) {
         revalidatePath(`/admin/forms/${validated.formId}`)
         revalidatePath("/admin/forms")
         revalidatePath("/admin/takedowns")
-        return { success: true }
     })
 }
 
@@ -347,7 +332,6 @@ export async function restoreForm(formId: string) {
         revalidatePath("/admin/takedowns")
         revalidatePath(`/admin/forms/${validated.id}`)
         revalidatePath("/admin/forms")
-        return { success: true }
     })
 }
 
@@ -371,7 +355,6 @@ export async function processDeletionRequest(requestId: string) {
         revalidatePath("/admin/maintenance/deletion")
         revalidatePath("/admin/users")
         revalidatePath("/admin/maintenance/storage")
-        return { success: true }
     })
 }
 
@@ -494,7 +477,6 @@ export async function updateReport(
         })
         revalidatePath("/admin/reports")
         revalidatePath(`/admin/reports/${validated.reportId}`)
-        return { success: true }
     })
 }
 
@@ -574,7 +556,6 @@ export async function suspendOrganization(organizationId: string, reason: string
             })
             logger.info("Organization suspended", { adminId, organizationId: validated.organizationId })
             revalidateOrg(validated.organizationId)
-            return { success: true }
         },
     )
 }
@@ -590,7 +571,6 @@ export async function unsuspendOrganization(organizationId: string) {
         })
         logger.info("Organization unsuspended", { adminId, organizationId: validated.organizationId })
         revalidateOrg(validated.organizationId)
-        return { success: true }
     })
 }
 
@@ -611,7 +591,6 @@ export async function deleteOrganization(organizationId: string) {
         })
         revalidatePath("/admin/organizations")
         revalidatePath("/admin/maintenance/storage")
-        return { success: true }
     })
 }
 
@@ -632,7 +611,6 @@ export async function setOrgEnforce2FA(organizationId: string, enforce: boolean)
                 enforce: validated.enforce,
             })
             revalidateOrg(validated.organizationId)
-            return { success: true }
         },
     )
 }
@@ -648,7 +626,6 @@ export async function recommendOrgKeyRotation(organizationId: string) {
         })
         logger.info("Org key rotation recommended", { adminId, organizationId: validated.organizationId })
         revalidateOrg(validated.organizationId)
-        return { success: true }
     })
 }
 
@@ -668,7 +645,6 @@ export async function removeOrgMember(organizationId: string, userId: string) {
             userId: validated.userId,
         })
         revalidateOrg(validated.organizationId)
-        return { success: true }
     })
 }
 
@@ -695,7 +671,6 @@ export async function updateOrgMemberRole(organizationId: string, userId: string
                 role: validated.role,
             })
             revalidateOrg(validated.organizationId)
-            return { success: true }
         },
     )
 }
@@ -711,7 +686,6 @@ export async function cancelOrgInvitation(invitationId: string) {
         })
         logger.info("Org invitation canceled", { adminId, invitationId: validated.id })
         revalidateOrg(result.organizationId)
-        return { success: true }
     })
 }
 
@@ -739,7 +713,6 @@ export async function setUserAdmin(userId: string, isAdmin: boolean) {
         logger.info("User admin flag updated", { adminId, userId: validated.userId, isAdmin: validated.isAdmin })
         revalidatePath(`/admin/users/${validated.userId}`)
         revalidatePath("/admin/users")
-        return { success: true }
     })
 }
 
@@ -760,7 +733,6 @@ export async function setUserStorageLimit(userId: string, storageLimit: number) 
                 storageLimit: validated.storageLimit,
             })
             revalidatePath(`/admin/users/${validated.userId}`)
-            return { success: true }
         },
     )
 }
@@ -771,7 +743,6 @@ export async function resetUser2FA(userId: string) {
         await audit({ action: "user.reset_2fa", actorId: adminId, targetId: validated.id })
         logger.info("User 2FA reset", { adminId, userId: validated.id })
         revalidatePath(`/admin/users/${validated.id}`)
-        return { success: true }
     })
 }
 
@@ -790,7 +761,6 @@ export async function setUserStrikes(userId: string, value: number) {
         logger.info("User strikes set", { adminId, userId: validated.userId, value: validated.value })
         revalidatePath(`/admin/users/${validated.userId}`)
         revalidatePath("/admin/users")
-        return { success: true }
     })
 }
 
@@ -804,7 +774,6 @@ export async function warnUser(userId: string, reason: string) {
             metadata: { reason: validated.reason },
         })
         logger.info("Warning email sent", { adminId, userId: validated.userId })
-        return { success: true }
     })
 }
 
@@ -826,7 +795,6 @@ export async function setOauthAppDisabled(appId: string, disabled: boolean) {
         logger.info("OAuth app updated", { adminId, appId: validated.appId, disabled: validated.disabled })
         revalidatePath(`/admin/oauth/${validated.appId}`)
         revalidatePath("/admin/oauth")
-        return { success: true }
     })
 }
 
@@ -836,7 +804,6 @@ export async function deleteOauthApp(appId: string) {
         await audit({ action: "oauth_app.delete", actorId: adminId, targetId: validated.id })
         logger.info("OAuth app deleted", { adminId, appId: validated.id })
         revalidatePath("/admin/oauth")
-        return { success: true }
     })
 }
 
@@ -858,7 +825,6 @@ export async function toggleFormActive(formId: string, active: boolean) {
         logger.info("Form active toggled", { adminId, formId: validated.formId, active: validated.active })
         revalidatePath(`/admin/forms/${validated.formId}`)
         revalidatePath("/admin/forms")
-        return { success: true }
     })
 }
 
@@ -879,6 +845,5 @@ export async function hardDeleteForm(formId: string) {
         revalidatePath("/admin/forms")
         revalidatePath("/admin/takedowns")
         revalidatePath("/admin/maintenance/storage")
-        return { success: true }
     })
 }

@@ -85,7 +85,7 @@ describe("activateHeldCryptoPayment admin action", () => {
     it("audit-logs the activation", async () => {
         const result = await activateHeldCryptoPayment("cp_1")
 
-        expect(result).toEqual({ data: { success: true } })
+        expect(result).not.toHaveProperty("error")
         expect(mocks.audit).toHaveBeenCalledWith({
             action: "billing.crypto_payment.activate",
             actorId: "admin_1",
