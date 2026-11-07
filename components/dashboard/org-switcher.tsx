@@ -25,9 +25,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useOptionalVault } from "@/components/vault/vault-provider"
-import { authClient } from "@/lib/auth-client"
+import { authClient } from "@/lib/auth/client"
 import { validateOrganizationName } from "@/lib/validations/organization"
-import { seedOrgVaultKey } from "@/lib/vault/org-vault-client"
+import { seedOrgVaultKey } from "@/lib/vault/org-vault.client"
 
 function slugify(name: string): string {
     const base = name

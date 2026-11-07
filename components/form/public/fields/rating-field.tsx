@@ -4,7 +4,7 @@ import { Star } from "lucide-react"
 import { forwardRef, useImperativeHandle, useRef, useEffect } from "react"
 
 import { useDelayedCallback } from "@/hooks/use-delayed-callback"
-import type { FormField } from "@/lib/form-schema"
+import type { FormField } from "@/lib/form/schema"
 import { cn } from "@/lib/utils"
 
 import type { FieldAccessibilityProps, FieldPresentation } from "./types"

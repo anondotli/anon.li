@@ -6,8 +6,8 @@ import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { meetsMinRole } from "@/lib/auth/ownership"
 import { getOrgAuditLogs } from "@/lib/data/audit"
-import { meetsMinRole } from "@/lib/ownership"
 import { prisma } from "@/lib/prisma"
 
 export const metadata = {

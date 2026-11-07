@@ -8,7 +8,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { readVaultApiData, VaultApiError } from "@/lib/vault/client"
+import { readVaultApiData, VaultApiError } from "@/lib/vault/api.client"
 
 function stubResponse(status: number, body: unknown) {
     const text = typeof body === "string" ? body : JSON.stringify(body)

@@ -7,7 +7,7 @@ import { toast } from "sonner"
 
 import type { Promotion } from "@/config/promotions"
 import { useClipboard } from "@/hooks/use-clipboard"
-import { readLocalStorage, writeLocalStorage } from "@/lib/browser-storage"
+import { readLocalStorage, writeLocalStorage } from "@/lib/ui/browser-storage"
 import { cn } from "@/lib/utils"
 
 const endDayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" })

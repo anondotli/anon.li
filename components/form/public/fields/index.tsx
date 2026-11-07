@@ -2,7 +2,7 @@
 
 import { forwardRef, useImperativeHandle, useRef } from "react"
 
-import type { FormField } from "@/lib/form-schema"
+import type { FormField } from "@/lib/form/schema"
 
 import { AddressField } from "./address-field"
 import { SingleSelectField, MultiSelectField, DropdownField } from "./choice-fields"

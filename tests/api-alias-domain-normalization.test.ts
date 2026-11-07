@@ -10,9 +10,9 @@ import { describe, it, expect, vi, beforeEach, type Mock } from "vitest"
 import { PATCH } from "@/app/api/v1/alias/[id]/route"
 import { resolveAlias } from "@/app/api/v1/alias/_utils"
 import { POST as createDomain } from "@/app/api/v1/domain/route"
-import { validateApiKey, hasExplicitApiKey } from "@/lib/api-auth"
+import { validateApiKey, hasExplicitApiKey } from "@/lib/api/auth"
+import { personalScope } from "@/lib/auth/ownership"
 import { getAliasByEmail, getAliasById } from "@/lib/data/alias"
-import { personalScope } from "@/lib/ownership"
 import { AliasService } from "@/lib/services/alias"
 import { DomainService } from "@/lib/services/domain"
 
@@ -32,7 +32,7 @@ vi.mock("@/lib/data/alias", () => ({
     getAliasByEmail: vi.fn(),
 }))
 
-vi.mock("@/lib/api-auth", () => ({
+vi.mock("@/lib/api/auth", () => ({
     validateApiKey: vi.fn(),
     hasExplicitApiKey: vi.fn(),
 }))
@@ -49,11 +49,11 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/api-rate-limit", () => ({
+vi.mock("@/lib/api/quota", () => ({
     createRateLimitHeaders: () => new Headers(),
 }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit: vi.fn().mockResolvedValue(null),
     rateLimiters: {},
     getClientIp: vi.fn().mockResolvedValue("127.0.0.1"),
@@ -116,7 +116,7 @@ describe("v1 alias/domain input handling", () => {
     })
 
     it("passes org_key_generation through and surfaces a stale-generation 409 with its code", async () => {
-        const { ConflictError } = await import("@/lib/api-error-utils")
+        const { ConflictError } = await import("@/lib/errors")
         ;(AliasService.updateAlias as unknown as Mock).mockRejectedValueOnce(
             new ConflictError("Team encryption key changed — please retry", "ORG_KEY_GENERATION_MISMATCH"),
         )

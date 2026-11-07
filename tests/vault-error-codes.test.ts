@@ -1,11 +1,11 @@
 /**
  *
  * The client-side copies of API error codes (kept out of the server-only
- * lib/api-response.ts bundle) must match the server's ErrorCodes exactly.
+ * lib/api/response.ts bundle) must match the server's ErrorCodes exactly.
  */
 import { describe, expect, it } from "vitest"
 
-import { ErrorCodes } from "@/lib/api-response"
+import { ErrorCodes } from "@/lib/api/response"
 import { CIPHERTEXT_HASH_PATTERN, hashCiphertext, hashNullableCiphertext } from "@/lib/vault/ciphertext-hash"
 import {
     ORG_KEY_GENERATION_MISMATCH_CODE,

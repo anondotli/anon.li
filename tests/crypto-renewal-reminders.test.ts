@@ -20,27 +20,27 @@ vi.mock("@upstash/redis", () => ({
     },
 }))
 vi.mock("@/lib/data/user", () => ({ getCryptoRenewalReminderUsers: mocks.getCryptoRenewalReminderUsers }))
-vi.mock("@/lib/resend", () => ({ sendCryptoRenewalReminderEmail: mocks.sendCryptoRenewalReminderEmail }))
+vi.mock("@/lib/email/send", () => ({ sendCryptoRenewalReminderEmail: mocks.sendCryptoRenewalReminderEmail }))
 vi.mock("@/lib/prisma", () => ({ prisma: { cryptoPayment: { findMany: mocks.cryptoPaymentFindMany } } }))
-vi.mock("@/lib/services/billing-downgrade", () => ({
+vi.mock("@/lib/services/billing/downgrade", () => ({
     BillingDowngradeService: {
         processReferralPlusLapses: vi.fn().mockResolvedValue({ recorded: 0, skipped: 0, errors: 0 }),
         processSchedulingBatch: vi.fn().mockResolvedValue({ processed: 0, errors: 0 }),
         processDeletionBatch: vi.fn().mockResolvedValue({ processed: 0, errors: 0 }),
     },
 }))
-vi.mock("@/lib/services/subscription-sync", () => ({
+vi.mock("@/lib/services/billing/subscription-sync", () => ({
     reconcileStaleStripeSubscriptions: vi.fn().mockResolvedValue({ checked: 0, revoked: 0, refreshed: 0, errors: 0 }),
 }))
-vi.mock("@/lib/services/crypto-activation", () => ({
+vi.mock("@/lib/services/billing/crypto-activation", () => ({
     recheckHeldCryptoPayments: vi.fn().mockResolvedValue({ checked: 0, activated: 0, errors: 0 }),
 }))
-vi.mock("@/lib/services/crypto-subscription", () => ({
+vi.mock("@/lib/services/billing/crypto-subscription", () => ({
     expireLapsedCryptoSubscriptions: vi.fn().mockResolvedValue({ expired: 0, downgraded: 0, errors: 0 }),
 }))
 
 import { getRecoverableCryptoInvoices } from "@/lib/data/crypto-payment"
-import { handleBillingCron } from "@/lib/services/cron-billing"
+import { handleBillingCron } from "@/lib/services/cron/billing"
 
 const DAY = 86_400_000
 
@@ -165,7 +165,7 @@ describe("getRecoverableCryptoInvoices", () => {
 
 describe("billing cron referral Plus lapses", () => {
     it("starts the downgrade flow for lapsed referral Plus before scheduling", async () => {
-        const { BillingDowngradeService } = await import("@/lib/services/billing-downgrade")
+        const { BillingDowngradeService } = await import("@/lib/services/billing/downgrade")
         const order: string[] = []
         vi.mocked(BillingDowngradeService.processReferralPlusLapses).mockImplementationOnce(async () => {
             order.push("lapses")

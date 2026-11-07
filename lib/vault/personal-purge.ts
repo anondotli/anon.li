@@ -22,7 +22,7 @@ import { prisma } from "@/lib/prisma"
  * Returned as un-awaited Prisma operations so callers can splice them into a
  * single `$transaction` alongside their own deletes. This is the single source
  * of the "personal-only" invariant, shared by the password-reset hook
- * (lib/auth.ts) and account deletion (lib/services/deletion.ts) so the two
+ * (lib/auth/server.ts) and account deletion (lib/services/deletion.ts) so the two
  * paths can never drift.
  */
 export function purgePersonalVaultKeysOps(userId: string) {

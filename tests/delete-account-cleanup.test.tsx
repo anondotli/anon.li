@@ -16,9 +16,9 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock("@/actions/settings", () => ({ deleteAccountAction: mocks.deleteAccountAction }))
-vi.mock("@/lib/vault/client", () => ({ clearVaultForSignOut: mocks.clearVaultForSignOut }))
+vi.mock("@/lib/vault/api.client", () => ({ clearVaultForSignOut: mocks.clearVaultForSignOut }))
 vi.mock("@/lib/vault/runtime", () => ({ clearVaultRuntime: mocks.clearVaultRuntime }))
-vi.mock("@/lib/vault/org-vault-client", () => ({ clearOrgVaultKeyCache: mocks.clearOrgVaultKeyCache }))
+vi.mock("@/lib/vault/org-vault.client", () => ({ clearOrgVaultKeyCache: mocks.clearOrgVaultKeyCache }))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 import { DeleteAccountSection } from "@/app/(dashboard)/dashboard/settings/delete-account"

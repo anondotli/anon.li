@@ -46,7 +46,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { createField, convertField, bytesToMegabytes, megabytesToBytes } from "@/lib/form-field-utils"
+import { createField, convertField, bytesToMegabytes, megabytesToBytes } from "@/lib/form/field-utils"
 import {
     type FormField,
     type FormFieldType,
@@ -61,7 +61,7 @@ import {
     getAddressParts,
     enabledAddressParts,
     minifyAddressParts,
-} from "@/lib/form-schema"
+} from "@/lib/form/schema"
 import { cn } from "@/lib/utils"
 
 const MIME_REORDER = "application/x-form-reorder-index"

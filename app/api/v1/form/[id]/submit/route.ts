@@ -5,13 +5,13 @@
 
 import { after } from "next/server"
 
-import { ForbiddenError, NotFoundError, ValidationError, UpgradeRequiredError } from "@/lib/api-error-utils"
-import { apiError, apiSuccess, ErrorCodes, zodErrorToDetails } from "@/lib/api-response"
-import { getClientIp, rateLimit } from "@/lib/rate-limit"
-import { withPolicy } from "@/lib/route-policy"
-import { FormService } from "@/lib/services/form"
-import { notifyFormSubmission } from "@/lib/services/form-notifications"
-import { validateTurnstileToken } from "@/lib/turnstile"
+import { apiError, apiSuccess, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
+import { withPolicy } from "@/lib/api/route-policy"
+import { validateTurnstileToken } from "@/lib/auth/turnstile"
+import { ForbiddenError, NotFoundError, ValidationError, UpgradeRequiredError } from "@/lib/errors"
+import { getClientIp, rateLimit } from "@/lib/infra/rate-limit"
+import { notifyFormSubmission } from "@/lib/services/form/notifications"
+import { FormService } from "@/lib/services/form/service"
 import { FormId, submitFormSchema } from "@/lib/validations/form"
 
 interface RouteParams {

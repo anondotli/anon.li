@@ -2,11 +2,11 @@
 
 import { z } from "zod"
 
-import { ValidationError } from "@/lib/api-error-utils"
+import { runScopedAction, type ActionState } from "@/lib/api/safe-action"
+import { isOrgScope } from "@/lib/auth/ownership"
 import { getAuthUserState } from "@/lib/data/auth"
-import { isOrgScope } from "@/lib/ownership"
+import { ValidationError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
-import { runScopedAction, type ActionState } from "@/lib/safe-action"
 import { audit } from "@/lib/services/audit"
 
 const schema = z.object({ enforce2FA: z.boolean() })
@@ -14,7 +14,7 @@ const schema = z.object({ enforce2FA: z.boolean() })
 /**
  * Toggle org-wide two-factor enforcement (owner-only). When enabled, every member
  * must have 2FA verified to act in the org context (enforced in
- * lib/access-policy.ts via safe-action + route-policy). Guarded so an owner can't
+ * lib/auth/access-policy.ts via safe-action + route-policy). Guarded so an owner can't
  * enable it without first enrolling 2FA themselves — otherwise they'd immediately
  * lock themselves out of their own team.
  */

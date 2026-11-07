@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest"
 
-import { ForbiddenError, NotFoundError } from "@/lib/api-error-utils"
-import { personalScope, orgScope, isOrgScope, ownerWhere, assertCanAccess, type Ownable } from "@/lib/ownership"
+import { personalScope, orgScope, isOrgScope, ownerWhere, assertCanAccess, type Ownable } from "@/lib/auth/ownership"
+import { ForbiddenError, NotFoundError } from "@/lib/errors"
 
 const USER_A = "user-a"
 const USER_B = "user-b"

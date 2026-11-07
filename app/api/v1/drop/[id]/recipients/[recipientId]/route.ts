@@ -6,8 +6,8 @@
 
 import { NextResponse } from "next/server"
 
-import { withPolicy, scopeFromContext } from "@/lib/route-policy"
-import { DropService } from "@/lib/services/drop"
+import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { DropService } from "@/lib/services/drop/service"
 
 interface RouteParams {
     params: Promise<{ id: string; recipientId: string }>

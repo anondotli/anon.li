@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
-import { ForbiddenError, ValidationError } from "@/lib/api-error-utils"
+import { runAdminAction } from "@/lib/api/safe-action"
+import { ForbiddenError, ValidationError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
-import { runAdminAction } from "@/lib/safe-action"
 import { AdminService } from "@/lib/services/admin"
 import { audit } from "@/lib/services/audit"
 

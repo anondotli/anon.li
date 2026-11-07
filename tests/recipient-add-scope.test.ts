@@ -7,8 +7,8 @@
 import { Prisma } from "@prisma/client"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { ConflictError, UpgradeRequiredError } from "@/lib/api-error-utils"
-import { orgScope, personalScope } from "@/lib/ownership"
+import { orgScope, personalScope } from "@/lib/auth/ownership"
+import { ConflictError, UpgradeRequiredError } from "@/lib/errors"
 
 const { recipientDeleteMany } = vi.hoisted(() => ({ recipientDeleteMany: vi.fn() }))
 
@@ -31,7 +31,7 @@ vi.mock("@/lib/data/user", () => ({
     getUserById: vi.fn().mockResolvedValue({ id: "user-1", email: "me@example.com" }),
 }))
 
-vi.mock("@/lib/limits", () => ({
+vi.mock("@/lib/billing/limits", () => ({
     getRecipientLimit: vi.fn().mockReturnValue(100),
     getEffectiveTier: vi.fn().mockReturnValue("free"),
     // Faithful stand-in for the purchase-first gate: throws when the org has no
@@ -53,7 +53,7 @@ vi.mock("@/lib/data/auth", () => ({
 }))
 
 const sendRecipientVerificationEmail = vi.fn().mockResolvedValue({ success: true })
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     sendRecipientVerificationEmail: (...args: unknown[]) => sendRecipientVerificationEmail(...args),
 }))
 

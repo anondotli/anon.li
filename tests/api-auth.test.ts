@@ -22,7 +22,7 @@ vi.mock("@/lib/services/api-key", () => ({
     },
 }))
 
-vi.mock("@/lib/api-rate-limit", () => ({
+vi.mock("@/lib/api/quota", () => ({
     checkApiQuota: vi.fn().mockResolvedValue({
         success: true,
         limit: 500,
@@ -32,7 +32,7 @@ vi.mock("@/lib/api-rate-limit", () => ({
     createRateLimitHeaders: vi.fn().mockReturnValue(new Headers()),
 }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit,
     rateLimiters: {
         api: null,
@@ -62,7 +62,7 @@ describe("api auth", () => {
     })
 
     it("recognizes only explicit ak_ bearer tokens as API key attempts", async () => {
-        const { hasExplicitApiKey } = await import("@/lib/api-auth")
+        const { hasExplicitApiKey } = await import("@/lib/api/auth")
 
         expect(
             hasExplicitApiKey(
@@ -89,7 +89,7 @@ describe("api auth", () => {
         getAuthApiKeyRecord.mockResolvedValue(null)
         const handler = vi.fn(async () => new Response(null, { status: 204 }))
 
-        const { withPolicy } = await import("@/lib/route-policy")
+        const { withPolicy } = await import("@/lib/api/route-policy")
         const route = withPolicy({ auth: "api_key_or_session", apiQuota: "alias" }, handler)
         const request = new Request("http://localhost/api/v1/me", {
             headers: { authorization: "Bearer ak_invalid" },

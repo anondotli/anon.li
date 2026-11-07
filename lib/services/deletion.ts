@@ -9,7 +9,7 @@
 
 import type { Prisma } from "@prisma/client"
 
-import { ServiceUnavailableError, ValidationError } from "@/lib/api-error-utils"
+import { ServiceUnavailableError, ValidationError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { eraseUserDrops } from "@/lib/services/erasure"
@@ -46,8 +46,8 @@ async function cancelStripeSubscriptions(
     })
     if (subscriptions.length === 0) return
 
-    // Loaded lazily: lib/stripe throws at import time without billing env.
-    const { stripe } = await import("@/lib/stripe")
+    // Loaded lazily: lib/billing/stripe throws at import time without billing env.
+    const { stripe } = await import("@/lib/billing/stripe")
 
     for (const subscription of subscriptions) {
         const providerSubscriptionId = subscription.providerSubscriptionId!

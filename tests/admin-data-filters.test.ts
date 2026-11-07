@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 
 const mocks = vi.hoisted(() => ({ decrypt: vi.fn((value: string) => `plain:${value}`) }))
 
-vi.mock("@/lib/report-crypto", () => ({ safeDecryptReportKey: mocks.decrypt }))
+vi.mock("@/lib/crypto/report-encryption", () => ({ safeDecryptReportKey: mocks.decrypt }))
 vi.mock("@/lib/prisma", () => {
     const model = () => ({ findMany: vi.fn(), count: vi.fn() })
     return {
@@ -27,7 +27,6 @@ vi.mock("@/lib/prisma", () => {
     }
 })
 
-import { ADMIN_PAGE_SIZE } from "@/lib/admin/constants"
 import {
     getAdminApiKeys,
     getAdminAuditLogs,
@@ -38,6 +37,7 @@ import {
     getAdminTakedowns,
     getAdminUsers,
 } from "@/lib/data/admin"
+import { ADMIN_PAGE_SIZE } from "@/lib/data/admin-constants"
 import { prisma } from "@/lib/prisma"
 
 type Model = { findMany: Mock; count: Mock }

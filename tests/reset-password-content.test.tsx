@@ -26,7 +26,7 @@ vi.mock("next/link", () => ({
     ),
 }))
 
-vi.mock("@/lib/auth-client", () => ({
+vi.mock("@/lib/auth/client", () => ({
     authClient: {
         resetPassword: authMocks.resetPassword,
     },

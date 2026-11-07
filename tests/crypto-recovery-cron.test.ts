@@ -37,12 +37,12 @@ vi.mock("@/lib/data/crypto-payment", () => ({
     expireCryptoInvoice: expireInvoice,
     getRecoverableCryptoInvoices: getInvoices,
 }))
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     sendCryptoInvoiceExpiredEmail: sendExpiredEmail,
     sendCryptoInvoiceReminderEmail: sendReminderEmail,
 }))
 
-import { handleCryptoRecoveryCron } from "@/lib/services/cron-crypto-recovery"
+import { handleCryptoRecoveryCron } from "@/lib/services/cron/crypto-recovery"
 
 const expiredInvoice = {
     id: "invoice-1",

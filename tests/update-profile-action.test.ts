@@ -4,7 +4,7 @@ const updateProfile = vi.fn()
 const revalidatePath = vi.fn()
 const runSecureAction = vi.fn()
 
-vi.mock("@/lib/safe-action", () => ({ runSecureAction }))
+vi.mock("@/lib/api/safe-action", () => ({ runSecureAction }))
 vi.mock("@/lib/services/user", () => ({ UserService: { updateProfile } }))
 vi.mock("next/cache", () => ({ revalidatePath }))
 

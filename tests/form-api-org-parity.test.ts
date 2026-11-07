@@ -27,7 +27,7 @@ const getFormOwnerEntitlements = vi.fn()
 const checkVaultIdentity = vi.fn()
 const vaultIdentityErrorResponse = vi.fn()
 
-vi.mock("@/lib/route-policy", () => ({
+vi.mock("@/lib/api/route-policy", () => ({
     withPolicy:
         (_policy: unknown, handler: (ctx: TestContext & { request: Request }) => Promise<Response>) =>
         (request: Request) =>
@@ -40,10 +40,10 @@ vi.mock("@/lib/route-policy", () => ({
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma }))
-vi.mock("@/lib/services/form", () => ({
+vi.mock("@/lib/services/form/service", () => ({
     FormService: { listForms, createForm, countCurrentMonthSubmissions },
 }))
-vi.mock("@/lib/services/form-entitlements", () => ({ getFormOwnerEntitlements }))
+vi.mock("@/lib/services/form/entitlements", () => ({ getFormOwnerEntitlements }))
 vi.mock("@/lib/vault/identity", () => ({ checkVaultIdentity, vaultIdentityErrorResponse }))
 
 const VAULT_ID = "cmau000000000000000000001"

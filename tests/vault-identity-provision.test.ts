@@ -12,10 +12,10 @@ const { readVaultApiData, provisionIdentityKeypair, recoverIdentityPrivateKey } 
     recoverIdentityPrivateKey: vi.fn(),
 }))
 
-vi.mock("@/lib/vault/client", () => ({ readVaultApiData }))
+vi.mock("@/lib/vault/api.client", () => ({ readVaultApiData }))
 vi.mock("@/lib/vault/identity-keypair", () => ({ provisionIdentityKeypair, recoverIdentityPrivateKey }))
 
-import { ensureIdentityKeypair } from "@/lib/vault/identity-keys-client"
+import { ensureIdentityKeypair } from "@/lib/vault/identity-keys.client"
 
 const vaultKey = {} as unknown as CryptoKey
 

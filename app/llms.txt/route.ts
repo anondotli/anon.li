@@ -1,7 +1,7 @@
 import { docsConfig } from "@/config/docs"
 import { BUSINESS_SEAT_PRICE } from "@/config/plans"
-import { getAllFilesFrontMatter, type FrontMatter } from "@/lib/mdx"
-import { getPublicPricingCatalog } from "@/lib/public-pricing"
+import { getPublicPricingCatalog } from "@/lib/billing/public-pricing"
+import { getAllFilesFrontMatter, type FrontMatter } from "@/lib/content/mdx"
 
 // Generated at build time from the same sources as the site (plan config,
 // docs navigation, blog frontmatter) so prices and page lists can't drift.

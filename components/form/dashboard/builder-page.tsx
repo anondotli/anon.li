@@ -41,16 +41,16 @@ import { Textarea } from "@/components/ui/textarea"
 import { UpgradeRequiredDialog } from "@/components/upgrade/upgrade-required-dialog"
 import { useVault } from "@/components/vault/vault-provider"
 import type { FormEntitlements } from "@/config/plans"
-import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
-import { authClient } from "@/lib/auth-client"
+import { authClient } from "@/lib/auth/client"
 import { generateKeypair } from "@/lib/crypto/asymmetric"
+import type { UpgradeRequiredDetails } from "@/lib/errors"
 import {
     FormSchemaDoc,
     EMPTY_FORM_SCHEMA,
     serializeSchema,
     withFormMeta,
     type FormSchemaDoc as FormSchemaDocType,
-} from "@/lib/form-schema"
+} from "@/lib/form/schema"
 import { cn } from "@/lib/utils"
 import { wrapVaultPayload, base64UrlToArrayBuffer } from "@/lib/vault/crypto"
 

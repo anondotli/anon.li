@@ -5,21 +5,15 @@ import util from "util"
 import { Prisma } from "@prisma/client"
 import { z } from "zod"
 
-import {
-    ValidationError,
-    NotFoundError,
-    ForbiddenError,
-    ConflictError,
-    ServiceUnavailableError,
-} from "@/lib/api-error-utils"
+import { trackServerEvent } from "@/lib/analytics/posthog.server"
+import { ownerWhere, assertCanAccess, assertCanManage, isWithinScope, type OwnerScope } from "@/lib/auth/ownership"
+import { getPlanLimits, assertOrgPlanActive } from "@/lib/billing/limits"
+import { generateDkimKeys } from "@/lib/crypto/dkim"
+import { encryptField } from "@/lib/crypto/field-encryption"
 import { getOrgLimitContext } from "@/lib/data/auth"
 import { getUserById } from "@/lib/data/user"
-import { generateDkimKeys } from "@/lib/dkim"
-import { encryptField } from "@/lib/field-encryption"
-import { getPlanLimits, assertOrgPlanActive } from "@/lib/limits"
+import { ValidationError, NotFoundError, ForbiddenError, ConflictError, ServiceUnavailableError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
-import { ownerWhere, assertCanAccess, assertCanManage, isWithinScope, type OwnerScope } from "@/lib/ownership"
-import { trackServerEvent } from "@/lib/posthog.server"
 import { prisma } from "@/lib/prisma"
 import { audit } from "@/lib/services/audit"
 

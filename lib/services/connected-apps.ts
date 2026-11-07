@@ -1,6 +1,6 @@
 import "server-only"
 
-import { NotFoundError } from "@/lib/api-error-utils"
+import { NotFoundError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 

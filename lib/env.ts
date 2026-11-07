@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { parseHttpsOrLoopbackHttpUrl } from "@/lib/url-safety"
+import { parseHttpsOrLoopbackHttpUrl } from "@/lib/infra/url-safety"
 
 /**
  * Environment variable validation using Zod

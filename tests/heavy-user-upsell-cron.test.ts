@@ -10,8 +10,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 
 import { ALIAS_PLANS, BUNDLE_PLANS, PLAN_ENTITLEMENTS } from "@/config/plans"
 import { getHeavyFreeUsers } from "@/lib/data/user"
-import { sendPowerUserUpsellEmail } from "@/lib/resend"
-import { handleHeavyUserUpsellCron } from "@/lib/services/cron-heavy-user-upsell"
+import { sendPowerUserUpsellEmail } from "@/lib/email/send"
+import { handleHeavyUserUpsellCron } from "@/lib/services/cron/heavy-user-upsell"
 
 const { redisGet, redisSet } = vi.hoisted(() => ({
     redisGet: vi.fn(),
@@ -29,7 +29,7 @@ vi.mock("@/lib/data/user", () => ({
     getHeavyFreeUsers: vi.fn(),
 }))
 
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     sendPowerUserUpsellEmail: vi.fn(),
 }))
 

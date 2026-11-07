@@ -12,7 +12,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog"
-import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
+import type { UpgradeRequiredDetails } from "@/lib/errors"
 
 interface UpgradeRequiredDialogProps {
     open: boolean

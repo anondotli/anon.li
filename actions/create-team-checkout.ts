@@ -3,14 +3,14 @@
 import { redirect } from "next/navigation"
 
 import { BUSINESS_PLAN } from "@/config/plans"
-import { ConflictError, ServiceUnavailableError, ValidationError } from "@/lib/api-error-utils"
-import { isOrgScope } from "@/lib/ownership"
-import { trackServerEvent } from "@/lib/posthog.server"
+import { trackServerEvent } from "@/lib/analytics/posthog.server"
+import { runScopedAction } from "@/lib/api/safe-action"
+import { isOrgScope } from "@/lib/auth/ownership"
+import { stripe } from "@/lib/billing/stripe"
+import { activeTeamSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
+import { ConflictError, ServiceUnavailableError, ValidationError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
-import { runScopedAction } from "@/lib/safe-action"
-import { recentDunningWhere } from "@/lib/services/billing-dunning"
-import { stripe } from "@/lib/stripe"
-import { activeTeamSubscriptionWhere } from "@/lib/subscription-entitlement"
+import { recentDunningWhere } from "@/lib/services/billing/dunning"
 
 interface TeamCheckoutParams {
     frequency: "monthly" | "yearly"

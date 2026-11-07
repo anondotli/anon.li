@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 
-import type { DocHeading } from "@/lib/heading-slug"
+import type { DocHeading } from "@/lib/content/heading-slug"
 import { cn } from "@/lib/utils"
 
 interface DocsTableOfContentsProps {

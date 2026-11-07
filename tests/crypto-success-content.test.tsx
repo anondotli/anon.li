@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { isInternalCryptoFailureStatus, isInternalCryptoReviewStatus } from "@/lib/crypto-payment-status"
+import { isInternalCryptoFailureStatus, isInternalCryptoReviewStatus } from "@/lib/billing/crypto-payment-status"
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
 

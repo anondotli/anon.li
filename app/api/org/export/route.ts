@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server"
 
+import { withPolicy } from "@/lib/api/route-policy"
 import { buildOrgDataExport } from "@/lib/data/org-export"
 import { createLogger } from "@/lib/logger"
-import { withPolicy } from "@/lib/route-policy"
 import { audit } from "@/lib/services/audit"
 
 const logger = createLogger("OrgExportAPI")

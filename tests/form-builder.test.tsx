@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { FormSchemaDoc } from "@/lib/form-schema"
+import type { FormSchemaDoc } from "@/lib/form/schema"
 
 const actionMocks = vi.hoisted(() => ({
     createFormAction: vi.fn(),
@@ -58,7 +58,7 @@ vi.mock("@/lib/vault/crypto", () => ({
     wrapVaultPayload: vi.fn(),
 }))
 
-vi.mock("@/lib/crypto.client", () => ({
+vi.mock("@/lib/crypto/service.client", () => ({
     cryptoService: {
         generateSalt: () => "A".repeat(43),
         arrayBufferToBase64Url: () => "V".repeat(43),
@@ -378,7 +378,7 @@ describe("FormBuilderPage", () => {
 
     it("creates a form whose schema still has a blank embedded title", async () => {
         const { buildFormInput } = await import("@/components/form/dashboard/form-input")
-        const { EMPTY_FORM_SCHEMA } = await import("@/lib/form-schema")
+        const { EMPTY_FORM_SCHEMA } = await import("@/lib/form/schema")
 
         // A brand-new form on the Build tab: the intro title is filled in, but the
         // schema state is still EMPTY_FORM_SCHEMA with title "".

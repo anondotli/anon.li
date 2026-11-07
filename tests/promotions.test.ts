@@ -12,7 +12,7 @@ vi.mock("@/lib/prisma", () => ({
 }))
 
 import { getActivePromotion } from "@/config/promotions"
-import { getPromotionForUser } from "@/lib/promotions"
+import { getPromotionForUser } from "@/lib/billing/promotions"
 
 const START = Date.parse("2026-11-01T00:00:00Z")
 const END = Date.parse("2026-12-06T23:59:00Z")

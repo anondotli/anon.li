@@ -4,7 +4,7 @@ import { ChevronLeft } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { signOutWithVaultCleanup } from "@/lib/vault/client"
+import { signOutWithVaultCleanup } from "@/lib/vault/api.client"
 
 export function LogoutButton() {
     return (

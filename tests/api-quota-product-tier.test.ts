@@ -24,9 +24,9 @@ const limiters = vi.hoisted(() => {
     }
 })
 
-vi.mock("@/lib/rate-limit", () => ({ monthlyApiLimiters: limiters }))
+vi.mock("@/lib/infra/rate-limit", () => ({ monthlyApiLimiters: limiters }))
 
-import { checkApiQuota, readApiQuota } from "@/lib/api-rate-limit"
+import { checkApiQuota, readApiQuota } from "@/lib/api/quota"
 
 const future = new Date(Date.now() + 20 * 86_400_000)
 const dropProUser = {

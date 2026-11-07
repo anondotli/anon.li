@@ -16,7 +16,7 @@ import {
     isValidCryptoInterval,
     isValidCryptoProduct,
     isValidCryptoTier,
-} from "@/lib/crypto-prices"
+} from "@/lib/billing/crypto-prices"
 
 describe("crypto-prices", () => {
     describe("isValidCryptoProduct", () => {

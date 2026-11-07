@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { type FormFieldType, type AddressValue, formatAddress, isBlankObject } from "@/lib/form-schema"
+import { type FormFieldType, type AddressValue, formatAddress, isBlankObject } from "@/lib/form/schema"
 
 // Canonical byte formatter — single source of truth in lib/format.
 export { formatBytes } from "@/lib/format"

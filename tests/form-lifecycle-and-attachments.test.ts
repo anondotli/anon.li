@@ -27,15 +27,15 @@ const { prisma, tx, getFormOwnerEntitlements, deleteDrop } = vi.hoisted(() => {
 })
 
 vi.mock("@/lib/prisma", () => ({ prisma }))
-vi.mock("@/lib/services/form-entitlements", () => ({ getFormOwnerEntitlements }))
-vi.mock("@/lib/services/drop", () => ({ DropService: { deleteDrop } }))
+vi.mock("@/lib/services/form/entitlements", () => ({ getFormOwnerEntitlements }))
+vi.mock("@/lib/services/drop/service", () => ({ DropService: { deleteDrop } }))
 vi.mock("@/lib/logger", () => ({
     createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }))
 
-import { hashUploadToken } from "@/lib/services/drop-upload-token"
-import { FormService } from "@/lib/services/form"
-import { revokeFormStagingUpload } from "@/lib/services/form-upload"
+import { hashUploadToken } from "@/lib/services/drop/upload-token"
+import { FormService } from "@/lib/services/form/service"
+import { revokeFormStagingUpload } from "@/lib/services/form/upload"
 
 const schemaJson = JSON.stringify({
     version: 1,

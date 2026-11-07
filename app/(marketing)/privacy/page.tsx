@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import { LegalDocumentPage } from "@/components/marketing/legal-document-page"
 import { getClaimsByIds } from "@/config/claims"
 import { buildOpenGraph } from "@/config/open-graph"
-import { getFile } from "@/lib/mdx"
+import { getFile } from "@/lib/content/mdx"
 
 export const metadata: Metadata = {
     title: "Privacy Policy",

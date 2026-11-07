@@ -1,5 +1,5 @@
 import { siteConfig } from "@/config/site"
-import { MARKDOWN_INTERNAL_PATH } from "@/lib/markdown-negotiation"
+import { MARKDOWN_INTERNAL_PATH } from "@/lib/content/markdown-negotiation"
 
 export const dynamic = "force-static"
 

@@ -3,23 +3,23 @@ import { toast } from "sonner"
 
 import { useOptionalVault } from "@/components/vault/vault-provider"
 import { DROP_FEATURES, GUEST_MAX_FILES_PER_DROP, PLAN_ENTITLEMENTS } from "@/config/plans"
-import { analytics } from "@/lib/analytics"
-import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
+import { analytics } from "@/lib/analytics/events"
 import { pMapLimit } from "@/lib/async-utils"
-import { authClient } from "@/lib/auth-client"
+import { authClient } from "@/lib/auth/client"
 import { DROP_PASSWORD_MIN_LENGTH } from "@/lib/constants"
-import { cryptoService, CryptoConfig, calculateEncryptedSize } from "@/lib/crypto.client"
-import { getUploadFilePath } from "@/lib/drop-file-selection"
+import { cryptoService, CryptoConfig, calculateEncryptedSize } from "@/lib/crypto/service.client"
 import {
     createDrop,
     addFileToDrop,
     uploadChunk,
     finishDrop,
     UpgradeRequiredClientError,
-} from "@/lib/drop.actions.client"
-import { createGuestDrop, addFileToGuestDrop, finishGuestDrop, abortGuestFileUpload } from "@/lib/drop.actions.guest"
+} from "@/lib/drop/actions.client"
+import { getUploadFilePath } from "@/lib/drop/file-selection"
+import { createGuestDrop, addFileToGuestDrop, finishGuestDrop, abortGuestFileUpload } from "@/lib/drop/guest-actions"
+import type { UpgradeRequiredDetails } from "@/lib/errors"
 import { extractStoredKeyMaterial } from "@/lib/vault/crypto"
-import { upsertCachedWrappedDropKey } from "@/lib/vault/drop-keys-client"
+import { upsertCachedWrappedDropKey } from "@/lib/vault/drop-keys.client"
 
 type UploadPhase = "idle" | "encrypting" | "uploading" | "finalizing" | "complete" | "error"
 

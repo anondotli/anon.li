@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
+import * as storage from "@/lib/infra/storage"
 import { prisma } from "@/lib/prisma"
-import { DropCleanupService } from "@/lib/services/drop-cleanup"
-import { deleteDropFileAndReleaseQuota, deleteDropFilesAndReleaseQuota } from "@/lib/services/drop-storage"
-import * as storage from "@/lib/storage"
+import { DropCleanupService } from "@/lib/services/drop/cleanup"
+import { deleteDropFileAndReleaseQuota, deleteDropFilesAndReleaseQuota } from "@/lib/services/drop/storage"
 
 // Mock prisma
 vi.mock("@/lib/prisma", () => ({
@@ -31,7 +31,7 @@ vi.mock("@/lib/prisma", () => ({
 }))
 
 // Mock storage
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/infra/storage", () => ({
     abortMultipartUpload: vi.fn(),
     deleteObject: vi.fn(),
     deleteObjects: vi.fn(),
@@ -39,7 +39,7 @@ vi.mock("@/lib/storage", () => ({
 }))
 
 // Mock drop-storage
-vi.mock("@/lib/services/drop-storage", () => ({
+vi.mock("@/lib/services/drop/storage", () => ({
     deleteDropFileAndReleaseQuota: vi.fn().mockResolvedValue({
         storageKey: "claimed-key",
         s3UploadId: null,

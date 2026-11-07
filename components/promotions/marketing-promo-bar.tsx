@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 
 import { PromoBar } from "@/components/promotions/promo-bar"
 import { getActivePromotion, type Promotion } from "@/config/promotions"
-import { authClient } from "@/lib/auth-client"
+import { authClient } from "@/lib/auth/client"
 
 /**
  * Site-wide offer strip for the statically prerendered marketing pages, so it

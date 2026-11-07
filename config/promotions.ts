@@ -8,7 +8,7 @@
  * (card) checkout accepts promotion codes; crypto checkout does not.
  *
  * Client-safe: no server imports. Who may see a promotion (never paying
- * customers) is decided server-side in `lib/promotions.ts`.
+ * customers) is decided server-side in `lib/billing/promotions.ts`.
  */
 
 export interface Promotion {

@@ -10,13 +10,13 @@ const { formFindUnique, sendEmail } = vi.hoisted(() => ({
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: { form: { findUnique: formFindUnique } } }))
-vi.mock("@/lib/resend", () => ({ sendEmail }))
+vi.mock("@/lib/email/send", () => ({ sendEmail }))
 vi.mock("@/lib/data/organization", () => ({ getOrgAdminEmails: vi.fn() }))
-vi.mock("@/components/email/form-submission", () => ({
+vi.mock("@/lib/email/templates/form-submission", () => ({
     FormSubmissionNotificationEmail: (props: unknown) => ({ props }),
 }))
 
-import { notifyFormSubmission } from "@/lib/services/form-notifications"
+import { notifyFormSubmission } from "@/lib/services/form/notifications"
 
 describe("notifyFormSubmission", () => {
     beforeEach(() => {

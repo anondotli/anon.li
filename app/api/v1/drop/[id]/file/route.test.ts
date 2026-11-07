@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 
 // Minimal mocks to prevent side-effects during import
 vi.mock("@/auth", () => ({ auth: vi.fn() }))
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     getResendClient: vi.fn(),
     sendWelcomeEmail: vi.fn(),
     sendSubscriptionCanceledEmail: vi.fn(),
@@ -21,7 +21,7 @@ vi.mock("@/lib/resend", () => ({
     sendCryptoPaymentConfirmationEmail: vi.fn(),
     sendCryptoRenewalReminderEmail: vi.fn(),
 }))
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit: vi.fn().mockResolvedValue(null),
     getClientIp: vi.fn().mockResolvedValue("127.0.0.1"),
     rateLimiters: {},
@@ -31,13 +31,13 @@ vi.mock("@/lib/rate-limit", () => ({
         dropPro: null,
     },
 }))
-vi.mock("@/lib/services/drop", () => ({
+vi.mock("@/lib/services/drop/service", () => ({
     DropService: {
         addFile: vi.fn(),
         rollbackProvisionedFile: vi.fn(),
     },
 }))
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/infra/storage", () => ({
     abortMultipartUpload: vi.fn(),
     buildMultipartUploadParts: vi.fn((encryptedSize: number, chunkSize: number, chunkCount: number) =>
         Array.from({ length: chunkCount }, (_, index) => ({
@@ -49,7 +49,7 @@ vi.mock("@/lib/storage", () => ({
     getChunkPresignedUrls: vi.fn(),
     getPresignedDownloadUrl: vi.fn(),
 }))
-vi.mock("@/lib/csrf", () => ({ validateCsrf: vi.fn() }))
+vi.mock("@/lib/auth/csrf", () => ({ validateCsrf: vi.fn() }))
 
 vi.mock("@/lib/data/auth", () => ({
     getAuthUserState: vi.fn().mockResolvedValue({
@@ -69,7 +69,7 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/api-rate-limit", () => ({
+vi.mock("@/lib/api/quota", () => ({
     checkApiQuota: vi.fn().mockResolvedValue({
         success: true,
         limit: 500,
@@ -91,7 +91,7 @@ vi.mock("@/lib/api-rate-limit", () => ({
     createRateLimitHeaders: vi.fn().mockReturnValue(new Headers()),
 }))
 
-vi.mock("@/lib/limits", () => ({
+vi.mock("@/lib/billing/limits", () => ({
     getDropLimits: vi.fn().mockReturnValue({
         maxStorage: 5 * 1024 * 1024 * 1024,
         maxExpiry: 3,
@@ -101,7 +101,7 @@ vi.mock("@/lib/limits", () => ({
 }))
 
 import { auth } from "@/auth"
-import { validateCsrf } from "@/lib/csrf"
+import { validateCsrf } from "@/lib/auth/csrf"
 import { prisma } from "@/lib/prisma"
 
 describe("POST /api/v1/drop/[id]/file validation", () => {
@@ -165,8 +165,8 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
 
     it("should pass validation for a multi-chunk upload with GCM encryption overhead", async () => {
         const { POST } = await import("./route")
-        const { DropService } = await import("@/lib/services/drop")
-        const { buildMultipartUploadParts, getChunkPresignedUrls } = await import("@/lib/storage")
+        const { DropService } = await import("@/lib/services/drop/service")
+        const { buildMultipartUploadParts, getChunkPresignedUrls } = await import("@/lib/infra/storage")
         ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
         ;(DropService.addFile as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             storageKey: "test-key",
@@ -199,8 +199,8 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
 
     it("rolls back the file reservation if URL signing fails", async () => {
         const { POST } = await import("./route")
-        const { DropService } = await import("@/lib/services/drop")
-        const { getChunkPresignedUrls } = await import("@/lib/storage")
+        const { DropService } = await import("@/lib/services/drop/service")
+        const { getChunkPresignedUrls } = await import("@/lib/infra/storage")
         ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
         ;(DropService.addFile as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             storageKey: "test-key",

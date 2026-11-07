@@ -1,10 +1,10 @@
 # Analytics event catalog
 
-PostHog is the single source of truth for product and revenue metrics (project: anon.li, EU). This catalog documents every server-side event, where it is emitted, and its properties. Server events are authoritative (ad-blocker-proof); client-side events in `lib/analytics.ts` cover in-page UX signals only.
+PostHog is the single source of truth for product and revenue metrics (project: anon.li, EU). This catalog documents every server-side event, where it is emitted, and its properties. Server events are authoritative (ad-blocker-proof); client-side events in `lib/analytics/events.ts` cover in-page UX signals only.
 
 **Conventions**
 
-- Server events go through `trackServerEvent(distinctId, event, properties)` (`lib/posthog.server.ts`) — capture + flush-after-response in one call.
+- Server events go through `trackServerEvent(distinctId, event, properties)` (`lib/analytics/posthog.server.ts`) — capture + flush-after-response in one call.
 - `distinctId` is always the internal user id (or organization id when the user is gone — org-scoped billing events).
 - Properties are auto-sanitized by the logger's redaction before sending. Never add emails, tokens, or free-text user content to properties.
 - Events are emitted **after** the DB transaction commits, never inside it.
@@ -79,7 +79,7 @@ NOWPayments confirmed payment (fires alongside `subscription_activated` with `pr
 
 Invoice expired unpaid. Emitted from the webhook (`expired` status) **and** the recovery cron (invoices NOWPayments never calls back about). `source` distinguishes them.
 
-- Sites: NOWPayments webhook; `lib/services/cron-crypto-recovery.ts`
+- Sites: NOWPayments webhook; `lib/services/cron/crypto-recovery.ts`
 - Properties: `product`, `tier`, `amount`, `order_id`, `source` ("webhook"|"cron")
 
 ## Product events
@@ -88,12 +88,12 @@ Invoice expired unpaid. Emitted from the webhook (`expired` status) **and** the 
 
 A user row was created (email-verified or OAuth). Historical rows were backfilled once with `backfill: true` and original timestamps.
 
-- Site: `lib/auth.ts` `databaseHooks.user.create.after`
+- Site: `lib/auth/server.ts` `databaseHooks.user.create.after`
 - Properties: none (signup method is not reliably known at hook time)
 
 ### `form_created`
 
-- Site: `lib/services/form.ts` `FormService.createForm`
+- Site: `lib/services/form/service.ts` `FormService.createForm`
 - Properties: `form_id`, `has_file_uploads`, `is_org_form`
 
 ### `domain_added`
@@ -105,14 +105,14 @@ A custom alias domain row was created (verification is a later step, not tracked
 
 ### `team_created`
 
-- Site: `lib/auth.ts` `afterCreateOrganization` organization hook
+- Site: `lib/auth/server.ts` `afterCreateOrganization` organization hook
 - Properties: `team_id`
 
 ### `seat_added`
 
 A member joined an organization (invitation accepted).
 
-- Site: `lib/auth.ts` `afterAddMember` organization hook
+- Site: `lib/auth/server.ts` `afterAddMember` organization hook
 - Properties: `team_id`, `role`
 
 ## Operational snapshot
@@ -121,7 +121,7 @@ A member joined an organization (invitation accepted).
 
 Emitted daily by `/api/cron/business-snapshot`. Dashboard source for MRR and alias-active users (DB facts, not user events). `distinctId` is the constant `"business_metrics"`.
 
-- Site: `lib/services/cron-business-snapshot.ts`
+- Site: `lib/services/cron/business-snapshot.ts`
 - Properties: `mrr_usd` (book MRR: active subscriptions × plan list prices from `config/plans.ts`, yearly ÷ 12, business = seat price × seats; Stripe settles EUR but book MRR is the operational USD metric), `alias_active_users_30d` (distinct owners of aliases with `last_email_at` in the last 30 days), `active_subscriptions`, `total_registered_users`, `snapshot_date`
 
 ## CEO Friday Review (dashboard)

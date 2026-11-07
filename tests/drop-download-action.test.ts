@@ -14,7 +14,7 @@ vi.mock("next/headers", () => ({
     headers: vi.fn().mockResolvedValue(new Headers({ "user-agent": "vitest" })),
 }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit,
     getClientIp: vi.fn().mockResolvedValue("127.0.0.1"),
     rateLimiters: {},
@@ -30,16 +30,16 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/services/drop", () => ({
+vi.mock("@/lib/services/drop/service", () => ({
     DropService: { consumeDownload },
 }))
 
-vi.mock("@/lib/services/drop-recipient", () => ({
+vi.mock("@/lib/services/drop/recipient", () => ({
     resolveDownloadAccess,
     recordAccessEvent: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/infra/storage", () => ({
     abortMultipartUpload: vi.fn(),
     buildMultipartUploadParts: vi.fn(),
     getChunkPresignedUrls: vi.fn(),

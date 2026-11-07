@@ -3,8 +3,8 @@ import { notFound } from "next/navigation"
 
 import { FormSubmissionPage } from "@/components/form/public/submission-page"
 import { siteConfig } from "@/config/site"
-import { NotFoundError } from "@/lib/api-error-utils"
-import { FormService } from "@/lib/services/form"
+import { NotFoundError } from "@/lib/errors"
+import { FormService } from "@/lib/services/form/service"
 
 interface PageProps {
     params: Promise<{ id: string }>

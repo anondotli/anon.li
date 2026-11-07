@@ -18,9 +18,9 @@ vi.mock("@/lib/prisma", () => ({
         session: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
     },
 }))
-vi.mock("@/lib/resend", () => ({ sendDropExpiringEmail: mocks.sendDropExpiringEmail }))
-vi.mock("@/lib/drop-utils", () => ({ cleanupExpiredSessions: vi.fn().mockResolvedValue(0) }))
-vi.mock("@/lib/services/drop-cleanup", () => ({
+vi.mock("@/lib/email/send", () => ({ sendDropExpiringEmail: mocks.sendDropExpiringEmail }))
+vi.mock("@/lib/drop/utils", () => ({ cleanupExpiredSessions: vi.fn().mockResolvedValue(0) }))
+vi.mock("@/lib/services/drop/cleanup", () => ({
     DropCleanupService: {
         cleanupExpiredDrops: vi.fn().mockResolvedValue(emptyTask),
         cleanupIncompleteUploads: vi.fn().mockResolvedValue(emptyTask),
@@ -30,14 +30,14 @@ vi.mock("@/lib/services/drop-cleanup", () => ({
         cleanupIncompleteFiles: vi.fn().mockResolvedValue(emptyTask),
     },
 }))
-vi.mock("@/lib/services/form-cleanup", () => ({
+vi.mock("@/lib/services/form/cleanup", () => ({
     FormCleanupService: {
         cleanupExpiredSubmissions: vi.fn().mockResolvedValue(emptyTask),
         cleanupDeletedForms: vi.fn().mockResolvedValue(emptyTask),
         cleanupOldUsageEvents: vi.fn().mockResolvedValue(emptyTask),
     },
 }))
-vi.mock("@/lib/cron-lock", () => ({
+vi.mock("@/lib/infra/cron-lock", () => ({
     withCronLock: vi.fn(async (_name: string, _ttl: number, fn: () => unknown) => fn()),
 }))
 

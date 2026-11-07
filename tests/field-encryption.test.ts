@@ -2,7 +2,7 @@ import crypto from "crypto"
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
-import { encryptField } from "@/lib/field-encryption"
+import { encryptField } from "@/lib/crypto/field-encryption"
 
 // 32 bytes as 64 hex chars.
 const TEST_KEY_HEX = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"

@@ -20,15 +20,15 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-import { UpgradeRequiredError } from "@/lib/api-error-utils"
-import { assertOrgPlanActive, getPlanLimits } from "@/lib/limits"
-import { FREE_TEAM_MEMBER_LIMIT, getOrgSeatLimit, getOrgSeatUsage } from "@/lib/org-seats"
+import { assertOrgPlanActive, getPlanLimits } from "@/lib/billing/limits"
 import {
     activeTeamSubscriptionWhere,
     entitlingSubscriptionWhere,
     isEntitlingSubscription,
     SUBSCRIPTION_ACCESS_GRACE_MS,
-} from "@/lib/subscription-entitlement"
+} from "@/lib/billing/subscription-entitlement"
+import { UpgradeRequiredError } from "@/lib/errors"
+import { FREE_TEAM_MEMBER_LIMIT, getOrgSeatLimit, getOrgSeatUsage } from "@/lib/org/seats"
 
 const NOW = Date.UTC(2026, 9, 10, 12)
 const hoursAgo = (h: number) => new Date(NOW - h * 3_600_000)

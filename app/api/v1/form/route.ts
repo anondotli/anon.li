@@ -5,12 +5,12 @@
 
 import { z } from "zod"
 
-import { UpgradeRequiredError } from "@/lib/api-error-utils"
-import { apiError, apiList, apiSuccess, ErrorCodes, zodErrorToDetails } from "@/lib/api-response"
+import { apiError, apiList, apiSuccess, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
+import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { UpgradeRequiredError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
-import { withPolicy, scopeFromContext } from "@/lib/route-policy"
-import { FormService } from "@/lib/services/form"
-import { getFormOwnerEntitlements } from "@/lib/services/form-entitlements"
+import { getFormOwnerEntitlements } from "@/lib/services/form/entitlements"
+import { FormService } from "@/lib/services/form/service"
 import { createFormSchema, listFormsQuerySchema } from "@/lib/validations/form"
 import { checkVaultIdentity, vaultIdentityErrorResponse } from "@/lib/vault/identity"
 import { vaultGenerationSchema, vaultIdSchema, wrappedFormKeySchema } from "@/lib/vault/validation"

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 
 import { auth } from "@/auth"
 import { AcceptInvitationClient } from "@/components/organization/accept-invitation-client"
-import { requiresTwoFactorChallenge } from "@/lib/access-policy"
+import { requiresTwoFactorChallenge } from "@/lib/auth/access-policy"
 
 interface PageProps {
     params: Promise<{ id: string }>

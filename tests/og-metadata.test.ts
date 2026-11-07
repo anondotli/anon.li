@@ -5,14 +5,14 @@ vi.mock("@/components/form/public/submission-page", () => ({
     FormSubmissionPage: () => null,
 }))
 vi.mock("@/components/drop", () => ({ DropDownloadPage: () => null }))
-vi.mock("@/lib/drop-metadata", () => ({ getPublicDropMetadata: vi.fn() }))
-vi.mock("@/lib/services/form", () => ({
+vi.mock("@/lib/drop/metadata", () => ({ getPublicDropMetadata: vi.fn() }))
+vi.mock("@/lib/services/form/service", () => ({
     FormService: { getPublicForm: vi.fn() },
 }))
 
 import { generateMetadata as dropMetadata } from "@/app/(public)/d/[id]/page"
 import { generateMetadata as formMetadata } from "@/app/(public)/f/[id]/page"
-import { FormService } from "@/lib/services/form"
+import { FormService } from "@/lib/services/form/service"
 
 const getPublicForm = vi.mocked(FormService.getPublicForm)
 

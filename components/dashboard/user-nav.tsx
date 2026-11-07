@@ -12,7 +12,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { signOutWithVaultCleanup } from "@/lib/vault/client"
+import { signOutWithVaultCleanup } from "@/lib/vault/api.client"
 
 interface UserNavProps {
     user: {

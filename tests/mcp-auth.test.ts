@@ -21,7 +21,7 @@ vi.mock("@better-auth/oauth-provider", () => ({
     oauthProviderAuthServerMetadata: () => getOAuthServerMetadata,
 }))
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth/server", () => ({
     auth: { handler: authHandler },
 }))
 

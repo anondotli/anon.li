@@ -7,8 +7,8 @@
  */
 import { describe, expect, it } from "vitest"
 
-import { UpgradeRequiredError } from "@/lib/api-error-utils"
-import { assertOrgPlanActive } from "@/lib/limits"
+import { assertOrgPlanActive } from "@/lib/billing/limits"
+import { UpgradeRequiredError } from "@/lib/errors"
 
 describe("assertOrgPlanActive (purchase-first Teams gate)", () => {
     it("throws a 402 UpgradeRequiredError for an org with no active subscription", () => {

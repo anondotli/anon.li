@@ -1,1 +1,1 @@
-export { getSession as auth } from "@/lib/auth-session"
+export { getSession as auth } from "@/lib/auth/session"

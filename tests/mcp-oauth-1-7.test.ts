@@ -11,7 +11,7 @@ process.env.NEXT_PUBLIC_APP_URL = "https://anon.li"
 const verifyOAuthQueryParams = vi.fn(async (_query: string, _secret: string) => true)
 
 vi.mock("@better-auth/oauth-provider", () => ({ verifyOAuthQueryParams }))
-vi.mock("@/lib/auth", () => ({ auth: { $context: Promise.resolve({ secret: "test-secret" }) } }))
+vi.mock("@/lib/auth/server", () => ({ auth: { $context: Promise.resolve({ secret: "test-secret" }) } }))
 vi.mock("@/lib/prisma", () => ({ prisma: {} }))
 
 describe("MCP resource and issuer", () => {

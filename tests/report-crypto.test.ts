@@ -14,7 +14,7 @@ vi.mock("@/lib/logger", () => ({
     }),
 }))
 
-import { encryptReportKey, safeDecryptReportKey } from "@/lib/report-crypto"
+import { encryptReportKey, safeDecryptReportKey } from "@/lib/crypto/report-encryption"
 
 const TEST_KEY_HEX = "ffeedd ccbbaa99887766554433221100ffeeddccbbaa99887766554433221100".replace(/\s/g, "")
 

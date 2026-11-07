@@ -3,12 +3,8 @@
 import { redirect } from "next/navigation"
 import type Stripe from "stripe"
 
-import { ValidationError } from "@/lib/api-error-utils"
-import { getUserBillingState } from "@/lib/data/user"
-import { createLogger } from "@/lib/logger"
-import { prisma } from "@/lib/prisma"
-import { runSecureAction } from "@/lib/safe-action"
-import { stripe } from "@/lib/stripe"
+import { runSecureAction } from "@/lib/api/safe-action"
+import { stripe } from "@/lib/billing/stripe"
 import {
     getStripePriceId,
     isValidProduct,
@@ -17,7 +13,11 @@ import {
     type Product,
     type Tier,
     type BillingFrequency,
-} from "@/lib/stripe-prices"
+} from "@/lib/billing/stripe-prices"
+import { getUserBillingState } from "@/lib/data/user"
+import { ValidationError } from "@/lib/errors"
+import { createLogger } from "@/lib/logger"
+import { prisma } from "@/lib/prisma"
 
 const logger = createLogger("StripePortal")
 

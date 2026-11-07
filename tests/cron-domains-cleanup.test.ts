@@ -38,14 +38,14 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     sendDomainDeletedEmail,
     sendDomainUnverifiedEmail: vi.fn(),
 }))
 
 vi.mock("@/lib/data/organization", () => ({ getOrgAdminEmails }))
 
-import { cleanupStaleDomains, REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/services/cron-domains"
+import { cleanupStaleDomains, REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/services/cron/domains"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

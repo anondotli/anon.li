@@ -17,12 +17,12 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit,
     rateLimiters: {},
 }))
 
-vi.mock("@/lib/api-rate-limit", () => ({
+vi.mock("@/lib/api/quota", () => ({
     readApiRateLimit,
     readDropApiRateLimit,
     checkApiRateLimit,

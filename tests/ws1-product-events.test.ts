@@ -34,19 +34,19 @@ vi.mock("@/lib/prisma", () => ({
         $transaction: prismaTransaction,
     },
 }))
-vi.mock("@/lib/dkim", () => ({
+vi.mock("@/lib/crypto/dkim", () => ({
     generateDkimKeys: vi.fn().mockResolvedValue({ publicKey: "dkim-pub", privateKey: "dkim-priv" }),
 }))
-vi.mock("@/lib/field-encryption", () => ({
+vi.mock("@/lib/crypto/field-encryption", () => ({
     encryptField: vi.fn((value: string) => `enc:${value}`),
 }))
-vi.mock("@/lib/services/form-entitlements", () => ({
+vi.mock("@/lib/services/form/entitlements", () => ({
     getFormOwnerEntitlements,
 }))
 
-import { personalScope } from "@/lib/ownership"
+import { personalScope } from "@/lib/auth/ownership"
 import { DomainService } from "@/lib/services/domain"
-import { FormService } from "@/lib/services/form"
+import { FormService } from "@/lib/services/form/service"
 
 const scope = personalScope("user-1")
 

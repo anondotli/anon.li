@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { parseProvisionedFileResponse, parseUploadTargetResponse } from "@/lib/drop-upload-response.client"
+import { parseProvisionedFileResponse, parseUploadTargetResponse } from "@/lib/drop/upload-response.client"
 
 describe("drop upload response validation", () => {
     it("accepts exact capability and multipart response shapes", () => {

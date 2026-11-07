@@ -7,7 +7,7 @@ import {
     MAX_DROP_PLAINTEXT_FILE_SIZE,
     MIN_MULTIPART_PART_SIZE,
 } from "@/lib/constants"
-import { plaintextSizeFromEncrypted } from "@/lib/drop-size"
+import { plaintextSizeFromEncrypted } from "@/lib/drop/size"
 import { aesGcmIvSchema } from "@/lib/validations/encoding"
 import { vaultGenerationSchema, vaultIdSchema, wrappedDropKeySchema } from "@/lib/vault/validation"
 

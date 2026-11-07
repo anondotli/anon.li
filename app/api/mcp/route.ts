@@ -10,7 +10,8 @@ import {
 import { instrument } from "@posthog/mcp"
 import { after } from "next/server"
 
-import { auth } from "@/lib/auth"
+import { flushPostHog, getPostHogClient } from "@/lib/analytics/posthog.server"
+import { auth } from "@/lib/auth/server"
 import { createLogger } from "@/lib/logger"
 import { logMcpAnalytics, scrubMcpAnalyticsEvent } from "@/lib/mcp/analytics-log"
 import { isMcpGrantActive, mcpSessionFromClaims, tokenIssuedAt } from "@/lib/mcp/auth"
@@ -29,7 +30,6 @@ import { MCP_OAUTH_SCOPES, getMcpIssuer, getMcpJwksUrl, getMcpResource } from "@
 import { registerAllTools } from "@/lib/mcp/register"
 import { MCP_SERVER_CAPABILITIES, MCP_SERVER_INFO, MCP_SERVER_INSTRUCTIONS } from "@/lib/mcp/server-card"
 import type { McpSession } from "@/lib/mcp/types"
-import { flushPostHog, getPostHogClient } from "@/lib/posthog.server"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 60

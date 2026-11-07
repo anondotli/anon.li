@@ -17,7 +17,7 @@ interface TestPolicyContext {
 
 type TestHandler = (context: TestPolicyContext, routeContext: TestRouteContext) => Promise<Response>
 
-vi.mock("@/lib/route-policy", () => ({
+vi.mock("@/lib/api/route-policy", () => ({
     withPolicy: (_policy: unknown, handler: TestHandler) => (request: Request, routeContext: TestRouteContext) =>
         handler({ request, requestId: "req_test" }, routeContext),
 }))
@@ -28,21 +28,21 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/services/drop", () => ({
+vi.mock("@/lib/services/drop/service", () => ({
     DropService: { consumeDownload },
 }))
 
-vi.mock("@/lib/services/drop-recipient", () => ({
+vi.mock("@/lib/services/drop/recipient", () => ({
     resolveDownloadAccess,
     recordAccessEvent,
 }))
 
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/infra/storage", () => ({
     getPresignedDownloadUrl,
     LIMITED_DROP_PRESIGNED_URL_EXPIRES: 120,
 }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     getClientIp: vi.fn().mockResolvedValue("127.0.0.1"),
 }))
 

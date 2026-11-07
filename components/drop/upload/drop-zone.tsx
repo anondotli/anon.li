@@ -3,7 +3,7 @@
 import { Upload } from "lucide-react"
 import { useState, useRef, useEffect } from "react"
 
-import { extractFilesFromDataTransfer, prepareSelectedFiles } from "@/lib/drop-file-selection"
+import { extractFilesFromDataTransfer, prepareSelectedFiles } from "@/lib/drop/file-selection"
 import { formatBytes } from "@/lib/format"
 
 interface DropZoneProps {

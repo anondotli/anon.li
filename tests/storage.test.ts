@@ -17,7 +17,7 @@ describe("storage configuration", () => {
     })
 
     it("signs download URLs against the private R2 S3 endpoint and bucket", async () => {
-        const { getPresignedDownloadUrl } = await import("@/lib/storage")
+        const { getPresignedDownloadUrl } = await import("@/lib/infra/storage")
 
         const presignedUrl = await getPresignedDownloadUrl("drop/file-123", 60)
         const parsedUrl = new URL(presignedUrl)
@@ -31,7 +31,7 @@ describe("storage configuration", () => {
     it("does not require a public bucket endpoint", async () => {
         vi.stubEnv("R2_PUBLIC_ENDPOINT", undefined)
 
-        const { getPresignedDownloadUrl } = await import("@/lib/storage")
+        const { getPresignedDownloadUrl } = await import("@/lib/infra/storage")
         const presignedUrl = await getPresignedDownloadUrl("drop/file-123", 60)
 
         expect(new URL(presignedUrl).origin).toBe("https://account-id.r2.cloudflarestorage.com")
@@ -45,7 +45,7 @@ describe("storage configuration", () => {
         const send = vi.spyOn(clientPrototype, "send").mockResolvedValue({
             $metadata: {},
         })
-        const { deleteObjects } = await import("@/lib/storage")
+        const { deleteObjects } = await import("@/lib/infra/storage")
         const keys = Array.from({ length: 2_500 }, (_, index) => `key-${index}`)
 
         await expect(deleteObjects(keys)).resolves.toEqual([])
@@ -63,7 +63,7 @@ describe("storage configuration", () => {
     it("throws a service-unavailable error when the private S3 endpoint is missing", async () => {
         vi.stubEnv("R2_ENDPOINT", undefined)
 
-        const { getPresignedDownloadUrl } = await import("@/lib/storage")
+        const { getPresignedDownloadUrl } = await import("@/lib/infra/storage")
 
         await expect(getPresignedDownloadUrl("drop/file-123", 60)).rejects.toMatchObject({
             name: "ServiceUnavailableError",
@@ -72,7 +72,7 @@ describe("storage configuration", () => {
     })
 
     it("invalidates cached storage env when config changes in non-production", async () => {
-        const { getPresignedDownloadUrl } = await import("@/lib/storage")
+        const { getPresignedDownloadUrl } = await import("@/lib/infra/storage")
 
         const initialUrl = await getPresignedDownloadUrl("drop/file-123", 60)
         expect(new URL(initialUrl).origin).toBe("https://account-id.r2.cloudflarestorage.com")
@@ -84,7 +84,7 @@ describe("storage configuration", () => {
     })
 
     it("binds every upload URL to the exact encrypted part length", async () => {
-        const { buildMultipartUploadParts, getChunkPresignedUrls } = await import("@/lib/storage")
+        const { buildMultipartUploadParts, getChunkPresignedUrls } = await import("@/lib/infra/storage")
         const chunkSize = 50 * 1024 * 1024
         const finalPlaintextSize = 7 * 1024 * 1024
         const parts = buildMultipartUploadParts(chunkSize + finalPlaintextSize + 32, chunkSize, 2)
@@ -104,7 +104,7 @@ describe("storage configuration", () => {
     })
 
     it("rejects multipart shapes that cannot match the declared encrypted size", async () => {
-        const { buildMultipartUploadParts } = await import("@/lib/storage")
+        const { buildMultipartUploadParts } = await import("@/lib/infra/storage")
 
         expect(() => buildMultipartUploadParts(100, 50 * 1024 * 1024, 2)).toThrow("Invalid multipart upload shape")
     })
@@ -116,7 +116,7 @@ describe("storage configuration", () => {
             $metadata: { httpStatusCode: 404 },
         })
         vi.spyOn(S3Client.prototype, "send").mockRejectedValue(notFound)
-        const { getObjectMetadata } = await import("@/lib/storage")
+        const { getObjectMetadata } = await import("@/lib/infra/storage")
 
         await expect(getObjectMetadata("drop/missing-file")).resolves.toBeNull()
     })
@@ -140,7 +140,7 @@ describe("storage configuration", () => {
     ])("rethrows %s errors while reading object metadata", async (_kind, failure) => {
         const { S3Client } = await import("@aws-sdk/client-s3")
         vi.spyOn(S3Client.prototype, "send").mockRejectedValue(failure)
-        const { getObjectMetadata } = await import("@/lib/storage")
+        const { getObjectMetadata } = await import("@/lib/infra/storage")
 
         await expect(getObjectMetadata("drop/file-123")).rejects.toBe(failure)
     })

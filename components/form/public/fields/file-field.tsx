@@ -4,9 +4,9 @@ import { Upload, X } from "lucide-react"
 import { forwardRef, useImperativeHandle, useRef, useState, useEffect } from "react"
 
 import { Button } from "@/components/ui/button"
-import { getFileIcon } from "@/lib/file-icons"
-import type { FormField } from "@/lib/form-schema"
+import type { FormField } from "@/lib/form/schema"
 import { formatBytes } from "@/lib/format"
+import { getFileIcon } from "@/lib/ui/file-icons"
 import { cn } from "@/lib/utils"
 
 import type { FieldAccessibilityProps, FieldPresentation } from "./types"

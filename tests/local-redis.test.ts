@@ -1,7 +1,7 @@
 import type { Redis } from "@upstash/redis"
 import { describe, expect, it, vi } from "vitest"
 
-import { isLoopbackRedisUrl, withStockRedisScripts } from "@/lib/local-redis"
+import { isLoopbackRedisUrl, withStockRedisScripts } from "@/lib/infra/local-redis"
 
 describe("isLoopbackRedisUrl", () => {
     it.each(["http://localhost:8079", "http://127.0.0.1:8079", "http://[::1]:8079"])("matches %s", (url) => {

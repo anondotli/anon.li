@@ -3,7 +3,8 @@
 import { nanoid } from "nanoid"
 import { redirect } from "next/navigation"
 
-import { ConflictError, ValidationError } from "@/lib/api-error-utils"
+import { trackServerEvent } from "@/lib/analytics/posthog.server"
+import { runSecureAction } from "@/lib/api/safe-action"
 import {
     getCryptoPrice,
     isValidCryptoInterval,
@@ -12,14 +13,13 @@ import {
     type CryptoInterval,
     type CryptoProduct,
     type CryptoTier,
-} from "@/lib/crypto-prices"
+} from "@/lib/billing/crypto-prices"
+import { getNOWPaymentsClient } from "@/lib/billing/nowpayments"
+import { entitlingSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
 import { createCryptoPayment } from "@/lib/data/crypto-payment"
-import { getNOWPaymentsClient } from "@/lib/nowpayments"
-import { trackServerEvent } from "@/lib/posthog.server"
+import { ConflictError, ValidationError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
-import { runSecureAction } from "@/lib/safe-action"
-import { recentDunningWhere } from "@/lib/services/billing-dunning"
-import { entitlingSubscriptionWhere } from "@/lib/subscription-entitlement"
+import { recentDunningWhere } from "@/lib/services/billing/dunning"
 
 interface CryptoCheckoutParams {
     product: CryptoProduct

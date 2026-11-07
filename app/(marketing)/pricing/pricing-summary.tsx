@@ -1,4 +1,4 @@
-import { getPublicPricingCatalog, type PublicPricingPlan } from "@/lib/public-pricing"
+import { getPublicPricingCatalog, type PublicPricingPlan } from "@/lib/billing/public-pricing"
 
 const usdFormatter = new Intl.NumberFormat("en-US", {
     style: "currency",

@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 
-import { validateCronAuth } from "@/lib/cron-auth"
-import { withCronLock } from "@/lib/cron-lock"
+import { validateCronAuth } from "@/lib/infra/cron-auth"
+import { withCronLock } from "@/lib/infra/cron-lock"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 
@@ -36,8 +36,8 @@ async function runCleanup(): Promise<NextResponse> {
     try {
         const now = new Date()
 
-        const { DropCleanupService } = await import("@/lib/services/drop-cleanup")
-        const { FormCleanupService } = await import("@/lib/services/form-cleanup")
+        const { DropCleanupService } = await import("@/lib/services/drop/cleanup")
+        const { FormCleanupService } = await import("@/lib/services/form/cleanup")
 
         const emptyResult = { found: 0, deleted: 0, errors: [] as string[] }
         const taskErrors: string[] = []
@@ -162,7 +162,7 @@ async function runCleanup(): Promise<NextResponse> {
 
                 let sent = false
                 try {
-                    const { sendDropExpiringEmail } = await import("@/lib/resend")
+                    const { sendDropExpiringEmail } = await import("@/lib/email/send")
                     const hoursRemaining = Math.ceil((drop.expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60))
                     const result = await sendDropExpiringEmail(drop.user.email, hoursRemaining)
                     sent = result.success

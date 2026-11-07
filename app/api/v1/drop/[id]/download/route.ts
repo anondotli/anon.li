@@ -5,13 +5,13 @@
 
 import { NextResponse } from "next/server"
 
-import { apiError, ErrorCodes } from "@/lib/api-response"
+import { apiError, ErrorCodes } from "@/lib/api/response"
+import { withPolicy } from "@/lib/api/route-policy"
+import { getClientIp } from "@/lib/infra/rate-limit"
+import { getPresignedDownloadUrl, LIMITED_DROP_PRESIGNED_URL_EXPIRES } from "@/lib/infra/storage"
 import { prisma } from "@/lib/prisma"
-import { getClientIp } from "@/lib/rate-limit"
-import { withPolicy } from "@/lib/route-policy"
-import { DropService } from "@/lib/services/drop"
-import { resolveDownloadAccess, recordAccessEvent } from "@/lib/services/drop-recipient"
-import { getPresignedDownloadUrl, LIMITED_DROP_PRESIGNED_URL_EXPIRES } from "@/lib/storage"
+import { resolveDownloadAccess, recordAccessEvent } from "@/lib/services/drop/recipient"
+import { DropService } from "@/lib/services/drop/service"
 
 interface RouteParams {
     params: Promise<{ id: string }>

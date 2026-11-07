@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { normalizeDropKeyInput } from "@/lib/drop-link"
+import { normalizeDropKeyInput } from "@/lib/drop/link"
 
 const validKey = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJ1234567"
 

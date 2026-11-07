@@ -64,16 +64,16 @@ vi.mock("@/lib/prisma", () => {
     return { prisma: mockPrisma }
 })
 
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/infra/storage", () => ({
     abortMultipartUpload: vi.fn(),
     deleteObject: mockDeleteObject,
 }))
 
-vi.mock("@/lib/services/drop-storage", () => ({
+vi.mock("@/lib/services/drop/storage", () => ({
     deleteDropFilesAndReleaseQuota: mockDeleteDropFilesAndReleaseQuota,
 }))
 
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     sendDowngradeWarningEmail: vi.fn().mockResolvedValue({ success: true }),
     sendResourcesScheduledForRemovalEmail: vi.fn().mockResolvedValue({ success: true }),
     sendResourcesDeletedEmail: vi.fn().mockResolvedValue({ success: true }),
@@ -97,14 +97,14 @@ const mockGetDropLimitsImpl = vi.fn().mockReturnValue({
     features: { downloadLimits: false },
 })
 
-vi.mock("@/lib/limits", () => ({
+vi.mock("@/lib/billing/limits", () => ({
     getPlanLimits: (...args: unknown[]) => mockGetPlanLimitsImpl(...args),
     getRecipientLimit: (...args: unknown[]) => mockGetRecipientLimitImpl(...args),
     getDropLimits: (...args: unknown[]) => mockGetDropLimitsImpl(...args),
 }))
 
 import { prisma } from "@/lib/prisma"
-import { BillingDowngradeService } from "@/lib/services/billing-downgrade"
+import { BillingDowngradeService } from "@/lib/services/billing/downgrade"
 
 const mockUserFindUnique = prisma.user.findUnique as Mock
 const mockUserFindMany = prisma.user.findMany as Mock
@@ -631,7 +631,7 @@ describe("BillingDowngradeService", () => {
         })
 
         it("notifies only when asked to", async () => {
-            const resend = await import("@/lib/resend")
+            const resend = await import("@/lib/email/send")
             mockDropUpdateMany.mockResolvedValue({ count: 0 })
             mockUserUpdateMany.mockResolvedValue({ count: 1 })
             mockAliasCount.mockResolvedValue(0)
@@ -646,7 +646,7 @@ describe("BillingDowngradeService", () => {
         })
 
         it("tells an over-limit user how many drops got the grace expiry and when", async () => {
-            const resend = await import("@/lib/resend")
+            const resend = await import("@/lib/email/send")
             mockDropUpdateMany.mockResolvedValue({ count: 3 })
             mockUserUpdateMany.mockResolvedValue({ count: 1 })
             mockUserFindUnique.mockResolvedValue({ referralPlusUntil: null, subscriptions: [] })
@@ -836,7 +836,7 @@ describe("BillingDowngradeService", () => {
         })
 
         it("counts a removed domain's aliases in the deletion email", async () => {
-            const resend = await import("@/lib/resend")
+            const resend = await import("@/lib/email/send")
             setupFreeUser()
             mockDomainCount.mockResolvedValue(1)
             mockDomainFindMany.mockResolvedValue([{ id: "d_1", domain: "example.com" }])

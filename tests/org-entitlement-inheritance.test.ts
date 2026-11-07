@@ -14,9 +14,9 @@ vi.mock("@/lib/prisma", () => ({
 }))
 
 import { PLAN_ENTITLEMENTS } from "@/config/plans"
+import { getEffectiveTier, getPlanLimits } from "@/lib/billing/limits"
 import { getAuthUserState } from "@/lib/data/auth"
 import { getUserById } from "@/lib/data/user"
-import { getEffectiveTier, getPlanLimits } from "@/lib/limits"
 
 const baseUser = {
     id: "u1",

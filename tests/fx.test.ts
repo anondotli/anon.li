@@ -17,7 +17,7 @@ const ECB_XML = `<?xml version="1.0" encoding="UTF-8"?>
 const fetchMock = vi.fn()
 
 async function loadFx() {
-    const { getUsdToEurRate } = await import("@/lib/fx")
+    const { getUsdToEurRate } = await import("@/lib/billing/fx")
     return getUsdToEurRate
 }
 

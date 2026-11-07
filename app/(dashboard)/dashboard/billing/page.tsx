@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation"
 
 import { auth } from "@/auth"
-import { getCryptoIntervalForStripePriceId } from "@/lib/crypto-prices"
+import { getCryptoIntervalForStripePriceId } from "@/lib/billing/crypto-prices"
+import { getUserSubscriptionPlan } from "@/lib/billing/subscription"
 import { prisma } from "@/lib/prisma"
 import { getReferralStats, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
-import { getUserSubscriptionPlan } from "@/lib/subscription"
 
 import { BillingContent } from "./billing-content"
 import { BillingToast } from "./billing-toast"

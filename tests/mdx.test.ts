@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 
-import { getFile, getFiles, getAllFilesFrontMatter } from "../lib/mdx"
+import { getFile, getFiles, getAllFilesFrontMatter } from "@/lib/content/mdx"
 
 test("getFiles returns list of files", async () => {
     const files = await getFiles("docs")

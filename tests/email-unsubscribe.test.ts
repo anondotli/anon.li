@@ -9,7 +9,7 @@ beforeEach(() => {
 })
 
 async function buildUnsubscribeToken(userId: string) {
-    const { unsubscribeUrl } = await import("@/lib/email-unsubscribe")
+    const { unsubscribeUrl } = await import("@/lib/email/unsubscribe")
     const token = new URL(unsubscribeUrl(userId)).searchParams.get("token")
     if (!token) throw new Error("unsubscribe token was not generated")
     return token
@@ -17,20 +17,20 @@ async function buildUnsubscribeToken(userId: string) {
 
 describe("unsubscribe token verification", () => {
     it("roundtrips a valid user id", async () => {
-        const { verifyUnsubscribeToken } = await import("@/lib/email-unsubscribe")
+        const { verifyUnsubscribeToken } = await import("@/lib/email/unsubscribe")
         const token = await buildUnsubscribeToken("user_abc")
         expect(verifyUnsubscribeToken(token)).toBe("user_abc")
     })
 
     it("rejects a tampered hmac", async () => {
-        const { verifyUnsubscribeToken } = await import("@/lib/email-unsubscribe")
+        const { verifyUnsubscribeToken } = await import("@/lib/email/unsubscribe")
         const token = await buildUnsubscribeToken("user_abc")
         const tampered = token.slice(0, -1) + (token.at(-1) === "A" ? "B" : "A")
         expect(verifyUnsubscribeToken(tampered)).toBeNull()
     })
 
     it("rejects a token with a swapped user id", async () => {
-        const { verifyUnsubscribeToken } = await import("@/lib/email-unsubscribe")
+        const { verifyUnsubscribeToken } = await import("@/lib/email/unsubscribe")
         const token = await buildUnsubscribeToken("user_abc")
         const dot = token.lastIndexOf(".")
         const mac = token.slice(dot + 1)
@@ -39,7 +39,7 @@ describe("unsubscribe token verification", () => {
     })
 
     it("rejects malformed tokens", async () => {
-        const { verifyUnsubscribeToken } = await import("@/lib/email-unsubscribe")
+        const { verifyUnsubscribeToken } = await import("@/lib/email/unsubscribe")
         expect(verifyUnsubscribeToken("")).toBeNull()
         expect(verifyUnsubscribeToken("no-dot")).toBeNull()
         expect(verifyUnsubscribeToken(".")).toBeNull()
@@ -50,13 +50,13 @@ describe("unsubscribe token verification", () => {
         const token = await buildUnsubscribeToken("user_abc")
         vi.stubEnv("AUTH_SECRET", "rotated-secret")
         vi.resetModules()
-        const rotated = await import("@/lib/email-unsubscribe")
+        const rotated = await import("@/lib/email/unsubscribe")
         expect(rotated.verifyUnsubscribeToken(token)).toBeNull()
     })
 
     it("fails closed when AUTH_SECRET is missing", async () => {
         vi.stubEnv("AUTH_SECRET", undefined)
-        const { verifyUnsubscribeToken } = await import("@/lib/email-unsubscribe")
+        const { verifyUnsubscribeToken } = await import("@/lib/email/unsubscribe")
         expect(() => verifyUnsubscribeToken("user_abc.invalid")).toThrow(
             "AUTH_SECRET is required for unsubscribe tokens",
         )

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }))
 
 const session = vi.hoisted(() => ({ current: { data: null as unknown, isPending: false } }))
-vi.mock("@/lib/auth-client", () => ({ authClient: { useSession: () => session.current } }))
+vi.mock("@/lib/auth/client", () => ({ authClient: { useSession: () => session.current } }))
 
 const pathname = vi.hoisted(() => ({ current: "/" }))
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }))

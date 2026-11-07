@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
+import * as storage from "@/lib/infra/storage"
 import { prisma } from "@/lib/prisma"
-import { DropCleanupService } from "@/lib/services/drop-cleanup"
-import * as storage from "@/lib/storage"
+import { DropCleanupService } from "@/lib/services/drop/cleanup"
 
 // Mock prisma
 vi.mock("@/lib/prisma", () => ({
@@ -16,7 +16,7 @@ vi.mock("@/lib/prisma", () => ({
 }))
 
 // Mock storage
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/infra/storage", () => ({
     abortMultipartUpload: vi.fn(),
     deleteObject: vi.fn(),
     deleteObjects: vi.fn(),

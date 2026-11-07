@@ -9,17 +9,17 @@ const { billingCron, cryptoRecoveryCron, domainsCron, dripCron, heavyUserCron, l
     lockNames: [] as string[],
 }))
 
-vi.mock("@/lib/cron-lock", () => ({
+vi.mock("@/lib/infra/cron-lock", () => ({
     withCronLock: vi.fn(async (name: string, _ttl: number, job: () => unknown) => {
         lockNames.push(name)
         return job()
     }),
 }))
-vi.mock("@/lib/services/cron-billing", () => ({ handleBillingCron: billingCron }))
-vi.mock("@/lib/services/cron-crypto-recovery", () => ({ handleCryptoRecoveryCron: cryptoRecoveryCron }))
-vi.mock("@/lib/services/cron-domains", () => ({ handleDomainsCron: domainsCron }))
-vi.mock("@/lib/services/cron-drip", () => ({ handleDripCron: dripCron }))
-vi.mock("@/lib/services/cron-heavy-user-upsell", () => ({ handleHeavyUserUpsellCron: heavyUserCron }))
+vi.mock("@/lib/services/cron/billing", () => ({ handleBillingCron: billingCron }))
+vi.mock("@/lib/services/cron/crypto-recovery", () => ({ handleCryptoRecoveryCron: cryptoRecoveryCron }))
+vi.mock("@/lib/services/cron/domains", () => ({ handleDomainsCron: domainsCron }))
+vi.mock("@/lib/services/cron/drip", () => ({ handleDripCron: dripCron }))
+vi.mock("@/lib/services/cron/heavy-user-upsell", () => ({ handleHeavyUserUpsellCron: heavyUserCron }))
 
 import { GET as runBilling } from "@/app/api/cron/billing/route"
 import { GET as runCryptoRecovery } from "@/app/api/cron/crypto-recovery/route"

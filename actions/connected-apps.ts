@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
-import { runSecureAction, type ActionState } from "@/lib/safe-action"
+import { runSecureAction, type ActionState } from "@/lib/api/safe-action"
 import { revokeConnectedApp } from "@/lib/services/connected-apps"
 
 // DCR client IDs are opaque strings; CIMD client IDs are HTTPS URLs.

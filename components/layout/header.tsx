@@ -1,7 +1,7 @@
 "use client"
 
 import { SiteNav } from "@/components/layout/nav"
-import { authClient } from "@/lib/auth-client"
+import { authClient } from "@/lib/auth/client"
 
 // Client-side session check so the marketing layout can be statically
 // prerendered. Logged-in users see a brief moment of "logged out" nav before

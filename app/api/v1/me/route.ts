@@ -4,8 +4,9 @@
  */
 
 import { ALIAS_LIMITS, DROP_LIMITS, FORM_LIMITS } from "@/config/plans"
-import { apiError, apiSuccess, ErrorCodes } from "@/lib/api-response"
-import { DAY_MS } from "@/lib/constants"
+import { apiError, apiSuccess, ErrorCodes } from "@/lib/api/response"
+import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
+import { isOrgScope, personalScope } from "@/lib/auth/ownership"
 import {
     effectiveStorageLimit,
     getDisplayPlanLimits,
@@ -13,11 +14,10 @@ import {
     getEffectiveTier,
     getFormLimitsAsync,
     getProductTier,
-} from "@/lib/limits"
-import { isOrgScope, personalScope } from "@/lib/ownership"
+} from "@/lib/billing/limits"
+import { DAY_MS } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
-import { scopeFromContext, withPolicy } from "@/lib/route-policy"
-import { FormService } from "@/lib/services/form"
+import { FormService } from "@/lib/services/form/service"
 
 export const dynamic = "force-dynamic"
 

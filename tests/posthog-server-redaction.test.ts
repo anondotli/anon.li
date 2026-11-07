@@ -14,8 +14,8 @@ vi.mock("posthog-node", () => ({
     },
 }))
 
+import { initPostHogServer } from "@/lib/analytics/posthog.server"
 import { createLogger, setErrorSink } from "@/lib/logger"
-import { initPostHogServer } from "@/lib/posthog.server"
 
 describe("PostHog server redaction", () => {
     beforeEach(() => {

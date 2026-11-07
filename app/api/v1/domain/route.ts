@@ -7,10 +7,10 @@
 
 import { z } from "zod"
 
-import { apiError, apiList, apiSuccessWithStatus, ErrorCodes, zodErrorToDetails } from "@/lib/api-response"
-import { ownerWhere } from "@/lib/ownership"
+import { apiError, apiList, apiSuccessWithStatus, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
+import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { ownerWhere } from "@/lib/auth/ownership"
 import { prisma } from "@/lib/prisma"
-import { withPolicy, scopeFromContext } from "@/lib/route-policy"
 import { DomainService } from "@/lib/services/domain"
 
 export const dynamic = "force-dynamic"

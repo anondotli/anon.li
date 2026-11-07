@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 
-import { scrubPostHogEvent, type PostHogEventLike } from "@/lib/posthog-scrub"
+import { scrubPostHogEvent, type PostHogEventLike } from "@/lib/analytics/scrub"
 
 describe("scrubPostHogEvent", () => {
     it("drops events from Drop download pages (key lives in the fragment)", () => {

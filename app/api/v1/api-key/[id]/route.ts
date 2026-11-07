@@ -4,8 +4,8 @@
  * Authentication: browser session with 2FA verified
  */
 
-import { apiError, apiSuccess, ErrorCodes } from "@/lib/api-response"
-import { withPolicy, scopeFromContext } from "@/lib/route-policy"
+import { apiError, apiSuccess, ErrorCodes } from "@/lib/api/response"
+import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
 import { ApiKeyService } from "@/lib/services/api-key"
 
 export const dynamic = "force-dynamic"

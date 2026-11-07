@@ -1,7 +1,7 @@
 import type { NextResponse } from "next/server"
 
-import { ConflictError, NotFoundError } from "@/lib/api-error-utils"
-import { apiError, ErrorCodes } from "@/lib/api-response"
+import { apiError, ErrorCodes } from "@/lib/api/response"
+import { ConflictError, NotFoundError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
 
 /**

@@ -6,10 +6,10 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 
 import { BUNDLE_PLANS, BUSINESS_PLAN, BUSINESS_SEAT_PRICE } from "@/config/plans"
-import { getUsdToEurRate } from "@/lib/fx"
+import { getUsdToEurRate } from "@/lib/billing/fx"
 import { prisma } from "@/lib/prisma"
 
-vi.mock("@/lib/fx", () => ({ getUsdToEurRate: vi.fn().mockResolvedValue(null) }))
+vi.mock("@/lib/billing/fx", () => ({ getUsdToEurRate: vi.fn().mockResolvedValue(null) }))
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {

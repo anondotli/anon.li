@@ -8,9 +8,9 @@
 import { Prisma } from "@prisma/client"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { personalScope } from "@/lib/ownership"
-import { DropService } from "@/lib/services/drop"
-import { FormService } from "@/lib/services/form"
+import { personalScope } from "@/lib/auth/ownership"
+import { DropService } from "@/lib/services/drop/service"
+import { FormService } from "@/lib/services/form/service"
 
 const dropCreate = vi.hoisted(() => vi.fn())
 const formFindUnique = vi.hoisted(() => vi.fn())
@@ -24,7 +24,7 @@ vi.mock("@/lib/prisma", () => ({
         $transaction: prismaTransaction,
     },
 }))
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/infra/storage", () => ({
     abortMultipartUpload: vi.fn(),
     completeMultipartUpload: vi.fn(),
     getPresignedDownloadUrl: vi.fn(),
@@ -33,7 +33,7 @@ vi.mock("@/lib/storage", () => ({
     generateStorageKey: vi.fn(),
     initiateMultipartUpload: vi.fn(),
 }))
-vi.mock("@/lib/drop-utils", () => ({
+vi.mock("@/lib/drop/utils", () => ({
     calculateExpiry: vi.fn().mockReturnValue(null),
     getUserAndLimits: vi.fn(),
     validateFileSize: vi.fn(),
@@ -47,8 +47,8 @@ vi.mock("@/lib/drop-utils", () => ({
     storeDropSession: vi.fn(),
     verifyDropSession: vi.fn(),
 }))
-vi.mock("@/lib/services/form-entitlements", () => ({ getFormOwnerEntitlements }))
-vi.mock("@/lib/posthog.server", () => ({ trackServerEvent: vi.fn() }))
+vi.mock("@/lib/services/form/entitlements", () => ({ getFormOwnerEntitlements }))
+vi.mock("@/lib/analytics/posthog.server", () => ({ trackServerEvent: vi.fn() }))
 vi.mock("next/server", () => ({ after: vi.fn() }))
 
 const EIGHT_CHAR_ID = /^[a-z0-9]{8}$/

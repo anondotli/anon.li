@@ -1,7 +1,7 @@
-import { ForbiddenError } from "@/lib/api-error-utils"
-import { ErrorCodes, apiError, withNoStore } from "@/lib/api-response"
-import { validateCsrf } from "@/lib/csrf"
-import { rateLimit, type RateLimitKey } from "@/lib/rate-limit"
+import { ErrorCodes, apiError, withNoStore } from "@/lib/api/response"
+import { validateCsrf } from "@/lib/auth/csrf"
+import { ForbiddenError } from "@/lib/errors"
+import { rateLimit, type RateLimitKey } from "@/lib/infra/rate-limit"
 import { logVaultWarn } from "@/lib/vault/api"
 
 export async function enforceVaultRequestGuards(options: {

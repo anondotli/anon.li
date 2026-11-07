@@ -12,7 +12,7 @@ import { TrustBrowserToggle } from "@/components/vault/trust-browser-toggle"
 import { VaultAuthShell } from "@/components/vault/vault-auth-shell"
 import { VaultPasswordInput } from "@/components/vault/vault-password-input"
 import { cn } from "@/lib/utils"
-import { persistTrustedBrowser, readVaultApiData, signOutWithVaultCleanup, VaultApiError } from "@/lib/vault/client"
+import { persistTrustedBrowser, readVaultApiData, signOutWithVaultCleanup, VaultApiError } from "@/lib/vault/api.client"
 import {
     arrayBufferToBase64Url,
     deriveAuthSecret,

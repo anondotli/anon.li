@@ -44,14 +44,14 @@ vi.mock("sonner", () => ({
     },
 }))
 
-vi.mock("@/lib/drop.actions.guest", () => ({
+vi.mock("@/lib/drop/guest-actions", () => ({
     createGuestDrop: mocks.createGuestDrop,
     addFileToGuestDrop: mocks.addFileToGuestDrop,
     finishGuestDrop: mocks.finishGuestDrop,
     abortGuestFileUpload: mocks.abortGuestFileUpload,
 }))
 
-vi.mock("@/lib/drop.actions.client", () => ({
+vi.mock("@/lib/drop/actions.client", () => ({
     createDrop: mocks.createDrop,
     addFileToDrop: mocks.addFileToDrop,
     uploadChunk: mocks.uploadChunk,
@@ -61,7 +61,7 @@ vi.mock("@/lib/drop.actions.client", () => ({
     },
 }))
 
-vi.mock("@/lib/crypto.client", () => ({
+vi.mock("@/lib/crypto/service.client", () => ({
     calculateEncryptedSize: (size: number) => size + 16,
     CryptoConfig: {
         getChunkParams: (size: number) => ({ chunkSize: size, chunkCount: 1 }),
@@ -82,7 +82,7 @@ vi.mock("@/components/vault/vault-provider", () => ({
     useOptionalVault: () => mocks.vault.current,
 }))
 
-vi.mock("@/lib/auth-client", () => ({
+vi.mock("@/lib/auth/client", () => ({
     authClient: {
         useActiveOrganization: () => ({ data: null }),
     },
@@ -92,11 +92,11 @@ vi.mock("@/lib/vault/crypto", () => ({
     extractStoredKeyMaterial: mocks.extractStoredKeyMaterial,
 }))
 
-vi.mock("@/lib/vault/drop-keys-client", () => ({
+vi.mock("@/lib/vault/drop-keys.client", () => ({
     upsertCachedWrappedDropKey: mocks.upsertCachedWrappedDropKey,
 }))
 
-vi.mock("@/lib/analytics", () => ({
+vi.mock("@/lib/analytics/events", () => ({
     analytics: {
         dropUploadStarted: vi.fn(),
         dropUploadCompleted: vi.fn(),

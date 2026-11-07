@@ -15,8 +15,8 @@
 
 import { z } from "zod"
 
-import { apiError, apiSuccessWithStatus, ErrorCodes, zodErrorToDetails } from "@/lib/api-response"
-import { withPolicy, scopeFromContext } from "@/lib/route-policy"
+import { apiError, apiSuccessWithStatus, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
+import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
 import { AliasService } from "@/lib/services/alias"
 
 import { toAddyFormat } from "../alias/_utils"

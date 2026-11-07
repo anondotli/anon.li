@@ -37,19 +37,19 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     sendEmail,
     sendDownloadLimitReachedEmail,
     sendDropSharedEmail,
 }))
 
 // Capture the props the service renders the email with.
-vi.mock("@/components/email/file-downloaded", () => ({
+vi.mock("@/lib/email/templates/file-downloaded", () => ({
     FileDownloadedEmail: (props: unknown) => ({ props }),
 }))
 
-import { personalScope } from "@/lib/ownership"
-import { DropService } from "@/lib/services/drop"
+import { personalScope } from "@/lib/auth/ownership"
+import { DropService } from "@/lib/services/drop/service"
 
 function committedDrop(overrides: Record<string, unknown> = {}) {
     return {

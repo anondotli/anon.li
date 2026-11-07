@@ -4,15 +4,15 @@ import { NextResponse } from "next/server"
 import { Resend } from "resend"
 import { z } from "zod"
 
-import { ReportConfirmationEmail } from "@/components/email/report-confirmation"
-import { emailFrom, mailboxAddress } from "@/lib/email-from"
-import { hashIp } from "@/lib/ip-hash"
+import { validateTurnstileToken } from "@/lib/auth/turnstile"
+import { hashIp } from "@/lib/crypto/ip-hash"
+import { encryptReportKey } from "@/lib/crypto/report-encryption"
+import { emailFrom, mailboxAddress } from "@/lib/email/from"
+import { sendAbuseReportNotificationEmail } from "@/lib/email/send"
+import { ReportConfirmationEmail } from "@/lib/email/templates/report-confirmation"
+import { rateLimit, getClientIp, checkRateLimit, rateLimiters } from "@/lib/infra/rate-limit"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getClientIp, checkRateLimit, rateLimiters } from "@/lib/rate-limit"
-import { encryptReportKey } from "@/lib/report-crypto"
-import { sendAbuseReportNotificationEmail } from "@/lib/resend"
-import { validateTurnstileToken } from "@/lib/turnstile"
 
 let _resend: Resend | null = null
 function getResend(): Resend {

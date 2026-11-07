@@ -10,9 +10,9 @@
 
 import { NextResponse } from "next/server"
 
-import { apiError, ErrorCodes } from "@/lib/api-response"
-import { withPolicy, scopeFromContext } from "@/lib/route-policy"
-import { DropService } from "@/lib/services/drop"
+import { apiError, ErrorCodes } from "@/lib/api/response"
+import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { DropService } from "@/lib/services/drop/service"
 import { addRecipientsSchema } from "@/lib/validations/drop"
 
 interface RouteParams {

@@ -29,7 +29,7 @@ vi.mock("next/server", async (importOriginal) => {
     const original = await importOriginal<typeof import("next/server")>()
     return { ...original, after: vi.fn() }
 })
-vi.mock("@/lib/nowpayments", () => ({
+vi.mock("@/lib/billing/nowpayments", () => ({
     NOWPaymentsClient: { verifyIPNSignature: () => true },
     getNOWPaymentsClient: vi.fn(),
 }))
@@ -57,7 +57,7 @@ vi.mock("@/lib/prisma", () => ({
         ),
     },
 }))
-vi.mock("@/lib/crypto-prices", () => ({
+vi.mock("@/lib/billing/crypto-prices", () => ({
     isValidCryptoProduct: () => true,
     isValidCryptoTier: () => true,
     getCryptoPrice: () => ({ usdAmount: 39.49, stripePriceId: "price_bundle_plus_yearly", label: "Bundle Plus" }),
@@ -68,11 +68,11 @@ vi.mock("@/lib/crypto-prices", () => ({
               ? ("yearly" as const)
               : null,
 }))
-vi.mock("@/lib/services/subscription-sync", () => ({
+vi.mock("@/lib/services/billing/subscription-sync", () => ({
     createCryptoSubscription,
     findConflictingStripeSubscription: vi.fn().mockResolvedValue(null),
 }))
-vi.mock("@/lib/services/billing-downgrade", () => ({
+vi.mock("@/lib/services/billing/downgrade", () => ({
     BillingDowngradeService: { cancelDowngrade: vi.fn().mockResolvedValue(undefined) },
 }))
 vi.mock("@/lib/data/user", () => ({

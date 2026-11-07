@@ -36,7 +36,7 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     getResendClient: vi.fn(),
     sendWelcomeEmail: vi.fn().mockResolvedValue({ success: true }),
     sendSubscriptionCanceledEmail: vi.fn().mockResolvedValue({ success: true }),
@@ -56,7 +56,7 @@ vi.mock("@/lib/resend", () => ({
     sendCryptoRenewalReminderEmail: vi.fn().mockResolvedValue({ success: true }),
 }))
 
-vi.mock("@/lib/services/billing-downgrade", () => ({
+vi.mock("@/lib/services/billing/downgrade", () => ({
     BillingDowngradeService: {
         processSchedulingBatch: vi.fn().mockResolvedValue({ processed: 0, errors: 0 }),
         processDeletionBatch: vi.fn().mockResolvedValue({ processed: 0, errors: 0 }),
@@ -64,7 +64,7 @@ vi.mock("@/lib/services/billing-downgrade", () => ({
 }))
 
 // Reconciliation calls the real Stripe API; keep this route test hermetic.
-vi.mock("@/lib/services/subscription-sync", () => ({
+vi.mock("@/lib/services/billing/subscription-sync", () => ({
     reconcileStaleStripeSubscriptions: vi.fn().mockResolvedValue({ checked: 0, revoked: 0, refreshed: 0, errors: 0 }),
 }))
 
@@ -74,7 +74,7 @@ vi.mock("@/lib/data/user", () => ({
 
 // Run the wrapped job inline instead of acquiring the real Upstash Redis lock,
 // which would make a network call (the cron handler's "200" path).
-vi.mock("@/lib/cron-lock", () => ({
+vi.mock("@/lib/infra/cron-lock", () => ({
     withCronLock: vi.fn(async (_name: string, _ttl: number, fn: () => unknown) => fn()),
 }))
 

@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Turnstile } from "@/components/ui/turnstile"
-import { analytics } from "@/lib/analytics"
-import { authClient } from "@/lib/auth-client"
-import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
+import { analytics } from "@/lib/analytics/events"
+import { authClient } from "@/lib/auth/client"
+import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
 import { cn } from "@/lib/utils"
 
 const RESEND_COOLDOWN = 60

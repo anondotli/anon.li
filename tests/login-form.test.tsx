@@ -11,7 +11,7 @@ const analyticsMocks = vi.hoisted(() => ({
     loginStarted: vi.fn(),
 }))
 
-vi.mock("@/lib/auth-client", () => ({
+vi.mock("@/lib/auth/client", () => ({
     authClient: {
         signIn: {
             social: authMocks.signInSocial,
@@ -20,7 +20,7 @@ vi.mock("@/lib/auth-client", () => ({
     },
 }))
 
-vi.mock("@/lib/analytics", () => ({
+vi.mock("@/lib/analytics/events", () => ({
     analytics: {
         registrationStarted: analyticsMocks.registrationStarted,
         loginStarted: analyticsMocks.loginStarted,

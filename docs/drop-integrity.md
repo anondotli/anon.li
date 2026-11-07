@@ -4,7 +4,7 @@ Status: **known gap, deferred** (tracked here until a versioned format ships).
 
 ## What is protected today
 
-Each file is split into chunks, and each chunk is sealed with AES-256-GCM. The nonce for chunk `i` is derived from the file's random base IV and `i` (`generateChunkIv` in `lib/crypto.client.ts`). As a result:
+Each file is split into chunks, and each chunk is sealed with AES-256-GCM. The nonce for chunk `i` is derived from the file's random base IV and `i` (`generateChunkIv` in `lib/crypto/service.client.ts`). As a result:
 
 - tampering with any chunk's bytes fails authentication;
 - swapping or reordering chunks fails authentication, because each chunk only opens under its own derived nonce;
@@ -33,6 +33,6 @@ The change must be backward-compatible: v1 drops stay downloadable without verif
 
 ## Compatibility work required
 
-- Web uploader and downloader (`hooks/use-drop-upload.ts`, `hooks/use-drop-download.ts`, `lib/crypto.client.ts`).
+- Web uploader and downloader (`hooks/use-drop-upload.ts`, `hooks/use-drop-download.ts`, `lib/crypto/service.client.ts`).
 - Any first- or third-party clients that read encrypted file names (CLI, API integrations, MCP consumers): they must understand the v2 metadata envelope before v2 uploads become the default.
 - Tests: truncated `chunkCount`, omitted file, a v1 drop still downloads, and v2 metadata that cannot be downgraded.

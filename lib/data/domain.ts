@@ -1,6 +1,6 @@
 import type { Domain } from "@prisma/client"
 
-import { ownerWhere, type OwnerScope } from "@/lib/ownership"
+import { ownerWhere, type OwnerScope } from "@/lib/auth/ownership"
 import { prisma } from "@/lib/prisma"
 
 /** Domains within an owner scope (personal: the user's; org: the org's). */

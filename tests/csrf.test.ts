@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { ForbiddenError } from "@/lib/api-error-utils"
-import { validateCsrf } from "@/lib/csrf"
+import { validateCsrf } from "@/lib/auth/csrf"
+import { ForbiddenError } from "@/lib/errors"
 
 describe("validateCsrf", () => {
     const validUrl = "https://example.com"

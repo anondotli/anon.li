@@ -2,15 +2,15 @@ import { Prisma } from "@prisma/client"
 import { Redis } from "@upstash/redis"
 import { NextResponse, after } from "next/server"
 
-import { isNowPaymentsPaymentStatus } from "@/lib/crypto-payment-status"
-import { isValidCryptoProduct, isValidCryptoTier } from "@/lib/crypto-prices"
+import { flushPostHog, trackServerEvent } from "@/lib/analytics/posthog.server"
+import { isNowPaymentsPaymentStatus } from "@/lib/billing/crypto-payment-status"
+import { isValidCryptoProduct, isValidCryptoTier } from "@/lib/billing/crypto-prices"
+import { NOWPaymentsClient } from "@/lib/billing/nowpayments"
 import { getUserBillingState } from "@/lib/data/user"
 import { createLogger } from "@/lib/logger"
-import { NOWPaymentsClient } from "@/lib/nowpayments"
-import { flushPostHog, trackServerEvent } from "@/lib/posthog.server"
 import { prisma } from "@/lib/prisma"
-import { activateCryptoPayment, CRYPTO_TERMINAL_STATUSES } from "@/lib/services/crypto-activation"
-import { handleCryptoSubscriptionLoss } from "@/lib/services/crypto-subscription"
+import { activateCryptoPayment, CRYPTO_TERMINAL_STATUSES } from "@/lib/services/billing/crypto-activation"
+import { handleCryptoSubscriptionLoss } from "@/lib/services/billing/crypto-subscription"
 
 const logger = createLogger("NOWPaymentsWebhook")
 

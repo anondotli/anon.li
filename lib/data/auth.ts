@@ -1,9 +1,9 @@
 import type { Prisma } from "@prisma/client"
 import { cache } from "react"
 
-import type { SubscriptionLike } from "@/lib/limits"
+import type { SubscriptionLike } from "@/lib/billing/limits"
+import { activeTeamSubscriptionWhere, entitlingSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
 import { prisma } from "@/lib/prisma"
-import { activeTeamSubscriptionWhere, entitlingSubscriptionWhere } from "@/lib/subscription-entitlement"
 
 interface AuthUserState {
     id: string
@@ -43,7 +43,7 @@ const ACTIVE_PERSONAL_SUBSCRIPTION_SELECT = {
 
 /**
  * Entitling org (team) subscriptions — the shared definition from
- * lib/subscription-entitlement (status AND period). A function so the period
+ * lib/billing/subscription-entitlement (status AND period). A function so the period
  * cut-off is computed per query.
  */
 function activeOrgSubscriptionSelect() {
@@ -164,7 +164,7 @@ async function loadAuthUserState(userId: string): Promise<AuthUserState | null> 
                     organizationId: true,
                     role: true,
                     // Org-wide 2FA enforcement policy, surfaced on the session so
-                    // org-scoped gates can require 2FA (lib/access-policy.ts).
+                    // org-scoped gates can require 2FA (lib/auth/access-policy.ts).
                     organization: { select: { enforce2FA: true } },
                 },
             },

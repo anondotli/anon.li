@@ -1,17 +1,17 @@
 import type { Prisma } from "@prisma/client"
 import { Resend } from "resend"
 
-import { AbuseWarningEmail } from "@/components/email/abuse-warning"
-import { DropTakedownEmail } from "@/components/email/drop-takedown"
-import { FormTakedownEmail } from "@/components/email/form-takedown"
-import { ReportResolvedEmail } from "@/components/email/report-resolved"
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/api-error-utils"
-import { emailFrom } from "@/lib/email-from"
+import { safeDecryptReportKey } from "@/lib/crypto/report-encryption"
+import { emailFrom } from "@/lib/email/from"
+import { AbuseWarningEmail } from "@/lib/email/templates/abuse-warning"
+import { DropTakedownEmail } from "@/lib/email/templates/drop-takedown"
+import { FormTakedownEmail } from "@/lib/email/templates/form-takedown"
+import { ReportResolvedEmail } from "@/lib/email/templates/report-resolved"
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors"
+import { abortMultipartUpload } from "@/lib/infra/storage"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
-import { safeDecryptReportKey } from "@/lib/report-crypto"
-import { deleteDropFilesAndReleaseQuota, type ClaimedDropFile } from "@/lib/services/drop-storage"
-import { abortMultipartUpload } from "@/lib/storage"
+import { deleteDropFilesAndReleaseQuota, type ClaimedDropFile } from "@/lib/services/drop/storage"
 
 const SYSTEM_EMAIL_FROM = emailFrom()
 
@@ -748,7 +748,7 @@ export class AdminService {
     }
 
     static async cleanupOrphanedFiles() {
-        const { DropCleanupService } = await import("@/lib/services/drop-cleanup")
+        const { DropCleanupService } = await import("@/lib/services/drop/cleanup")
         return DropCleanupService.cleanupOrphanedFiles(false)
     }
 
@@ -1313,7 +1313,7 @@ export class AdminService {
      * check is skipped; every other activation invariant still applies.
      */
     static async activateHeldCryptoPayment(paymentId: string) {
-        const { CRYPTO_NEEDS_REVIEW_STATUS } = await import("@/lib/crypto-payment-status")
+        const { CRYPTO_NEEDS_REVIEW_STATUS } = await import("@/lib/billing/crypto-payment-status")
         const payment = await prisma.cryptoPayment.findUnique({
             where: { id: paymentId },
             select: {
@@ -1334,12 +1334,12 @@ export class AdminService {
             throw new ValidationError("Only payments held for review can be activated")
         }
 
-        const { activateCryptoPayment } = await import("@/lib/services/crypto-activation")
+        const { activateCryptoPayment } = await import("@/lib/services/billing/crypto-activation")
         const outcome = await activateCryptoPayment(payment, { status: "finished" }, { ignoreConflict: true })
         if (outcome.kind !== "activated") {
             throw new ValidationError("The payment changed state and could not be activated")
         }
-        const { flushPostHog } = await import("@/lib/posthog.server")
+        const { flushPostHog } = await import("@/lib/analytics/posthog.server")
         await flushPostHog()
         return { userId: payment.userId, orderId: payment.orderId, periodEnd: outcome.periodEnd }
     }

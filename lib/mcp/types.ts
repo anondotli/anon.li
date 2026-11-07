@@ -1,4 +1,4 @@
-import type { SubscriptionLike } from "@/lib/limits"
+import type { SubscriptionLike } from "@/lib/billing/limits"
 
 export interface McpSession {
     userId: string

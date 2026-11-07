@@ -24,11 +24,11 @@ vi.mock("@/lib/data/auth", () => ({
     touchApiKeyLastUsed,
 }))
 vi.mock("@/lib/services/api-key", () => ({ ApiKeyService: { hashKey } }))
-vi.mock("@/lib/api-rate-limit", () => ({
+vi.mock("@/lib/api/quota", () => ({
     checkApiQuota: vi.fn().mockResolvedValue({ success: true, limit: 500, remaining: 499, reset: new Date() }),
     createRateLimitHeaders: vi.fn().mockReturnValue(new Headers()),
 }))
-vi.mock("@/lib/rate-limit", () => ({ rateLimit, rateLimiters: { api: null } }))
+vi.mock("@/lib/infra/rate-limit", () => ({ rateLimit, rateLimiters: { api: null } }))
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: vi.fn() }, member: { findUnique: memberFindUnique } } }))
 
 const apiKeyReq = () => new Request("https://x/api/v1/alias", { headers: { authorization: "Bearer ak_test" } })
@@ -53,7 +53,7 @@ describe("withPolicy — API key OwnerScope", () => {
             user: baseUser,
         })
 
-        const { withPolicy, scopeFromContext } = await import("@/lib/route-policy")
+        const { withPolicy, scopeFromContext } = await import("@/lib/api/route-policy")
         let scope: ReturnType<typeof scopeFromContext> | undefined
         const route = withPolicy({ auth: "api_key" }, async (ctx) => {
             scope = scopeFromContext(ctx)
@@ -79,7 +79,7 @@ describe("withPolicy — API key OwnerScope", () => {
         memberFindUnique.mockResolvedValue(null)
         const handler = vi.fn(async () => new Response("ok"))
 
-        const { withPolicy } = await import("@/lib/route-policy")
+        const { withPolicy } = await import("@/lib/api/route-policy")
         const response = await withPolicy({ auth: "api_key_or_session" }, handler)(apiKeyReq())
 
         expect(response.status).toBe(401)
@@ -102,7 +102,7 @@ describe("withPolicy — API key OwnerScope", () => {
             user: baseUser,
         })
 
-        const { withPolicy, scopeFromContext } = await import("@/lib/route-policy")
+        const { withPolicy, scopeFromContext } = await import("@/lib/api/route-policy")
         let scope: ReturnType<typeof scopeFromContext> | undefined
         const route = withPolicy({ auth: "api_key", organizationAccess: "subscribed" }, async (ctx) => {
             scope = scopeFromContext(ctx)
@@ -126,7 +126,7 @@ describe("withPolicy — API key OwnerScope", () => {
         getOrganizationAccessState.mockResolvedValue({ exists: true, suspended: true, subscribed: true })
         const handler = vi.fn(async () => new Response("ok"))
 
-        const { withPolicy } = await import("@/lib/route-policy")
+        const { withPolicy } = await import("@/lib/api/route-policy")
         const route = withPolicy({ auth: "api_key", organizationAccess: "subscribed" }, handler)
         const response = await route(apiKeyReq())
 
@@ -147,7 +147,7 @@ describe("withPolicy — API key OwnerScope", () => {
         getOrganizationAccessState.mockResolvedValue({ exists: true, suspended: false, subscribed: false })
         const handler = vi.fn(async () => new Response("ok"))
 
-        const { withPolicy } = await import("@/lib/route-policy")
+        const { withPolicy } = await import("@/lib/api/route-policy")
         const route = withPolicy({ auth: "session", organizationAccess: "subscribed" }, handler)
         const response = await route(new Request("https://x/api/v1/drop"))
 
@@ -167,7 +167,7 @@ describe("withPolicy — API key OwnerScope", () => {
         getOrganizationAccessState.mockResolvedValue({ exists: true, suspended: true, subscribed: false })
         const handler = vi.fn(async () => new Response("ok"))
 
-        const { withPolicy } = await import("@/lib/route-policy")
+        const { withPolicy } = await import("@/lib/api/route-policy")
         const route = withPolicy({ auth: "api_key" }, handler)
         const response = await route(apiKeyReq())
 

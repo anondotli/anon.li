@@ -19,13 +19,13 @@ vi.mock("@/lib/prisma", () => ({
         domain: { count: domainCount, findMany: domainFindMany, update: domainUpdate },
     },
 }))
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     sendDomainDeletedEmail: vi.fn(),
     sendDomainUnverifiedEmail,
 }))
 vi.mock("@/lib/data/organization", () => ({ getOrgAdminEmails: vi.fn() }))
 
-import { reverifyActiveDomains } from "@/lib/services/cron-domains"
+import { reverifyActiveDomains } from "@/lib/services/cron/domains"
 
 describe("reverifyActiveDomains revocation", () => {
     beforeEach(() => {

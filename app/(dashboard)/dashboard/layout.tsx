@@ -11,9 +11,9 @@ import { ReferralClaim } from "@/components/referral/referral-claim"
 import { PostHogIdentify } from "@/components/shared/posthog-identify"
 import { VaultGate } from "@/components/vault/vault-gate"
 import { VaultProvider } from "@/components/vault/vault-provider"
+import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
+import { getPromotionForUser } from "@/lib/billing/promotions"
 import { prisma } from "@/lib/prisma"
-import { getPromotionForUser } from "@/lib/promotions"
-import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
     const session = await auth()

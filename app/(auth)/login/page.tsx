@@ -2,8 +2,8 @@ import { redirect } from "next/navigation"
 import { Suspense } from "react"
 
 import { auth } from "@/auth"
-import { requiresTwoFactorChallenge } from "@/lib/access-policy"
-import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
+import { requiresTwoFactorChallenge } from "@/lib/auth/access-policy"
+import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
 
 import { LoginPageContent } from "./login-content"
 

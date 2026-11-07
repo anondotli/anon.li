@@ -3,7 +3,7 @@ import "server-only"
 import { PrismaPg } from "@prisma/adapter-pg"
 import { PrismaClient } from "@prisma/client"
 
-import { databaseSslOption } from "@/lib/database-ssl"
+import { databaseSslOption } from "@/lib/infra/database-ssl"
 
 const prismaClientSingleton = () => {
     const DATABASE_URL = process.env.DATABASE_URL

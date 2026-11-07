@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client"
 import { z } from "zod"
 
-import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api-response"
+import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api/response"
 import { prisma } from "@/lib/prisma"
 import { audit } from "@/lib/services/audit"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"

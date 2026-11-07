@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
     useSearchParams: () => mocks.params,
     useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }),
 }))
-vi.mock("@/lib/analytics", () => ({ analytics: { checkoutCompleted: mocks.checkoutCompleted } }))
+vi.mock("@/lib/analytics/events", () => ({ analytics: { checkoutCompleted: mocks.checkoutCompleted } }))
 vi.mock("sonner", () => ({ toast: mocks.toast }))
 
 import {

@@ -14,11 +14,11 @@ const { getOrgLimitContext, getEffectiveTier, getEffectiveTiers } = vi.hoisted((
 
 vi.mock("server-only", () => ({}))
 vi.mock("@/lib/data/auth", () => ({ getOrgLimitContext }))
-vi.mock("@/lib/limits", () => ({ getEffectiveTier }))
-vi.mock("@/lib/entitlements", () => ({ getEffectiveTiers }))
+vi.mock("@/lib/billing/limits", () => ({ getEffectiveTier }))
+vi.mock("@/lib/billing/entitlements", () => ({ getEffectiveTiers }))
 
 import { PLAN_ENTITLEMENTS } from "@/config/plans"
-import { getFormOwnerEntitlements } from "@/lib/services/form-entitlements"
+import { getFormOwnerEntitlements } from "@/lib/services/form/entitlements"
 
 beforeEach(() => vi.clearAllMocks())
 

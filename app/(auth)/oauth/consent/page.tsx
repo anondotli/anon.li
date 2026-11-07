@@ -1,12 +1,12 @@
 import { notFound, redirect } from "next/navigation"
 
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { requiresTwoFactorChallenge } from "@/lib/access-policy"
-import { getSession } from "@/lib/auth-session"
+import { requiresTwoFactorChallenge } from "@/lib/auth/access-policy"
+import { getSession } from "@/lib/auth/session"
+import { parseHttpsOrLoopbackHttpUrl, parseHttpsUrl } from "@/lib/infra/url-safety"
 import { registeredRedirectOrigins } from "@/lib/mcp/client-registration"
 import { parseConsentRequest } from "@/lib/mcp/consent"
 import { prisma } from "@/lib/prisma"
-import { parseHttpsOrLoopbackHttpUrl, parseHttpsUrl } from "@/lib/url-safety"
 
 import { ConsentForm } from "./consent-form"
 

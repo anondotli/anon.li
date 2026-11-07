@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
-import { runScopedAction, type ActionState } from "@/lib/safe-action"
+import { runScopedAction, type ActionState } from "@/lib/api/safe-action"
 import { AliasService } from "@/lib/services/alias"
 import { createAliasSchema, updateAliasEncryptedMetadataSchema, updateAliasSchema } from "@/lib/validations/alias"
 

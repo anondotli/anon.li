@@ -5,7 +5,7 @@ import { forwardRef, useImperativeHandle, useRef, useEffect } from "react"
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useDelayedCallback } from "@/hooks/use-delayed-callback"
-import type { FormField } from "@/lib/form-schema"
+import type { FormField } from "@/lib/form/schema"
 import { cn } from "@/lib/utils"
 
 import { indexToLetter } from "./letters"

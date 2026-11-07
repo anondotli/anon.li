@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
+import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
 
 const FALLBACK = "/dashboard/alias"
 

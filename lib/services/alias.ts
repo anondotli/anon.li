@@ -3,14 +3,9 @@ import { randomBytes } from "crypto"
 import { Prisma, type Recipient } from "@prisma/client"
 import { z } from "zod"
 
-import {
-    ValidationError,
-    NotFoundError,
-    ForbiddenError,
-    ConflictError,
-    UpgradeRequiredError,
-} from "@/lib/api-error-utils"
-import { ErrorCodes } from "@/lib/api-response"
+import { ErrorCodes } from "@/lib/api/response"
+import { ownerWhere, assertCanManage, type OwnerScope } from "@/lib/auth/ownership"
+import { getPlanLimits, getEffectiveTier, assertOrgPlanActive, type UserSub } from "@/lib/billing/limits"
 import {
     getAliasById,
     getAliases as dbGetAliases,
@@ -21,9 +16,8 @@ import { getOrgLimitContext } from "@/lib/data/auth"
 import { getDomains } from "@/lib/data/domain"
 import { getRecipientById, getDefaultRecipient, getRecipientByScopeAndEmail } from "@/lib/data/recipient"
 import { getUserById, type UserWithSubscriptions } from "@/lib/data/user"
-import { getPlanLimits, getEffectiveTier, assertOrgPlanActive, type UserSub } from "@/lib/limits"
+import { ValidationError, NotFoundError, ForbiddenError, ConflictError, UpgradeRequiredError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
-import { ownerWhere, assertCanManage, type OwnerScope } from "@/lib/ownership"
 import { prisma } from "@/lib/prisma"
 import { LOCAL_PART_PATTERN } from "@/lib/validations/alias"
 

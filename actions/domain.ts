@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache"
 
-import { rateLimit, getClientIp } from "@/lib/rate-limit"
-import { runScopedAction, type ActionState } from "@/lib/safe-action"
+import { runScopedAction, type ActionState } from "@/lib/api/safe-action"
+import { rateLimit, getClientIp } from "@/lib/infra/rate-limit"
 import { DomainService } from "@/lib/services/domain"
 
 interface VerifyResult {

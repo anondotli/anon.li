@@ -17,7 +17,7 @@ const context = {
 const deleteDrop = vi.fn()
 const toggleDrop = vi.fn()
 
-vi.mock("@/lib/route-policy", () => ({
+vi.mock("@/lib/api/route-policy", () => ({
     withPolicy:
         (
             _policy: unknown,
@@ -32,13 +32,13 @@ vi.mock("@/lib/route-policy", () => ({
     }),
 }))
 
-vi.mock("@/lib/services/drop", () => ({ DropService: { deleteDrop, toggleDrop } }))
-vi.mock("@/lib/services/form-upload", () => ({
+vi.mock("@/lib/services/drop/service", () => ({ DropService: { deleteDrop, toggleDrop } }))
+vi.mock("@/lib/services/form/upload", () => ({
     resolveTokenUploadAccess: vi.fn(),
     scopeForTokenUploadAccess: vi.fn(),
 }))
-vi.mock("@/lib/drop-metadata", () => ({ getPublicDropMetadata: vi.fn() }))
-vi.mock("@/lib/rate-limit", () => ({ getClientIp: vi.fn(), rateLimit: vi.fn() }))
+vi.mock("@/lib/drop/metadata", () => ({ getPublicDropMetadata: vi.fn() }))
+vi.mock("@/lib/infra/rate-limit", () => ({ getClientIp: vi.fn(), rateLimit: vi.fn() }))
 
 const routeContext = { params: Promise.resolve({ id: "drop-1" }) }
 const personal = { userId: "user-1", organizationId: null, role: null }

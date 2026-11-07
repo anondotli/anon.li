@@ -4,14 +4,14 @@ const { addRecipients } = vi.hoisted(() => ({ addRecipients: vi.fn() }))
 
 // Exercise the handler directly: policy enforcement is covered by the
 // route-policy tests.
-vi.mock("@/lib/route-policy", () => ({
+vi.mock("@/lib/api/route-policy", () => ({
     withPolicy:
         (_policy: unknown, handler: (ctx: unknown, routeContext: unknown) => Promise<Response>) =>
         (request: Request, routeContext: unknown) =>
             handler({ request, requestId: "req_test", userId: "user-1" }, routeContext),
     scopeFromContext: () => ({ userId: "user-1", organizationId: null, role: null }),
 }))
-vi.mock("@/lib/services/drop", () => ({ DropService: { addRecipients, listRecipients: vi.fn() } }))
+vi.mock("@/lib/services/drop/service", () => ({ DropService: { addRecipients, listRecipients: vi.fn() } }))
 
 import { POST } from "@/app/api/v1/drop/[id]/recipients/route"
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { parseFrontmatter } from "@/lib/frontmatter"
+import { parseFrontmatter } from "@/lib/content/frontmatter"
 
 describe("parseFrontmatter", () => {
     it("parses a YAML mapping and returns the MDX body", () => {

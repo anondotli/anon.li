@@ -34,7 +34,7 @@ vi.mock("next/server", async (importOriginal) => {
 vi.mock("next/headers", () => ({
     headers: vi.fn().mockResolvedValue(new Headers({ "Stripe-Signature": "sig_test" })),
 }))
-vi.mock("@/lib/stripe", () => ({
+vi.mock("@/lib/billing/stripe", () => ({
     stripe: {
         webhooks: { constructEvent },
         subscriptions: { retrieve: subscriptionsRetrieve },
@@ -47,7 +47,7 @@ vi.mock("@upstash/redis", () => ({
         del = vi.fn().mockResolvedValue(1)
     },
 }))
-vi.mock("@/lib/services/subscription-sync", () => ({
+vi.mock("@/lib/services/billing/subscription-sync", () => ({
     InvalidSubscriptionOwnershipError: class InvalidSubscriptionOwnershipError extends Error {},
     upsertStripeSubscription,
     markSubscriptionCanceledLocally: vi.fn().mockResolvedValue(undefined),
@@ -65,7 +65,7 @@ vi.mock("@/lib/prisma", () => ({
         user: { findUnique: vi.fn().mockResolvedValue(null) },
     },
 }))
-vi.mock("@/lib/services/billing-downgrade", () => ({
+vi.mock("@/lib/services/billing/downgrade", () => ({
     BillingDowngradeService: {
         recordDowngrade,
         cancelDowngrade,

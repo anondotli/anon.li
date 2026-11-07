@@ -2,7 +2,7 @@ import { Newspaper } from "lucide-react"
 
 import { BlogCard } from "@/components/marketing/blog"
 import { buildOpenGraph } from "@/config/open-graph"
-import { getAllFilesFrontMatter, type FrontMatter } from "@/lib/mdx"
+import { getAllFilesFrontMatter, type FrontMatter } from "@/lib/content/mdx"
 
 export const metadata = {
     title: "Blog",

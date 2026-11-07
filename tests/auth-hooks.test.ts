@@ -19,7 +19,7 @@ const h = vi.hoisted(() => ({
     },
 }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit: h.rateLimit,
     rateLimiters: {},
     isRateLimitOutage: (limited: Response) => limited.status === 503,
@@ -38,7 +38,7 @@ import {
     revokeOrganizationMemberAccess,
     twoFactorSessionAfterHook,
     type AuthHookContext,
-} from "@/lib/auth-hooks"
+} from "@/lib/auth/hooks"
 
 function ctx(path: string, extra: Partial<AuthHookContext> = {}): AuthHookContext {
     return { path, context: {}, ...extra }

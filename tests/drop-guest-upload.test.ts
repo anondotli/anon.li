@@ -17,7 +17,7 @@ const getTurnstileErrorMock = vi.fn()
 const checkRateLimitMock = vi.fn()
 
 vi.mock("@/auth", () => ({ auth: vi.fn() }))
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     getResendClient: vi.fn(),
     sendWelcomeEmail: vi.fn(),
     sendSubscriptionCanceledEmail: vi.fn(),
@@ -36,7 +36,7 @@ vi.mock("@/lib/resend", () => ({
     sendCryptoPaymentConfirmationEmail: vi.fn(),
     sendCryptoRenewalReminderEmail: vi.fn(),
 }))
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit: vi.fn().mockResolvedValue(null),
     checkRateLimit: checkRateLimitMock,
     getClientIp: vi.fn().mockResolvedValue("127.0.0.1"),
@@ -47,25 +47,25 @@ vi.mock("@/lib/rate-limit", () => ({
         dropPro: null,
     },
 }))
-vi.mock("@/lib/services/drop", () => ({
+vi.mock("@/lib/services/drop/service", () => ({
     DropService: {
         createDrop: vi.fn(),
         addFile: vi.fn(),
     },
 }))
-vi.mock("@/lib/services/drop-upload-token", () => ({
+vi.mock("@/lib/services/drop/upload-token", () => ({
     issueUploadToken: issueUploadTokenMock,
     revokeUploadTokens: revokeUploadTokensMock,
 }))
-vi.mock("@/lib/services/form-upload", () => ({
+vi.mock("@/lib/services/form/upload", () => ({
     resolveTokenUploadAccess: resolveTokenUploadAccessMock,
     scopeForTokenUploadAccess: vi.fn(() => null),
     validateFormDropFile: validateFormDropFileMock,
 }))
-vi.mock("@/lib/turnstile", () => ({
+vi.mock("@/lib/auth/turnstile", () => ({
     getTurnstileError: getTurnstileErrorMock,
 }))
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/infra/storage", () => ({
     abortMultipartUpload: vi.fn(),
     buildMultipartUploadParts: vi.fn((encryptedSize: number, chunkSize: number, chunkCount: number) =>
         Array.from({ length: chunkCount }, (_, index) => ({
@@ -77,7 +77,7 @@ vi.mock("@/lib/storage", () => ({
     getChunkPresignedUrls: vi.fn().mockResolvedValue({}),
     getPresignedDownloadUrl: vi.fn(),
 }))
-vi.mock("@/lib/csrf", () => ({ validateCsrf: vi.fn() }))
+vi.mock("@/lib/auth/csrf", () => ({ validateCsrf: vi.fn() }))
 vi.mock("@/lib/data/auth", () => ({
     getAuthUserState: vi.fn().mockResolvedValue(null),
     getAuthApiKeyRecord: vi.fn().mockResolvedValue(null),
@@ -94,7 +94,7 @@ vi.mock("@/lib/prisma", () => ({
         drop: { deleteMany: vi.fn() },
     },
 }))
-vi.mock("@/lib/api-rate-limit", () => ({
+vi.mock("@/lib/api/quota", () => ({
     checkApiQuota: vi.fn().mockResolvedValue({
         success: true,
         limit: 500,
@@ -115,7 +115,7 @@ vi.mock("@/lib/api-rate-limit", () => ({
     }),
     createRateLimitHeaders: vi.fn().mockReturnValue(new Headers()),
 }))
-vi.mock("@/lib/limits", () => ({
+vi.mock("@/lib/billing/limits", () => ({
     getDropLimits: vi.fn().mockReturnValue({
         maxStorage: 5 * 1024 * 1024 * 1024,
         maxExpiry: 3,
@@ -125,7 +125,7 @@ vi.mock("@/lib/limits", () => ({
 }))
 
 import { auth } from "@/auth"
-import { DropService } from "@/lib/services/drop"
+import { DropService } from "@/lib/services/drop/service"
 
 const validDropBody = {
     iv: "AAAAAAAAAAAAAAAA",

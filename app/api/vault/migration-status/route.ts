@@ -1,4 +1,4 @@
-import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api-response"
+import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api/response"
 import { prisma } from "@/lib/prisma"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
 import { enforceVaultRequestGuards } from "@/lib/vault/http"

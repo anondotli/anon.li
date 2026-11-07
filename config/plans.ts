@@ -15,8 +15,8 @@ import { formatStorageCompact } from "@/lib/format"
 
 // "business" is the unified, per-seat Teams plan: it grants Pro-level
 // entitlements across alias + drop + form (resolved like "bundle"), but is
-// owned by an Organization and billed per seat. See lib/limits.ts /
-// lib/entitlements.ts for how it flows into tier resolution.
+// owned by an Organization and billed per seat. See lib/billing/limits.ts /
+// lib/billing/entitlements.ts for how it flows into tier resolution.
 export type Product = "bundle" | "alias" | "drop" | "form" | "business"
 export type PaidTier = "plus" | "pro"
 export type Tier = "guest" | "free" | PaidTier

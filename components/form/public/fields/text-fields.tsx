@@ -2,7 +2,7 @@ import { forwardRef, useImperativeHandle, useRef, useEffect } from "react"
 
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { textAnswerMaxLength, type FormField } from "@/lib/form-schema"
+import { textAnswerMaxLength, type FormField } from "@/lib/form/schema"
 import { cn } from "@/lib/utils"
 
 import { type FieldAccessibilityProps, type FieldPresentation , asString } from "./types"

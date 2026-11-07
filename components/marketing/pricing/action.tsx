@@ -8,7 +8,7 @@ import { createSubscriptionChangeSession } from "@/actions/create-portal-session
 import { PaymentMethodDialog } from "@/components/billing"
 import { Button } from "@/components/ui/button"
 import type { Promotion } from "@/config/promotions"
-import { analytics } from "@/lib/analytics"
+import { analytics } from "@/lib/analytics/events"
 import type { User } from "@/types/auth"
 
 function getTierDisplayName(planId: string): string {

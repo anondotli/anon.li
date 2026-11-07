@@ -1,9 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server"
 
-import { validateCronAuth } from "@/lib/cron-auth"
-import { withCronLock } from "@/lib/cron-lock"
+import { validateCronAuth } from "@/lib/infra/cron-auth"
+import { withCronLock } from "@/lib/infra/cron-lock"
 import { createLogger } from "@/lib/logger"
-import { handleHeavyUserUpsellCron } from "@/lib/services/cron-heavy-user-upsell"
+import { handleHeavyUserUpsellCron } from "@/lib/services/cron/heavy-user-upsell"
 
 const logger = createLogger("CronHeavyUserUpsell")
 

@@ -5,7 +5,7 @@ import { useRouter, usePathname } from "next/navigation"
 import * as React from "react"
 
 import { FileDropContext } from "@/hooks/use-file-drop"
-import { extractFilesFromDataTransfer } from "@/lib/drop-file-selection"
+import { extractFilesFromDataTransfer } from "@/lib/drop/file-selection"
 
 export function FileDropProvider({ children, isRefreshing }: { children: React.ReactNode; isRefreshing?: boolean }) {
     const [droppedFiles, setDroppedFiles] = React.useState<File[] | null>(null)

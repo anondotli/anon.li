@@ -69,7 +69,7 @@ describe("revokeConnectedApp", () => {
 
     it("throws NotFound when the user has no grant for the client (e.g. another user's app)", async () => {
         const { revokeConnectedApp } = await import("@/lib/services/connected-apps")
-        const { NotFoundError } = await import("@/lib/api-error-utils")
+        const { NotFoundError } = await import("@/lib/errors")
 
         await expect(revokeConnectedApp("user-other", "client-cursor")).rejects.toBeInstanceOf(NotFoundError)
         expect(db.oauthConsent.rows).toHaveLength(3)
@@ -87,7 +87,7 @@ describe("revokeConnectedAppAction", () => {
         vi.clearAllMocks()
         seed()
         vi.doMock("next/cache", () => ({ revalidatePath }))
-        vi.doMock("@/lib/safe-action", () => {
+        vi.doMock("@/lib/api/safe-action", () => {
             // Mirrors runSecureAction's contract: session user id, validated data.
             runSecureAction.mockImplementation(
                 async (

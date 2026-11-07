@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock("@/actions/alias", () => ({ updateAliasEncryptedMetadataAction: mocks.updateAliasEncryptedMetadataAction }))
-// The real withOrgKeyGenerationRetry from lib/vault/org-vault-client is used.
+// The real withOrgKeyGenerationRetry from lib/vault/org-vault.client is used.
 
 import { saveAliasMetadata } from "@/components/alias/alias-metadata-write"
 import { generateVaultKey } from "@/lib/vault/crypto"

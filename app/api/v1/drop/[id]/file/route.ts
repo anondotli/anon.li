@@ -5,18 +5,18 @@
 
 import { NextResponse } from "next/server"
 
-import { apiError, ErrorCodes } from "@/lib/api-response"
-import type { OwnerScope } from "@/lib/ownership"
-import { getClientIp, rateLimit } from "@/lib/rate-limit"
-import { withPolicy, scopeFromContext } from "@/lib/route-policy"
-import { DropService } from "@/lib/services/drop"
+import { apiError, ErrorCodes } from "@/lib/api/response"
+import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import type { OwnerScope } from "@/lib/auth/ownership"
+import { getClientIp, rateLimit } from "@/lib/infra/rate-limit"
+import { buildMultipartUploadParts, getChunkPresignedUrls } from "@/lib/infra/storage"
+import { DropService } from "@/lib/services/drop/service"
 import {
     getFormUploadQuotaOverride,
     resolveTokenUploadAccess,
     scopeForTokenUploadAccess,
     validateFormDropFile,
-} from "@/lib/services/form-upload"
-import { buildMultipartUploadParts, getChunkPresignedUrls } from "@/lib/storage"
+} from "@/lib/services/form/upload"
 import { addFileApiSchema } from "@/lib/validations/drop"
 
 interface RouteParams {

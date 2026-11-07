@@ -4,7 +4,7 @@ import localFont from "next/font/local"
 import { ThemeProvider } from "@/components/shared/theme-provider"
 import { LazyToaster } from "@/components/ui/lazy-toaster"
 import { siteConfig } from "@/config/site"
-import { THEME_INIT_SCRIPT } from "@/lib/theme-init"
+import { THEME_INIT_SCRIPT } from "@/lib/ui/theme-init"
 
 import "./globals.css"
 
@@ -105,7 +105,7 @@ export default function RootLayout({
     return (
         <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
             <head>
-                {/* Anti-FOUC theme bootstrap. Hash-pinned in CSP via lib/theme-init.ts.
+                {/* Anti-FOUC theme bootstrap. Hash-pinned in CSP via lib/ui/theme-init.ts.
             Runs before paint so the correct theme class is applied without a
             flash. next-themes' own injected script also runs (after hydration)
             to wire up state changes. */}

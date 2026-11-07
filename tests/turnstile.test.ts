@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { validateTurnstileToken } from "@/lib/turnstile"
+import { validateTurnstileToken } from "@/lib/auth/turnstile"
 
 describe("Turnstile verification", () => {
     beforeEach(() => {

@@ -38,7 +38,7 @@ const createCryptoPayment = vi.hoisted(() => vi.fn())
 
 vi.mock("@/auth", () => ({ auth: authMock }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
-vi.mock("@/lib/safe-action", () => ({
+vi.mock("@/lib/api/safe-action", () => ({
     runSecureAction: vi.fn(
         async (_opts: unknown, cb: (data: undefined, userId: string, ctx: unknown) => Promise<string>) => {
             try {
@@ -68,7 +68,7 @@ vi.mock("@/lib/safe-action", () => ({
         },
     ),
 }))
-vi.mock("@/lib/stripe", () => ({
+vi.mock("@/lib/billing/stripe", () => ({
     stripe: {
         checkout: { sessions: { create: sessionsCreate } },
         promotionCodes: { list: vi.fn().mockResolvedValue({ data: [] }) },
@@ -80,7 +80,7 @@ vi.mock("@/lib/prisma", () => ({
         member: { count: memberCount },
     },
 }))
-vi.mock("@/lib/nowpayments", () => ({
+vi.mock("@/lib/billing/nowpayments", () => ({
     getNOWPaymentsClient: () => ({ createInvoice }),
 }))
 vi.mock("@/lib/data/crypto-payment", () => ({

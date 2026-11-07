@@ -3,7 +3,7 @@
 import { AlertCircle } from "lucide-react"
 
 import { useVisibleFormFields } from "@/components/form/use-visible-form-fields"
-import type { FormField, FormSchemaDoc } from "@/lib/form-schema"
+import type { FormField, FormSchemaDoc } from "@/lib/form/schema"
 import { cn } from "@/lib/utils"
 
 import { FieldInput } from "./fields"

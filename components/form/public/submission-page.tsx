@@ -10,21 +10,21 @@ import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { Turnstile } from "@/components/ui/turnstile"
 import { encryptForForm } from "@/lib/crypto/asymmetric"
-import { cryptoService } from "@/lib/crypto.client"
-import { collectFormFieldErrors } from "@/lib/form-answer-validation"
+import { cryptoService } from "@/lib/crypto/service.client"
+import { collectFormFieldErrors } from "@/lib/form/answer-validation"
 import {
     revokeFormAttachmentUpload,
     uploadFormAttachments,
     type FormAttachmentProgress,
     type SelectedFormFile,
     type UploadedFormFile,
-} from "@/lib/form-file-upload.client"
+} from "@/lib/form/file-upload.client"
 import { type FormField, type FormSchemaDoc as FormSchemaDocument ,
     FormSchemaDoc as FormSchemaValidator,
     MAX_FORM_SUBMISSION_FILES,
     isFieldVisible,
     validateAnswersAgainstSchema,
-} from "@/lib/form-schema"
+} from "@/lib/form/schema"
 
 import { ClassicFlow } from "./classic-flow"
 import { FormShell } from "./form-shell"

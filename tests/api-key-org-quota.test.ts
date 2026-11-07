@@ -19,11 +19,11 @@ const { getAuthApiKeyRecord, touchApiKeyLastUsed, getAuthUserState, checkApiQuot
 
 vi.mock("@/auth", () => ({ auth }))
 vi.mock("@/lib/data/auth", () => ({ getAuthApiKeyRecord, touchApiKeyLastUsed, getAuthUserState }))
-vi.mock("@/lib/api-rate-limit", () => ({ checkApiQuota }))
+vi.mock("@/lib/api/quota", () => ({ checkApiQuota }))
 vi.mock("@/lib/services/api-key", () => ({ ApiKeyService: { hashKey } }))
 vi.mock("@/lib/prisma", () => ({ prisma: { member: { findUnique: memberFindUnique } } }))
 
-import { validateApiKey } from "@/lib/api-auth"
+import { validateApiKey } from "@/lib/api/auth"
 
 const QUOTA_OK = { success: true, limit: 500, remaining: 499, reset: new Date() }
 const req = () => new Request("https://x/api/v1/alias", { headers: { authorization: "Bearer ak_test" } })

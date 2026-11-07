@@ -11,9 +11,9 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {},
 }))
 
-// Mock @/lib/resend globally so tests that transitively import it never render
+// Mock @/lib/email/send globally so tests that transitively import it never render
 // React Email templates or construct a Resend client. Per-file mocks override it.
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
   sendWelcomeEmail: vi.fn().mockResolvedValue({ success: true }),
   sendAccountVerificationEmail: vi.fn().mockResolvedValue({ success: true }),
   sendPasswordResetEmail: vi.fn().mockResolvedValue({ success: true }),
@@ -53,7 +53,7 @@ process.env.NEXT_PUBLIC_APP_URL ??= "http://localhost:3000"
 // Infra/crypto config is required in all environments (see lib/env.ts). Seed
 // fake-but-valid values so modules that read them at import/use don't break. The
 // Upstash REST client makes no network call at construction, and tests that
-// exercise rate limiting / Redis idempotency mock @upstash/redis or @/lib/rate-limit.
+// exercise rate limiting / Redis idempotency mock @upstash/redis or @/lib/infra/rate-limit.
 process.env.UPSTASH_REDIS_REST_URL ??= "https://test.upstash.io"
 process.env.UPSTASH_REDIS_REST_TOKEN ??= "test_token"
 process.env.TURNSTILE_SECRET_KEY ??= "test_turnstile_secret"

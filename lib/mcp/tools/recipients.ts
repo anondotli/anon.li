@@ -1,10 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
 
+import { personalScope } from "@/lib/auth/ownership"
 import { registerMcpTool } from "@/lib/mcp/define-tool"
 import { toolResult } from "@/lib/mcp/invoke"
 import type { McpSession } from "@/lib/mcp/types"
-import { personalScope } from "@/lib/ownership"
 import { RecipientService } from "@/lib/services/recipient"
 
 export function registerRecipientTools(server: McpServer, session: McpSession) {

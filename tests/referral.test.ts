@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest"
 
 import { STORAGE_LIMITS, PLAN_ENTITLEMENTS } from "@/config/plans"
-import { getUserAndLimits } from "@/lib/drop-utils"
-import { getEffectiveTier, getDropLimits, getPlanLimits } from "@/lib/limits"
+import { getEffectiveTier, getDropLimits, getPlanLimits } from "@/lib/billing/limits"
+import { getUserAndLimits } from "@/lib/drop/utils"
 import { prisma } from "@/lib/prisma"
 import {
     claimReferral,

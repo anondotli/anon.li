@@ -17,17 +17,17 @@ vi.mock("resend", () => ({
     },
 }))
 vi.mock("@/lib/prisma", () => ({ prisma: { cryptoPayment: { findUnique: mocks.cryptoPaymentFindUnique } } }))
-vi.mock("@/lib/services/drop-storage", () => ({ deleteDropFilesAndReleaseQuota: vi.fn() }))
-vi.mock("@/lib/storage", () => ({ abortMultipartUpload: vi.fn() }))
-vi.mock("@/lib/services/crypto-activation", () => ({ activateCryptoPayment: mocks.activateCryptoPayment }))
-vi.mock("@/lib/posthog.server", () => ({
+vi.mock("@/lib/services/drop/storage", () => ({ deleteDropFilesAndReleaseQuota: vi.fn() }))
+vi.mock("@/lib/infra/storage", () => ({ abortMultipartUpload: vi.fn() }))
+vi.mock("@/lib/services/billing/crypto-activation", () => ({ activateCryptoPayment: mocks.activateCryptoPayment }))
+vi.mock("@/lib/analytics/posthog.server", () => ({
     flushPostHog: vi.fn(),
     trackServerEvent: vi.fn(),
     captureServerEvent: vi.fn(),
 }))
 vi.mock("@/lib/services/audit", () => ({ audit: mocks.audit }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
-vi.mock("@/lib/safe-action", () => ({
+vi.mock("@/lib/api/safe-action", () => ({
     runAdminAction: vi.fn(async (opts: { data?: unknown }, cb: (data: unknown, adminId: string) => unknown) => {
         try {
             return { data: await cb(opts.data, "admin_1") }

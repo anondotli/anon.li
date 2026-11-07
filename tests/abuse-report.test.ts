@@ -31,7 +31,7 @@ const {
     sendAbuseReportNotificationEmail: vi.fn().mockResolvedValue({ success: true }),
 }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit,
     checkRateLimit,
     getClientIp,
@@ -51,15 +51,15 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/turnstile", () => ({ validateTurnstileToken: vi.fn().mockResolvedValue(true) }))
-vi.mock("@/lib/report-crypto", () => ({ encryptReportKey: vi.fn((k: string) => `enc:${k}`) }))
+vi.mock("@/lib/auth/turnstile", () => ({ validateTurnstileToken: vi.fn().mockResolvedValue(true) }))
+vi.mock("@/lib/crypto/report-encryption", () => ({ encryptReportKey: vi.fn((k: string) => `enc:${k}`) }))
 vi.mock("resend", () => ({
     Resend: class {
         emails = { send: vi.fn() }
     },
 }))
-vi.mock("@/components/email/report-confirmation", () => ({ ReportConfirmationEmail: () => null }))
-vi.mock("@/lib/resend", () => ({ sendAbuseReportNotificationEmail }))
+vi.mock("@/lib/email/templates/report-confirmation", () => ({ ReportConfirmationEmail: () => null }))
+vi.mock("@/lib/email/send", () => ({ sendAbuseReportNotificationEmail }))
 
 describe("GET /api/abuse/status", () => {
     beforeEach(() => {

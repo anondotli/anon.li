@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth"
+import { auth } from "@/lib/auth/server"
 import { mcpDiscoveryCorsHeaders, withDiscoveryCors } from "@/lib/mcp/http"
 
 export const dynamic = "force-dynamic"

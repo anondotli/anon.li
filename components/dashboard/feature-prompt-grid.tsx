@@ -21,7 +21,7 @@ import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { getFeaturesByIds } from "@/config/features"
-import { readLocalStorage, writeLocalStorage } from "@/lib/browser-storage"
+import { readLocalStorage, writeLocalStorage } from "@/lib/ui/browser-storage"
 import { cn } from "@/lib/utils"
 
 const ICONS: Record<string, LucideIcon> = {

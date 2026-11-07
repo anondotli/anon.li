@@ -12,16 +12,16 @@ const mocks = vi.hoisted(() => ({
     sessionDeleteMany: vi.fn(),
 }))
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth/server", () => ({
     auth: { api: { getSession: mocks.getSession, requestPasswordReset: vi.fn() } },
 }))
 vi.mock("next/headers", () => ({ headers: mocks.headers, cookies: vi.fn() }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
-vi.mock("@/lib/turnstile", () => ({ getTurnstileError: vi.fn() }))
+vi.mock("@/lib/auth/turnstile", () => ({ getTurnstileError: vi.fn() }))
 vi.mock("@/lib/prisma", () => ({
     prisma: { session: { deleteMany: mocks.sessionDeleteMany } },
 }))
-vi.mock("@/lib/safe-action", () => ({
+vi.mock("@/lib/api/safe-action", () => ({
     runSecureAction: async (_opts: unknown, fn: (data: unknown, userId: string) => Promise<unknown>) => {
         try {
             await fn(undefined, "user_1")

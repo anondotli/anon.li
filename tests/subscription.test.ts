@@ -31,7 +31,7 @@ function mockSubscription(overrides: Partial<Subscription> = {}): Subscription {
 }
 
 // Mock the stripe module
-vi.mock("@/lib/stripe", () => ({
+vi.mock("@/lib/billing/stripe", () => ({
     stripe: {
         subscriptions: {
             retrieve: vi.fn(),
@@ -67,7 +67,7 @@ describe("getUserSubscriptionPlan", () => {
         const { prisma } = await import("@/lib/prisma")
         vi.mocked(prisma.subscription.findFirst).mockResolvedValue(null)
 
-        const { getUserSubscriptionPlan } = await import("@/lib/subscription")
+        const { getUserSubscriptionPlan } = await import("@/lib/billing/subscription")
         const result = await getUserSubscriptionPlan({ id: "user-1" })
 
         expect(result.tier).toBe("free")
@@ -85,7 +85,7 @@ describe("getUserSubscriptionPlan", () => {
             .mockResolvedValueOnce(mockSubscription({ currentPeriodEnd: expiredDate }))
             .mockResolvedValueOnce(null) // no subscription in dunning
 
-        const { getUserSubscriptionPlan } = await import("@/lib/subscription")
+        const { getUserSubscriptionPlan } = await import("@/lib/billing/subscription")
         const result = await getUserSubscriptionPlan({ id: "user-1" })
 
         expect(result.tier).toBe("free")
@@ -104,7 +104,7 @@ describe("getUserSubscriptionPlan", () => {
             }),
         )
 
-        const { getUserSubscriptionPlan } = await import("@/lib/subscription")
+        const { getUserSubscriptionPlan } = await import("@/lib/billing/subscription")
         const result = await getUserSubscriptionPlan({ id: "user-1" })
 
         expect(result.isCanceled).toBe(true)
@@ -122,7 +122,7 @@ describe("getUserSubscriptionPlan", () => {
             }),
         )
 
-        const { getUserSubscriptionPlan } = await import("@/lib/subscription")
+        const { getUserSubscriptionPlan } = await import("@/lib/billing/subscription")
         const result = await getUserSubscriptionPlan({ id: "user-1" })
 
         expect(result.product).toBe("bundle")
@@ -142,7 +142,7 @@ describe("getUserSubscriptionPlan", () => {
                 }),
             )
 
-        const { getUserSubscriptionPlan } = await import("@/lib/subscription")
+        const { getUserSubscriptionPlan } = await import("@/lib/billing/subscription")
         const result = await getUserSubscriptionPlan({ id: "user-1" })
 
         expect(prisma.subscription.findFirst).toHaveBeenLastCalledWith(
@@ -175,7 +175,7 @@ describe("getUserSubscriptionPlan", () => {
             }),
         )
 
-        const { getUserSubscriptionPlan } = await import("@/lib/subscription")
+        const { getUserSubscriptionPlan } = await import("@/lib/billing/subscription")
         const result = await getUserSubscriptionPlan({ id: "user-1" })
 
         expect(result.provider).toBe("crypto")

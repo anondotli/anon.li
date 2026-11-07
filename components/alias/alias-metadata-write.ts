@@ -1,9 +1,9 @@
 import { updateAliasEncryptedMetadataAction } from "@/actions/alias"
 import { getAliasMetadataWriteKey } from "@/components/alias/alias-metadata-key"
 import type { useVault } from "@/components/vault/vault-provider"
-import type { ActionState } from "@/lib/safe-action"
+import type { ActionState } from "@/lib/api/safe-action"
 import { encryptVaultText } from "@/lib/vault/crypto"
-import { withOrgKeyGenerationRetry } from "@/lib/vault/org-vault-client"
+import { withOrgKeyGenerationRetry } from "@/lib/vault/org-vault.client"
 
 type AliasMetadataVault = Parameters<typeof getAliasMetadataWriteKey>[0]
 

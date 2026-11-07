@@ -1,6 +1,6 @@
-import { apiError, ErrorCodes } from "@/lib/api-response"
+import { apiError, ErrorCodes } from "@/lib/api/response"
+import { isWithinScope, type OwnerScope } from "@/lib/auth/ownership"
 import { getAliasByEmail, getAliasById } from "@/lib/data/alias"
-import { isWithinScope, type OwnerScope } from "@/lib/ownership"
 
 interface AliasRecipientInfo {
     id: string

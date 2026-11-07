@@ -5,7 +5,7 @@ const headers = vi.fn()
 const cookies = vi.fn()
 const getTurnstileError = vi.fn()
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth/server", () => ({
     auth: {
         api: {
             requestPasswordReset,
@@ -13,7 +13,7 @@ vi.mock("@/lib/auth", () => ({
     },
 }))
 
-vi.mock("@/lib/turnstile", () => ({
+vi.mock("@/lib/auth/turnstile", () => ({
     getTurnstileError,
 }))
 

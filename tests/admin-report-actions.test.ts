@@ -25,7 +25,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/services/admin", () => ({ AdminService: mocks.service }))
 vi.mock("@/lib/services/audit", () => ({ audit: mocks.audit }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
-vi.mock("@/lib/safe-action", () => ({
+vi.mock("@/lib/api/safe-action", () => ({
     runAdminAction: vi.fn(async (opts: { data?: unknown }, cb: (data: unknown, adminId: string) => unknown) => {
         try {
             return { success: true, data: await cb(opts.data, "admin_1") }

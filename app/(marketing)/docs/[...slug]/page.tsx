@@ -4,8 +4,8 @@ import { DocsSidebar, DocsTableOfContents, DocsPagination, DocsBreadcrumb } from
 import { MDXContent } from "@/components/shared/mdx-content"
 import { docsConfig, getDocsHrefFromContentSlug, getDocsRouteSlugs } from "@/config/docs"
 import { buildOpenGraph } from "@/config/open-graph"
-import { extractHeadings } from "@/lib/heading-slug"
-import { getFile, getFiles } from "@/lib/mdx"
+import { extractHeadings } from "@/lib/content/heading-slug"
+import { getFile, getFiles } from "@/lib/content/mdx"
 
 export async function generateStaticParams() {
     const files = await getFiles("docs")

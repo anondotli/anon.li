@@ -1,7 +1,7 @@
 "use server"
 
-import { ConflictError } from "@/lib/api-error-utils"
-import { runSecureAction, type ActionState } from "@/lib/safe-action"
+import { runSecureAction, type ActionState } from "@/lib/api/safe-action"
+import { ConflictError } from "@/lib/errors"
 import { DeletionService } from "@/lib/services/deletion"
 
 /**

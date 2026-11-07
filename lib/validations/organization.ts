@@ -8,7 +8,7 @@
  * clickable phishing link in that email — so names that could auto-link are
  * rejected outright, along with control/invisible characters used for spoofing.
  * Enforced server-side via better-auth's beforeCreate/beforeUpdateOrganization
- * hooks in lib/auth.ts; defense-in-depth defanging at email render time lives
+ * hooks in lib/auth/server.ts; defense-in-depth defanging at email render time lives
  * in sanitizeEmailUserContent (lib/utils.ts).
  */
 

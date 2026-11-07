@@ -5,7 +5,7 @@ import { EntityLink, UserLink } from "@/components/admin/entity-link"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { CRYPTO_NEEDS_REVIEW_STATUS } from "@/lib/crypto-payment-status"
+import { CRYPTO_NEEDS_REVIEW_STATUS } from "@/lib/billing/crypto-payment-status"
 import { formatDateTime, formatRelativeTime } from "@/lib/format"
 
 import { HeldCryptoPaymentAction } from "./held-crypto-payment-action"

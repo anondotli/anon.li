@@ -3,12 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const rateLimit = vi.fn()
 const validateCsrf = vi.fn()
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit,
     rateLimiters: {},
 }))
 
-vi.mock("@/lib/csrf", () => ({
+vi.mock("@/lib/auth/csrf", () => ({
     validateCsrf,
 }))
 

@@ -144,6 +144,6 @@ Restoring the pre-deploy dump would bring back clients and grants exactly as the
 
 ## Reference
 
-- Code: `lib/auth.ts`, `lib/auth-hooks.ts`, `lib/mcp/oauth-request.ts`, `app/api/auth/[...all]/route.ts`, `app/api/mcp/route.ts`, `app/(auth)/oauth/consent/`.
+- Code: `lib/auth/server.ts`, `lib/auth/hooks.ts`, `lib/mcp/oauth-request.ts`, `app/api/auth/[...all]/route.ts`, `app/api/mcp/route.ts`, `app/(auth)/oauth/consent/`.
 - Clients imported from 1.6 carry `metadata.anonli_legacy_import`. The token route presents their body credentials as HTTP Basic, because 1.6 never stored their auth method and 1.7 enforces it.
 - Refresh tokens rotate on every use. A retried refresh within 30 seconds gets the same response (the `mcp()` default).

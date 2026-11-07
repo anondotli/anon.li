@@ -10,21 +10,21 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 
-import { apiError, ErrorCodes } from "@/lib/api-response"
-import { isWithinScope, type OwnerScope } from "@/lib/ownership"
-import { prisma } from "@/lib/prisma"
-import { getClientIp } from "@/lib/rate-limit"
-import { scopeFromContext, withPolicy } from "@/lib/route-policy"
-import { DropService } from "@/lib/services/drop"
-import { resolveDownloadAccess, recordAccessEvent } from "@/lib/services/drop-recipient"
-import { deletePendingDropFileAndReleaseQuota } from "@/lib/services/drop-storage"
-import { resolveTokenUploadAccess, scopeForTokenUploadAccess } from "@/lib/services/form-upload"
+import { apiError, ErrorCodes } from "@/lib/api/response"
+import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
+import { isWithinScope, type OwnerScope } from "@/lib/auth/ownership"
+import { getClientIp } from "@/lib/infra/rate-limit"
 import {
     getPresignedDownloadUrl,
     abortMultipartUpload,
     deleteObject,
     LIMITED_DROP_PRESIGNED_URL_EXPIRES,
-} from "@/lib/storage"
+} from "@/lib/infra/storage"
+import { prisma } from "@/lib/prisma"
+import { resolveDownloadAccess, recordAccessEvent } from "@/lib/services/drop/recipient"
+import { DropService } from "@/lib/services/drop/service"
+import { deletePendingDropFileAndReleaseQuota } from "@/lib/services/drop/storage"
+import { resolveTokenUploadAccess, scopeForTokenUploadAccess } from "@/lib/services/form/upload"
 
 /** Per-recipient access token: header (set by the web client) or `?r=` fallback. */
 function getRecipientToken(request: NextRequest): string | null {

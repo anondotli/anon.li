@@ -50,7 +50,7 @@ When testing for vulnerabilities, please:
 - The anon.li web application (`https://anon.li`)
 - The public REST API (`/api/v1/`)
 - The R2 storage configuration
-- The client-side encryption logic (`lib/crypto.client.ts`)
+- The client-side encryption logic (`lib/crypto/service.client.ts`)
 - Authentication and session management
 - Access control and authorization logic
 

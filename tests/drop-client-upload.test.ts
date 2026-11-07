@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { uploadChunk } from "@/lib/drop.client"
+import { uploadChunk } from "@/lib/drop/api.client"
 
 afterEach(() => {
     vi.useRealTimers()

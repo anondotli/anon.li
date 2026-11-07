@@ -17,7 +17,7 @@ const { mockSubscriptionFindUnique, mockSubscriptionUpdateMany, mockOrganization
 
 // Module-level imports pull in the Stripe client + prisma; stub them so importing
 // the unit under test doesn't require live credentials.
-vi.mock("@/lib/stripe", () => ({ stripe: {} }))
+vi.mock("@/lib/billing/stripe", () => ({ stripe: {} }))
 vi.mock("@/lib/prisma", () => ({
     prisma: {
         subscription: {
@@ -30,7 +30,7 @@ vi.mock("@/lib/prisma", () => ({
 }))
 vi.mock("@/lib/services/audit", () => ({ audit: vi.fn() }))
 
-import { mapStripeStatus, markSubscriptionCanceledLocally } from "@/lib/services/subscription-sync"
+import { mapStripeStatus, markSubscriptionCanceledLocally } from "@/lib/services/billing/subscription-sync"
 
 describe("mapStripeStatus", () => {
     const cases: Array<[Stripe.Subscription.Status, string]> = [

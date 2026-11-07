@@ -99,7 +99,7 @@ export async function decryptAliasMetadata(
 
 /**
  * Re-encrypt one org alias metadata envelope from the old org vault key to a
- * new one. For the org-key rotation flow (lib/vault/org-vault-client.ts
+ * new one. For the org-key rotation flow (lib/vault/org-vault.client.ts
  * rotateOrgVaultKey), which must re-encrypt org alias labels/notes alongside the
  * Drop/Form owner keys or they become unreadable after a rotation.
  */

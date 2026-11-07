@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { apiError, ErrorCodes } from "@/lib/api-response"
+import { apiError, ErrorCodes } from "@/lib/api/response"
 
 const getClientIp = vi.fn()
 const rateLimit = vi.fn()
@@ -32,7 +32,7 @@ const prisma = {
 
 class DropOwnerKeyConflictError extends Error {}
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     getClientIp,
     rateLimit,
     rateLimiters: {},

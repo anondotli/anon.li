@@ -2,9 +2,9 @@
  * GET /api/v1/form/[id]/submission — list submissions (creator only).
  */
 
-import { apiError, apiList, ErrorCodes, zodErrorToDetails } from "@/lib/api-response"
-import { withPolicy, scopeFromContext } from "@/lib/route-policy"
-import { FormService } from "@/lib/services/form"
+import { apiError, apiList, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
+import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { FormService } from "@/lib/services/form/service"
 import { FormId, listSubmissionsQuerySchema } from "@/lib/validations/form"
 
 interface RouteParams {

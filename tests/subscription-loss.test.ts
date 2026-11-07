@@ -16,14 +16,14 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: { subscription: { count: mocks.subscriptionCount } } }))
-vi.mock("@/lib/services/subscription-sync", () => ({ claimSubscriptionLossNotification: mocks.claim }))
-vi.mock("@/lib/services/billing-downgrade", () => ({
+vi.mock("@/lib/services/billing/subscription-sync", () => ({ claimSubscriptionLossNotification: mocks.claim }))
+vi.mock("@/lib/services/billing/downgrade", () => ({
     BillingDowngradeService: {
         handlePersonalSubscriptionLoss: mocks.handlePersonalSubscriptionLoss,
         cancelDowngrade: mocks.cancelDowngrade,
     },
 }))
-vi.mock("@/lib/services/org-billing", () => ({
+vi.mock("@/lib/services/billing/org-billing", () => ({
     handleOrgSubscriptionLoss: mocks.handleOrgSubscriptionLoss,
     restoreOrgDropGrace: mocks.restoreOrgDropGrace,
 }))
@@ -32,7 +32,7 @@ import {
     handleLostSubscription,
     handleRecoveredSubscription,
     LOST_STRIPE_STATUSES,
-} from "@/lib/services/subscription-loss"
+} from "@/lib/services/billing/subscription-loss"
 
 const user = { id: "user_1", email: "u@example.com" }
 

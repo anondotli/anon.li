@@ -25,12 +25,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useVault } from "@/components/vault/vault-provider"
 import { DROP_FEATURES } from "@/config/plans"
 import { useTransientState } from "@/hooks/use-transient-state"
-import { cryptoService } from "@/lib/crypto.client"
-import { buildDropShareUrl } from "@/lib/drop-share-url"
+import { cryptoService } from "@/lib/crypto/service.client"
+import { buildDropShareUrl } from "@/lib/drop/share-url"
 import { formatBytes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { exportKeyBase64Url } from "@/lib/vault/crypto"
-import { fetchWrappedDropKeys } from "@/lib/vault/drop-keys-client"
+import { fetchWrappedDropKeys } from "@/lib/vault/drop-keys.client"
 
 interface DropFileItem {
     id: string

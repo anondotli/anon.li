@@ -47,7 +47,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { useOptionalVault } from "@/components/vault/vault-provider"
 import { BUSINESS_PLAN, BUSINESS_SEAT_PRICE, ENTERPRISE_PLAN } from "@/config/plans"
-import { authClient } from "@/lib/auth-client"
+import { authClient } from "@/lib/auth/client"
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
@@ -55,7 +55,7 @@ import {
     ORG_KEY_REGRANT_REQUIRED_MESSAGE,
     ORG_KEY_UNRECOVERABLE_MESSAGE,
     rotateOrgVaultKey,
-} from "@/lib/vault/org-vault-client"
+} from "@/lib/vault/org-vault.client"
 
 type Role = "owner" | "admin" | "member"
 

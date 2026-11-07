@@ -22,7 +22,7 @@ vi.mock("@/lib/crypto/asymmetric", () => ({
     }),
 }))
 
-vi.mock("@/lib/form-file-upload.client", () => ({
+vi.mock("@/lib/form/file-upload.client", () => ({
     uploadFormAttachments: vi.fn(),
 }))
 

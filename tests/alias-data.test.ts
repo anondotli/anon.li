@@ -14,8 +14,8 @@ vi.mock("@/lib/prisma", () => ({
     prisma: { alias: { findMany: aliasFindMany, groupBy: aliasGroupBy } },
 }))
 
+import { personalScope } from "@/lib/auth/ownership"
 import { getAliases, countAliasesByFormat } from "@/lib/data/alias"
-import { personalScope } from "@/lib/ownership"
 
 const scope = personalScope("user-1")
 

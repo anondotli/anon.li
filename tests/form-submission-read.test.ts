@@ -14,8 +14,8 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-import { personalScope } from "@/lib/ownership"
-import { FormService } from "@/lib/services/form"
+import { personalScope } from "@/lib/auth/ownership"
+import { FormService } from "@/lib/services/form/service"
 
 const OWNER = personalScope("user-1")
 const SUBMISSION = {

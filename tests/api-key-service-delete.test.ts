@@ -12,8 +12,8 @@ vi.mock("@/lib/data/api-key", () => ({
 }))
 vi.mock("@/lib/data/user", () => ({ getUserById: vi.fn() }))
 
-import { ForbiddenError, NotFoundError } from "@/lib/api-error-utils"
-import { orgScope, personalScope } from "@/lib/ownership"
+import { orgScope, personalScope } from "@/lib/auth/ownership"
+import { ForbiddenError, NotFoundError } from "@/lib/errors"
 import { ApiKeyService } from "@/lib/services/api-key"
 
 beforeEach(() => {

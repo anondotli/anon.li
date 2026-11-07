@@ -1,7 +1,7 @@
 import posthog from "posthog-js"
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 
-import { analytics } from "@/lib/analytics"
+import { analytics } from "@/lib/analytics/events"
 
 // Inline factory (no top-level variable) to avoid vi.mock hoisting issues with
 // Bun's runner; the mock fn is retrieved from the mocked module below.

@@ -6,16 +6,16 @@
 
 import { z } from "zod"
 
-import { apiError, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api-response"
+import { trackServerEvent } from "@/lib/analytics/posthog.server"
+import { apiError, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
+import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
+import { isOrgScope } from "@/lib/auth/ownership"
+import { stripe } from "@/lib/billing/stripe"
+import { getStripePriceId } from "@/lib/billing/stripe-prices"
+import { entitlingSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
 import { getUserBillingState } from "@/lib/data/user"
-import { isOrgScope } from "@/lib/ownership"
-import { trackServerEvent } from "@/lib/posthog.server"
 import { prisma } from "@/lib/prisma"
-import { scopeFromContext, withPolicy } from "@/lib/route-policy"
-import { recentDunningWhere } from "@/lib/services/billing-dunning"
-import { stripe } from "@/lib/stripe"
-import { getStripePriceId } from "@/lib/stripe-prices"
-import { entitlingSubscriptionWhere } from "@/lib/subscription-entitlement"
+import { recentDunningWhere } from "@/lib/services/billing/dunning"
 
 export const dynamic = "force-dynamic"
 

@@ -1,6 +1,6 @@
 import { Folder, type LucideIcon } from "lucide-react"
 
-import { getFileIcon } from "@/lib/file-icons"
+import { getFileIcon } from "@/lib/ui/file-icons"
 
 export function getDropFileIcon(mimeType: string, filename?: string): LucideIcon {
     if (mimeType === "application/folder") {

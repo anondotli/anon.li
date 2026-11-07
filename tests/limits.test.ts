@@ -8,7 +8,7 @@ import {
     getPlanLimits,
     getRecipientLimit,
     type SubscriptionLike,
-} from "@/lib/limits"
+} from "@/lib/billing/limits"
 
 const futureDate = () => {
     const d = new Date()

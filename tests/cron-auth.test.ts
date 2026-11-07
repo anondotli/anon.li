@@ -2,7 +2,7 @@ import crypto from "node:crypto"
 
 import { describe, expect, it, vi } from "vitest"
 
-import { validateCronAuth } from "@/lib/cron-auth"
+import { validateCronAuth } from "@/lib/infra/cron-auth"
 
 const SECRET = "a-production-length-test-cron-secret"
 

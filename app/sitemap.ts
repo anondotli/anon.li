@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next"
 
 import { comparisons } from "@/config/comparisons"
 import { getDocsRouteSlugs } from "@/config/docs"
-import { getAllFilesFrontMatter, type FrontMatter } from "@/lib/mdx"
+import { getAllFilesFrontMatter, type FrontMatter } from "@/lib/content/mdx"
 
 interface BlogPost extends FrontMatter {
     publishedAt?: string

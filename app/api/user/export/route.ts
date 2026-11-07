@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server"
 
-import { requireSession } from "@/lib/api-auth"
-import { getDisplayPlanLimits, getDropLimits, getEffectiveTier } from "@/lib/limits"
+import { requireSession } from "@/lib/api/auth"
+import { getDisplayPlanLimits, getDropLimits, getEffectiveTier } from "@/lib/billing/limits"
+import { rateLimit } from "@/lib/infra/rate-limit"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
-import { rateLimit } from "@/lib/rate-limit"
 
 const logger = createLogger("UserExportAPI")
 

@@ -32,7 +32,7 @@ vi.mock("@/components/vault/vault-provider", () => ({
     useVault: () => ({ unwrapDropKey }),
 }))
 
-vi.mock("@/lib/vault/drop-keys-client", () => ({
+vi.mock("@/lib/vault/drop-keys.client", () => ({
     fetchWrappedDropKeys: () => fetchWrappedDropKeys(),
 }))
 
@@ -40,7 +40,7 @@ vi.mock("@/lib/vault/crypto", () => ({
     exportKeyBase64Url: (key: CryptoKey) => exportKeyBase64Url(key),
 }))
 
-vi.mock("@/lib/crypto.client", () => ({
+vi.mock("@/lib/crypto/service.client", () => ({
     cryptoService: {
         base64UrlToArrayBuffer: (value: string) => callBase64UrlToArrayBuffer(value),
         decryptFilename: (encryptedFilename: string, key: CryptoKey, iv: Uint8Array) =>

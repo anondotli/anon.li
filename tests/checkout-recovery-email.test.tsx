@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { CheckoutRecoveryEmail } from "@/components/email/checkout-recovery"
+import { CheckoutRecoveryEmail } from "@/lib/email/templates/checkout-recovery"
 
 afterEach(() => {
     cleanup()

@@ -1,8 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server"
 
-import { requireSession } from "@/lib/api-auth"
+import { requireSession } from "@/lib/api/auth"
+import { checkRateLimit, rateLimiters } from "@/lib/infra/rate-limit"
 import { prisma } from "@/lib/prisma"
-import { checkRateLimit, rateLimiters } from "@/lib/rate-limit"
 
 const ORDER_ID_PATTERN = /^crypto_[A-Za-z0-9_-]{1,64}$/
 

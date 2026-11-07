@@ -3,7 +3,7 @@
 import posthog from "posthog-js"
 import { useEffect, useRef } from "react"
 
-import { authClient } from "@/lib/auth-client"
+import { authClient } from "@/lib/auth/client"
 
 /**
  * Ties PostHog events to the signed-in user by internal userId only — never email

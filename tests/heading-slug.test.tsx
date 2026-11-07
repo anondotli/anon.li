@@ -6,8 +6,8 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
 import { mdxRemarkPlugins } from "@/components/shared/mdx-content"
-import { createHeadingSlugger, extractHeadings, headingTextFromMarkdown } from "@/lib/heading-slug"
-import { getFile, getFiles } from "@/lib/mdx"
+import { createHeadingSlugger, extractHeadings, headingTextFromMarkdown } from "@/lib/content/heading-slug"
+import { getFile, getFiles } from "@/lib/content/mdx"
 
 async function renderedHeadingIds(source: string): Promise<string[]> {
     const { content } = await compileMDX({

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react"
 
-import { isFieldVisible, type FormField, type FormSchemaDoc } from "@/lib/form-schema"
+import { isFieldVisible, type FormField, type FormSchemaDoc } from "@/lib/form/schema"
 
 export function useVisibleFormFields(
     schema: FormSchemaDoc,

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
 
 import { MAX_DROP_PLAINTEXT_FILE_SIZE, MIN_CHUNK_SIZE } from "@/lib/constants"
-import { calculateEncryptedSize, CryptoConfig } from "@/lib/crypto.client"
-import { encryptedStorageLimit } from "@/lib/drop-size"
-import { validateFileSize } from "@/lib/drop-utils"
+import { calculateEncryptedSize, CryptoConfig } from "@/lib/crypto/service.client"
+import { encryptedStorageLimit } from "@/lib/drop/size"
+import { validateFileSize } from "@/lib/drop/utils"
 import { addFileApiSchema } from "@/lib/validations/drop"
 
 const baseInput = {

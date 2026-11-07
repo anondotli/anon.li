@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { cryptoService } from "@/lib/crypto.client"
+import { cryptoService } from "@/lib/crypto/service.client"
 
 describe("Drop metadata encryption", () => {
     it("uses a distinct AES-GCM nonce domain for title and message", async () => {

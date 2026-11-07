@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import { AUTH_TAG_SIZE, MAX_CHUNKS_PER_FILE, MIN_CHUNK_SIZE } from "@/lib/constants"
-import { calculateEncryptedSize, cryptoService, CryptoConfig } from "@/lib/crypto.client"
-import { buildMultipartUploadParts } from "@/lib/storage"
+import { calculateEncryptedSize, cryptoService, CryptoConfig } from "@/lib/crypto/service.client"
+import { buildMultipartUploadParts } from "@/lib/infra/storage"
 
 const MiB = 1024 * 1024
 const GiB = 1024 * MiB

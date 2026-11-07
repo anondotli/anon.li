@@ -1,4 +1,4 @@
-import { ownerWhere, type OwnerScope } from "@/lib/ownership"
+import { ownerWhere, type OwnerScope } from "@/lib/auth/ownership"
 import { prisma } from "@/lib/prisma"
 
 export async function getApiKeys(scope: OwnerScope) {

@@ -11,14 +11,15 @@ import {
     type PaidTier,
     type Product,
 } from "@/config/plans"
-import { ADMIN_PAGE_SIZE } from "@/lib/admin/constants"
-import { CRYPTO_NEEDS_REVIEW_STATUS } from "@/lib/crypto-payment-status"
-import { getUsdToEurRate } from "@/lib/fx"
-import { effectiveStorageLimit, getDropLimits } from "@/lib/limits"
-import { FREE_TEAM_MEMBER_LIMIT } from "@/lib/org-seats"
+import { CRYPTO_NEEDS_REVIEW_STATUS } from "@/lib/billing/crypto-payment-status"
+import { getUsdToEurRate } from "@/lib/billing/fx"
+import { effectiveStorageLimit, getDropLimits } from "@/lib/billing/limits"
+import { safeDecryptReportKey } from "@/lib/crypto/report-encryption"
+import { FREE_TEAM_MEMBER_LIMIT } from "@/lib/org/seats"
 import { prisma } from "@/lib/prisma"
-import { safeDecryptReportKey } from "@/lib/report-crypto"
 import { AUDIT_ACTIONS } from "@/lib/services/audit"
+
+import { ADMIN_PAGE_SIZE } from "./admin-constants"
 
 type SearchParams = { [key: string]: string | string[] | undefined }
 
@@ -531,7 +532,7 @@ function getPrimarySubscription(subscriptions: AdminSubscriptionSummary[]) {
 
 function getAdminStorageLimit(user: {
     subscriptions: AdminSubscriptionSummary[]
-    // Per-user admin-grantable floor (lib/drop-utils.ts getUserAndLimits); the
+    // Per-user admin-grantable floor (lib/drop/utils.ts getUserAndLimits); the
     // effective limit is max(plan, column). Optional so list-row callers that
     // don't load the column still resolve the plan limit.
     storageLimit?: bigint

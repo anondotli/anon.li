@@ -33,7 +33,7 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/vault/client", () => {
+vi.mock("@/lib/vault/api.client", () => {
     class VaultApiError extends Error {
         readonly code: string
         constructor(message: string, code: string) {
@@ -210,7 +210,7 @@ describe("vault password setup", () => {
     })
 
     it("switches to sign-in-again when the server reports SESSION_NOT_FRESH", async () => {
-        const { VaultApiError } = await import("@/lib/vault/client")
+        const { VaultApiError } = await import("@/lib/vault/api.client")
         mocks.readVaultApiData.mockRejectedValueOnce(new VaultApiError("stale", "SESSION_NOT_FRESH"))
 
         await submitSetup(false)
@@ -230,7 +230,7 @@ describe("vault password setup", () => {
     })
 
     it("treats an already-configured retry as done", async () => {
-        const { VaultApiError } = await import("@/lib/vault/client")
+        const { VaultApiError } = await import("@/lib/vault/api.client")
         mocks.readVaultApiData.mockRejectedValueOnce(
             new VaultApiError("Vault security is already configured", "VAULT_ALREADY_CONFIGURED"),
         )

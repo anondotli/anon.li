@@ -3,12 +3,12 @@
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
-import { ValidationError } from "@/lib/api-error-utils"
+import { runScopedAction, type ActionState } from "@/lib/api/safe-action"
+import { isOrgScope } from "@/lib/auth/ownership"
+import { stripe } from "@/lib/billing/stripe"
+import { ValidationError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
-import { isOrgScope } from "@/lib/ownership"
 import { prisma } from "@/lib/prisma"
-import { runScopedAction, type ActionState } from "@/lib/safe-action"
-import { stripe } from "@/lib/stripe"
 
 const logger = createLogger("OrgBilling")
 

@@ -1,8 +1,8 @@
 import "server-only"
 
+import { parseHttpsUrl } from "@/lib/infra/url-safety"
 import { mcpScopeLabel } from "@/lib/mcp/oauth-metadata"
 import { prisma } from "@/lib/prisma"
-import { parseHttpsUrl } from "@/lib/url-safety"
 
 export interface ConnectedApp {
     clientId: string

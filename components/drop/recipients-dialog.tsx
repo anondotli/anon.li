@@ -26,8 +26,8 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { useTransientState } from "@/hooks/use-transient-state"
-import { buildRecipientShareUrl } from "@/lib/drop-share-url"
-import type { RecipientListItem, AccessEventItem } from "@/lib/services/drop"
+import { buildRecipientShareUrl } from "@/lib/drop/share-url"
+import type { RecipientListItem, AccessEventItem } from "@/lib/services/drop/service"
 
 export interface ManagedDrop {
     id: string

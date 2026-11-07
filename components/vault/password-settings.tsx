@@ -9,8 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useVault } from "@/components/vault/vault-provider"
-import { authClient } from "@/lib/auth-client"
-import { readVaultApiData, signOutWithVaultCleanup, VaultApiError } from "@/lib/vault/client"
+import { authClient } from "@/lib/auth/client"
+import { readVaultApiData, signOutWithVaultCleanup, VaultApiError } from "@/lib/vault/api.client"
 import {
     base64UrlToArrayBuffer,
     arrayBufferToBase64Url,

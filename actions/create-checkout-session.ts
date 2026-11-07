@@ -3,13 +3,9 @@
 import { redirect } from "next/navigation"
 import type Stripe from "stripe"
 
-import { ConflictError, ServiceUnavailableError, ValidationError } from "@/lib/api-error-utils"
-import { createLogger } from "@/lib/logger"
-import { trackServerEvent } from "@/lib/posthog.server"
-import { prisma } from "@/lib/prisma"
-import { runSecureAction } from "@/lib/safe-action"
-import { recentDunningWhere } from "@/lib/services/billing-dunning"
-import { stripe } from "@/lib/stripe"
+import { trackServerEvent } from "@/lib/analytics/posthog.server"
+import { runSecureAction } from "@/lib/api/safe-action"
+import { stripe } from "@/lib/billing/stripe"
 import {
     getStripePriceId,
     isValidProduct,
@@ -18,8 +14,12 @@ import {
     type Product,
     type Tier,
     type BillingFrequency,
-} from "@/lib/stripe-prices"
-import { entitlingSubscriptionWhere } from "@/lib/subscription-entitlement"
+} from "@/lib/billing/stripe-prices"
+import { entitlingSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
+import { ConflictError, ServiceUnavailableError, ValidationError } from "@/lib/errors"
+import { createLogger } from "@/lib/logger"
+import { prisma } from "@/lib/prisma"
+import { recentDunningWhere } from "@/lib/services/billing/dunning"
 
 const logger = createLogger("StripeCheckout")
 

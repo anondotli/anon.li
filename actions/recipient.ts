@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
-import { type ActionState, runScopedAction } from "@/lib/safe-action"
+import { type ActionState, runScopedAction } from "@/lib/api/safe-action"
 import { RecipientService } from "@/lib/services/recipient"
 
 export async function setDefaultRecipient(recipientId: string): Promise<ActionState> {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { getPricingJsonLd, getPublicPricingCatalog } from "@/lib/public-pricing"
+import { getPricingJsonLd, getPublicPricingCatalog } from "@/lib/billing/public-pricing"
 
 describe("public pricing catalog", () => {
     it("publishes every product and tier without Stripe price IDs", () => {

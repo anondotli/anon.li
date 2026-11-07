@@ -7,7 +7,7 @@ import { useState, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import type { DecryptedDrop } from "@/hooks/use-drop-download"
-import { getFileIcon } from "@/lib/file-icons"
+import { getFileIcon } from "@/lib/ui/file-icons"
 
 import { FilePreview } from "../file-preview"
 import { PageWrapper } from "./page-wrapper"

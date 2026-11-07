@@ -29,7 +29,7 @@ import {
     resolveDownloadAccess,
     consumeRecipientDownload,
     recordAccessEvent,
-} from "@/lib/services/drop-recipient"
+} from "@/lib/services/drop/recipient"
 
 function sha256(raw: string): string {
     return crypto.createHash("sha256").update(raw).digest("hex")

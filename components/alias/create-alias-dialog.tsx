@@ -31,8 +31,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { UpgradeRequiredDialog } from "@/components/upgrade/upgrade-required-dialog"
 import { useVault } from "@/components/vault/vault-provider"
-import { analytics } from "@/lib/analytics"
-import type { UpgradeRequiredDetails } from "@/lib/api-error-utils"
+import { analytics } from "@/lib/analytics/events"
+import type { UpgradeRequiredDetails } from "@/lib/errors"
 
 interface Domain {
     id: string

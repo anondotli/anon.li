@@ -7,9 +7,9 @@
 
 import { z } from "zod"
 
-import { apiError, apiList, apiSuccessWithStatus, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api-response"
+import { apiError, apiList, apiSuccessWithStatus, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
+import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
 import { getApiKeys } from "@/lib/data/api-key"
-import { withPolicy, scopeFromContext } from "@/lib/route-policy"
 import { ApiKeyService } from "@/lib/services/api-key"
 
 export const dynamic = "force-dynamic"

@@ -18,7 +18,7 @@ const {
     dropFileFindMany: vi.fn(),
 }))
 
-vi.mock("@/lib/services/drop-upload-token", () => ({
+vi.mock("@/lib/services/drop/upload-token", () => ({
     getValidUploadTokenForRequest,
 }))
 
@@ -30,12 +30,12 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/limits", () => ({
+vi.mock("@/lib/billing/limits", () => ({
     getFormLimitsAsync,
     getEffectiveTier: vi.fn(() => "pro"),
 }))
 
-vi.mock("@/lib/entitlements", () => ({
+vi.mock("@/lib/billing/entitlements", () => ({
     getEffectiveTiers,
 }))
 
@@ -98,7 +98,7 @@ describe("form upload token access", () => {
             takenDown: false,
         })
 
-        const { resolveTokenUploadAccess } = await import("@/lib/services/form-upload")
+        const { resolveTokenUploadAccess } = await import("@/lib/services/form/upload")
         await expect(resolveTokenUploadAccess(new Request("http://localhost"), "drop-1")).resolves.toEqual({
             mode: "form",
             effectiveUserId: "owner-1",
@@ -136,7 +136,7 @@ describe("form upload token access", () => {
             takenDown: false,
         })
 
-        const { resolveTokenUploadAccess } = await import("@/lib/services/form-upload")
+        const { resolveTokenUploadAccess } = await import("@/lib/services/form/upload")
         await expect(resolveTokenUploadAccess(new Request("http://localhost"), "drop-1")).resolves.toBeNull()
     })
 
@@ -169,7 +169,7 @@ describe("form upload token access", () => {
             takenDown: false,
         })
 
-        const { resolveTokenUploadAccess } = await import("@/lib/services/form-upload")
+        const { resolveTokenUploadAccess } = await import("@/lib/services/form/upload")
         await expect(resolveTokenUploadAccess(new Request("http://localhost"), "drop-1")).resolves.toEqual({
             mode: "form",
             effectiveUserId: "active-member",
@@ -179,7 +179,7 @@ describe("form upload token access", () => {
     })
 
     it("never lets a form override raise the current plan file cap", async () => {
-        const { effectiveFormFileCap } = await import("@/lib/services/form-upload")
+        const { effectiveFormFileCap } = await import("@/lib/services/form/upload")
         expect(effectiveFormFileCap({ maxFileSizeOverride: BigInt(5_000) }, 1_000)).toBe(1_000)
         expect(effectiveFormFileCap({ maxFileSizeOverride: BigInt(500) }, 1_000)).toBe(500)
     })
@@ -205,7 +205,7 @@ describe("form upload token access", () => {
             maxFileSizeOverride: null,
         })
 
-        const { validateFormUploadManifest } = await import("@/lib/services/form-upload")
+        const { validateFormUploadManifest } = await import("@/lib/services/form/upload")
         await expect(
             validateFormUploadManifest("form-1", [{ fieldId: "evidence", size: 1_001, mimeType: "text/plain" }]),
         ).rejects.toThrow('File exceeds the max size for "Evidence"')
@@ -233,7 +233,7 @@ describe("form upload token access", () => {
         })
         dropFileFindMany.mockResolvedValue([])
 
-        const { validateFormDropFile } = await import("@/lib/services/form-upload")
+        const { validateFormDropFile } = await import("@/lib/services/form/upload")
         await expect(
             validateFormDropFile("form-1", {
                 dropId: "drop-1",
@@ -262,7 +262,7 @@ describe("form upload token access", () => {
         })
         getEffectiveTiers.mockResolvedValue({ form: "pro", drop: "free" })
 
-        const { getFormUploadQuotaOverride } = await import("@/lib/services/form-upload")
+        const { getFormUploadQuotaOverride } = await import("@/lib/services/form/upload")
         await expect(getFormUploadQuotaOverride("form-1")).resolves.toEqual({
             maxFileSize: fiftyGb,
             storageLimit: BigInt(fiftyGb),

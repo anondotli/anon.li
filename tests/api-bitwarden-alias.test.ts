@@ -6,9 +6,9 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest"
 
 import { POST } from "@/app/api/v1/aliases/route"
-import { validateApiKey, hasExplicitApiKey } from "@/lib/api-auth"
-import { ValidationError } from "@/lib/api-error-utils"
-import { personalScope } from "@/lib/ownership"
+import { validateApiKey, hasExplicitApiKey } from "@/lib/api/auth"
+import { personalScope } from "@/lib/auth/ownership"
+import { ValidationError } from "@/lib/errors"
 import { AliasService } from "@/lib/services/alias"
 
 vi.mock("@/lib/services/alias", () => ({
@@ -17,7 +17,7 @@ vi.mock("@/lib/services/alias", () => ({
     },
 }))
 
-vi.mock("@/lib/api-auth", () => ({
+vi.mock("@/lib/api/auth", () => ({
     validateApiKey: vi.fn(),
     hasExplicitApiKey: vi.fn(),
 }))
@@ -37,11 +37,11 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/api-rate-limit", () => ({
+vi.mock("@/lib/api/quota", () => ({
     createRateLimitHeaders: () => new Headers(),
 }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit: vi.fn().mockResolvedValue(null),
     rateLimiters: {},
     getClientIp: vi.fn().mockResolvedValue("127.0.0.1"),

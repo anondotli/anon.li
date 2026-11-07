@@ -4,9 +4,9 @@ import { X, Plus } from "lucide-react"
 import { useRef } from "react"
 
 import { Button } from "@/components/ui/button"
-import { getUploadFilePath, prepareSelectedFiles } from "@/lib/drop-file-selection"
-import { getFileIcon } from "@/lib/file-icons"
+import { getUploadFilePath, prepareSelectedFiles } from "@/lib/drop/file-selection"
 import { formatBytes } from "@/lib/format"
+import { getFileIcon } from "@/lib/ui/file-icons"
 
 interface FileListProps {
     files: File[]

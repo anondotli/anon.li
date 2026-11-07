@@ -34,7 +34,7 @@ vi.mock("@/lib/services/deletion", () => ({
     },
 }))
 
-vi.mock("@/lib/services/drop-cleanup", () => ({
+vi.mock("@/lib/services/drop/cleanup", () => ({
     DropCleanupService: {
         cleanupOrphanedFiles,
     },

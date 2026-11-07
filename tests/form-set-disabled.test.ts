@@ -8,15 +8,15 @@ const { prisma } = vi.hoisted(() => ({
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma }))
-vi.mock("@/lib/services/form-entitlements", () => ({ getFormOwnerEntitlements: vi.fn() }))
-vi.mock("@/lib/services/drop", () => ({ DropService: { deleteDrop: vi.fn() } }))
+vi.mock("@/lib/services/form/entitlements", () => ({ getFormOwnerEntitlements: vi.fn() }))
+vi.mock("@/lib/services/drop/service", () => ({ DropService: { deleteDrop: vi.fn() } }))
 vi.mock("@/lib/logger", () => ({
     createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }))
 
-import { ForbiddenError, NotFoundError } from "@/lib/api-error-utils"
-import { orgScope, personalScope } from "@/lib/ownership"
-import { FormService } from "@/lib/services/form"
+import { orgScope, personalScope } from "@/lib/auth/ownership"
+import { ForbiddenError, NotFoundError } from "@/lib/errors"
+import { FormService } from "@/lib/services/form/service"
 
 function formRow(overrides: Record<string, unknown> = {}) {
     return {

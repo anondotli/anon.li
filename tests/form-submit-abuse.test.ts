@@ -10,7 +10,7 @@ vi.mock("next/server", async (importOriginal) => {
     const actual = await importOriginal<typeof import("next/server")>()
     return { ...actual, after: vi.fn() }
 })
-vi.mock("@/lib/route-policy", () => ({
+vi.mock("@/lib/api/route-policy", () => ({
     withPolicy:
         (_policy: unknown, handler: (ctx: Record<string, unknown>, route: unknown) => unknown) =>
         (request: Request, route: unknown) =>
@@ -23,10 +23,10 @@ vi.mock("@/lib/route-policy", () => ({
                 route,
             ),
 }))
-vi.mock("@/lib/services/form", () => ({ FormService: { recordSubmission } }))
-vi.mock("@/lib/services/form-notifications", () => ({ notifyFormSubmission: vi.fn() }))
-vi.mock("@/lib/turnstile", () => ({ validateTurnstileToken }))
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/services/form/service", () => ({ FormService: { recordSubmission } }))
+vi.mock("@/lib/services/form/notifications", () => ({ notifyFormSubmission: vi.fn() }))
+vi.mock("@/lib/auth/turnstile", () => ({ validateTurnstileToken }))
+vi.mock("@/lib/infra/rate-limit", () => ({
     getClientIp: vi.fn().mockResolvedValue("203.0.113.10"),
     rateLimit,
 }))

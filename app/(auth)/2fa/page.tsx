@@ -3,7 +3,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { auth } from "@/auth"
-import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
+import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
 
 import { LogoutButton } from "./logout-button"
 import { TwoFactorVerifyForm } from "./verify-form"

@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { FormSchemaDoc } from "@/lib/form-schema"
+import { FormSchemaDoc } from "@/lib/form/schema"
 import { aesGcmIvSchema } from "@/lib/validations/encoding"
 
 // 8 chars for new forms; 12-char legacy ids must keep resolving. Only these two

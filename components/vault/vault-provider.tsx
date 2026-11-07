@@ -2,8 +2,8 @@
 
 import * as React from "react"
 
-import { authClient } from "@/lib/auth-client"
-import { persistTrustedBrowser, readVaultApiData } from "@/lib/vault/client"
+import { authClient } from "@/lib/auth/client"
+import { persistTrustedBrowser, readVaultApiData } from "@/lib/vault/api.client"
 import {
     base64UrlToArrayBuffer,
     derivePasswordKEK,
@@ -11,14 +11,14 @@ import {
     unwrapVaultManagedKey,
     wrapVaultManagedKey,
 } from "@/lib/vault/crypto"
-import { ensureIdentityKeypair } from "@/lib/vault/identity-keys-client"
+import { ensureIdentityKeypair } from "@/lib/vault/identity-keys.client"
 import {
     clearOrgVaultKeyCache,
     getOrgKeyAccessState,
     getOrgVaultKey,
     ORG_KEY_REGRANT_REQUIRED_MESSAGE,
     ORG_KEY_UNRECOVERABLE_MESSAGE,
-} from "@/lib/vault/org-vault-client"
+} from "@/lib/vault/org-vault.client"
 import { getVaultRuntime, setVaultRuntime, clearVaultRuntime } from "@/lib/vault/runtime"
 import { getVaultStorageSupport } from "@/lib/vault/storage-support"
 import { broadcastVaultMessage, createVaultTabId, subscribeToVaultSync, type VaultSyncMessage } from "@/lib/vault/sync"

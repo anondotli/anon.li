@@ -6,11 +6,11 @@
 
 import { NextResponse } from "next/server"
 
-import { NotFoundError, UpgradeRequiredError } from "@/lib/api-error-utils"
-import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore, zodErrorToDetails } from "@/lib/api-response"
-import { getClientIp, rateLimit } from "@/lib/rate-limit"
-import { withPolicy, scopeFromContext } from "@/lib/route-policy"
-import { FormService } from "@/lib/services/form"
+import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore, zodErrorToDetails } from "@/lib/api/response"
+import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { NotFoundError, UpgradeRequiredError } from "@/lib/errors"
+import { getClientIp, rateLimit } from "@/lib/infra/rate-limit"
+import { FormService } from "@/lib/services/form/service"
 import { FormId, updateFormSchema } from "@/lib/validations/form"
 
 interface RouteParams {

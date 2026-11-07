@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { parseHttpsOrLoopbackHttpUrl, parseHttpsUrl } from "@/lib/url-safety"
+import { parseHttpsOrLoopbackHttpUrl, parseHttpsUrl } from "@/lib/infra/url-safety"
 
 const httpsUrl = z
     .string()

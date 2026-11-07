@@ -11,13 +11,14 @@ const { auth, getAuthUserState, getOrganizationSuspension, rateLimit, logError }
 
 vi.mock("@/auth", () => ({ auth }))
 vi.mock("@/lib/data/auth", () => ({ getAuthUserState, getOrganizationSuspension }))
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit,
     rateLimiters: {},
     isRateLimitOutage: (limited: Response) => limited.status === 503,
 }))
 vi.mock("@/lib/logger", () => ({ logError }))
 
+import { runAdminAction, runScopedAction } from "@/lib/api/safe-action"
 import {
     ConflictError,
     ForbiddenError,
@@ -25,8 +26,7 @@ import {
     ServiceUnavailableError,
     UpgradeRequiredError,
     ValidationError,
-} from "@/lib/api-error-utils"
-import { runAdminAction, runScopedAction } from "@/lib/safe-action"
+} from "@/lib/errors"
 
 function session(overrides: { twoFactorEnabled?: boolean; twoFactorVerified?: boolean } = {}) {
     return {

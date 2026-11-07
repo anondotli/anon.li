@@ -22,7 +22,7 @@ vi.mock("@/components/vault/vault-provider", () => ({
     }),
 }))
 
-vi.mock("@/lib/vault/form-keys-client", () => ({
+vi.mock("@/lib/vault/form-keys.client", () => ({
     fetchWrappedFormKey: responseMocks.fetchWrappedFormKey,
 }))
 

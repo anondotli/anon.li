@@ -55,14 +55,14 @@ vi.mock("@/lib/data/recipient", () => ({
     getRecipientByScopeAndEmail: vi.fn(),
 }))
 // Limits are carried on the context object so tests can tell which plan was used.
-vi.mock("@/lib/limits", () => ({
+vi.mock("@/lib/billing/limits", () => ({
     getPlanLimits: (ctx: { limits: unknown }) => ctx.limits,
     getEffectiveTier: () => "free",
     assertOrgPlanActive: vi.fn(),
 }))
 
-import { ForbiddenError, UpgradeRequiredError, ValidationError } from "@/lib/api-error-utils"
-import { orgScope, personalScope } from "@/lib/ownership"
+import { orgScope, personalScope } from "@/lib/auth/ownership"
+import { ForbiddenError, UpgradeRequiredError, ValidationError } from "@/lib/errors"
 import { AliasService, clearReservedAliasCache } from "@/lib/services/alias"
 
 const freeUser = {

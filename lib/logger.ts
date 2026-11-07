@@ -325,7 +325,7 @@ function logAt(level: Exclude<LogLevel, "error">, context: string, message: stri
 
 /**
  * Optional sink for error logs (e.g. PostHog). Registered at startup by
- * lib/posthog.server.ts so the logger carries no static import of the telemetry
+ * lib/analytics/posthog.server.ts so the logger carries no static import of the telemetry
  * SDK and no telemetry is wired in environments that don't configure it.
  */
 type ErrorSink = (context: string, message: string, error?: unknown, data?: unknown) => void

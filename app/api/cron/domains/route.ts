@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server"
 
-import { validateCronAuth } from "@/lib/cron-auth"
-import { withCronLock } from "@/lib/cron-lock"
+import { validateCronAuth } from "@/lib/infra/cron-auth"
+import { withCronLock } from "@/lib/infra/cron-lock"
 import { createLogger } from "@/lib/logger"
-import { handleDomainsCron } from "@/lib/services/cron-domains"
+import { handleDomainsCron } from "@/lib/services/cron/domains"
 
 const logger = createLogger("CronDomains")
 

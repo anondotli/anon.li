@@ -11,7 +11,7 @@ import {
     type FormField,
     type AddressValue,
     type AddressPart,
-} from "@/lib/form-schema"
+} from "@/lib/form/schema"
 import { cn } from "@/lib/utils"
 
 import type { FieldAccessibilityProps, FieldPresentation } from "./types"

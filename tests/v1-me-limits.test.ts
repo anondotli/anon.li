@@ -25,7 +25,7 @@ const h = vi.hoisted(() => ({
     },
 }))
 
-vi.mock("@/lib/route-policy", () => ({
+vi.mock("@/lib/api/route-policy", () => ({
     withPolicy: (_policy: unknown, handler: (ctx: unknown) => Promise<Response>) => (request: Request) =>
         handler({ ...h.ctx, request }),
     scopeFromContext: (ctx: typeof h.ctx) => ({
@@ -35,11 +35,11 @@ vi.mock("@/lib/route-policy", () => ({
     }),
 }))
 vi.mock("@/lib/prisma", () => ({ prisma: h.prisma }))
-vi.mock("@/lib/limits", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@/lib/limits")>()),
+vi.mock("@/lib/billing/limits", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/lib/billing/limits")>()),
     getFormLimitsAsync: h.getFormLimitsAsync,
 }))
-vi.mock("@/lib/services/form", () => ({
+vi.mock("@/lib/services/form/service", () => ({
     FormService: {
         countActiveForms: h.countActiveForms,
         countCurrentMonthSubmissions: h.countCurrentMonthSubmissions,

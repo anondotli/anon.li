@@ -14,7 +14,7 @@ import {
     deleteDropFilesAndReleaseQuota,
     deletePendingDropFileAndReleaseQuota,
     deleteStaleUploadFilesAndReleaseQuota,
-} from "@/lib/services/drop-storage"
+} from "@/lib/services/drop/storage"
 
 beforeEach(() => {
     vi.clearAllMocks()

@@ -62,22 +62,22 @@ vi.mock("better-auth/api", () => ({
     getSessionFromCtx: harness.getSessionFromCtx,
 }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit: harness.rateLimit,
     rateLimiters: {},
     isRateLimitOutage: (limited: Response) => limited.status === 503,
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }))
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     sendAccountVerificationEmail: vi.fn(),
     sendMagicLinkEmail: vi.fn(),
     sendOrganizationInvitationEmail: vi.fn(),
     sendPasswordResetEmail: vi.fn(),
     sendWelcomeEmail: vi.fn(),
 }))
-vi.mock("@/lib/auth-permissions", () => ({ ac: {}, roles: {} }))
-vi.mock("@/lib/org-seats", () => ({ getOrgSeatLimit: vi.fn(() => 10) }))
+vi.mock("@/lib/auth/permissions", () => ({ ac: {}, roles: {} }))
+vi.mock("@/lib/org/seats", () => ({ getOrgSeatLimit: vi.fn(() => 10) }))
 vi.mock("@/lib/validations/organization", () => ({
     validateOrganizationName: vi.fn((name: string) => ({ name })),
 }))
@@ -92,8 +92,8 @@ vi.mock("@/lib/mcp/oauth-metadata", () => ({
     getMcpIssuer: () => "https://anon.li",
     getMcpResource: () => "https://anon.li/api/mcp",
 }))
-vi.mock("@/lib/auth-hooks", async (importOriginal) => ({
-    rateLimitedAuthError: (await importOriginal<typeof import("@/lib/auth-hooks")>()).rateLimitedAuthError,
+vi.mock("@/lib/auth/hooks", async (importOriginal) => ({
+    rateLimitedAuthError: (await importOriginal<typeof import("@/lib/auth/hooks")>()).rateLimitedAuthError,
     mcpOAuthBeforeHook: vi.fn(async () => {}),
     organizationBeforeHook: vi.fn(async () => {}),
     organizationAfterHook: vi.fn(async () => {}),
@@ -131,7 +131,7 @@ function identifierWithPrefix(type: string, prefix: string): string {
 describe("Better Auth endpoint rate limiting", () => {
     beforeAll(async () => {
         process.env.AUTH_SECRET = "auth-rate-limit-test-secret-with-sufficient-entropy"
-        await import("@/lib/auth")
+        await import("@/lib/auth/server")
     })
 
     beforeEach(() => {
@@ -265,7 +265,7 @@ describe("Better Auth endpoint rate limiting", () => {
     })
 
     it("runs the OAuth and organization guards on every request", async () => {
-        const hooks = await import("@/lib/auth-hooks")
+        const hooks = await import("@/lib/auth/hooks")
         const ctx = hookContext("/oauth2/consent", { accept: true })
         await beforeHook()(ctx)
         expect(hooks.mcpOAuthBeforeHook).toHaveBeenCalledWith(ctx, expect.any(Function))
@@ -322,24 +322,24 @@ describe("welcome email timing", () => {
         }
 
     beforeEach(async () => {
-        const resend = await import("@/lib/resend")
+        const resend = await import("@/lib/email/send")
         vi.mocked(resend.sendWelcomeEmail).mockClear()
     })
 
     it("does not welcome an unverified email/password sign-up at creation", async () => {
-        const resend = await import("@/lib/resend")
+        const resend = await import("@/lib/email/send")
         await options().databaseHooks.user.create.after({ id: "u1", email: "new@example.com", emailVerified: false })
         expect(resend.sendWelcomeEmail).not.toHaveBeenCalled()
     })
 
     it("welcomes an already-verified (OAuth / magic-link) user at creation", async () => {
-        const resend = await import("@/lib/resend")
+        const resend = await import("@/lib/email/send")
         await options().databaseHooks.user.create.after({ id: "u2", email: "oauth@example.com", emailVerified: true })
         expect(resend.sendWelcomeEmail).toHaveBeenCalledWith("oauth@example.com", "u2")
     })
 
     it("welcomes an email/password user once they verify their address", async () => {
-        const resend = await import("@/lib/resend")
+        const resend = await import("@/lib/email/send")
         await options().emailVerification.afterEmailVerification({
             id: "u1",
             email: "new@example.com",

@@ -1,8 +1,8 @@
 import { z } from "zod"
 
-import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api-response"
+import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api/response"
+import { getClientIp, rateLimit } from "@/lib/infra/rate-limit"
 import { prisma } from "@/lib/prisma"
-import { getClientIp, rateLimit } from "@/lib/rate-limit"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
 import { createFakeAuthSalt, normalizeEmail, VAULT_KDF_VERSION } from "@/lib/vault/server"
 

@@ -49,17 +49,19 @@ vi.mock("@/lib/prisma", () => ({
 }))
 vi.mock("@/lib/data/user", () => ({ getUserById: vi.fn(async () => ({ id: "user-1", subscriptions: [] })) }))
 vi.mock("@/lib/data/auth", () => ({ getOrgLimitContext: vi.fn(async () => ({ subscriptions: [] })) }))
-vi.mock("@/lib/limits", () => ({
+vi.mock("@/lib/billing/limits", () => ({
     getPlanLimits: vi.fn(() => ({ domains: 5 })),
     assertOrgPlanActive: vi.fn(),
 }))
-vi.mock("@/lib/dkim", () => ({ generateDkimKeys: vi.fn(async () => ({ privateKey: "priv", publicKey: "pub" })) }))
-vi.mock("@/lib/field-encryption", () => ({ encryptField: vi.fn(() => "enc:priv") }))
+vi.mock("@/lib/crypto/dkim", () => ({
+    generateDkimKeys: vi.fn(async () => ({ privateKey: "priv", publicKey: "pub" })),
+}))
+vi.mock("@/lib/crypto/field-encryption", () => ({ encryptField: vi.fn(() => "enc:priv") }))
 vi.mock("@/lib/services/audit", () => ({ audit: vi.fn() }))
-vi.mock("@/lib/posthog.server", () => ({ trackServerEvent: vi.fn() }))
+vi.mock("@/lib/analytics/posthog.server", () => ({ trackServerEvent: vi.fn() }))
 
-import { ConflictError, ForbiddenError } from "@/lib/api-error-utils"
-import { orgScope, personalScope } from "@/lib/ownership"
+import { orgScope, personalScope } from "@/lib/auth/ownership"
+import { ConflictError, ForbiddenError } from "@/lib/errors"
 import { DomainService } from "@/lib/services/domain"
 
 const scope = personalScope("user-1")

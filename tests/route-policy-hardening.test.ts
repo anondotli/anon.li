@@ -15,15 +15,15 @@ vi.mock("@/lib/data/auth", () => ({
     touchApiKeyLastUsed: vi.fn(),
 }))
 vi.mock("@/lib/services/api-key", () => ({ ApiKeyService: { hashKey: vi.fn() } }))
-vi.mock("@/lib/api-rate-limit", () => ({
+vi.mock("@/lib/api/quota", () => ({
     checkApiQuota: vi.fn(),
     createRateLimitHeaders: vi.fn().mockReturnValue(new Headers()),
 }))
-vi.mock("@/lib/rate-limit", () => ({ rateLimit, rateLimiters: { api: null, formSubmitAuth: null } }))
+vi.mock("@/lib/infra/rate-limit", () => ({ rateLimit, rateLimiters: { api: null, formSubmitAuth: null } }))
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: vi.fn() }, member: { findUnique: vi.fn() } } }))
-vi.mock("@/lib/csrf", () => ({ validateCsrf: vi.fn() }))
+vi.mock("@/lib/auth/csrf", () => ({ validateCsrf: vi.fn() }))
 
-import { withPolicy } from "@/lib/route-policy"
+import { withPolicy } from "@/lib/api/route-policy"
 
 function legacy429(reset: number) {
     return NextResponse.json(
@@ -176,7 +176,7 @@ describe("withPolicy — every response is finalized", () => {
 
     it("keeps a custom code on a thrown ForbiddenError", async () => {
         auth.mockResolvedValue(sessionOf({ twoFactorEnabled: false, twoFactorVerified: false }))
-        const { ForbiddenError } = await import("@/lib/api-error-utils")
+        const { ForbiddenError } = await import("@/lib/errors")
 
         const response = await withPolicy({ auth: "session" }, async () => {
             throw new ForbiddenError("Team key not granted", "TEAM_KEY_NOT_GRANTED")
@@ -189,8 +189,8 @@ describe("withPolicy — every response is finalized", () => {
 
     it("returns 403, not 500, when CSRF validation fails", async () => {
         auth.mockResolvedValue(sessionOf({ twoFactorEnabled: false, twoFactorVerified: false }))
-        const { validateCsrf } = await import("@/lib/csrf")
-        const { ForbiddenError } = await import("@/lib/api-error-utils")
+        const { validateCsrf } = await import("@/lib/auth/csrf")
+        const { ForbiddenError } = await import("@/lib/errors")
         vi.mocked(validateCsrf).mockImplementationOnce(() => {
             throw new ForbiddenError("Invalid Origin")
         })

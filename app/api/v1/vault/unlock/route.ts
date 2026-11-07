@@ -1,9 +1,9 @@
 import { z } from "zod"
 
-import { apiError, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api-response"
-import { isOrgScope } from "@/lib/ownership"
+import { apiError, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
+import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
+import { isOrgScope } from "@/lib/auth/ownership"
 import { prisma } from "@/lib/prisma"
-import { scopeFromContext, withPolicy } from "@/lib/route-policy"
 import { verifyCredentialSecret } from "@/lib/vault/server"
 import { authSecretSchema } from "@/lib/vault/validation"
 

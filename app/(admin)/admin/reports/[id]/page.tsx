@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 
 import { ReportReviewPage } from "@/components/admin/report-review-page"
-import { NotFoundError } from "@/lib/api-error-utils"
+import { NotFoundError } from "@/lib/errors"
 import { AdminService } from "@/lib/services/admin"
 
 interface ReportDetailPageProps {

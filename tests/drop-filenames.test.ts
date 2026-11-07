@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { sanitizeArchivePath, sanitizeDownloadFilename, uniqueArchivePath } from "@/lib/download-filename"
-import { getUploadFilePath, prepareSelectedFiles } from "@/lib/drop-file-selection"
+import { sanitizeArchivePath, sanitizeDownloadFilename, uniqueArchivePath } from "@/lib/drop/download-filename"
+import { getUploadFilePath, prepareSelectedFiles } from "@/lib/drop/file-selection"
 
 describe("Drop folder and filename handling", () => {
     it("retains a browser-provided relative folder path for encryption", () => {

@@ -7,9 +7,9 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useClipboard } from "@/hooks/use-clipboard"
-import { analytics } from "@/lib/analytics"
+import { analytics } from "@/lib/analytics/events"
+import { generateMailtoLink, type DropShareOptions } from "@/lib/drop/mailto"
 import { formatBytes } from "@/lib/format"
-import { generateMailtoLink, type DropShareOptions } from "@/lib/types/drop-types"
 
 interface SuccessViewProps {
     shareUrl: string

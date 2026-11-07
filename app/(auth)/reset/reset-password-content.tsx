@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label"
 import { Turnstile } from "@/components/ui/turnstile"
 import { VaultAuthShell, type VaultAuthTone } from "@/components/vault/vault-auth-shell"
 import { VaultPasswordInput } from "@/components/vault/vault-password-input"
-import { authClient } from "@/lib/auth-client"
+import { authClient } from "@/lib/auth/client"
 
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!
 

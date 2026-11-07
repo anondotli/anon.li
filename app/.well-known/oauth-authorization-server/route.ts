@@ -1,6 +1,6 @@
 import { oauthProviderAuthServerMetadata } from "@better-auth/oauth-provider"
 
-import { auth } from "@/lib/auth"
+import { auth } from "@/lib/auth/server"
 import { mcpDiscoveryCorsHeaders, withDiscoveryCors } from "@/lib/mcp/http"
 import { normalizeMcpAuthorizationMetadata } from "@/lib/mcp/oauth-metadata"
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
 
 import { DROP_FEATURES } from "@/config/plans"
-import { UpgradeRequiredError } from "@/lib/api-error-utils"
-import { apiErrorFromUnknown } from "@/lib/api-response"
-import { enforceFeatureFlags } from "@/lib/drop-utils"
+import { apiErrorFromUnknown } from "@/lib/api/response"
+import { enforceFeatureFlags } from "@/lib/drop/utils"
+import { UpgradeRequiredError } from "@/lib/errors"
 
 describe("enforceFeatureFlags", () => {
     it("rejects a password-protected drop on a plan without customKey instead of silently stripping it", () => {

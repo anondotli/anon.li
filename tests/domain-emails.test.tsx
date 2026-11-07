@@ -5,9 +5,9 @@
 import { cleanup, render } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { DomainDeletedEmail } from "@/components/email/domain-deleted"
-import { DomainUnverifiedEmail } from "@/components/email/domain-unverified"
 import { REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/constants"
+import { DomainDeletedEmail } from "@/lib/email/templates/domain-deleted"
+import { DomainUnverifiedEmail } from "@/lib/email/templates/domain-unverified"
 
 afterEach(() => {
     cleanup()

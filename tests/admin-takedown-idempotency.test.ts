@@ -27,8 +27,8 @@ vi.mock("@/lib/prisma", () => {
     return { prisma: mock }
 })
 
-vi.mock("@/lib/services/drop-storage", () => ({ deleteDropFilesAndReleaseQuota: vi.fn() }))
-vi.mock("@/lib/storage", () => ({ abortMultipartUpload: vi.fn() }))
+vi.mock("@/lib/services/drop/storage", () => ({ deleteDropFilesAndReleaseQuota: vi.fn() }))
+vi.mock("@/lib/infra/storage", () => ({ abortMultipartUpload: vi.fn() }))
 vi.mock("@/lib/services/alias", () => ({ clearReservedAliasCache }))
 
 import { prisma } from "@/lib/prisma"

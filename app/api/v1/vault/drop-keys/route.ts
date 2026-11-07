@@ -1,9 +1,9 @@
 import { z } from "zod"
 
-import { apiError, apiSuccess, ErrorCodes, withNoStore } from "@/lib/api-response"
-import { isOrgScope, ownerWhere } from "@/lib/ownership"
+import { apiError, apiSuccess, ErrorCodes, withNoStore } from "@/lib/api/response"
+import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
+import { isOrgScope, ownerWhere } from "@/lib/auth/ownership"
 import { prisma } from "@/lib/prisma"
-import { scopeFromContext, withPolicy } from "@/lib/route-policy"
 import { DropOwnerKeyConflictError, persistOwnedDropKey } from "@/lib/vault/drop-owner-keys"
 import {
     vaultGenerationSchema,

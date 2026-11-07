@@ -2,7 +2,7 @@ import "server-only"
 
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider"
 
-import { auth } from "@/lib/auth"
+import { auth } from "@/lib/auth/server"
 
 type SearchParamsRecord = Record<string, string | string[] | undefined>
 

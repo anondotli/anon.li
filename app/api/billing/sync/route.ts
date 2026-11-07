@@ -1,7 +1,7 @@
-import { ServiceUnavailableError } from "@/lib/api-error-utils"
-import { apiSuccess } from "@/lib/api-response"
-import { withPolicy } from "@/lib/route-policy"
-import { syncSubscriptionFromStripe } from "@/lib/services/subscription-sync"
+import { apiSuccess } from "@/lib/api/response"
+import { withPolicy } from "@/lib/api/route-policy"
+import { ServiceUnavailableError } from "@/lib/errors"
+import { syncSubscriptionFromStripe } from "@/lib/services/billing/subscription-sync"
 
 export const dynamic = "force-dynamic"
 

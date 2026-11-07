@@ -4,21 +4,26 @@ import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 import type { z } from "zod"
 
-import { ApiError, type UpgradeRequiredDetails } from "@/lib/api-error-utils"
-import { getPublicDropMetadata } from "@/lib/drop-metadata"
-import type { DropMetadata } from "@/lib/drop.client"
-import { createLogger } from "@/lib/logger"
-import { prisma } from "@/lib/prisma"
-import { rateLimit, getClientIp } from "@/lib/rate-limit"
-import { type ActionState, runScopedAction } from "@/lib/safe-action"
-import { DropService, type CreatedRecipient, type RecipientListItem, type AccessEventItem } from "@/lib/services/drop"
-import { resolveDownloadAccess, recordAccessEvent } from "@/lib/services/drop-recipient"
+import { type ActionState, runScopedAction } from "@/lib/api/safe-action"
+import type { DropMetadata } from "@/lib/drop/api.client"
+import { getPublicDropMetadata } from "@/lib/drop/metadata"
+import { ApiError, type UpgradeRequiredDetails } from "@/lib/errors"
+import { rateLimit, getClientIp } from "@/lib/infra/rate-limit"
 import {
     buildMultipartUploadParts,
     getChunkPresignedUrls,
     getPresignedDownloadUrl,
     LIMITED_DROP_PRESIGNED_URL_EXPIRES,
-} from "@/lib/storage"
+} from "@/lib/infra/storage"
+import { createLogger } from "@/lib/logger"
+import { prisma } from "@/lib/prisma"
+import { resolveDownloadAccess, recordAccessEvent } from "@/lib/services/drop/recipient"
+import {
+    DropService,
+    type CreatedRecipient,
+    type RecipientListItem,
+    type AccessEventItem,
+} from "@/lib/services/drop/service"
 import {
     addFileActionSchema,
     addRecipientsSchema,

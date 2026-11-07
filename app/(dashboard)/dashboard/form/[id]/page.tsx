@@ -2,10 +2,10 @@ import { redirect, notFound } from "next/navigation"
 
 import { auth } from "@/auth"
 import { FormResponsesClient } from "@/components/form/dashboard/responses"
-import { NotFoundError, ForbiddenError } from "@/lib/api-error-utils"
-import { scopeFromSession } from "@/lib/auth-session"
-import { FormSchemaDoc } from "@/lib/form-schema"
-import { FormService } from "@/lib/services/form"
+import { scopeFromSession } from "@/lib/auth/session"
+import { NotFoundError, ForbiddenError } from "@/lib/errors"
+import { FormSchemaDoc } from "@/lib/form/schema"
+import { FormService } from "@/lib/services/form/service"
 
 interface PageProps {
     params: Promise<{ id: string }>

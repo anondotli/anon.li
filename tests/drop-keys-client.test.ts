@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const readVaultApiData = vi.fn()
 
-vi.mock("@/lib/vault/client", () => ({
+vi.mock("@/lib/vault/api.client", () => ({
     readVaultApiData: (input: string, init?: RequestInit) =>
         init === undefined ? readVaultApiData(input) : readVaultApiData(input, init),
 }))
@@ -19,7 +19,7 @@ describe("drop-keys client cache", () => {
     it("reuses the cached key list instead of refetching immediately", async () => {
         readVaultApiData.mockResolvedValue([{ dropId: "drop-1", wrappedKey: "wrapped-1", vaultGeneration: 1 }])
 
-        const { fetchWrappedDropKeys } = await import("@/lib/vault/drop-keys-client")
+        const { fetchWrappedDropKeys } = await import("@/lib/vault/drop-keys.client")
 
         const first = await fetchWrappedDropKeys()
         const second = await fetchWrappedDropKeys()

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { docsConfig, getDocsContentSlugCandidatesFromHref } from "@/config/docs"
-import { getFiles } from "@/lib/mdx"
+import { getFiles } from "@/lib/content/mdx"
 
 describe("docs navigation integrity", () => {
     it("every configured docs entry points to a real MDX file", async () => {

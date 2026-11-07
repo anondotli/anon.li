@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { personalScope } from "@/lib/ownership"
+import { personalScope } from "@/lib/auth/ownership"
 
 import { fakeGate } from "./helpers/mcp-fake-gate"
 
@@ -11,7 +11,7 @@ const deleteForm = vi.fn()
 
 const invokeTool = vi.fn(fakeGate({ id: "user-1" }))
 
-vi.mock("@/lib/services/form", () => ({
+vi.mock("@/lib/services/form/service", () => ({
     FormService: { listForms, toggleForm, setFormDisabled, deleteForm },
 }))
 

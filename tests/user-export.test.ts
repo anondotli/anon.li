@@ -13,11 +13,11 @@ const mocks = vi.hoisted(() => ({
     apiKeyFindMany: vi.fn(),
 }))
 
-vi.mock("@/lib/api-auth", () => ({
+vi.mock("@/lib/api/auth", () => ({
     requireSession: mocks.requireSession,
 }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit: mocks.rateLimit,
 }))
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { useDropDownload } from "@/hooks/use-drop-download"
-import type { DropMetadata } from "@/lib/drop.actions.client"
+import type { DropMetadata } from "@/lib/drop/actions.client"
 
 import { DropDownloadView } from "./download/drop-view"
 import { ErrorView } from "./download/error-view"

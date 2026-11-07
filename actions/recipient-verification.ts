@@ -1,9 +1,9 @@
 "use server"
 
-import { ApiError } from "@/lib/api-error-utils"
+import { getTurnstileError } from "@/lib/auth/turnstile"
+import { ApiError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { RECIPIENT_TOKEN_EXPIRED, RecipientService } from "@/lib/services/recipient"
-import { getTurnstileError } from "@/lib/turnstile"
 
 const logger = createLogger("RecipientVerification")
 

@@ -23,17 +23,17 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     sendDomainDeletedEmail: vi.fn().mockResolvedValue({ success: true }),
     sendDomainUnverifiedEmail: vi.fn().mockResolvedValue({ success: true }),
     sendDropExpiringEmail: vi.fn().mockResolvedValue({ success: true }),
 }))
 
-vi.mock("@/lib/drop-utils", () => ({
+vi.mock("@/lib/drop/utils", () => ({
     cleanupExpiredSessions: vi.fn().mockResolvedValue(0),
 }))
 
-vi.mock("@/lib/services/drop-cleanup", () => ({
+vi.mock("@/lib/services/drop/cleanup", () => ({
     DropCleanupService: {
         cleanupExpiredDrops: cleanupExpiredDropsMock,
         cleanupIncompleteUploads: vi.fn().mockResolvedValue({ found: 0, deleted: 0, errors: [] }),
@@ -44,7 +44,7 @@ vi.mock("@/lib/services/drop-cleanup", () => ({
     },
 }))
 
-vi.mock("@/lib/services/form-cleanup", () => ({
+vi.mock("@/lib/services/form/cleanup", () => ({
     FormCleanupService: {
         cleanupExpiredSubmissions: vi.fn().mockResolvedValue({ found: 0, deleted: 0, errors: [] }),
         cleanupDeletedForms: vi.fn().mockResolvedValue({ found: 0, deleted: 0, errors: [] }),
@@ -54,7 +54,7 @@ vi.mock("@/lib/services/form-cleanup", () => ({
 
 // Run the wrapped job inline instead of acquiring the real Upstash Redis lock,
 // which would make a network call (the cron handlers' "200" path).
-vi.mock("@/lib/cron-lock", () => ({
+vi.mock("@/lib/infra/cron-lock", () => ({
     withCronLock: vi.fn(async (_name: string, _ttl: number, fn: () => unknown) => fn()),
 }))
 

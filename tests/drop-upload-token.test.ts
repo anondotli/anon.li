@@ -8,7 +8,7 @@ import crypto from "crypto"
 
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-import { issueUploadToken, getValidUploadTokenForRequest, revokeUploadTokens } from "@/lib/services/drop-upload-token"
+import { issueUploadToken, getValidUploadTokenForRequest, revokeUploadTokens } from "@/lib/services/drop/upload-token"
 
 const { uploadTokenCreate, uploadTokenFindUnique, uploadTokenDeleteMany } = vi.hoisted(() => ({
     uploadTokenCreate: vi.fn(),

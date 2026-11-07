@@ -14,13 +14,13 @@ vi.mock("@/lib/prisma", () => ({
         },
     },
 }))
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     sendDomainDeletedEmail: vi.fn(),
     sendDomainUnverifiedEmail: vi.fn(),
 }))
 vi.mock("@/lib/data/organization", () => ({ getOrgAdminEmails: vi.fn() }))
 
-import { reverifyActiveDomains } from "@/lib/services/cron-domains"
+import { reverifyActiveDomains } from "@/lib/services/cron/domains"
 
 describe("domain cron batching", () => {
     beforeEach(() => {

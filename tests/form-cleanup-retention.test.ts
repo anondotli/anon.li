@@ -23,13 +23,13 @@ vi.mock("@/lib/prisma", () => ({
         },
     },
 }))
-vi.mock("@/lib/services/form-entitlements", () => ({ getFormOwnerEntitlements }))
-vi.mock("@/lib/services/drop", () => ({ DropService: { deleteDrop: vi.fn() } }))
+vi.mock("@/lib/services/form/entitlements", () => ({ getFormOwnerEntitlements }))
+vi.mock("@/lib/services/drop/service", () => ({ DropService: { deleteDrop: vi.fn() } }))
 vi.mock("@/lib/logger", () => ({
     createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }))
 
-import { FormCleanupService } from "@/lib/services/form-cleanup"
+import { FormCleanupService } from "@/lib/services/form/cleanup"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

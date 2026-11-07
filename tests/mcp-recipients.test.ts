@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { personalScope } from "@/lib/ownership"
+import { personalScope } from "@/lib/auth/ownership"
 
 import { fakeGate } from "./helpers/mcp-fake-gate"
 

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server"
 
-import { requireSession } from "@/lib/api-auth"
-import { readApiRateLimit, readDropApiRateLimit } from "@/lib/api-rate-limit"
+import { requireSession } from "@/lib/api/auth"
+import { readApiRateLimit, readDropApiRateLimit } from "@/lib/api/quota"
 import { getUserById } from "@/lib/data/user"
+import { rateLimit } from "@/lib/infra/rate-limit"
 import { createLogger } from "@/lib/logger"
-import { rateLimit } from "@/lib/rate-limit"
 
 const logger = createLogger("UserUsageAPI")
 

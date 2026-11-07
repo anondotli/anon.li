@@ -7,9 +7,9 @@ import { TeamWorkspaceLocked } from "@/components/dashboard/team/team-workspace-
 import { FormListClient } from "@/components/form/dashboard/list-client"
 import { Button } from "@/components/ui/button"
 import { UsageMeter } from "@/components/ui/usage-meter"
-import { scopeFromSession } from "@/lib/auth-session"
-import { FormService } from "@/lib/services/form"
-import { getFormOwnerEntitlements } from "@/lib/services/form-entitlements"
+import { scopeFromSession } from "@/lib/auth/session"
+import { getFormOwnerEntitlements } from "@/lib/services/form/entitlements"
+import { FormService } from "@/lib/services/form/service"
 
 export const metadata = {
     title: "Forms",

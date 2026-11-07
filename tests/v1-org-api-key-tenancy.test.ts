@@ -38,7 +38,7 @@ const createCheckoutSession = vi.fn()
 
 class DropOwnerKeyConflictError extends Error {}
 
-vi.mock("@/lib/route-policy", () => ({
+vi.mock("@/lib/api/route-policy", () => ({
     withPolicy:
         (
             _policy: unknown,
@@ -54,7 +54,7 @@ vi.mock("@/lib/route-policy", () => ({
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma }))
-vi.mock("@/lib/services/drop", () => ({
+vi.mock("@/lib/services/drop/service", () => ({
     DropService: {
         createDrop,
         listDrops: vi.fn(),
@@ -65,21 +65,21 @@ vi.mock("@/lib/vault/drop-owner-keys", () => ({
     persistOwnedDropKey,
 }))
 vi.mock("@/lib/vault/server", () => ({ verifyCredentialSecret }))
-vi.mock("@/lib/services/drop-upload-token", () => ({ issueUploadToken: vi.fn() }))
-vi.mock("@/lib/turnstile", () => ({ getTurnstileError: vi.fn() }))
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/services/drop/upload-token", () => ({ issueUploadToken: vi.fn() }))
+vi.mock("@/lib/auth/turnstile", () => ({ getTurnstileError: vi.fn() }))
+vi.mock("@/lib/infra/rate-limit", () => ({
     checkRateLimit: vi.fn(),
     getClientIp: vi.fn(),
     rateLimiters: {},
 }))
-vi.mock("@/lib/limits", () => ({
+vi.mock("@/lib/billing/limits", () => ({
     getDropLimits: vi.fn(),
     getEffectiveTier: vi.fn(),
     getDisplayPlanLimits: vi.fn(),
 }))
 vi.mock("@/lib/data/user", () => ({ getUserBillingState }))
-vi.mock("@/lib/stripe-prices", () => ({ getStripePriceId: vi.fn(() => "price-1") }))
-vi.mock("@/lib/stripe", () => ({
+vi.mock("@/lib/billing/stripe-prices", () => ({ getStripePriceId: vi.fn(() => "price-1") }))
+vi.mock("@/lib/billing/stripe", () => ({
     stripe: {
         promotionCodes: { list: vi.fn() },
         checkout: { sessions: { create: createCheckoutSession } },

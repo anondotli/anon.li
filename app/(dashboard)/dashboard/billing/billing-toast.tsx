@@ -4,7 +4,7 @@ import { useSearchParams, useRouter } from "next/navigation"
 import { useEffect, useRef } from "react"
 import { toast } from "sonner"
 
-import { analytics } from "@/lib/analytics"
+import { analytics } from "@/lib/analytics/events"
 
 export function BillingToast() {
     const searchParams = useSearchParams()

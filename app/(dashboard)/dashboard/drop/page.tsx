@@ -9,13 +9,13 @@ import { TeamWorkspaceLocked } from "@/components/dashboard/team/team-workspace-
 import { DropDashboardClient, DismissibleUpgradeCard } from "@/components/drop"
 import { Button } from "@/components/ui/button"
 import { DASHBOARD_FEATURE_PROMPTS } from "@/config/features"
-import { scopeFromSession } from "@/lib/auth-session"
+import { scopeFromSession } from "@/lib/auth/session"
+import { getEffectiveTier, getDropLimits } from "@/lib/billing/limits"
 import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
 import { getOrgLimitContext, isOrgSubscribed } from "@/lib/data/auth"
 import { getUserById } from "@/lib/data/user"
-import { getEffectiveTier, getDropLimits } from "@/lib/limits"
 import { prisma } from "@/lib/prisma"
-import { standaloneDropWhere } from "@/lib/services/drop"
+import { standaloneDropWhere } from "@/lib/services/drop/service"
 
 export default async function DropDashboardPage() {
     const session = await auth()

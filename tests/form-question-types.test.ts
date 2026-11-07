@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 
-import { createField } from "@/lib/form-field-utils"
+import { createField } from "@/lib/form/field-utils"
 import {
     FormSchemaDoc,
     validateAnswersAgainstSchema,
@@ -15,7 +15,7 @@ import {
     withFormMeta,
     type FormField,
     type AddressPartsConfig,
-} from "@/lib/form-schema"
+} from "@/lib/form/schema"
 
 // Build a full address parts config from the default plus per-part overrides.
 function addressParts(overrides: Partial<AddressPartsConfig>): AddressPartsConfig {

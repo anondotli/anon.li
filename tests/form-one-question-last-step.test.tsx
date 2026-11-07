@@ -3,7 +3,7 @@ import { useState } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { OneQuestionFlow } from "@/components/form/public/one-question-flow"
-import { FormSchemaDoc } from "@/lib/form-schema"
+import { FormSchemaDoc } from "@/lib/form/schema"
 
 afterEach(() => {
     cleanup()

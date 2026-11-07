@@ -1,7 +1,7 @@
 /**
  *
  * Organization lifecycle hooks (wired into better-auth organizationHooks in
- * lib/auth.ts): invitation seat reservation, billing-first team deletion, and
+ * lib/auth/server.ts): invitation seat reservation, billing-first team deletion, and
  * awaited member-access revocation.
  */
 import { APIError } from "@better-auth/core/error"
@@ -16,8 +16,8 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock("server-only", () => ({}))
-vi.mock("@/lib/org-seats", () => ({ getOrgSeatUsage: h.getOrgSeatUsage }))
-vi.mock("@/lib/auth-hooks", () => ({ revokeOrganizationMemberAccess: h.revokeOrganizationMemberAccess }))
+vi.mock("@/lib/org/seats", () => ({ getOrgSeatUsage: h.getOrgSeatUsage }))
+vi.mock("@/lib/auth/hooks", () => ({ revokeOrganizationMemberAccess: h.revokeOrganizationMemberAccess }))
 vi.mock("@/lib/services/deletion", () => ({
     DeletionService: { cancelOrganizationStripeSubscriptions: h.cancelOrganizationStripeSubscriptions },
 }))
@@ -30,7 +30,7 @@ import {
     assertInvitationSeatAvailable,
     prepareOrganizationDeletion,
     revokeRemovedMemberAccess,
-} from "@/lib/org-lifecycle"
+} from "@/lib/org/lifecycle"
 
 beforeEach(() => {
     vi.clearAllMocks()

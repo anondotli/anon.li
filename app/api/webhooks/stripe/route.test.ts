@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest"
 
-import { trackServerEvent } from "@/lib/posthog.server"
+import { trackServerEvent } from "@/lib/analytics/posthog.server"
+import { stripe } from "@/lib/billing/stripe"
 import { prisma } from "@/lib/prisma"
-import { stripe } from "@/lib/stripe"
 
 import { POST } from "./route"
 
 // Mock modules BEFORE imports that use them
-vi.mock("@/lib/posthog.server", () => ({
+vi.mock("@/lib/analytics/posthog.server", () => ({
     captureServerEvent: vi.fn(),
     trackServerEvent: vi.fn(),
     flushPostHog: vi.fn(),
@@ -21,7 +21,7 @@ vi.mock("next/server", async (importOriginal) => {
         },
     }
 })
-vi.mock("@/lib/stripe", () => ({
+vi.mock("@/lib/billing/stripe", () => ({
     stripe: {
         webhooks: {
             constructEvent: vi.fn(),
@@ -100,7 +100,7 @@ const { mockUpsertStripeSubscription, mockMarkSubscriptionCanceledLocally, mockC
         mockMarkSubscriptionCanceledLocally: vi.fn().mockResolvedValue(undefined),
         mockClaimSubscriptionLossNotification: vi.fn().mockResolvedValue(true),
     }))
-vi.mock("@/lib/services/subscription-sync", () => {
+vi.mock("@/lib/services/billing/subscription-sync", () => {
     class InvalidSubscriptionOwnershipError extends Error {
         constructor(message: string) {
             super(message)
@@ -119,7 +119,7 @@ const { mockHandleOrgSubscriptionLoss, mockRestoreOrgDropGrace } = vi.hoisted(()
     mockHandleOrgSubscriptionLoss: vi.fn().mockResolvedValue(undefined),
     mockRestoreOrgDropGrace: vi.fn().mockResolvedValue(0),
 }))
-vi.mock("@/lib/services/org-billing", () => ({
+vi.mock("@/lib/services/billing/org-billing", () => ({
     handleOrgSubscriptionLoss: mockHandleOrgSubscriptionLoss,
     restoreOrgDropGrace: mockRestoreOrgDropGrace,
 }))
@@ -137,7 +137,7 @@ const mockSendPaymentActionRequiredEmail = vi.fn().mockResolvedValue({ success: 
 const mockSendDowngradeWarningEmail = vi.fn().mockResolvedValue({ success: true })
 const mockSendCheckoutRecoveryEmail = vi.fn().mockResolvedValue({ success: true })
 
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     getResendClient: vi.fn(),
     sendWelcomeEmail: vi.fn().mockResolvedValue({ success: true }),
     sendSubscriptionCanceledEmail: mockSendSubscriptionCanceledEmail,
@@ -169,7 +169,7 @@ const mockCalculateExcess = vi.fn().mockResolvedValue({
     excessRecipients: 0,
 })
 
-vi.mock("@/lib/services/billing-downgrade", () => ({
+vi.mock("@/lib/services/billing/downgrade", () => ({
     BillingDowngradeService: {
         recordDowngrade: mockRecordDowngrade,
         cancelDowngrade: mockCancelDowngrade,
@@ -787,7 +787,7 @@ describe("Stripe Webhook Handler", () => {
         })
 
         it("cancels the canonical row when the ownership is invalid", async () => {
-            const { InvalidSubscriptionOwnershipError } = await import("@/lib/services/subscription-sync")
+            const { InvalidSubscriptionOwnershipError } = await import("@/lib/services/billing/subscription-sync")
             mockUpsertStripeSubscription.mockRejectedValueOnce(
                 new InvalidSubscriptionOwnershipError("business subscriptions require organization ownership"),
             )

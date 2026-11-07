@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 
-import { NotFoundError } from "@/lib/api-error-utils"
-import { auth } from "@/lib/auth"
+import { runSecureAction, type ActionState } from "@/lib/api/safe-action"
+import { auth } from "@/lib/auth/server"
+import { getTurnstileError } from "@/lib/auth/turnstile"
+import { NotFoundError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
-import { runSecureAction, type ActionState } from "@/lib/safe-action"
-import { getTurnstileError } from "@/lib/turnstile"
 import { normalizeEmail } from "@/lib/vault/server"
 
 const logger = createLogger("SessionActions")

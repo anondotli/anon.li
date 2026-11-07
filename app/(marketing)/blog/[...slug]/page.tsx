@@ -5,7 +5,7 @@ import { notFound } from "next/navigation"
 import { BlogHeader } from "@/components/marketing/blog"
 import { MDXContent } from "@/components/shared/mdx-content"
 import { buildOpenGraph } from "@/config/open-graph"
-import { getFile, getFiles } from "@/lib/mdx"
+import { getFile, getFiles } from "@/lib/content/mdx"
 
 export async function generateStaticParams() {
     const files = await getFiles("blog")

@@ -12,7 +12,7 @@ import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vite
 
 // ─── Stripe webhook dual-write + retry tests ────────────────────────────
 
-vi.mock("@/lib/posthog.server", () => ({
+vi.mock("@/lib/analytics/posthog.server", () => ({
     captureServerEvent: vi.fn(),
     flushPostHog: vi.fn(),
 }))
@@ -26,7 +26,7 @@ vi.mock("next/server", async (importOriginal) => {
     }
 })
 
-vi.mock("@/lib/stripe", () => ({
+vi.mock("@/lib/billing/stripe", () => ({
     stripe: {
         webhooks: { constructEvent: vi.fn() },
         subscriptions: { retrieve: vi.fn() },
@@ -75,7 +75,7 @@ vi.mock("@upstash/redis", () => ({
     },
 }))
 
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     getResendClient: vi.fn(),
     sendWelcomeEmail: vi.fn().mockResolvedValue({ success: true }),
     sendSubscriptionCanceledEmail: vi.fn().mockResolvedValue({ success: true }),
@@ -95,7 +95,7 @@ vi.mock("@/lib/resend", () => ({
     sendCryptoRenewalReminderEmail: vi.fn().mockResolvedValue({ success: true }),
 }))
 
-vi.mock("@/lib/services/billing-downgrade", () => ({
+vi.mock("@/lib/services/billing/downgrade", () => ({
     BillingDowngradeService: {
         recordDowngrade: vi.fn().mockResolvedValue(undefined),
         cancelDowngrade: vi.fn().mockResolvedValue(undefined),
@@ -117,14 +117,14 @@ vi.mock("next/headers", () => ({
 const { mockUpsertStripeSubscription } = vi.hoisted(() => ({
     mockUpsertStripeSubscription: vi.fn().mockResolvedValue(true),
 }))
-vi.mock("@/lib/services/subscription-sync", () => ({
+vi.mock("@/lib/services/billing/subscription-sync", () => ({
     InvalidSubscriptionOwnershipError: class InvalidSubscriptionOwnershipError extends Error {},
     upsertStripeSubscription: mockUpsertStripeSubscription,
 }))
 
 import { POST as stripeWebhook } from "@/app/api/webhooks/stripe/route"
+import { stripe } from "@/lib/billing/stripe"
 import { prisma } from "@/lib/prisma"
-import { stripe } from "@/lib/stripe"
 
 const mockConstructEvent = stripe.webhooks.constructEvent as Mock
 const mockSubscriptionsRetrieve = stripe.subscriptions.retrieve as Mock

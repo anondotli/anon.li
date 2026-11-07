@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { UpgradeRequiredError } from "@/lib/api-error-utils"
-import { apiErrorFromUnknown } from "@/lib/api-response"
+import { apiErrorFromUnknown } from "@/lib/api/response"
+import { UpgradeRequiredError } from "@/lib/errors"
 
 describe("standard API errors", () => {
     it("preserves structured upgrade guidance", async () => {

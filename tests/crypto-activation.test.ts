@@ -46,32 +46,32 @@ vi.mock("@/lib/prisma", () => {
     return { prisma: client }
 })
 vi.mock("@/lib/data/user", () => ({ getUserBillingState: vi.fn().mockResolvedValue({ email: "u@example.com" }) }))
-vi.mock("@/lib/crypto-prices", () => ({
+vi.mock("@/lib/billing/crypto-prices", () => ({
     getCryptoIntervalForStripePriceId: (id: string) => (id === "price_monthly" ? "monthly" : null),
 }))
-vi.mock("@/lib/services/subscription-sync", () => ({
+vi.mock("@/lib/services/billing/subscription-sync", () => ({
     findConflictingStripeSubscription: mocks.findConflicting,
     createCryptoSubscription: mocks.createCryptoSubscription,
 }))
-vi.mock("@/lib/services/billing-downgrade", () => ({
+vi.mock("@/lib/services/billing/downgrade", () => ({
     BillingDowngradeService: {
         cancelDowngrade: mocks.cancelDowngrade,
         hasActivePersonalSubscription: mocks.hasActivePersonalSubscription,
         handlePersonalSubscriptionLoss: mocks.handlePersonalSubscriptionLoss,
     },
 }))
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     sendEmail: mocks.sendEmail,
     sendCryptoPaymentConfirmationEmail: mocks.sendConfirmation,
 }))
-vi.mock("@/lib/posthog.server", () => ({
+vi.mock("@/lib/analytics/posthog.server", () => ({
     trackServerEvent: mocks.trackServerEvent,
     captureServerEvent: mocks.captureServerEvent,
     flushPostHog: mocks.flushPostHog,
 }))
 
-import { activateCryptoPayment, recheckHeldCryptoPayments } from "@/lib/services/crypto-activation"
-import { expireLapsedCryptoSubscriptions } from "@/lib/services/crypto-subscription"
+import { activateCryptoPayment, recheckHeldCryptoPayments } from "@/lib/services/billing/crypto-activation"
+import { expireLapsedCryptoSubscriptions } from "@/lib/services/billing/crypto-subscription"
 
 const payment = {
     id: "cp_1",

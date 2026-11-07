@@ -4,18 +4,18 @@ import { NextResponse, after } from "next/server"
 import Stripe from "stripe"
 
 import { getPlanFromPriceId } from "@/config/plans"
+import { captureServerEvent, flushPostHog, trackServerEvent } from "@/lib/analytics/posthog.server"
+import { stripe } from "@/lib/billing/stripe"
 import { CHECKOUT_RECOVERY_THROTTLE_DAYS } from "@/lib/constants"
 import { getUserIdByEmail, getUserIdByStripeCustomerId } from "@/lib/data/user"
 import { createLogger } from "@/lib/logger"
-import { captureServerEvent, flushPostHog, trackServerEvent } from "@/lib/posthog.server"
 import { prisma } from "@/lib/prisma"
-import { handleLostSubscription, LOST_STRIPE_STATUSES } from "@/lib/services/subscription-loss"
+import { handleLostSubscription, LOST_STRIPE_STATUSES } from "@/lib/services/billing/subscription-loss"
 import {
     InvalidSubscriptionOwnershipError,
     markSubscriptionCanceledLocally,
     upsertStripeSubscription,
-} from "@/lib/services/subscription-sync"
-import { stripe } from "@/lib/stripe"
+} from "@/lib/services/billing/subscription-sync"
 
 const logger = createLogger("StripeWebhook")
 
@@ -154,7 +154,7 @@ async function syncCanonicalSubscription(subscription: Stripe.Subscription): Pro
             data: { formRetentionGraceUntil: null },
         })
         // Recovered: undo the drop grace expiry a loss may have stamped.
-        const { restoreOrgDropGrace } = await import("@/lib/services/org-billing")
+        const { restoreOrgDropGrace } = await import("@/lib/services/billing/org-billing")
         await restoreOrgDropGrace(local.organizationId)
     }
 
@@ -321,7 +321,7 @@ async function handleCheckoutSessionCompleted(event: Stripe.Event): Promise<void
     // personal account. Do not clear an unrelated personal downgrade merely
     // because that user paid on behalf of their team.
     if (!subscriptionWithOwnership.metadata?.organizationId) {
-        const { BillingDowngradeService } = await import("@/lib/services/billing-downgrade")
+        const { BillingDowngradeService } = await import("@/lib/services/billing/downgrade")
         await BillingDowngradeService.cancelDowngrade(userId)
     }
 
@@ -461,7 +461,7 @@ async function handleCheckoutSessionExpired(event: Stripe.Event): Promise<void> 
     }
 
     try {
-        const { sendCheckoutRecoveryEmail } = await import("@/lib/resend")
+        const { sendCheckoutRecoveryEmail } = await import("@/lib/email/send")
         const result = await sendCheckoutRecoveryEmail(
             user.email,
             userId,
@@ -496,7 +496,7 @@ async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
     // has since been deleted. Personal downgrade state still requires a user.
     const context = await syncCanonicalSubscription(subscription)
     if (!context.organizationId && context.user) {
-        const { BillingDowngradeService } = await import("@/lib/services/billing-downgrade")
+        const { BillingDowngradeService } = await import("@/lib/services/billing/downgrade")
         await BillingDowngradeService.cancelDowngrade(context.user.id)
     }
 }
@@ -563,7 +563,7 @@ async function handleInvoicePaymentActionRequired(invoice: Stripe.Invoice) {
     }
 
     if (invoice.hosted_invoice_url) {
-        const { sendPaymentActionRequiredEmail } = await import("@/lib/resend")
+        const { sendPaymentActionRequiredEmail } = await import("@/lib/email/send")
         if (context.organizationId) {
             const { getOrgAdminEmails } = await import("@/lib/data/organization")
             const emails = await getOrgAdminEmails(context.organizationId)
@@ -749,7 +749,7 @@ async function handleCustomerSubscriptionResumed(subscription: Stripe.Subscripti
     // Personal downgrade state still requires a live user.
     const context = await syncCanonicalSubscription(subscription)
     if (!context.organizationId && context.user) {
-        const { BillingDowngradeService } = await import("@/lib/services/billing-downgrade")
+        const { BillingDowngradeService } = await import("@/lib/services/billing/downgrade")
         await BillingDowngradeService.cancelDowngrade(context.user.id)
     }
 }

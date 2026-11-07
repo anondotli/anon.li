@@ -13,7 +13,7 @@ import {
     findConflictingStripeSubscription,
     reconcileStaleStripeSubscriptions,
     syncSubscriptionFromStripe,
-} from "@/lib/services/subscription-sync"
+} from "@/lib/services/billing/subscription-sync"
 
 const mocks = vi.hoisted(() => ({
     retrieve: vi.fn(),
@@ -29,7 +29,7 @@ const mocks = vi.hoisted(() => ({
     handleRecoveredSubscription: vi.fn(),
 }))
 
-vi.mock("@/lib/stripe", () => ({ stripe: { subscriptions: { retrieve: mocks.retrieve } } }))
+vi.mock("@/lib/billing/stripe", () => ({ stripe: { subscriptions: { retrieve: mocks.retrieve } } }))
 vi.mock("@/lib/prisma", () => ({
     prisma: {
         subscription: {
@@ -47,7 +47,7 @@ vi.mock("@/lib/services/audit", () => ({ audit: vi.fn() }))
 vi.mock("@/config/plans", () => ({
     getPlanFromPriceId: (id: string) => (id === "price_alias_plus" ? { product: "alias", tier: "plus" } : null),
 }))
-vi.mock("@/lib/services/subscription-loss", () => ({
+vi.mock("@/lib/services/billing/subscription-loss", () => ({
     LOST_STRIPE_STATUSES: new Set(["canceled", "incomplete_expired", "unpaid", "paused"]),
     handleLostSubscription: mocks.handleLostSubscription,
     handleRecoveredSubscription: mocks.handleRecoveredSubscription,

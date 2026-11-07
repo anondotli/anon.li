@@ -7,8 +7,8 @@
 
 import { z } from "zod"
 
-import { apiError, apiSuccess, ErrorCodes, zodErrorToDetails } from "@/lib/api-response"
-import { withPolicy, scopeFromContext } from "@/lib/route-policy"
+import { apiError, apiSuccess, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
+import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
 import { RecipientService } from "@/lib/services/recipient"
 
 export const dynamic = "force-dynamic"

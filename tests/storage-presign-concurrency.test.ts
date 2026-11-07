@@ -40,7 +40,7 @@ describe("multipart URL signing", () => {
     })
 
     it("bounds parallel signing while preserving every part", async () => {
-        const { getChunkPresignedUrls, UPLOAD_URL_SIGNING_CONCURRENCY } = await import("@/lib/storage")
+        const { getChunkPresignedUrls, UPLOAD_URL_SIGNING_CONCURRENCY } = await import("@/lib/infra/storage")
         const parts = Array.from({ length: 100 }, (_, index) => ({
             partNumber: index + 1,
             contentLength: 50 * 1024 * 1024 + 16,

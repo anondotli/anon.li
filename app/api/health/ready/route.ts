@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 
+import { redis } from "@/lib/infra/rate-limit"
 import { prisma } from "@/lib/prisma"
-import { redis } from "@/lib/rate-limit"
 
 // Deep readiness probe. Unlike /api/health (a static "ok" liveness check), this
 // runs per request and verifies the app can actually reach its critical

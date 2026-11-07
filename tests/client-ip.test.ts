@@ -14,7 +14,7 @@ const originalEnv = process.env
 
 async function loadClientIp(): Promise<() => Promise<string>> {
     vi.resetModules()
-    return (await import("@/lib/rate-limit")).getClientIp
+    return (await import("@/lib/infra/rate-limit")).getClientIp
 }
 
 describe("getClientIp trusted proxy handling", () => {

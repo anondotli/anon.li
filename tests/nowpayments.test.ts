@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { NOWPaymentsClient } from "@/lib/nowpayments"
+import { NOWPaymentsClient } from "@/lib/billing/nowpayments"
 
 describe("NOWPaymentsClient.verifyIPNSignature", () => {
     const originalEnv = process.env

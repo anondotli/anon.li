@@ -6,12 +6,12 @@ import { auth } from "@/auth"
 import { TeamWorkspaceLocked } from "@/components/dashboard/team/team-workspace-locked"
 import { AddDomainDialog, DomainItem } from "@/components/domain"
 import { Progress } from "@/components/ui/progress"
-import { scopeFromSession } from "@/lib/auth-session"
+import { scopeFromSession } from "@/lib/auth/session"
+import { getPlanLimits } from "@/lib/billing/limits"
 import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
 import { getOrgLimitContext, isOrgSubscribed } from "@/lib/data/auth"
 import { getDomains } from "@/lib/data/domain"
 import { getUserById } from "@/lib/data/user"
-import { getPlanLimits } from "@/lib/limits"
 export default async function DomainsPage() {
     const session = await auth()
     if (!session?.user?.id) redirect("/login")

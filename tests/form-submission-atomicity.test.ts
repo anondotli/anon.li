@@ -23,12 +23,12 @@ const { prisma, tx, getFormOwnerEntitlements } = vi.hoisted(() => {
 })
 
 vi.mock("@/lib/prisma", () => ({ prisma }))
-vi.mock("@/lib/services/form-entitlements", () => ({ getFormOwnerEntitlements }))
+vi.mock("@/lib/services/form/entitlements", () => ({ getFormOwnerEntitlements }))
 vi.mock("@/lib/logger", () => ({
     createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }))
 
-import { FormService } from "@/lib/services/form"
+import { FormService } from "@/lib/services/form/service"
 
 const schemaJson = JSON.stringify({
     version: 1,

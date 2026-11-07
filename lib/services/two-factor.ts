@@ -2,7 +2,7 @@ import { createOTP } from "@better-auth/utils/otp"
 import { symmetricEncrypt, generateRandomString } from "better-auth/crypto"
 import QRCode from "qrcode"
 
-import { NotFoundError, ValidationError } from "@/lib/api-error-utils"
+import { NotFoundError, ValidationError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
 
 const APP_NAME = "anon.li"

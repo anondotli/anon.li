@@ -23,7 +23,7 @@ vi.mock("@/auth", () => ({
     auth: vi.fn(),
 }))
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth/server", () => ({
     auth: {
         api: {
             getSession,
@@ -33,7 +33,7 @@ vi.mock("@/lib/auth", () => ({
     },
 }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit,
 }))
 
@@ -112,7 +112,7 @@ describe("verifyTwoFactorLogin", () => {
         await expectRedirect(verifyTwoFactorLogin("123456", "totp"), "/dashboard/alias")
         // The pending-login path must NOT key a rate limit on the pending-2FA
         // cookie (attacker-rotatable → resets the bucket). The per-IP ceiling now
-        // lives in the global before-hook (lib/auth.ts), which fires on the
+        // lives in the global before-hook (lib/auth/server.ts), which fires on the
         // verifyTOTP call — so the action itself does not call rateLimit here.
         expect(rateLimit).not.toHaveBeenCalled()
         expect(verifyTOTP).toHaveBeenCalledWith({
@@ -300,7 +300,7 @@ describe("2FA management actions", () => {
     })
 
     it("passes typed client errors through", async () => {
-        const { ValidationError } = await import("@/lib/api-error-utils")
+        const { ValidationError } = await import("@/lib/errors")
         twoFactorInitiateSetup.mockRejectedValue(new ValidationError("2FA is already enabled for this account"))
         const { initiateTwoFactorSetup } = await import("@/actions/two-factor")
 

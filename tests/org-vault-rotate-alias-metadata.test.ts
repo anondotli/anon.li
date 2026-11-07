@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
     unwrapOrgVaultKeyForMember: vi.fn(),
 }))
 
-vi.mock("@/lib/vault/client", () => ({
+vi.mock("@/lib/vault/api.client", () => ({
     readVaultApiData: mocks.readVaultApiData,
     VaultApiError: class VaultApiError extends Error {
         constructor(
@@ -37,9 +37,9 @@ vi.mock("@/lib/vault/sync", () => ({ broadcastVaultMessage: vi.fn() }))
 const CURRENT_KEY = { name: "current" } as unknown as CryptoKey
 const NEW_KEY = { name: "new" } as unknown as CryptoKey
 
+import { VaultApiError } from "@/lib/vault/api.client"
 import { hashCiphertext } from "@/lib/vault/ciphertext-hash"
-import { VaultApiError } from "@/lib/vault/client"
-import { clearOrgVaultKeyCache, rotateOrgVaultKey } from "@/lib/vault/org-vault-client"
+import { clearOrgVaultKeyCache, rotateOrgVaultKey } from "@/lib/vault/org-vault.client"
 
 const sealed = JSON.stringify({ ephemeralPublicKey: "A".repeat(87), iv: "B".repeat(16), ciphertext: "C".repeat(40) })
 let postedBody: Record<string, unknown> | null

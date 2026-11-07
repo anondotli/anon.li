@@ -1,7 +1,7 @@
 /**
  * base64url encoding/decoding primitives.
  *
- * Single source of truth shared by the Drop crypto service (`lib/crypto.client.ts`)
+ * Single source of truth shared by the Drop crypto service (`lib/crypto/service.client.ts`)
  * and the vault crypto module (`lib/vault/crypto.ts`), which previously each had
  * their own byte-identical copies.
  */

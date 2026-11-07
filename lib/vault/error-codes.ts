@@ -1,6 +1,6 @@
 /**
  * Org shared-E2EE API error codes the CLIENT branches on. Mirrors the same
- * entries in `ErrorCodes` (lib/api-response.ts), which is server-only and must
+ * entries in `ErrorCodes` (lib/api/response.ts), which is server-only and must
  * not be pulled into client bundles; tests/vault-error-codes.test.ts keeps the
  * two in sync.
  */

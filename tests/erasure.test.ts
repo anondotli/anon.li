@@ -18,13 +18,13 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/infra/storage", () => ({
     abortMultipartUpload: mocks.abortMultipartUpload,
     deleteObjects: mocks.deleteObjects,
     deleteObject: mocks.deleteObject,
 }))
 
-vi.mock("@/lib/services/drop-storage", () => ({
+vi.mock("@/lib/services/drop/storage", () => ({
     deleteDropFilesAndReleaseQuota: mocks.deleteDropFilesAndReleaseQuota,
 }))
 

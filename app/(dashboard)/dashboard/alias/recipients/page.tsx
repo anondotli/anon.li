@@ -7,11 +7,11 @@ import { TeamWorkspaceLocked } from "@/components/dashboard/team/team-workspace-
 import { RecipientList, AddRecipientDialog } from "@/components/recipients"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { scopeFromSession } from "@/lib/auth-session"
+import { scopeFromSession } from "@/lib/auth/session"
+import { getRecipientLimit } from "@/lib/billing/limits"
 import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
 import { getOrgLimitContext, isOrgSubscribed } from "@/lib/data/auth"
 import { getUserById } from "@/lib/data/user"
-import { getRecipientLimit } from "@/lib/limits"
 import { RecipientService } from "@/lib/services/recipient"
 
 export default async function RecipientsPage() {

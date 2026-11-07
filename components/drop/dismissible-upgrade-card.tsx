@@ -6,7 +6,7 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { DROP_PRO_LIMIT_LABELS } from "@/config/features"
-import { readLocalStorage, writeLocalStorage } from "@/lib/browser-storage"
+import { readLocalStorage, writeLocalStorage } from "@/lib/ui/browser-storage"
 
 const STORAGE_KEY = "anon-li-upgrade-card-dismissed"
 

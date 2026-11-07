@@ -24,7 +24,7 @@ process.env.NEXT_PUBLIC_APP_URL = "https://anon.li"
 const verifyToken = vi.fn<(token: string) => Record<string, unknown> | null>()
 const authOptions = vi.hoisted(() => ({ value: undefined as unknown }))
 
-vi.mock("@/lib/auth", () => ({ auth: {} }))
+vi.mock("@/lib/auth/server", () => ({ auth: {} }))
 
 vi.mock("@better-auth/mcp", () => ({
     requireMcpAuth: (
@@ -58,7 +58,7 @@ const findOauthClient = vi.fn()
 /** The PostHog client the route sees; null = analytics not configured. */
 const posthogState = vi.hoisted(() => ({ client: null as unknown }))
 
-vi.mock("@/lib/posthog.server", () => ({
+vi.mock("@/lib/analytics/posthog.server", () => ({
     getPostHogClient: () => posthogState.client,
     flushPostHog: async () => {},
 }))
@@ -77,7 +77,7 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/api-rate-limit", () => ({
+vi.mock("@/lib/api/quota", () => ({
     checkApiQuota: vi.fn(async () => ({
         success: true,
         limit: 1000,
@@ -86,7 +86,7 @@ vi.mock("@/lib/api-rate-limit", () => ({
     })),
 }))
 
-vi.mock("@/lib/rate-limit", () => {
+vi.mock("@/lib/infra/rate-limit", () => {
     const limiter = { limit: vi.fn(async () => ({ success: true, reset: Date.now() + 60_000 })) }
     return {
         rateLimiters: new Proxy({}, { get: () => limiter }),
@@ -178,7 +178,7 @@ const DropService = {
     setDropDisabled: vi.fn(async () => true),
     deleteDrop: vi.fn(async () => {}),
 }
-vi.mock("@/lib/services/drop", () => ({ DropService }))
+vi.mock("@/lib/services/drop/service", () => ({ DropService }))
 
 const FormService = {
     listForms: vi.fn(async () => ({
@@ -206,7 +206,7 @@ const FormService = {
     setFormDisabled: vi.fn(async () => true),
     deleteForm: vi.fn(async () => {}),
 }
-vi.mock("@/lib/services/form", () => ({ FormService }))
+vi.mock("@/lib/services/form/service", () => ({ FormService }))
 
 const ALL_SCOPES = "anon.li:aliases anon.li:drops anon.li:forms offline_access"
 const MCP_URL = "https://anon.li/api/mcp"

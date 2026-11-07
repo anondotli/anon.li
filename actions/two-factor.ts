@@ -6,13 +6,13 @@ import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { auth } from "@/auth"
-import { ApiError } from "@/lib/api-error-utils"
-import { auth as betterAuth } from "@/lib/auth"
+import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
+import { auth as betterAuth } from "@/lib/auth/server"
 import { getAuthUserState } from "@/lib/data/auth"
+import { ApiError } from "@/lib/errors"
+import { rateLimit } from "@/lib/infra/rate-limit"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
-import { rateLimit } from "@/lib/rate-limit"
-import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
 import { TwoFactorService } from "@/lib/services/two-factor"
 
 const logger = createLogger("TwoFactorActions")
@@ -260,7 +260,7 @@ export async function verifyTwoFactorLogin(
 
         // Step-up re-verification for an already-authenticated session: a tight
         // per-account ceiling. (The verifyTOTP/verifyBackupCode calls below also
-        // pass through the global per-IP before-hook in lib/auth.ts.)
+        // pass through the global per-IP before-hook in lib/auth/server.ts.)
         if (await rateLimit("twoFactorVerify", existingSession.user.id)) {
             return { error: TOO_MANY_ATTEMPTS }
         }
@@ -270,7 +270,7 @@ export async function verifyTwoFactorLogin(
         // limit on it — an attacker can mint a fresh cookie by re-triggering the
         // challenge, which would reset a cookie-keyed bucket and defeat the
         // brute-force ceiling. The per-IP ceiling is enforced in the global
-        // before-hook (lib/auth.ts, twoFactorVerifyIp), which fires on the
+        // before-hook (lib/auth/server.ts, twoFactorVerifyIp), which fires on the
         // auth.api.verifyTOTP / verifyBackupCode calls below.
         if (!(await hasPendingTwoFactorCookie())) return { error: "Not authenticated" }
     }

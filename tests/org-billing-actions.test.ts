@@ -27,15 +27,15 @@ const { auth, getAuthUserState, getOrganizationSuspension, rateLimit, prisma, st
 
 vi.mock("@/auth", () => ({ auth }))
 vi.mock("@/lib/data/auth", () => ({ getAuthUserState, getOrganizationSuspension }))
-vi.mock("@/lib/rate-limit", () => ({ rateLimit, rateLimiters: {} }))
+vi.mock("@/lib/infra/rate-limit", () => ({ rateLimit, rateLimiters: {} }))
 vi.mock("@/lib/prisma", () => ({ prisma }))
-vi.mock("@/lib/stripe", () => ({ stripe }))
+vi.mock("@/lib/billing/stripe", () => ({ stripe }))
 vi.mock("next/navigation", () => ({ redirect }))
 vi.mock("@/lib/logger", () => ({
     createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
     logError: vi.fn(),
 }))
-vi.mock("@/lib/access-policy", () => ({
+vi.mock("@/lib/auth/access-policy", () => ({
     requiresTwoFactorChallenge: () => false,
     orgRequiresTwoFactorSetup: () => false,
 }))

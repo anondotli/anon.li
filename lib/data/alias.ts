@@ -1,6 +1,6 @@
 import type { Alias, User } from "@prisma/client"
 
-import { ownerWhere, type OwnerScope } from "@/lib/ownership"
+import { ownerWhere, type OwnerScope } from "@/lib/auth/ownership"
 import { prisma } from "@/lib/prisma"
 
 export async function getAliasByEmail(

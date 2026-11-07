@@ -11,14 +11,14 @@ const { prisma, deleteDrop, getFormOwnerEntitlements } = vi.hoisted(() => ({
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma }))
-vi.mock("@/lib/services/drop", () => ({ DropService: { deleteDrop } }))
-vi.mock("@/lib/services/form-entitlements", () => ({ getFormOwnerEntitlements }))
+vi.mock("@/lib/services/drop/service", () => ({ DropService: { deleteDrop } }))
+vi.mock("@/lib/services/form/entitlements", () => ({ getFormOwnerEntitlements }))
 vi.mock("@/lib/logger", () => ({
     createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }))
 
-import { FormService } from "@/lib/services/form"
-import { FormCleanupService } from "@/lib/services/form-cleanup"
+import { FormCleanupService } from "@/lib/services/form/cleanup"
+import { FormService } from "@/lib/services/form/service"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const reapMark = {

@@ -24,7 +24,7 @@ vi.mock("next/server", () => ({
     after: afterMock,
 }))
 
-import { captureServerEvent, trackServerEvent } from "@/lib/posthog.server"
+import { captureServerEvent, trackServerEvent } from "@/lib/analytics/posthog.server"
 
 describe("server-side event helpers", () => {
     beforeEach(() => {

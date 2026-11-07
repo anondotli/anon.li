@@ -7,7 +7,7 @@ import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { parseHttpsOrLoopbackHttpUrl } from "@/lib/url-safety"
+import { parseHttpsOrLoopbackHttpUrl } from "@/lib/infra/url-safety"
 
 interface ConsentScope {
     key: string

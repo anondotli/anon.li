@@ -7,13 +7,13 @@ import { ApiUsageCard } from "@/components/dashboard"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import { personalScope } from "@/lib/auth/ownership"
+import { getDisplayPlanLimits, getDropLimits, getEffectiveTier, getFormLimitsAsync } from "@/lib/billing/limits"
 import { countAliasesByFormat } from "@/lib/data/alias"
 import { getUserById } from "@/lib/data/user"
 import { formatBytes } from "@/lib/format"
-import { getDisplayPlanLimits, getDropLimits, getEffectiveTier, getFormLimitsAsync } from "@/lib/limits"
-import { personalScope } from "@/lib/ownership"
 import { prisma } from "@/lib/prisma"
-import { FormService } from "@/lib/services/form"
+import { FormService } from "@/lib/services/form/service"
 
 export default async function UsagePage() {
     const session = await auth()

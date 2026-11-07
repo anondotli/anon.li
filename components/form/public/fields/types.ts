@@ -1,4 +1,4 @@
-import type { FormField } from "@/lib/form-schema"
+import type { FormField } from "@/lib/form/schema"
 
 export type FieldPresentation = "spotlight" | "compact"
 

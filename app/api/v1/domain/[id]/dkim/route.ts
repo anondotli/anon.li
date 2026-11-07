@@ -4,8 +4,8 @@
  * Authentication: API key only (Bearer ak_...)
  */
 
-import { apiError, apiSuccess, ErrorCodes } from "@/lib/api-response"
-import { withPolicy, scopeFromContext } from "@/lib/route-policy"
+import { apiError, apiSuccess, ErrorCodes } from "@/lib/api/response"
+import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
 import { DomainService } from "@/lib/services/domain"
 
 export const dynamic = "force-dynamic"

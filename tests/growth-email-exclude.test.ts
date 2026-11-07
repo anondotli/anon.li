@@ -16,7 +16,7 @@ vi.mock("@/lib/data/user", () => ({
     getHeavyFreeUsers: vi.fn().mockResolvedValue([]),
     getDripCohort: vi.fn().mockResolvedValue([]),
 }))
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     sendPowerUserUpsellEmail: vi.fn(),
     sendDripDay1Email: vi.fn(),
     sendDripDay3Email: vi.fn(),
@@ -25,9 +25,9 @@ vi.mock("@/lib/resend", () => ({
 }))
 
 import { getDripCohort, getHeavyFreeUsers } from "@/lib/data/user"
-import { getGrowthEmailExcludeList } from "@/lib/growth-email-exclude"
-import { handleDripCron } from "@/lib/services/cron-drip"
-import { handleHeavyUserUpsellCron } from "@/lib/services/cron-heavy-user-upsell"
+import { getGrowthEmailExcludeList } from "@/lib/email/growth-exclude"
+import { handleDripCron } from "@/lib/services/cron/drip"
+import { handleHeavyUserUpsellCron } from "@/lib/services/cron/heavy-user-upsell"
 
 afterEach(() => {
     vi.unstubAllEnvs()

@@ -3,7 +3,7 @@ import type { ComponentProps } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { FormSubmissionPage } from "@/components/form/public/submission-page"
-import type { FormField } from "@/lib/form-schema"
+import type { FormField } from "@/lib/form/schema"
 
 type PublicFormData = ComponentProps<typeof FormSubmissionPage>["form"]
 
@@ -26,7 +26,7 @@ vi.mock("@/lib/crypto/asymmetric", () => ({
         encryptedPayload: "encrypted",
     }),
 }))
-vi.mock("@/lib/form-file-upload.client", () => uploadMocks)
+vi.mock("@/lib/form/file-upload.client", () => uploadMocks)
 
 afterEach(() => {
     cleanup()

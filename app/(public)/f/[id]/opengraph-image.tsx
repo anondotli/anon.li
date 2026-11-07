@@ -1,5 +1,5 @@
-import { OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og/content"
-import { renderFormOgImage } from "@/lib/og/template"
+import { OG_CONTENT_TYPE, OG_SIZE } from "@/lib/content/og/content"
+import { renderFormOgImage } from "@/lib/content/og/template"
 
 export const alt = "A private, end-to-end encrypted form on anon.li"
 export const size = OG_SIZE

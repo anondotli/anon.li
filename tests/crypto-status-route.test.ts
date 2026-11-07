@@ -7,8 +7,8 @@ const { requireSession, checkRateLimit, paymentFindFirst } = vi.hoisted(() => ({
     paymentFindFirst: vi.fn(),
 }))
 
-vi.mock("@/lib/api-auth", () => ({ requireSession }))
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/api/auth", () => ({ requireSession }))
+vi.mock("@/lib/infra/rate-limit", () => ({
     checkRateLimit,
     rateLimiters: { api: {} },
 }))

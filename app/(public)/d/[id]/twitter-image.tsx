@@ -1,5 +1,5 @@
-import { OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og/content"
-import { renderDropOgImage } from "@/lib/og/template"
+import { OG_CONTENT_TYPE, OG_SIZE } from "@/lib/content/og/content"
+import { renderDropOgImage } from "@/lib/content/og/template"
 
 export const alt = "Encrypted files shared via anon.li Drop"
 export const size = OG_SIZE

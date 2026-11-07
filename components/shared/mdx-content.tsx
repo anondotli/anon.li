@@ -3,7 +3,7 @@ import { MDXRemote } from "next-mdx-remote/rsc"
 import * as React from "react"
 import remarkGfm from "remark-gfm"
 
-import { remarkHeadingIds } from "@/lib/heading-slug"
+import { remarkHeadingIds } from "@/lib/content/heading-slug"
 import { cn } from "@/lib/utils"
 
 interface VideoProps {
@@ -104,7 +104,7 @@ const components = {
             {children}
         </h1>
     ),
-    // h2/h3 ids come from remarkHeadingIds (lib/heading-slug.ts) so they match
+    // h2/h3 ids come from remarkHeadingIds (lib/content/heading-slug.ts) so they match
     // the docs table of contents exactly.
     h2: ({ children, ...props }: React.ComponentProps<"h2">) => (
         <h2 className="mt-12 scroll-m-24 border-b pb-2 font-serif text-2xl font-semibold first:mt-0" {...props}>

@@ -16,7 +16,7 @@ vi.mock("@/components/vault/vault-provider", () => ({
         getOrgVaultKeyHandle: vi.fn(),
     }),
 }))
-vi.mock("@/lib/vault/form-keys-client", () => ({
+vi.mock("@/lib/vault/form-keys.client", () => ({
     fetchWrappedFormKey: responseMocks.fetchWrappedFormKey,
 }))
 vi.mock("@/lib/vault/crypto", () => ({

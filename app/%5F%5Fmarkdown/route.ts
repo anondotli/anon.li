@@ -3,8 +3,8 @@ import {
     buildMarkdownFetchHeaders,
     isMarkdownInternalPath,
     MARKDOWN_REWRITE_HEADER,
-} from "@/lib/markdown-negotiation"
-import { renderMarkdownDocument } from "@/lib/markdown-render"
+} from "@/lib/content/markdown-negotiation"
+import { renderMarkdownDocument } from "@/lib/content/markdown-render"
 
 // Served at /__markdown (the %5F escape keeps Next from treating the folder as
 // a private `_` folder). Only reached via the proxy's Accept-based rewrite.

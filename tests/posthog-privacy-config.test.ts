@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock("posthog-js", () => ({ default: { init: mocks.init, reset: mocks.reset } }))
-vi.mock("@/lib/auth-client", () => ({ authClient: { signOut: vi.fn() } }))
+vi.mock("@/lib/auth/client", () => ({ authClient: { signOut: vi.fn() } }))
 vi.mock("@/lib/vault/trusted-browser", () => ({
     clearTrustedBrowserState: mocks.clearTrustedBrowserState,
     getDeviceKey: vi.fn(),
@@ -50,7 +50,7 @@ describe("PostHog privacy", () => {
     })
 
     it("resets the PostHog identity on sign-out cleanup", async () => {
-        const { clearVaultForSignOut } = await import("@/lib/vault/client")
+        const { clearVaultForSignOut } = await import("@/lib/vault/api.client")
 
         await clearVaultForSignOut("test")
 
@@ -62,14 +62,14 @@ describe("PostHog privacy", () => {
         mocks.reset.mockImplementationOnce(() => {
             throw new Error("not initialized")
         })
-        const { clearVaultForSignOut } = await import("@/lib/vault/client")
+        const { clearVaultForSignOut } = await import("@/lib/vault/api.client")
 
         await expect(clearVaultForSignOut("test")).resolves.toBeUndefined()
     })
 
     it("does not touch PostHog when analytics is disabled", async () => {
         vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "")
-        const { clearVaultForSignOut } = await import("@/lib/vault/client")
+        const { clearVaultForSignOut } = await import("@/lib/vault/api.client")
 
         await clearVaultForSignOut("test")
 

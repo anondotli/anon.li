@@ -15,11 +15,11 @@ const mocks = vi.hoisted(() => ({
     unwrapVaultKey: vi.fn(),
 }))
 
-vi.mock("@/lib/auth-client", () => ({ authClient: { useSession: mocks.useSession } }))
+vi.mock("@/lib/auth/client", () => ({ authClient: { useSession: mocks.useSession } }))
 vi.mock("@/components/vault/vault-provider", () => ({
     useVault: () => ({ getVaultKey: () => ({}) as CryptoKey, unlockWithPassword: vi.fn() }),
 }))
-vi.mock("@/lib/vault/client", () => {
+vi.mock("@/lib/vault/api.client", () => {
     class VaultApiError extends Error {
         constructor(
             message: string,
@@ -48,8 +48,8 @@ vi.mock("@/lib/vault/crypto", () => ({
 vi.mock("sonner", () => ({ toast: { error: mocks.toastError, success: vi.fn(), warning: vi.fn() } }))
 
 import { PasswordSettings } from "@/components/vault/password-settings"
-import { ErrorCodes } from "@/lib/api-response"
-import { VaultApiError } from "@/lib/vault/client"
+import { ErrorCodes } from "@/lib/api/response"
+import { VaultApiError } from "@/lib/vault/api.client"
 import { SESSION_NOT_FRESH_ERROR_CODE } from "@/lib/vault/session-freshness"
 
 function sessionCreatedAgo(ms: number) {

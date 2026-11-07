@@ -1,14 +1,14 @@
 import type { User } from "@prisma/client"
 
+import type { SubscriptionLike } from "@/lib/billing/limits"
+import { entitlingSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
 import { DAY_MS } from "@/lib/constants"
-import type { SubscriptionLike } from "@/lib/limits"
 import { prisma } from "@/lib/prisma"
-import { recentDunningWhere } from "@/lib/services/billing-dunning"
-import { entitlingSubscriptionWhere } from "@/lib/subscription-entitlement"
+import { recentDunningWhere } from "@/lib/services/billing/dunning"
 
 /**
  * User row enriched with the active/trialing subscriptions needed by the
- * synchronous limit helpers in `lib/limits`.
+ * synchronous limit helpers in `lib/billing/limits`.
  */
 export type UserWithSubscriptions = User & { subscriptions: SubscriptionLike[] }
 

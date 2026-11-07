@@ -19,8 +19,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { clearVaultForSignOut } from "@/lib/vault/client"
-import { clearOrgVaultKeyCache } from "@/lib/vault/org-vault-client"
+import { clearVaultForSignOut } from "@/lib/vault/api.client"
+import { clearOrgVaultKeyCache } from "@/lib/vault/org-vault.client"
 import { clearVaultRuntime } from "@/lib/vault/runtime"
 
 export function DeleteAccountSection() {

@@ -8,12 +8,12 @@ const { prisma } = vi.hoisted(() => ({
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma }))
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/infra/storage", () => ({
     abortMultipartUpload: vi.fn(),
     deleteObject: vi.fn(),
     deleteObjects: vi.fn().mockResolvedValue([]),
 }))
-vi.mock("@/lib/services/drop-storage", () => ({
+vi.mock("@/lib/services/drop/storage", () => ({
     deleteDropFileAndReleaseQuota: vi.fn(),
     deleteDropFilesAndReleaseQuota: vi.fn().mockResolvedValue({ files: [], deletedFiles: 0, releasedBytes: BigInt(0) }),
 }))
@@ -21,7 +21,7 @@ vi.mock("@/lib/logger", () => ({
     createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }),
 }))
 
-import { DropCleanupService } from "@/lib/services/drop-cleanup"
+import { DropCleanupService } from "@/lib/services/drop/cleanup"
 
 describe("DropCleanupService.cleanupExpiredDrops and Form attachments", () => {
     beforeEach(() => {

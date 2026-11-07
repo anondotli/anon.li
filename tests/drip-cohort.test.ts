@@ -17,7 +17,7 @@ vi.mock("@/lib/prisma", () => ({
     prisma: { user: { findMany: userFindMany }, $queryRaw: queryRaw },
 }))
 
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     sendDripDay1Email,
     sendDripDay3Email: vi.fn(),
     sendDripDay7Email: vi.fn(),
@@ -32,7 +32,7 @@ vi.mock("@upstash/redis", () => ({
 }))
 
 import { getDripCohort, getHeavyFreeUsers } from "@/lib/data/user"
-import { handleDripCron } from "@/lib/services/cron-drip"
+import { handleDripCron } from "@/lib/services/cron/drip"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

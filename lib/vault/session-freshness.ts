@@ -8,7 +8,7 @@ const VAULT_FRESH_SESSION_MAX_AGE_MS = 4 * 60 * 60 * 1000
 
 /**
  * API error code returned (401) when a signed-in session is older than the
- * window. Mirrors `ErrorCodes.SESSION_NOT_FRESH` in lib/api-response.ts, which
+ * window. Mirrors `ErrorCodes.SESSION_NOT_FRESH` in lib/api/response.ts, which
  * is server-only and must not be pulled into client bundles.
  */
 export const SESSION_NOT_FRESH_ERROR_CODE = "SESSION_NOT_FRESH"

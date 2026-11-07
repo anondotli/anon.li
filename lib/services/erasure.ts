@@ -5,10 +5,10 @@
  * Used by account deletion, admin takedown, and downgrade cleanup.
  */
 
+import { abortMultipartUpload, deleteObject, deleteObjects } from "@/lib/infra/storage"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
-import { deleteDropFilesAndReleaseQuota } from "@/lib/services/drop-storage"
-import { abortMultipartUpload, deleteObject, deleteObjects } from "@/lib/storage"
+import { deleteDropFilesAndReleaseQuota } from "@/lib/services/drop/storage"
 
 const logger = createLogger("Erasure")
 

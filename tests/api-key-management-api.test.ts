@@ -24,17 +24,17 @@ vi.mock("@/lib/data/api-key", () => ({
     getApiKeys: vi.fn(),
 }))
 
-vi.mock("@/lib/csrf", () => ({
+vi.mock("@/lib/auth/csrf", () => ({
     validateCsrf,
 }))
 
-// withPolicy applies a named limiter via @/lib/rate-limit, which talks to the
+// withPolicy applies a named limiter via @/lib/infra/rate-limit, which talks to the
 // real Upstash Redis. Partially mock the module (api-rate-limit imports
 // monthlyApiLimiters from it) and override only rateLimit so the per-request
 // limiter always allows and no network call is made. Client construction itself
 // makes no network call.
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("@/lib/rate-limit")>()
+vi.mock("@/lib/infra/rate-limit", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@/lib/infra/rate-limit")>()
     return {
         ...actual,
         rateLimit: vi.fn().mockResolvedValue(null),

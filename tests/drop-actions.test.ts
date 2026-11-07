@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { personalScope } from "@/lib/ownership"
+import { personalScope } from "@/lib/auth/ownership"
 import { prisma } from "@/lib/prisma"
 
 const auth = vi.fn()
@@ -20,7 +20,7 @@ vi.mock("next/cache", () => ({
     revalidatePath,
 }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit,
     getClientIp: vi.fn().mockResolvedValue("127.0.0.1"),
     rateLimiters: {},
@@ -32,7 +32,7 @@ vi.mock("@/lib/data/auth", () => ({
     touchApiKeyLastUsed: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock("@/lib/services/drop", () => ({
+vi.mock("@/lib/services/drop/service", () => ({
     DropService: {
         createDrop,
         addFile,
@@ -41,7 +41,7 @@ vi.mock("@/lib/services/drop", () => ({
     },
 }))
 
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/infra/storage", () => ({
     abortMultipartUpload: vi.fn(),
     buildMultipartUploadParts: vi.fn((encryptedSize: number, chunkSize: number, chunkCount: number) =>
         Array.from({ length: chunkCount }, (_, index) => ({
@@ -54,7 +54,7 @@ vi.mock("@/lib/storage", () => ({
     getPresignedDownloadUrl: vi.fn(),
 }))
 
-vi.mock("@/lib/drop-metadata", () => ({
+vi.mock("@/lib/drop/metadata", () => ({
     getPublicDropMetadata: vi.fn(),
 }))
 
@@ -185,7 +185,7 @@ describe("addFileToDropAction", () => {
 
     it("threads exact encrypted part lengths into upload URL signing", async () => {
         const { addFileToDropAction } = await import("@/actions/drop")
-        const { buildMultipartUploadParts, getChunkPresignedUrls } = await import("@/lib/storage")
+        const { buildMultipartUploadParts, getChunkPresignedUrls } = await import("@/lib/infra/storage")
         ;(getChunkPresignedUrls as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             1: "https://r2.example/part-1",
             2: "https://r2.example/part-2",
@@ -214,7 +214,7 @@ describe("addFileToDropAction", () => {
 
     it("immediately releases the reservation when upload URL signing fails", async () => {
         const { addFileToDropAction } = await import("@/actions/drop")
-        const { getChunkPresignedUrls } = await import("@/lib/storage")
+        const { getChunkPresignedUrls } = await import("@/lib/infra/storage")
         ;(getChunkPresignedUrls as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(
             new Error("signing unavailable"),
         )

@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation"
 
 import { auth } from "@/auth"
+import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
 import { prisma } from "@/lib/prisma"
-import { sanitizeAuthCallbackUrl } from "@/lib/safe-callback-url"
 import { getVaultSession } from "@/lib/vault/server"
 import { isVaultSessionFresh } from "@/lib/vault/session-freshness"
 

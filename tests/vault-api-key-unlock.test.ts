@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { apiError, ErrorCodes } from "@/lib/api-response"
+import { apiError, ErrorCodes } from "@/lib/api/response"
 
 const auth = vi.fn()
 const validateApiKey = vi.fn()
@@ -18,16 +18,16 @@ vi.mock("@/auth", () => ({
     auth,
 }))
 
-vi.mock("@/lib/api-auth", () => ({
+vi.mock("@/lib/api/auth", () => ({
     validateApiKey,
     hasExplicitApiKey,
 }))
 
-vi.mock("@/lib/api-rate-limit", () => ({
+vi.mock("@/lib/api/quota", () => ({
     createRateLimitHeaders: () => new Headers(),
 }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit,
     rateLimiters: {},
 }))

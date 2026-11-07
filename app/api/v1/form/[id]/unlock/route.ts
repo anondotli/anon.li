@@ -6,11 +6,11 @@
 
 import { z } from "zod"
 
-import { ForbiddenError, NotFoundError } from "@/lib/api-error-utils"
-import { apiError, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api-response"
-import { getClientIp } from "@/lib/rate-limit"
-import { withPolicy } from "@/lib/route-policy"
-import { FormService } from "@/lib/services/form"
+import { apiError, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
+import { withPolicy } from "@/lib/api/route-policy"
+import { ForbiddenError, NotFoundError } from "@/lib/errors"
+import { getClientIp } from "@/lib/infra/rate-limit"
+import { FormService } from "@/lib/services/form/service"
 import { customKeyProofSchema, FormId } from "@/lib/validations/form"
 
 interface RouteParams {

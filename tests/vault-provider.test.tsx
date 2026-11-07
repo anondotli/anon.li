@@ -51,7 +51,7 @@ vi.mock("@/lib/vault/trusted-browser", () => ({
     readCapsule: () => readCapsule(),
 }))
 
-vi.mock("@/lib/vault/client", () => ({
+vi.mock("@/lib/vault/api.client", () => ({
     persistTrustedBrowser: (vaultKey: CryptoKey, vaultGeneration: number, vaultId: string) =>
         persistTrustedBrowser(vaultKey, vaultGeneration, vaultId),
     readVaultApiData: (input: string, init?: RequestInit) => readVaultApiData(input, init),
@@ -63,11 +63,11 @@ vi.mock("@/lib/vault/sync", () => ({
     broadcastVaultMessage: (message: unknown) => callBroadcastVaultMessage(message),
 }))
 
-vi.mock("@/lib/auth-client", () => ({
+vi.mock("@/lib/auth/client", () => ({
     authClient: { useSession: () => useSession() },
 }))
 
-vi.mock("@/lib/vault/org-vault-client", () => ({
+vi.mock("@/lib/vault/org-vault.client", () => ({
     clearOrgVaultKeyCache: (organizationId?: string) => clearOrgVaultKeyCache(organizationId),
     ORG_KEY_REGRANT_REQUIRED_MESSAGE: "Your team key needs to be re-shared by an admin.",
     ORG_KEY_UNRECOVERABLE_MESSAGE: "Contact support.",

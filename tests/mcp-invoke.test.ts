@@ -7,7 +7,7 @@ const aliasCreateLimit = vi.fn()
 
 vi.mock("@/lib/data/auth", () => ({ getAuthUserState }))
 
-vi.mock("@/lib/api-rate-limit", () => ({ checkApiQuota }))
+vi.mock("@/lib/api/quota", () => ({ checkApiQuota }))
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {
@@ -29,12 +29,12 @@ vi.mock("@/lib/mcp/define-tool", () => ({
     },
 }))
 vi.mock("@/lib/services/alias", () => ({ AliasService: {} }))
-vi.mock("@/lib/services/drop", () => ({ DropService: {} }))
-vi.mock("@/lib/services/form", () => ({ FormService: {} }))
+vi.mock("@/lib/services/drop/service", () => ({ DropService: {} }))
+vi.mock("@/lib/services/form/service", () => ({ FormService: {} }))
 vi.mock("@/lib/services/recipient", () => ({ RecipientService: {} }))
 vi.mock("@/app/api/v1/alias/_utils", () => ({ resolveAlias: vi.fn() }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimiters: { aliasCreate: {}, api: {} },
     rateLimit: aliasCreateLimit,
     isRateLimitOutage: (response: Response) => response.status === 503,
@@ -275,7 +275,7 @@ describe("invokeTool", () => {
 
     it("normalizes NotFoundError thrown by the handler", async () => {
         const { invokeTool } = await import("@/lib/mcp/invoke")
-        const { NotFoundError } = await import("@/lib/api-error-utils")
+        const { NotFoundError } = await import("@/lib/errors")
         const out = await invokeTool({ userId: "user-1", clientId: "c" }, {}, async () => {
             throw new NotFoundError("Alias not found")
         })
@@ -284,7 +284,7 @@ describe("invokeTool", () => {
 
     it("normalizes ValidationError", async () => {
         const { invokeTool } = await import("@/lib/mcp/invoke")
-        const { ValidationError } = await import("@/lib/api-error-utils")
+        const { ValidationError } = await import("@/lib/errors")
         const out = await invokeTool({ userId: "user-1", clientId: "c" }, {}, async () => {
             throw new ValidationError("local part required")
         })
@@ -293,7 +293,7 @@ describe("invokeTool", () => {
 
     it("normalizes ForbiddenError", async () => {
         const { invokeTool } = await import("@/lib/mcp/invoke")
-        const { ForbiddenError } = await import("@/lib/api-error-utils")
+        const { ForbiddenError } = await import("@/lib/errors")
         const out = await invokeTool({ userId: "user-1", clientId: "c" }, {}, async () => {
             throw new ForbiddenError("nope")
         })
@@ -302,7 +302,7 @@ describe("invokeTool", () => {
 
     it("normalizes UpgradeRequiredError with its tier details", async () => {
         const { invokeTool } = await import("@/lib/mcp/invoke")
-        const { UpgradeRequiredError } = await import("@/lib/api-error-utils")
+        const { UpgradeRequiredError } = await import("@/lib/errors")
         const out = await invokeTool({ userId: "user-1", clientId: "c" }, {}, async () => {
             throw new UpgradeRequiredError("Alias limit reached", {
                 scope: "alias_random",

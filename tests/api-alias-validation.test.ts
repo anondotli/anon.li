@@ -2,9 +2,9 @@ import { describe, it, expect, vi, beforeEach, type Mock } from "vitest"
 
 import { PATCH } from "@/app/api/v1/alias/[id]/route"
 import { POST } from "@/app/api/v1/alias/route"
-import { validateApiKey, hasExplicitApiKey } from "@/lib/api-auth"
+import { validateApiKey, hasExplicitApiKey } from "@/lib/api/auth"
+import { personalScope } from "@/lib/auth/ownership"
 import { getAliasById } from "@/lib/data/alias"
-import { personalScope } from "@/lib/ownership"
 import { AliasService } from "@/lib/services/alias"
 
 // Mock dependencies
@@ -22,7 +22,7 @@ vi.mock("@/lib/data/alias", () => ({
     getAliasByEmail: vi.fn(),
 }))
 
-vi.mock("@/lib/api-auth", () => ({
+vi.mock("@/lib/api/auth", () => ({
     validateApiKey: vi.fn(),
     hasExplicitApiKey: vi.fn(),
 }))
@@ -42,14 +42,14 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/api-rate-limit", () => ({
+vi.mock("@/lib/api/quota", () => ({
     createRateLimitHeaders: () => new Headers(),
 }))
 
-// withPolicy applies a named limiter via @/lib/rate-limit, which talks to the
+// withPolicy applies a named limiter via @/lib/infra/rate-limit, which talks to the
 // real Upstash Redis. Stub it so the per-request limiter always allows (null)
 // and no network call is made.
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit: vi.fn().mockResolvedValue(null),
     rateLimiters: {},
     getClientIp: vi.fn().mockResolvedValue("127.0.0.1"),

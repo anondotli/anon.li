@@ -30,7 +30,7 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-import { handleBusinessSnapshotCron } from "@/lib/services/cron-business-snapshot"
+import { handleBusinessSnapshotCron } from "@/lib/services/cron/business-snapshot"
 
 describe("business_snapshot cron", () => {
     beforeEach(() => {

@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect, notFound: mocks.notFound }))
-vi.mock("@/lib/auth-session", () => ({ getSession: mocks.getSession }))
+vi.mock("@/lib/auth/session", () => ({ getSession: mocks.getSession }))
 vi.mock("@/lib/prisma", () => ({ prisma: { oauthClient: { findUnique: mocks.findUnique } } }))
 vi.mock("@/lib/mcp/consent", () => ({ parseConsentRequest: mocks.parseConsentRequest }))
 vi.mock("@/lib/mcp/client-registration", () => ({ registeredRedirectOrigins: () => ["https://client.example"] }))

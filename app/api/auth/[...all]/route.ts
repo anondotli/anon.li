@@ -1,6 +1,6 @@
 import { toNextJsHandler } from "better-auth/next-js"
 
-import { auth } from "@/lib/auth"
+import { auth } from "@/lib/auth/server"
 import { normalizeMcpClientRegistration } from "@/lib/mcp/client-registration"
 import {
     OAUTH_AUTHORIZE_PATH,

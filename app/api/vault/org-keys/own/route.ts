@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api-response"
+import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api/response"
 import { prisma } from "@/lib/prisma"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
 import { CIPHERTEXT_HASH_PATTERN, hashCiphertext } from "@/lib/vault/ciphertext-hash"

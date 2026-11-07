@@ -7,7 +7,7 @@ import { useVault } from "@/components/vault/vault-provider"
 import { decryptFromSubmission } from "@/lib/crypto/asymmetric"
 import { aesGcmIvSchema } from "@/lib/validations/encoding"
 import { unwrapVaultPayload, arrayBufferToBase64Url } from "@/lib/vault/crypto"
-import { fetchWrappedFormKey } from "@/lib/vault/form-keys-client"
+import { fetchWrappedFormKey } from "@/lib/vault/form-keys.client"
 
 import {
     parseDecryptedSubmissionPayload,

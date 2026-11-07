@@ -2,7 +2,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { useDropDownload } from "@/hooks/use-drop-download"
-import type { DropMetadata } from "@/lib/drop.actions.client"
+import type { DropMetadata } from "@/lib/drop/actions.client"
 
 const mocks = vi.hoisted(() => ({
     prepareDestination: vi.fn(),
@@ -13,21 +13,21 @@ const mocks = vi.hoisted(() => ({
     decryptFilename: vi.fn(),
 }))
 
-vi.mock("@/lib/drop-download-destination.client", () => ({
+vi.mock("@/lib/drop/download-destination.client", () => ({
     MAX_IN_MEMORY_DOWNLOAD_SIZE: 100 * 1024 * 1024,
     prepareDownloadDestination: mocks.prepareDestination,
 }))
 
-vi.mock("@/lib/drop-download.client", () => ({
+vi.mock("@/lib/drop/download.client", () => ({
     fetchAuthorizedDropFile: mocks.fetchAuthorizedFile,
 }))
 
-vi.mock("@/lib/drop.actions.client", () => ({
+vi.mock("@/lib/drop/actions.client", () => ({
     getDrop: vi.fn(),
     recordDownload: vi.fn(),
 }))
 
-vi.mock("@/lib/crypto.client", () => ({
+vi.mock("@/lib/crypto/service.client", () => ({
     cryptoService: {
         importKey: vi.fn().mockResolvedValue({}),
         base64UrlToArrayBuffer: vi.fn().mockReturnValue(new Uint8Array(12).buffer),

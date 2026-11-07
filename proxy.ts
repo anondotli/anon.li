@@ -9,8 +9,8 @@ import {
     createMarkdownRewriteUrl,
     MARKDOWN_REWRITE_HEADER,
     shouldRewriteToMarkdown,
-} from "@/lib/markdown-negotiation"
-import { THEME_INIT_SCRIPT_SHA256 } from "@/lib/theme-init"
+} from "@/lib/content/markdown-negotiation"
+import { THEME_INIT_SCRIPT_SHA256 } from "@/lib/ui/theme-init"
 
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com"
 const TWO_FACTOR_COOKIE_NAMES = ["better-auth.two_factor", "__Secure-better-auth.two_factor"] as const

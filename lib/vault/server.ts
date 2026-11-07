@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto"
 import { hashPassword, verifyPassword } from "better-auth/crypto"
 import { headers } from "next/headers"
 
-import { auth as betterAuth } from "@/lib/auth"
+import { auth as betterAuth } from "@/lib/auth/server"
 import { prisma } from "@/lib/prisma"
 import { TwoFactorService } from "@/lib/services/two-factor"
 import { isVaultSessionFresh } from "@/lib/vault/session-freshness"

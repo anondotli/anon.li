@@ -37,10 +37,10 @@ vi.mock("@/lib/data/recipient", () => ({
     createDefaultRecipientForUser: vi.fn(),
 }))
 vi.mock("@/lib/data/user", () => ({ getUserById: vi.fn().mockResolvedValue(null) }))
-vi.mock("@/lib/resend", () => ({ sendRecipientVerificationEmail: vi.fn() }))
+vi.mock("@/lib/email/send", () => ({ sendRecipientVerificationEmail: vi.fn() }))
 
-import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/api-error-utils"
-import { orgScope, personalScope } from "@/lib/ownership"
+import { orgScope, personalScope } from "@/lib/auth/ownership"
+import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors"
 import { RecipientService } from "@/lib/services/recipient"
 
 const orgRecipient = { id: "rec-1", email: "team@example.com", userId: "admin-1", organizationId: "org-1" }

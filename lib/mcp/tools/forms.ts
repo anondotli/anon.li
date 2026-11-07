@@ -1,11 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
 
+import { personalScope } from "@/lib/auth/ownership"
 import { registerMcpTool } from "@/lib/mcp/define-tool"
 import { toolResult } from "@/lib/mcp/invoke"
 import type { McpSession } from "@/lib/mcp/types"
-import { personalScope } from "@/lib/ownership"
-import { FormService } from "@/lib/services/form"
+import { FormService } from "@/lib/services/form/service"
 
 const formId = z.string().trim().min(1).max(64).describe("Form ID, as returned by list_forms")
 

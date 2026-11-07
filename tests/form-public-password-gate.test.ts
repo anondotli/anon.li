@@ -10,9 +10,9 @@ const { formFindUnique, getFormOwnerEntitlements } = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({
     prisma: { form: { findUnique: formFindUnique } },
 }))
-vi.mock("@/lib/services/form-entitlements", () => ({ getFormOwnerEntitlements }))
+vi.mock("@/lib/services/form/entitlements", () => ({ getFormOwnerEntitlements }))
 
-import { FormService } from "@/lib/services/form"
+import { FormService } from "@/lib/services/form/service"
 
 const schema = {
     version: 1 as const,

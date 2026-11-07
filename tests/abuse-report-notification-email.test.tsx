@@ -6,7 +6,7 @@
 import { cleanup, render } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { AbuseReportNotificationEmail } from "@/components/email/abuse-report-notification"
+import { AbuseReportNotificationEmail } from "@/lib/email/templates/abuse-report-notification"
 
 afterEach(() => {
     cleanup()

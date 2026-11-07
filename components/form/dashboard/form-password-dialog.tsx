@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { cryptoService } from "@/lib/crypto.client"
+import { cryptoService } from "@/lib/crypto/service.client"
 import { cn } from "@/lib/utils"
 
 export interface PasswordPayload {

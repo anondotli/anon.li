@@ -15,7 +15,7 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { analytics } from "@/lib/analytics"
+import { analytics } from "@/lib/analytics/events"
 import { sanitizeDomain } from "@/lib/utils"
 
 export function AddDomainDialog() {

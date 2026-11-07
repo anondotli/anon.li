@@ -7,8 +7,8 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useClipboard } from "@/hooks/use-clipboard"
-import { analytics } from "@/lib/analytics"
-import { readLocalStorage, writeLocalStorage } from "@/lib/browser-storage"
+import { analytics } from "@/lib/analytics/events"
+import { readLocalStorage, writeLocalStorage } from "@/lib/ui/browser-storage"
 
 /**
  * localStorage key storing the referral count at the moment of dismissal.

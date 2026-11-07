@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-vi.mock("@/lib/posthog.server", () => ({
+vi.mock("@/lib/analytics/posthog.server", () => ({
     captureServerEvent: vi.fn(),
     trackServerEvent: vi.fn(),
     flushPostHog: vi.fn(),
@@ -64,12 +64,12 @@ const mockHandlePersonalSubscriptionLoss = vi.fn().mockResolvedValue(new Date())
 
 const mockFindConflictingStripeSubscription = vi.fn().mockResolvedValue(null)
 
-vi.mock("@/lib/services/subscription-sync", () => ({
+vi.mock("@/lib/services/billing/subscription-sync", () => ({
     createCryptoSubscription: vi.fn().mockResolvedValue(undefined),
     findConflictingStripeSubscription: (...args: unknown[]) => mockFindConflictingStripeSubscription(...args),
 }))
 
-vi.mock("@/lib/services/billing-downgrade", () => ({
+vi.mock("@/lib/services/billing/downgrade", () => ({
     BillingDowngradeService: {
         cancelDowngrade: mockCancelDowngrade,
         hasActivePersonalSubscription: mockHasActivePersonalSubscription,
@@ -79,7 +79,7 @@ vi.mock("@/lib/services/billing-downgrade", () => ({
 
 const mockSendCryptoConfirmation = vi.fn().mockResolvedValue({ success: true })
 
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     getResendClient: vi.fn(),
     sendWelcomeEmail: vi.fn().mockResolvedValue({ success: true }),
     sendSubscriptionCanceledEmail: vi.fn().mockResolvedValue({ success: true }),
@@ -99,7 +99,7 @@ vi.mock("@/lib/resend", () => ({
     sendCryptoRenewalReminderEmail: vi.fn().mockResolvedValue({ success: true }),
 }))
 
-vi.mock("@/lib/crypto-prices", () => ({
+vi.mock("@/lib/billing/crypto-prices", () => ({
     getCryptoPrice: vi
         .fn()
         .mockReturnValue({ usdAmount: 39.49, stripePriceId: "price_test_yearly", label: "Bundle Plus (Yearly)" }),
@@ -114,7 +114,7 @@ vi.mock("@/lib/crypto-prices", () => ({
     ),
 }))
 
-vi.mock("@/lib/nowpayments", () => ({
+vi.mock("@/lib/billing/nowpayments", () => ({
     NOWPaymentsClient: {
         verifyIPNSignature: (payload: Record<string, unknown>, signature: string) => {
             const sorted = sortObjectForMock(payload)
@@ -140,7 +140,7 @@ function sortObjectForMock(obj: Record<string, unknown>): Record<string, unknown
 
 // Must import after mocks
 import { prisma } from "@/lib/prisma"
-import { createCryptoSubscription } from "@/lib/services/subscription-sync"
+import { createCryptoSubscription } from "@/lib/services/billing/subscription-sync"
 
 import { POST } from "./route"
 

@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 
-import { verifyUnsubscribeToken } from "@/lib/email-unsubscribe"
+import { verifyUnsubscribeToken } from "@/lib/email/unsubscribe"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 

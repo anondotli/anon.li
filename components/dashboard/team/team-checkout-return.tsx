@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
-import { analytics } from "@/lib/analytics"
+import { analytics } from "@/lib/analytics/events"
 
 /** How often (ms) and how many times to re-read the plan while Stripe's webhook lands. */
 export const TEAM_CHECKOUT_POLL_INTERVAL_MS = 3000

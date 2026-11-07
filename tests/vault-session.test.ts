@@ -6,7 +6,7 @@ const { getSession, isEnabled } = vi.hoisted(() => ({
 }))
 
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }))
-vi.mock("@/lib/auth", () => ({ auth: { api: { getSession } } }))
+vi.mock("@/lib/auth/server", () => ({ auth: { api: { getSession } } }))
 vi.mock("@/lib/services/two-factor", () => ({
     TwoFactorService: { isEnabled },
 }))

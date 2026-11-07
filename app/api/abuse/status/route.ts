@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 
+import { checkRateLimit, getClientIp, rateLimiters } from "@/lib/infra/rate-limit"
 import { prisma } from "@/lib/prisma"
-import { checkRateLimit, getClientIp, rateLimiters } from "@/lib/rate-limit"
 
 export async function GET(req: Request) {
     const ip = await getClientIp()

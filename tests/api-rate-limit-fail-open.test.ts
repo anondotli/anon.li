@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { limit, getRemaining } = vi.hoisted(() => ({ limit: vi.fn(), getRemaining: vi.fn() }))
 
-vi.mock("@/lib/rate-limit", () => {
+vi.mock("@/lib/infra/rate-limit", () => {
     const limiter = { limit, getRemaining }
     return {
         monthlyApiLimiters: {
@@ -19,7 +19,7 @@ vi.mock("@/lib/rate-limit", () => {
     }
 })
 
-import { checkApiQuota, readApiRateLimit } from "@/lib/api-rate-limit"
+import { checkApiQuota, readApiRateLimit } from "@/lib/api/quota"
 
 const freeUser = { subscriptions: [], referralPlusUntil: null }
 

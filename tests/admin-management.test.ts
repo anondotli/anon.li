@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 
-import { ConflictError, ForbiddenError, ServiceUnavailableError, ValidationError } from "@/lib/api-error-utils"
+import { ConflictError, ForbiddenError, ServiceUnavailableError, ValidationError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
 import { AdminService } from "@/lib/services/admin"
-import { deleteDropFilesAndReleaseQuota } from "@/lib/services/drop-storage"
+import { deleteDropFilesAndReleaseQuota } from "@/lib/services/drop/storage"
 
 const stripeMocks = vi.hoisted(() => ({ cancel: vi.fn(), retrieve: vi.fn() }))
-vi.mock("@/lib/stripe", () => ({
+vi.mock("@/lib/billing/stripe", () => ({
     stripe: { subscriptions: { cancel: stripeMocks.cancel, retrieve: stripeMocks.retrieve } },
 }))
 
@@ -44,7 +44,7 @@ vi.mock("@/lib/prisma", () => {
     return { prisma: mock }
 })
 
-vi.mock("@/lib/services/drop-storage", () => ({
+vi.mock("@/lib/services/drop/storage", () => ({
     deleteDropFilesAndReleaseQuota: vi.fn().mockResolvedValue({
         files: [],
         deletedFiles: 0,
@@ -52,7 +52,7 @@ vi.mock("@/lib/services/drop-storage", () => ({
     }),
 }))
 
-vi.mock("@/lib/storage", () => ({ abortMultipartUpload: vi.fn() }))
+vi.mock("@/lib/infra/storage", () => ({ abortMultipartUpload: vi.fn() }))
 
 type MethodName =
     "findUnique" | "findFirst" | "update" | "delete" | "deleteMany" | "createMany" | "findMany" | "count" | "updateMany"

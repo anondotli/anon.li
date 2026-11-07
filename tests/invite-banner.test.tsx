@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }))
 const referralLinkCopied = vi.fn()
-vi.mock("@/lib/analytics", () => ({ analytics: { referralLinkCopied: (s: string) => referralLinkCopied(s) } }))
+vi.mock("@/lib/analytics/events", () => ({ analytics: { referralLinkCopied: (s: string) => referralLinkCopied(s) } }))
 
 import { InviteBanner } from "@/components/referral/invite-banner"
 

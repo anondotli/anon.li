@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { databaseSslOption } from "@/lib/database-ssl"
+import { databaseSslOption } from "@/lib/infra/database-ssl"
 
 describe("databaseSslOption", () => {
     it.each([

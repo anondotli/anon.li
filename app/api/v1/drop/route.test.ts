@@ -43,7 +43,7 @@ vi.mock("@/lib/data/auth", () => ({
     touchApiKeyLastUsed: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock("@/lib/resend", () => ({
+vi.mock("@/lib/email/send", () => ({
     getResendClient: vi.fn(),
     sendWelcomeEmail: vi.fn(),
     sendSubscriptionCanceledEmail: vi.fn(),
@@ -63,14 +63,14 @@ vi.mock("@/lib/resend", () => ({
     sendCryptoRenewalReminderEmail: vi.fn(),
 }))
 
-vi.mock("@/lib/services/drop", () => ({
+vi.mock("@/lib/services/drop/service", () => ({
     DropService: {
         listDrops: vi.fn().mockResolvedValue({ drops: [], total: 0 }),
         createDrop: vi.fn(),
     },
 }))
 
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit: vi.fn().mockResolvedValue(null),
     checkRateLimit: vi.fn().mockResolvedValue(null),
     getClientIp: vi.fn().mockResolvedValue("127.0.0.1"),
@@ -82,15 +82,15 @@ vi.mock("@/lib/rate-limit", () => ({
     },
 }))
 
-vi.mock("@/lib/turnstile", () => ({
+vi.mock("@/lib/auth/turnstile", () => ({
     getTurnstileError: vi.fn().mockResolvedValue(null),
 }))
 
-vi.mock("@/lib/services/drop-upload-token", () => ({
+vi.mock("@/lib/services/drop/upload-token", () => ({
     issueUploadToken: vi.fn().mockResolvedValue("guest-upload-token"),
 }))
 
-vi.mock("@/lib/api-rate-limit", () => ({
+vi.mock("@/lib/api/quota", () => ({
     checkApiQuota: vi.fn().mockResolvedValue({
         success: true,
         limit: 500,
@@ -114,7 +114,7 @@ vi.mock("@/lib/api-rate-limit", () => ({
 }))
 
 import { auth } from "@/auth"
-import * as limits from "@/lib/limits"
+import * as limits from "@/lib/billing/limits"
 import { prisma } from "@/lib/prisma"
 
 describe("GET /api/v1/drop limits", () => {
@@ -245,7 +245,7 @@ describe("POST /api/v1/drop validation", () => {
             expiresAt: new Date(),
         })
 
-        const { DropService } = await import("@/lib/services/drop")
+        const { DropService } = await import("@/lib/services/drop/service")
         DropService.createDrop = mockCreateDrop
 
         const body = {
@@ -276,7 +276,7 @@ describe("POST /api/v1/drop validation", () => {
             user: { id: "user-123" },
         })
 
-        const { DropService } = await import("@/lib/services/drop")
+        const { DropService } = await import("@/lib/services/drop/service")
         DropService.createDrop = vi.fn().mockResolvedValue({
             dropId: "drop-public",
             expiresAt: new Date(),
@@ -328,8 +328,8 @@ describe("POST /api/v1/drop validation", () => {
 
     it("fails closed when the guest allocation limiter is unavailable", async () => {
         const { POST } = await import("./route")
-        const { checkRateLimit } = await import("@/lib/rate-limit")
-        const { DropService } = await import("@/lib/services/drop")
+        const { checkRateLimit } = await import("@/lib/infra/rate-limit")
+        const { DropService } = await import("@/lib/services/drop/service")
 
         ;(auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
         ;(checkRateLimit as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(

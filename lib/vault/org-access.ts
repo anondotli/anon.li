@@ -1,7 +1,7 @@
 import "server-only"
 
-import { apiError, ErrorCodes, withNoStore } from "@/lib/api-response"
-import { meetsMinRole, type OrgRole } from "@/lib/ownership"
+import { apiError, ErrorCodes, withNoStore } from "@/lib/api/response"
+import { meetsMinRole, type OrgRole } from "@/lib/auth/ownership"
 import { prisma } from "@/lib/prisma"
 
 /**
@@ -74,7 +74,7 @@ export async function getMemberOrgIds(
  * caller; this enforces what the org itself demands:
  *
  * - `enforce2FA`: a member who hasn't enrolled 2FA gets no org key material
- *   (mirrors the org-scoped action/route policy in lib/access-policy.ts).
+ *   (mirrors the org-scoped action/route policy in lib/auth/access-policy.ts).
  * - `suspendedAt`: a suspended org is frozen, so key-material WRITES are
  *   rejected; reads stay available so members can still decrypt/export.
  *

@@ -59,7 +59,7 @@ const mockPolicyContext: {
     rateLimitHeaders: null,
 }
 
-vi.mock("@/lib/route-policy", () => ({
+vi.mock("@/lib/api/route-policy", () => ({
     withPolicy:
         (_policy: unknown, handler: (ctx: unknown, routeContext: unknown) => Promise<Response>) =>
         (request: Request, routeContext?: unknown) =>
@@ -81,7 +81,7 @@ vi.mock("@/lib/prisma", () => ({
     prisma,
 }))
 
-vi.mock("@/lib/limits", () => ({
+vi.mock("@/lib/billing/limits", () => ({
     effectiveStorageLimit: (plan: number, column?: bigint | number | null) => Math.max(plan, Number(column ?? 0)),
     getEffectiveTier,
     getDisplayPlanLimits,
@@ -102,7 +102,7 @@ vi.mock("@/config/plans", () => ({
     FORM_LIMITS: { plus: { apiRequests: 5000 } },
 }))
 
-vi.mock("@/lib/services/form", () => ({
+vi.mock("@/lib/services/form/service", () => ({
     FormService: {
         countActiveForms: async () => 0,
         countCurrentMonthSubmissions: async () => 0,

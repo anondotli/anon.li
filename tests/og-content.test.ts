@@ -8,7 +8,7 @@ import {
     OG_TITLE_MAX,
     formOgContent,
     truncate,
-} from "@/lib/og/content"
+} from "@/lib/content/og/content"
 
 describe("truncate", () => {
     it("leaves short strings untouched (trimmed)", () => {

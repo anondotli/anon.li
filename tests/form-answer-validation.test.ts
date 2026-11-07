@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { collectFormFieldErrors, validateFormFieldAnswer } from "@/lib/form-answer-validation"
-import { FormSchemaDoc, type FormField } from "@/lib/form-schema"
+import { collectFormFieldErrors, validateFormFieldAnswer } from "@/lib/form/answer-validation"
+import { FormSchemaDoc, type FormField } from "@/lib/form/schema"
 
 describe("public form answer validation", () => {
     it("uses the same complete constraints in focused and final submission flows", () => {

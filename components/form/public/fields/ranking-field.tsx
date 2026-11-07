@@ -3,7 +3,7 @@
 import { ChevronUp, ChevronDown, GripVertical } from "lucide-react"
 import { forwardRef, useImperativeHandle, useRef, useEffect, useState } from "react"
 
-import type { FormField } from "@/lib/form-schema"
+import type { FormField } from "@/lib/form/schema"
 import { cn } from "@/lib/utils"
 
 import type { FieldAccessibilityProps, FieldPresentation } from "./types"

@@ -30,22 +30,22 @@ vi.mock("@/lib/prisma", () => ({
         $executeRaw: mocks.executeRaw,
     },
 }))
-vi.mock("@/lib/services/billing-downgrade", () => ({
+vi.mock("@/lib/services/billing/downgrade", () => ({
     BillingDowngradeService: {
         hasActivePersonalSubscription: mocks.hasActivePersonalSubscription,
         handlePersonalSubscriptionLoss: mocks.handlePersonalSubscriptionLoss,
     },
 }))
 vi.mock("@/lib/data/organization", () => ({ getOrgAdminEmails: mocks.getOrgAdminEmails }))
-vi.mock("@/lib/resend", () => ({ sendSubscriptionCanceledEmail: mocks.sendSubscriptionCanceledEmail }))
+vi.mock("@/lib/email/send", () => ({ sendSubscriptionCanceledEmail: mocks.sendSubscriptionCanceledEmail }))
 vi.mock("@/lib/services/audit", () => ({ audit: mocks.audit }))
 
 import {
     addMonthsClamped,
     expireLapsedCryptoSubscriptions,
     getCryptoPeriodEnd,
-} from "@/lib/services/crypto-subscription"
-import { handleOrgSubscriptionLoss, restoreOrgDropGrace } from "@/lib/services/org-billing"
+} from "@/lib/services/billing/crypto-subscription"
+import { handleOrgSubscriptionLoss, restoreOrgDropGrace } from "@/lib/services/billing/org-billing"
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 

@@ -13,7 +13,7 @@ import {
     type InternalCryptoFailureStatus,
     type InternalCryptoReviewStatus,
     type NowPaymentsPaymentStatus,
-} from "@/lib/crypto-payment-status"
+} from "@/lib/billing/crypto-payment-status"
 
 interface CryptoSuccessContentProps {
     orderId: string

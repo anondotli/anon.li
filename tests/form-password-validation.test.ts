@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest"
 
-import { cryptoService } from "@/lib/crypto.client"
+import { cryptoService } from "@/lib/crypto/service.client"
 import {
     createFormSchema,
     updateFormSchema,

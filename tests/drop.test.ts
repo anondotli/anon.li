@@ -3,12 +3,12 @@
  */
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest"
 
+import { orgScope, personalScope } from "@/lib/auth/ownership"
 import { getOrgLimitContext } from "@/lib/data/auth"
-import * as dropUtils from "@/lib/drop-utils"
-import { orgScope, personalScope } from "@/lib/ownership"
+import * as dropUtils from "@/lib/drop/utils"
+import * as storage from "@/lib/infra/storage"
 import { prisma } from "@/lib/prisma"
-import { DropService } from "@/lib/services/drop"
-import * as storage from "@/lib/storage"
+import { DropService } from "@/lib/services/drop/service"
 
 // Mock dependencies
 vi.mock("@/lib/prisma", () => ({
@@ -46,7 +46,7 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/infra/storage", () => ({
     abortMultipartUpload: vi.fn(),
     completeMultipartUpload: vi.fn(),
     getPresignedDownloadUrl: vi.fn(),
@@ -56,7 +56,7 @@ vi.mock("@/lib/storage", () => ({
     initiateMultipartUpload: vi.fn(),
 }))
 
-vi.mock("@/lib/drop-utils", () => ({
+vi.mock("@/lib/drop/utils", () => ({
     calculateExpiry: vi.fn(),
     getUserAndLimits: vi.fn(),
     validateFileSize: vi.fn(),
@@ -71,7 +71,7 @@ vi.mock("@/lib/data/auth", () => ({
     getOrgLimitContext: vi.fn().mockResolvedValue({ subscriptions: [], storageUsed: BigInt(0) }),
 }))
 
-vi.mock("@/lib/limits", () => ({
+vi.mock("@/lib/billing/limits", () => ({
     getDropLimits: vi.fn().mockReturnValue({
         maxStorage: 1_000_000,
         maxFileSize: 1_000_000,

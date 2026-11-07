@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { useVisibleFormFields } from "@/components/form/use-visible-form-fields"
-import { isFormAnswerEmpty, validateFormFieldAnswer } from "@/lib/form-answer-validation"
-import type { FormField, FormSchemaDoc } from "@/lib/form-schema"
+import { isFormAnswerEmpty, validateFormFieldAnswer } from "@/lib/form/answer-validation"
+import type { FormField, FormSchemaDoc } from "@/lib/form/schema"
 
 import { getFieldBehavior, letterToIndex } from "./fields"
 import { ProgressRail } from "./progress-rail"

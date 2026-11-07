@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { readLocalStorage, writeLocalStorage } from "@/lib/browser-storage"
+import { readLocalStorage, writeLocalStorage } from "@/lib/ui/browser-storage"
 
 describe("browser storage helpers", () => {
     afterEach(() => {

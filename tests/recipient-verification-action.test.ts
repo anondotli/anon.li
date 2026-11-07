@@ -10,7 +10,7 @@ vi.mock("@/lib/services/recipient", () => ({
     },
 }))
 
-vi.mock("@/lib/turnstile", () => ({
+vi.mock("@/lib/auth/turnstile", () => ({
     getTurnstileError,
 }))
 
@@ -52,7 +52,7 @@ describe("verifyRecipientByTokenAction", () => {
     })
 
     it("flags an expired link by error code, not by message text", async () => {
-        const { ValidationError } = await import("@/lib/api-error-utils")
+        const { ValidationError } = await import("@/lib/errors")
         verifyByToken.mockRejectedValueOnce(
             new ValidationError("Verification link has expired. Please request a new one.", "RECIPIENT_TOKEN_EXPIRED"),
         )
@@ -68,7 +68,7 @@ describe("verifyRecipientByTokenAction", () => {
     })
 
     it("does not treat other messages mentioning expiry as an expired link", async () => {
-        const { NotFoundError } = await import("@/lib/api-error-utils")
+        const { NotFoundError } = await import("@/lib/errors")
         verifyByToken.mockRejectedValueOnce(new NotFoundError("Invalid or expired verification token"))
 
         const { verifyRecipientByTokenAction } = await import("@/actions/recipient-verification")

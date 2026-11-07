@@ -1,6 +1,6 @@
 import { Star } from "lucide-react"
 
-import type { AddressValue } from "@/lib/form-schema"
+import type { AddressValue } from "@/lib/form/schema"
 import { cn } from "@/lib/utils"
 
 import { type FormFieldMeta, formatAnswerText, isEmptyAnswer } from "./shared"

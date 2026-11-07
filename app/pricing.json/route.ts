@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 
-import { getPublicPricingCatalog } from "@/lib/public-pricing"
+import { getPublicPricingCatalog } from "@/lib/billing/public-pricing"
 
 export const revalidate = 3600
 

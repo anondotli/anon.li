@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
-import { runScopedAction, type ActionState } from "@/lib/safe-action"
+import { runScopedAction, type ActionState } from "@/lib/api/safe-action"
 import { ApiKeyService } from "@/lib/services/api-key"
 
 const createApiKeySchema = z.object({

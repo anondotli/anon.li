@@ -1,7 +1,7 @@
 import type { Ratelimit } from "@upstash/ratelimit"
 import { describe, it, expect, vi } from "vitest"
 
-import { checkRateLimit, rateLimit, rateLimiters } from "@/lib/rate-limit"
+import { checkRateLimit, rateLimit, rateLimiters } from "@/lib/infra/rate-limit"
 
 // A limiter whose backing store (Upstash/Redis) is unreachable.
 function throwingLimiter(): Ratelimit {

@@ -4,7 +4,7 @@ import Link from "next/link"
 import { DocsCard } from "@/components/marketing/docs"
 import { docsConfig, getDocsContentSlugCandidatesFromHref } from "@/config/docs"
 import { buildOpenGraph } from "@/config/open-graph"
-import { getAllFilesFrontMatter, type FrontMatter } from "@/lib/mdx"
+import { getAllFilesFrontMatter, type FrontMatter } from "@/lib/content/mdx"
 
 export const metadata = {
     title: "Documentation",

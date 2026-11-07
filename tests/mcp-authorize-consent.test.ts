@@ -16,7 +16,7 @@ const handlers = vi.hoisted(() => ({
 vi.mock("better-auth/next-js", () => ({
     toNextJsHandler: vi.fn(() => handlers),
 }))
-vi.mock("@/lib/auth", () => ({ auth: { api: {} } }))
+vi.mock("@/lib/auth/server", () => ({ auth: { api: {} } }))
 
 import { GET } from "@/app/api/auth/[...all]/route"
 

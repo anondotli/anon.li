@@ -10,9 +10,9 @@ import {
     MAX_AUDIO_PREVIEW_SIZE,
     MAX_TEXT_PREVIEW_SIZE,
 } from "@/lib/constants"
-import { cryptoService } from "@/lib/crypto.client"
-import { fetchAuthorizedDropFile } from "@/lib/drop-download.client"
-import { getPreviewIcon } from "@/lib/file-icons"
+import { cryptoService } from "@/lib/crypto/service.client"
+import { fetchAuthorizedDropFile } from "@/lib/drop/download.client"
+import { getPreviewIcon } from "@/lib/ui/file-icons"
 
 interface FilePreviewProps {
     dropId: string
