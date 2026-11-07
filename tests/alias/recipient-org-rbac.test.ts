@@ -10,15 +10,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
     getRecipientById: vi.fn(),
-    updateRecipientPgpKey: vi.fn(),
+    recipientUpdateMany: vi.fn(),
+    recipientUpdate: vi.fn(),
     domainFindFirst: vi.fn(),
-    setDefaultRecipient: vi.fn(),
 }))
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {
         domain: { findFirst: mocks.domainFindFirst },
-        $transaction: vi.fn(),
+        recipient: { updateMany: mocks.recipientUpdateMany, update: mocks.recipientUpdate },
+        $transaction: vi.fn((operations: Promise<unknown>[]) => Promise.all(operations)),
     },
 }))
 vi.mock("@/lib/data/recipient", () => ({
@@ -29,12 +30,6 @@ vi.mock("@/lib/data/recipient", () => ({
     getRecipientByScopeAndEmail: vi.fn(),
     getRecipientByVerificationToken: vi.fn(),
     getDefaultRecipient: vi.fn(),
-    updateRecipient: vi.fn(),
-    setDefaultRecipient: mocks.setDefaultRecipient,
-    deleteRecipientById: vi.fn(),
-    verifyRecipient: vi.fn(),
-    updateRecipientPgpKey: mocks.updateRecipientPgpKey,
-    createDefaultRecipientForUser: vi.fn(),
 }))
 vi.mock("@/lib/data/user", () => ({ getUserById: vi.fn().mockResolvedValue(null) }))
 vi.mock("@/lib/email/send", () => ({ sendRecipientVerificationEmail: vi.fn() }))
@@ -59,14 +54,14 @@ describe("RecipientService PGP key management RBAC", () => {
                 "-----BEGIN PGP PUBLIC KEY BLOCK-----",
             ),
         ).rejects.toBeInstanceOf(ForbiddenError)
-        expect(mocks.updateRecipientPgpKey).not.toHaveBeenCalled()
+        expect(mocks.recipientUpdateMany).not.toHaveBeenCalled()
     })
 
     it("forbids a member from removing a shared org recipient's PGP key", async () => {
         await expect(
             RecipientService.removePgpKey(orgScope("member-1", "org-1", "member"), "rec-1"),
         ).rejects.toBeInstanceOf(ForbiddenError)
-        expect(mocks.updateRecipientPgpKey).not.toHaveBeenCalled()
+        expect(mocks.recipientUpdateMany).not.toHaveBeenCalled()
     })
 
     it("allows an org admin to remove it", async () => {
@@ -94,12 +89,16 @@ describe("RecipientService.setAsDefault RBAC", () => {
         await expect(
             RecipientService.setAsDefault(orgScope("member-1", "org-1", "member"), "rec-1"),
         ).rejects.toBeInstanceOf(ForbiddenError)
-        expect(mocks.setDefaultRecipient).not.toHaveBeenCalled()
+        expect(mocks.recipientUpdate).not.toHaveBeenCalled()
     })
 
     it("allows an org admin", async () => {
         await RecipientService.setAsDefault(orgScope("admin-2", "org-1", "admin"), "rec-1")
-        expect(mocks.setDefaultRecipient).toHaveBeenCalledWith(orgScope("admin-2", "org-1", "admin"), "rec-1")
+        expect(mocks.recipientUpdateMany).toHaveBeenCalledWith({
+            where: { organizationId: "org-1", isDefault: true },
+            data: { isDefault: false },
+        })
+        expect(mocks.recipientUpdate).toHaveBeenCalledWith({ where: { id: "rec-1" }, data: { isDefault: true } })
     })
 
     it("allows a personal owner", async () => {
@@ -110,7 +109,7 @@ describe("RecipientService.setAsDefault RBAC", () => {
             organizationId: null,
         })
         await RecipientService.setAsDefault(personalScope("user-1"), "rec-1")
-        expect(mocks.setDefaultRecipient).toHaveBeenCalled()
+        expect(mocks.recipientUpdate).toHaveBeenCalled()
     })
 })
 

@@ -4,14 +4,11 @@ import type { Redis } from "@upstash/redis"
 
 import { captureServerEvent, flushPostHog } from "@/lib/analytics/posthog.server"
 import { DAY_MS, HOUR_MS } from "@/lib/constants"
-import {
-    getRecoverableCryptoInvoices,
-    expireCryptoInvoice,
-    type RecoverableCryptoInvoice,
-} from "@/lib/data/crypto-payment"
+import { getRecoverableCryptoInvoices, type RecoverableCryptoInvoice } from "@/lib/data/crypto-payment"
 import { sendCryptoInvoiceExpiredEmail, sendCryptoInvoiceReminderEmail } from "@/lib/email/send"
 import { getRedis } from "@/lib/infra/redis"
 import { createLogger } from "@/lib/logger"
+import { expireCryptoInvoice } from "@/lib/services/billing/crypto-invoice"
 
 const logger = createLogger("CronCryptoRecovery")
 

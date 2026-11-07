@@ -34,8 +34,10 @@ vi.mock("@upstash/redis", () => ({
     },
 }))
 vi.mock("@/lib/data/crypto-payment", () => ({
-    expireCryptoInvoice: expireInvoice,
     getRecoverableCryptoInvoices: getInvoices,
+}))
+vi.mock("@/lib/services/billing/crypto-invoice", () => ({
+    expireCryptoInvoice: expireInvoice,
 }))
 vi.mock("@/lib/email/send", () => ({
     sendCryptoInvoiceExpiredEmail: sendExpiredEmail,

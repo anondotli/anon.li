@@ -1,15 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { getApiKeyById, deleteApiKeyById } = vi.hoisted(() => ({
+const { getApiKeyById, apiKeyDelete } = vi.hoisted(() => ({
     getApiKeyById: vi.fn(),
-    deleteApiKeyById: vi.fn(),
+    apiKeyDelete: vi.fn(),
 }))
 
-vi.mock("@/lib/data/api-key", () => ({
-    getApiKeyById,
-    deleteApiKeyById,
-    createApiKeyRecord: vi.fn(),
-}))
+vi.mock("@/lib/data/api-key", () => ({ getApiKeyById }))
+vi.mock("@/lib/prisma", () => ({ prisma: { apiKey: { delete: apiKeyDelete } } }))
 vi.mock("@/lib/data/user", () => ({ getUserById: vi.fn() }))
 
 import { orgScope, personalScope } from "@/lib/auth/ownership"
@@ -18,7 +15,7 @@ import { ApiKeyService } from "@/lib/services/api-key"
 
 beforeEach(() => {
     vi.clearAllMocks()
-    deleteApiKeyById.mockResolvedValue(undefined)
+    apiKeyDelete.mockResolvedValue(undefined)
 })
 
 describe("ApiKeyService.delete — org RBAC", () => {
@@ -27,7 +24,7 @@ describe("ApiKeyService.delete — org RBAC", () => {
 
         await ApiKeyService.delete(orgScope("u_member", "org_1", "member"), "k1")
 
-        expect(deleteApiKeyById).toHaveBeenCalledWith("k1")
+        expect(apiKeyDelete).toHaveBeenCalledWith({ where: { id: "k1" } })
     })
 
     it("still forbids a plain member from revoking another member's org key", async () => {
@@ -36,7 +33,7 @@ describe("ApiKeyService.delete — org RBAC", () => {
         await expect(ApiKeyService.delete(orgScope("u_member", "org_1", "member"), "k2")).rejects.toBeInstanceOf(
             ForbiddenError,
         )
-        expect(deleteApiKeyById).not.toHaveBeenCalled()
+        expect(apiKeyDelete).not.toHaveBeenCalled()
     })
 
     it("lets an org admin revoke another member's org key", async () => {
@@ -44,7 +41,7 @@ describe("ApiKeyService.delete — org RBAC", () => {
 
         await ApiKeyService.delete(orgScope("u_admin", "org_1", "admin"), "k2")
 
-        expect(deleteApiKeyById).toHaveBeenCalledWith("k2")
+        expect(apiKeyDelete).toHaveBeenCalledWith({ where: { id: "k2" } })
     })
 
     it("does not let the creator reach their org key from another tenant scope", async () => {
@@ -54,6 +51,6 @@ describe("ApiKeyService.delete — org RBAC", () => {
         await expect(ApiKeyService.delete(orgScope("u_member", "org_2", "owner"), "k1")).rejects.toBeInstanceOf(
             NotFoundError,
         )
-        expect(deleteApiKeyById).not.toHaveBeenCalled()
+        expect(apiKeyDelete).not.toHaveBeenCalled()
     })
 })

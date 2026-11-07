@@ -18,7 +18,8 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
-import { getAuthApiKeyRecord, getAuthUserState, touchApiKeyLastUsed } from "@/lib/data/auth"
+import { getAuthApiKeyRecord, getAuthUserState } from "@/lib/data/auth"
+import { touchApiKeyLastUsed } from "@/lib/services/api-key"
 
 describe("auth access state", () => {
     beforeEach(() => {

@@ -15,10 +15,10 @@ import {
     type CryptoTier,
 } from "@/lib/billing/crypto-prices"
 import { getNOWPaymentsClient } from "@/lib/billing/nowpayments"
-import { createCryptoPayment } from "@/lib/data/crypto-payment"
 import { ValidationError } from "@/lib/errors"
 import { publicEnv } from "@/lib/public-env"
 import { assertNoLivePersonalSubscription } from "@/lib/services/billing/checkout"
+import { createCryptoPayment } from "@/lib/services/billing/crypto-invoice"
 
 interface CryptoCheckoutParams {
     product: CryptoProduct

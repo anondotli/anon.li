@@ -18,9 +18,9 @@ const { getAuthApiKeyRecord, touchApiKeyLastUsed, getAuthUserState, checkApiQuot
     }))
 
 vi.mock("@/lib/auth/session", () => ({ getSession: auth }))
-vi.mock("@/lib/data/auth", () => ({ getAuthApiKeyRecord, touchApiKeyLastUsed, getAuthUserState }))
+vi.mock("@/lib/data/auth", () => ({ getAuthApiKeyRecord, getAuthUserState }))
 vi.mock("@/lib/api/quota", () => ({ checkApiQuota }))
-vi.mock("@/lib/services/api-key", () => ({ ApiKeyService: { hashKey } }))
+vi.mock("@/lib/services/api-key", () => ({ ApiKeyService: { hashKey }, touchApiKeyLastUsed }))
 vi.mock("@/lib/prisma", () => ({ prisma: { member: { findUnique: memberFindUnique } } }))
 
 import { validateApiKey } from "@/lib/api/auth"

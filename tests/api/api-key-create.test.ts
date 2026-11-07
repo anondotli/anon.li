@@ -6,17 +6,14 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { createApiKeyRecord, getUserById, isOrgSubscribed } = vi.hoisted(() => ({
-    createApiKeyRecord: vi.fn(),
+const { apiKeyCreate, getUserById, isOrgSubscribed } = vi.hoisted(() => ({
+    apiKeyCreate: vi.fn(),
     getUserById: vi.fn(),
     isOrgSubscribed: vi.fn(),
 }))
 
-vi.mock("@/lib/data/api-key", () => ({
-    createApiKeyRecord,
-    getApiKeyById: vi.fn(),
-    deleteApiKeyById: vi.fn(),
-}))
+vi.mock("@/lib/prisma", () => ({ prisma: { apiKey: { create: apiKeyCreate } } }))
+vi.mock("@/lib/data/api-key", () => ({ getApiKeyById: vi.fn() }))
 vi.mock("@/lib/data/user", () => ({ getUserById }))
 vi.mock("@/lib/data/auth", () => ({ isOrgSubscribed }))
 
@@ -27,7 +24,7 @@ import { ApiKeyService } from "@/lib/services/api-key"
 beforeEach(() => {
     vi.clearAllMocks()
     getUserById.mockResolvedValue({ id: "u1", subscriptions: [] })
-    createApiKeyRecord.mockImplementation(async (data: { organizationId: string | null; label: string }) => ({
+    apiKeyCreate.mockImplementation(async ({ data }: { data: { label: string } }) => ({
         id: "key_1",
         keyPrefix: "ak_12345678",
         label: data.label,
@@ -45,7 +42,7 @@ describe("ApiKeyService.create — paid-team gate", () => {
         expect(error).toBeInstanceOf(ApiError)
         expect((error as ApiError).statusCode).toBe(402)
         expect(isOrgSubscribed).toHaveBeenCalledWith("org_1")
-        expect(createApiKeyRecord).not.toHaveBeenCalled()
+        expect(apiKeyCreate).not.toHaveBeenCalled()
     })
 
     it("creates a team-owned key for a subscribed team", async () => {
@@ -54,8 +51,8 @@ describe("ApiKeyService.create — paid-team gate", () => {
         const key = await ApiKeyService.create(orgScope("u1", "org_1", "member"), "CI")
 
         expect(key).toMatch(/^ak_/)
-        expect(createApiKeyRecord).toHaveBeenCalledWith(
-            expect.objectContaining({ userId: "u1", organizationId: "org_1" }),
+        expect(apiKeyCreate).toHaveBeenCalledWith(
+            expect.objectContaining({ data: expect.objectContaining({ userId: "u1", organizationId: "org_1" }) }),
         )
     })
 
@@ -63,6 +60,8 @@ describe("ApiKeyService.create — paid-team gate", () => {
         await ApiKeyService.create(personalScope("u1"), "Laptop")
 
         expect(isOrgSubscribed).not.toHaveBeenCalled()
-        expect(createApiKeyRecord).toHaveBeenCalledWith(expect.objectContaining({ organizationId: null }))
+        expect(apiKeyCreate).toHaveBeenCalledWith(
+            expect.objectContaining({ data: expect.objectContaining({ organizationId: null }) }),
+        )
     })
 })

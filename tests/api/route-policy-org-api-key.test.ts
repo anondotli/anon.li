@@ -11,7 +11,7 @@ const auth = vi.fn()
 const getAuthUserState = vi.fn()
 const getAuthApiKeyRecord = vi.fn()
 const getOrganizationAccessState = vi.fn()
-const touchApiKeyLastUsed = vi.fn()
+const touchApiKeyLastUsed = vi.hoisted(() => vi.fn())
 const hashKey = vi.fn()
 const rateLimit = vi.fn()
 const memberFindUnique = vi.fn()
@@ -21,9 +21,8 @@ vi.mock("@/lib/data/auth", () => ({
     getAuthUserState,
     getAuthApiKeyRecord,
     getOrganizationAccessState,
-    touchApiKeyLastUsed,
 }))
-vi.mock("@/lib/services/api-key", () => ({ ApiKeyService: { hashKey } }))
+vi.mock("@/lib/services/api-key", () => ({ ApiKeyService: { hashKey }, touchApiKeyLastUsed }))
 vi.mock("@/lib/api/quota", () => ({
     checkApiQuota: vi.fn().mockResolvedValue({ success: true, limit: 500, remaining: 499, reset: new Date() }),
     createRateLimitHeaders: vi.fn().mockReturnValue(new Headers()),

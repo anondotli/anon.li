@@ -2,9 +2,9 @@ import "server-only"
 
 import { getSession } from "@/lib/auth/session"
 import type { SubscriptionLike, UserSub } from "@/lib/billing/limits"
-import { getAuthApiKeyRecord, getAuthUserState, touchApiKeyLastUsed } from "@/lib/data/auth"
+import { getAuthApiKeyRecord, getAuthUserState } from "@/lib/data/auth"
 import { prisma } from "@/lib/prisma"
-import { ApiKeyService } from "@/lib/services/api-key"
+import { ApiKeyService, touchApiKeyLastUsed } from "@/lib/services/api-key"
 
 import { checkApiQuota, type ApiQuotaType, type RateLimitResult } from "./quota"
 

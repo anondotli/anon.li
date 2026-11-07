@@ -3,25 +3,6 @@ import "server-only"
 import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { prisma } from "@/lib/prisma"
 
-export async function createCryptoPayment(data: {
-    nowPaymentId: string
-    invoiceId: string
-    orderId: string
-    payAmount: number
-    payCurrency: string
-    priceAmount: number
-    priceCurrency: string
-    product: string
-    tier: string
-    planPriceId: string
-    status: string
-    userId: string
-}) {
-    return await prisma.cryptoPayment.create({
-        data,
-    })
-}
-
 export type RecoverableCryptoInvoice = {
     id: string
     orderId: string
@@ -109,17 +90,6 @@ export async function getRecoverableCryptoInvoices(opts: {
         return true
     })
     return rows.slice(0, opts.limit) as RecoverableCryptoInvoice[]
-}
-
-/**
- * Marks a stuck crypto invoice as expired. Guarded by the current status so
- * a late IPN that flipped the row to `finished` won't get overwritten.
- */
-export async function expireCryptoInvoice(id: string) {
-    return await prisma.cryptoPayment.updateMany({
-        where: { id, status: "waiting" },
-        data: { status: "expired" },
-    })
 }
 
 /** Status, product, and tier of the user's crypto payment for `orderId`, or null if it isn't theirs. */

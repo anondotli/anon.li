@@ -108,12 +108,6 @@ export async function countAliasesByFormat(
     return { random, custom, total: random + custom }
 }
 
-export async function deleteAliasById(id: string, scope: OwnerScope) {
-    return await prisma.alias.deleteMany({
-        where: { id, ...ownerWhere(scope) },
-    })
-}
-
 export async function getAliasById(id: string, scope: OwnerScope): Promise<Alias | null> {
     return await prisma.alias.findFirst({
         where: { id, ...ownerWhere(scope) },

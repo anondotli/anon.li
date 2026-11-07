@@ -8,12 +8,7 @@ import { z } from "zod"
 import { ErrorCodes } from "@/lib/api/response"
 import { ownerWhere, assertCanManage, type OwnerScope } from "@/lib/auth/ownership"
 import { getPlanLimits, getEffectiveTier, assertOrgPlanActive, type UserSub } from "@/lib/billing/limits"
-import {
-    getAliasById,
-    getAliases as dbGetAliases,
-    countAliases as dbCountAliases,
-    deleteAliasById as dbDeleteAlias,
-} from "@/lib/data/alias"
+import { getAliasById, getAliases as dbGetAliases, countAliases as dbCountAliases } from "@/lib/data/alias"
 import { getOrgLimitContext } from "@/lib/data/auth"
 import { getDomains } from "@/lib/data/domain"
 import { getRecipientById, getDefaultRecipient, getRecipientByScopeAndEmail } from "@/lib/data/recipient"
@@ -722,7 +717,7 @@ export class AliasService {
         // Deleting a shared org alias is destructive for the team → admin+.
         assertCanManage(alias, scope)
 
-        return await dbDeleteAlias(aliasId, scope)
+        return await prisma.alias.deleteMany({ where: { id: aliasId, ...ownerWhere(scope) } })
     }
 
     static async updateAlias(

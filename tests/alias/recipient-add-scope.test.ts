@@ -10,7 +10,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { orgScope, personalScope } from "@/lib/auth/ownership"
 import { ConflictError, UpgradeRequiredError } from "@/lib/errors"
 
-const { recipientDeleteMany } = vi.hoisted(() => ({ recipientDeleteMany: vi.fn() }))
+const { recipientDeleteMany, recipientUpdateMany } = vi.hoisted(() => ({
+    recipientDeleteMany: vi.fn(),
+    recipientUpdateMany: vi.fn(),
+}))
 
 const txRecipient = {
     findFirst: vi.fn(),
@@ -21,7 +24,7 @@ const txRecipient = {
 vi.mock("@/lib/prisma", () => ({
     prisma: {
         domain: { findFirst: vi.fn().mockResolvedValue(null) },
-        recipient: { deleteMany: recipientDeleteMany },
+        recipient: { deleteMany: recipientDeleteMany, updateMany: recipientUpdateMany },
         // $transaction(callback, opts) — invoke the callback with our fake tx.
         $transaction: vi.fn((cb: (tx: unknown) => unknown) => cb({ recipient: txRecipient })),
     },
@@ -176,7 +179,7 @@ describe("RecipientService.resendVerification", () => {
             email: "friend@example.com",
             verified: false,
         } as Awaited<ReturnType<typeof data.getRecipientById>>)
-        vi.spyOn(data, "updateRecipient").mockResolvedValue({} as Awaited<ReturnType<typeof data.updateRecipient>>)
+        recipientUpdateMany.mockResolvedValue({ count: 1 })
         sendRecipientVerificationEmail.mockResolvedValueOnce({ success: false, error: new Error("resend") })
         const { RecipientService } = await import("@/lib/services/recipient")
 

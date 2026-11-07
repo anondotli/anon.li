@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const auth = vi.fn()
 const getAuthUserState = vi.fn()
 const getAuthApiKeyRecord = vi.fn()
-const touchApiKeyLastUsed = vi.fn()
+const touchApiKeyLastUsed = vi.hoisted(() => vi.fn())
 const hashKey = vi.fn()
 const rateLimit = vi.fn()
 const prismaUserFindUnique = vi.fn()
@@ -13,13 +13,13 @@ vi.mock("@/lib/auth/session", () => ({ getSession: auth }))
 vi.mock("@/lib/data/auth", () => ({
     getAuthUserState,
     getAuthApiKeyRecord,
-    touchApiKeyLastUsed,
 }))
 
 vi.mock("@/lib/services/api-key", () => ({
     ApiKeyService: {
         hashKey,
     },
+    touchApiKeyLastUsed,
 }))
 
 vi.mock("@/lib/api/quota", () => ({

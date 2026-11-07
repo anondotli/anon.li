@@ -281,10 +281,3 @@ export async function getActiveSessions(userId: string) {
         orderBy: { createdAt: "desc" },
     })
 }
-
-export async function touchApiKeyLastUsed(apiKeyId: string): Promise<void> {
-    await prisma.apiKey.update({
-        where: { id: apiKeyId },
-        data: { lastUsedAt: new Date() },
-    })
-}

@@ -86,7 +86,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/billing/nowpayments", () => ({
     getNOWPaymentsClient: () => ({ createInvoice }),
 }))
-vi.mock("@/lib/data/crypto-payment", () => ({
+vi.mock("@/lib/services/billing/crypto-invoice", () => ({
     createCryptoPayment,
 }))
 

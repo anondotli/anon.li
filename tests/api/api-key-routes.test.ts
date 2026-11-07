@@ -10,7 +10,6 @@ vi.mock("@/lib/auth/session", () => ({ getSession: auth }))
 vi.mock("@/lib/data/auth", () => ({
     getAuthUserState,
     getAuthApiKeyRecord: vi.fn().mockResolvedValue(null),
-    touchApiKeyLastUsed: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock("@/lib/services/api-key", () => ({
@@ -18,6 +17,7 @@ vi.mock("@/lib/services/api-key", () => ({
         createWithMetadata,
         hashKey: vi.fn(),
     },
+    touchApiKeyLastUsed: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock("@/lib/data/api-key", () => ({

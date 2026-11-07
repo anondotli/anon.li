@@ -3,10 +3,11 @@ import "server-only"
 import crypto from "crypto"
 
 import { assertCanAccess, assertCanManage, isOrgScope, type OwnerScope } from "@/lib/auth/ownership"
-import { createApiKeyRecord, deleteApiKeyById, getApiKeyById } from "@/lib/data/api-key"
+import { getApiKeyById } from "@/lib/data/api-key"
 import { isOrgSubscribed } from "@/lib/data/auth"
 import { getUserById } from "@/lib/data/user"
 import { ApiError, NotFoundError } from "@/lib/errors"
+import { prisma } from "@/lib/prisma"
 
 export class ApiKeyService {
     static hashKey(key: string): string {
@@ -43,13 +44,16 @@ export class ApiKeyService {
         const keyPrefix = key.slice(0, 11)
 
         // Key belongs to the active org when one is in context, else the user.
-        const apiKey = await createApiKeyRecord({
-            userId: scope.userId,
-            organizationId: scope.organizationId,
-            keyHash,
-            keyPrefix,
-            label: normalizedLabel,
-            expiresAt: expiresAt ?? null,
+        const apiKey = await prisma.apiKey.create({
+            data: {
+                userId: scope.userId,
+                organizationId: scope.organizationId,
+                keyHash,
+                keyPrefix,
+                label: normalizedLabel,
+                expiresAt: expiresAt ?? null,
+            },
+            select: { id: true, keyPrefix: true, label: true, createdAt: true, expiresAt: true },
         })
 
         return {
@@ -74,6 +78,11 @@ export class ApiKeyService {
         } else {
             assertCanManage(apiKey, scope)
         }
-        await deleteApiKeyById(keyId)
+        await prisma.apiKey.delete({ where: { id: keyId } })
     }
+}
+
+/** Record that an API key was just used (shown on the API keys page). */
+export async function touchApiKeyLastUsed(apiKeyId: string): Promise<void> {
+    await prisma.apiKey.update({ where: { id: apiKeyId }, data: { lastUsedAt: new Date() } })
 }

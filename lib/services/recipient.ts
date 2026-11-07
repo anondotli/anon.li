@@ -2,7 +2,7 @@ import "server-only"
 
 import { randomBytes } from "crypto"
 
-import { Prisma } from "@prisma/client"
+import { Prisma, type Recipient } from "@prisma/client"
 import * as openpgp from "openpgp"
 import { z } from "zod"
 
@@ -18,12 +18,6 @@ import {
     getRecipientByScopeAndEmail,
     getRecipientByVerificationToken,
     getDefaultRecipient,
-    updateRecipient,
-    setDefaultRecipient,
-    deleteRecipientById,
-    verifyRecipient,
-    updateRecipientPgpKey,
-    createDefaultRecipientForUser,
 } from "@/lib/data/recipient"
 import { getUserById } from "@/lib/data/user"
 import { sendRecipientVerificationEmail } from "@/lib/email/send"
@@ -368,4 +362,49 @@ export class RecipientService {
         // No recipients at all - create the default with user's email
         return await createDefaultRecipientForUser(userId, userEmail.toLowerCase())
     }
+}
+
+// ─── Writes ───────────────────────────────────────────────────────────────
+
+type RecipientUpdate = Pick<
+    Prisma.RecipientUpdateManyMutationInput,
+    "verificationToken" | "verificationExpiry" | "pgpPublicKey" | "pgpFingerprint" | "pgpKeyName"
+>
+
+function updateRecipient(id: string, scope: OwnerScope, data: RecipientUpdate) {
+    return prisma.recipient.updateMany({ where: { id, ...ownerWhere(scope) }, data })
+}
+
+function updateRecipientPgpKey(
+    id: string,
+    scope: OwnerScope,
+    key: { pgpPublicKey: string | null; pgpFingerprint: string | null; pgpKeyName: string | null },
+) {
+    return updateRecipient(id, scope, key)
+}
+
+/** Make one recipient the scope's default, atomically clearing the previous one. */
+async function setDefaultRecipient(scope: OwnerScope, recipientId: string): Promise<Recipient> {
+    const [, recipient] = await prisma.$transaction([
+        prisma.recipient.updateMany({ where: { ...ownerWhere(scope), isDefault: true }, data: { isDefault: false } }),
+        prisma.recipient.update({ where: { id: recipientId }, data: { isDefault: true } }),
+    ])
+    return recipient
+}
+
+function deleteRecipientById(id: string, scope: OwnerScope) {
+    return prisma.recipient.deleteMany({ where: { id, ...ownerWhere(scope) } })
+}
+
+/** Mark a recipient verified by id (from a verified token lookup) and spend the token. */
+function verifyRecipient(id: string) {
+    return prisma.recipient.update({
+        where: { id },
+        data: { verified: true, verificationToken: null, verificationExpiry: null },
+    })
+}
+
+/** The account's own email as its first, pre-verified, default recipient (personal scope). */
+function createDefaultRecipientForUser(userId: string, email: string): Promise<Recipient> {
+    return prisma.recipient.create({ data: { userId, email: email.toLowerCase(), verified: true, isDefault: true } })
 }

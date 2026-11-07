@@ -12,9 +12,11 @@ vi.mock("@/lib/data/auth", () => ({
     getAuthUserState,
     getAuthApiKeyRecord: vi.fn().mockResolvedValue(null),
     getOrganizationAccessState: vi.fn(),
-    touchApiKeyLastUsed: vi.fn(),
 }))
-vi.mock("@/lib/services/api-key", () => ({ ApiKeyService: { hashKey: vi.fn() } }))
+vi.mock("@/lib/services/api-key", () => ({
+    ApiKeyService: { hashKey: vi.fn() },
+    touchApiKeyLastUsed: vi.fn().mockResolvedValue(undefined),
+}))
 vi.mock("@/lib/api/quota", () => ({
     checkApiQuota: vi.fn(),
     createRateLimitHeaders: vi.fn().mockReturnValue(new Headers()),

@@ -18,26 +18,6 @@ export async function getApiKeys(scope: OwnerScope) {
     })
 }
 
-export async function createApiKeyRecord(data: {
-    userId: string
-    organizationId: string | null
-    keyHash: string
-    keyPrefix: string
-    label: string | null
-    expiresAt: Date | null
-}) {
-    return await prisma.apiKey.create({
-        data,
-        select: {
-            id: true,
-            keyPrefix: true,
-            label: true,
-            createdAt: true,
-            expiresAt: true,
-        },
-    })
-}
-
 export async function getApiKeyById(id: string) {
     return await prisma.apiKey.findUnique({
         where: { id },
@@ -46,11 +26,5 @@ export async function getApiKeyById(id: string) {
             userId: true,
             organizationId: true,
         },
-    })
-}
-
-export async function deleteApiKeyById(id: string) {
-    return await prisma.apiKey.delete({
-        where: { id },
     })
 }
