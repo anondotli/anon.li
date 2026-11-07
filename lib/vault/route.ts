@@ -3,11 +3,12 @@ import "server-only"
 import type { z } from "zod"
 
 import { apiError, apiSuccess, ErrorCodes, generateRequestId, withNoStore } from "@/lib/api/response"
-import { ApiError } from "@/lib/errors"
+import { ApiError, ValidationError } from "@/lib/errors"
 import type { RateLimitKey } from "@/lib/infra/rate-limit"
 import { logVaultError, logVaultWarn } from "@/lib/vault/api"
 import { enforceVaultRequestGuards } from "@/lib/vault/http"
 import { getVaultSession, type VaultSessionResult } from "@/lib/vault/server"
+import { vaultResourceIdSchema } from "@/lib/vault/validation"
 
 interface VaultRouteOptions<TBody> {
     /** Route name in logs. */
@@ -104,4 +105,13 @@ export function vaultRoute<TBody = undefined>(
             return withNoStore(apiError("Internal server error", ErrorCodes.INTERNAL_ERROR, requestId, 500))
         }
     }
+}
+
+/** The request's `organizationId` query parameter; throws ValidationError when missing or malformed. */
+export function organizationIdParam(request: Request): string {
+    const organizationId = new URL(request.url).searchParams.get("organizationId")
+    if (!organizationId || !vaultResourceIdSchema.safeParse(organizationId).success) {
+        throw new ValidationError("Invalid organizationId")
+    }
+    return organizationId
 }

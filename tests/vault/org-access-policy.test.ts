@@ -26,40 +26,35 @@ vi.mock("@/lib/services/audit", () => ({ audit: vi.fn() }))
 
 import { GET as getDropKeys } from "@/app/api/vault/drop-keys/route"
 import { GET as getOrgKey, POST as grantOrgKey } from "@/app/api/vault/org-keys/route"
-import { assertOrgVaultAccess, getMemberOrgIds } from "@/lib/vault/org-access"
+import { getMemberOrgIds, requireOrgVaultAccess } from "@/lib/vault/org-access"
 
 beforeEach(() => {
     vi.clearAllMocks()
     enforceVaultRequestGuards.mockResolvedValue(null)
 })
 
-describe("assertOrgVaultAccess", () => {
+describe("requireOrgVaultAccess", () => {
     it("blocks a member without 2FA when the org enforces 2FA", async () => {
         prisma.organization.findUnique.mockResolvedValue({ enforce2FA: true, suspendedAt: null })
-        const res = await assertOrgVaultAccess({
-            user: { id: "u1", twoFactorEnabled: false },
-            organizationId: "org-1",
-            requestId: "r",
-        })
-        expect(res?.status).toBe(403)
+        await expect(
+            requireOrgVaultAccess({ user: { id: "u1", twoFactorEnabled: false }, organizationId: "org-1" }),
+        ).rejects.toMatchObject({ name: "ForbiddenError", statusCode: 403 })
     })
 
     it("allows a 2FA-enrolled member of a 2FA-enforcing org", async () => {
         prisma.organization.findUnique.mockResolvedValue({ enforce2FA: true, suspendedAt: null })
-        expect(
-            await assertOrgVaultAccess({
-                user: { id: "u1", twoFactorEnabled: true },
-                organizationId: "org-1",
-                requestId: "r",
-            }),
-        ).toBeNull()
+        await expect(
+            requireOrgVaultAccess({ user: { id: "u1", twoFactorEnabled: true }, organizationId: "org-1" }),
+        ).resolves.toBeUndefined()
     })
 
     it("allows reads but rejects writes for a suspended org", async () => {
         prisma.organization.findUnique.mockResolvedValue({ enforce2FA: false, suspendedAt: new Date() })
-        const params = { user: { id: "u1", twoFactorEnabled: true }, organizationId: "org-1", requestId: "r" }
-        expect(await assertOrgVaultAccess(params)).toBeNull()
-        expect((await assertOrgVaultAccess({ ...params, write: true }))?.status).toBe(403)
+        const params = { user: { id: "u1", twoFactorEnabled: true }, organizationId: "org-1" }
+        await expect(requireOrgVaultAccess(params)).resolves.toBeUndefined()
+        await expect(requireOrgVaultAccess({ ...params, write: true })).rejects.toMatchObject({
+            message: "This team is suspended",
+        })
     })
 })
 

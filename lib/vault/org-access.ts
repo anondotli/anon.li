@@ -1,6 +1,5 @@
 import "server-only"
 
-import { apiError, ErrorCodes, withNoStore } from "@/lib/api/response"
 import { meetsMinRole, type OrgRole } from "@/lib/auth/ownership"
 import { ForbiddenError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
@@ -55,7 +54,7 @@ export async function isOrgManager(userId: string, organizationId: string): Prom
  *
  * Pass `twoFactorEnabled` when the result gates access to org key material:
  * with `false`, orgs that enforce 2FA are excluded (the same policy
- * `assertOrgVaultAccess` applies to single-org reads).
+ * `requireOrgVaultAccess` applies to single-org reads).
  */
 export async function getMemberOrgIds(
     userId: string,
@@ -69,25 +68,26 @@ export async function getMemberOrgIds(
     return memberships.map((m) => m.organizationId)
 }
 
+/** The caller as the org vault policy sees them. */
+export interface VaultUser {
+    id: string
+    twoFactorEnabled?: boolean | null
+}
+
 /**
  * Org-level policy gate for org vault key material (member keys, org-owned
- * owner keys, grant/seed/rotate). Membership/role is checked separately by the
- * caller; this enforces what the org itself demands:
+ * owner keys, grant/seed/rotate). Membership and role are checked separately
+ * by the caller; this enforces what the org itself demands:
  *
  * - `enforce2FA`: a member who hasn't enrolled 2FA gets no org key material
  *   (mirrors the org-scoped action/route policy in lib/auth/access-policy.ts).
  * - `suspendedAt`: a suspended org is frozen, so key-material WRITES are
- *   rejected; reads stay available so members can still decrypt/export.
+ *   rejected; reads stay available so members can still decrypt and export.
  *
- * Returns a ready-to-send 403 response when blocked, or null when allowed —
- * same shape as `enforceVaultRequestGuards`.
- */
-/**
- * Throwing form of {@link assertOrgVaultAccess} for service code: rejects with
- * ForbiddenError when the organization's vault policy blocks the caller.
+ * Throws ForbiddenError when blocked.
  */
 export async function requireOrgVaultAccess(params: {
-    user: { id: string; twoFactorEnabled?: boolean | null }
+    user: VaultUser
     organizationId: string
     write?: boolean
 }): Promise<void> {
@@ -104,23 +104,6 @@ export async function requireOrgVaultAccess(params: {
     }
     if (params.write && organization.suspendedAt) {
         throw new ForbiddenError("This team is suspended")
-    }
-}
-
-export async function assertOrgVaultAccess(params: {
-    user: { id: string; twoFactorEnabled?: boolean | null }
-    organizationId: string
-    requestId: string
-    write?: boolean
-}): Promise<Response | null> {
-    try {
-        await requireOrgVaultAccess(params)
-        return null
-    } catch (error) {
-        if (error instanceof ForbiddenError) {
-            return withNoStore(apiError(error.message, ErrorCodes.FORBIDDEN, params.requestId, 403))
-        }
-        throw error
     }
 }
 

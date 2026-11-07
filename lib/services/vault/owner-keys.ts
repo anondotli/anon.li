@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma"
 import { DropOwnerKeyConflictError, persistOwnedDropKey } from "@/lib/vault/drop-owner-keys"
 import { FormOwnerKeyConflictError, persistOwnedFormKey } from "@/lib/vault/form-owner-keys"
 import { requireVaultIdentity, vaultIdentityMessage } from "@/lib/vault/identity"
-import { getMemberOrgIds, isOrgMember, requireOrgVaultAccess } from "@/lib/vault/org-access"
+import { getMemberOrgIds, isOrgMember, requireOrgVaultAccess, type VaultUser } from "@/lib/vault/org-access"
 
 /**
  * Owner keys: each Drop's and Form's content key, wrapped either to the
@@ -76,11 +76,6 @@ const OWNER_KEY_STORES = {
 } as const
 
 export type OwnerKeyKind = keyof typeof OWNER_KEY_STORES
-
-interface VaultUser {
-    id: string
-    twoFactorEnabled?: boolean | null
-}
 
 /** One owner key the user may read (their own, or their team's). */
 export async function getMemberOwnerKey(kind: OwnerKeyKind, user: VaultUser, resourceId: string) {

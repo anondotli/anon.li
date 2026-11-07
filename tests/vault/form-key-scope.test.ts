@@ -27,7 +27,7 @@ vi.mock("@/lib/vault/form-owner-keys", () => ({
 }))
 
 vi.mock("@/lib/vault/org-access", () => ({
-    assertOrgVaultAccess: vi.fn(async () => null),
+    requireOrgVaultAccess: vi.fn(async () => undefined),
     getMemberOrgIds: vi.fn(),
     isOrgMember: vi.fn(),
 }))
