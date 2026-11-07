@@ -1,0 +1,26 @@
+# Code owners are requested for review automatically. Paths listed below are
+# security-sensitive (see CONTRIBUTING.md → "Security and privacy invariants"): keep patches
+# small and covered by focused tests.
+
+*                               @anondotli
+
+# Client-side and at-rest cryptography, zero-knowledge vault
+/lib/vault/                     @anondotli
+/lib/crypto/                    @anondotli
+/app/api/vault/                 @anondotli
+
+# Authentication, sessions, 2FA, OAuth provider for MCP
+/lib/auth/                      @anondotli
+/lib/mcp/                       @anondotli
+/app/api/auth/                  @anondotli
+
+# Billing and payments
+/lib/billing/                   @anondotli
+/lib/services/billing/          @anondotli
+/app/api/webhooks/              @anondotli
+
+# Abuse reporting and moderation
+/app/api/abuse/                 @anondotli
+
+# Database schema and migrations
+/prisma/                        @anondotli
