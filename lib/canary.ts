@@ -17,7 +17,8 @@ interface CanaryData {
     lastUpdated: string   // ISO date
     nextUpdate: string    // ISO date
     statements: CanaryStatement[]
-    signatureVerified: boolean
+    /** A detached signature file is published next to canary.json (not verified server-side). */
+    signaturePresent: boolean
     isStale: boolean
 }
 
@@ -45,17 +46,17 @@ export function loadCanaryData(): CanaryData | null {
         const nextUpdate = new Date(parsed.nextUpdate)
         const isStale = now > nextUpdate
 
-        // Signature verification is done by checking if .sig file exists
-        // Full PGP verification requires the maintainer's public key
+        // Only presence is checked here; readers verify the detached PGP
+        // signature themselves against the maintainer's public key.
         const sigPath = join(process.cwd(), "public", "canary.json.sig")
-        const signatureVerified = existsSync(sigPath)
+        const signaturePresent = existsSync(sigPath)
 
         return {
             version: parsed.version,
             lastUpdated: parsed.lastUpdated,
             nextUpdate: parsed.nextUpdate,
             statements: parsed.statements,
-            signatureVerified,
+            signaturePresent,
             isStale,
         }
     } catch {
