@@ -14,6 +14,7 @@ import { generateDkimKeys } from "@/lib/crypto/dkim"
 import { encryptField } from "@/lib/crypto/field-encryption"
 import { getOrgLimitContext } from "@/lib/data/auth"
 import { getUserById } from "@/lib/data/user"
+import { dkimPublicKeyBody, dkimRecordName, MX_HOST, ownershipTxtValue, SPF_INCLUDE } from "@/lib/email/dns-records"
 import { ValidationError, NotFoundError, ForbiddenError, ConflictError, ServiceUnavailableError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
@@ -178,12 +179,12 @@ export class DomainService {
         try {
             // 1. MX Verification
             const mxRecords = await resolveMx(domain.domain).catch(() => [])
-            const hasMx = mxRecords.some((record) => record.exchange === "mx.anon.li")
+            const hasMx = mxRecords.some((record) => record.exchange === MX_HOST)
 
             // 2. Ownership & SPF Verification
             const rootTxtRecords = await resolveTxt(domain.domain).catch(() => [])
 
-            const expectedOwnershipTxt = `anon.li=${domain.verificationToken}`
+            const expectedOwnershipTxt = ownershipTxtValue(domain.verificationToken)
             const hasOwnership = rootTxtRecords.some((record) => {
                 const txt = Array.isArray(record) ? record.join("") : record
                 return txt === expectedOwnershipTxt
@@ -191,20 +192,16 @@ export class DomainService {
 
             const hasSpf = rootTxtRecords.some((record) => {
                 const txt = Array.isArray(record) ? record.join("") : record
-                return txt.includes("v=spf1") && txt.includes("include:anon.li")
+                return txt.includes("v=spf1") && txt.includes(SPF_INCLUDE)
             })
 
             // 3. DKIM Verification
             let hasDkim = false
             if (domain.dkimPublicKey && domain.dkimSelector) {
-                const dkimHost = `${domain.dkimSelector}._domainkey.${domain.domain}`
+                const dkimHost = `${dkimRecordName(domain.dkimSelector)}.${domain.domain}`
                 const dkimTxtRecords = await resolveTxt(dkimHost).catch(() => [])
 
-                const cleanKey = domain.dkimPublicKey
-                    ?.replace(/-----BEGIN PUBLIC KEY-----/g, "")
-                    .replace(/-----END PUBLIC KEY-----/g, "")
-                    .replace(/[\n\r\s]/g, "")
-                    .trim()
+                const cleanKey = dkimPublicKeyBody(domain.dkimPublicKey)
 
                 hasDkim = dkimTxtRecords.some((record) => {
                     const txt = (Array.isArray(record) ? record.join("") : record).replace(/\s+/g, "")

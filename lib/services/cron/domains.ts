@@ -5,6 +5,7 @@ import util from "util"
 
 import { DAY_MS, REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/constants"
 import { getOrgAdminEmails } from "@/lib/data/organization"
+import { ownershipTxtValue } from "@/lib/email/dns-records"
 import { sendDomainDeletedEmail, sendDomainUnverifiedEmail } from "@/lib/email/send"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
@@ -219,7 +220,7 @@ async function verifyDomainOwnership(domain: string, token: string): Promise<boo
         // to the per-domain error tally instead of revoking a valid domain.
         throw error
     }
-    const expectedOwnershipTxt = `anon.li=${token}`
+    const expectedOwnershipTxt = ownershipTxtValue(token)
 
     return txtRecords.some((record) => {
         const txt = Array.isArray(record) ? record.join("") : record

@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useClipboard } from "@/hooks/use-clipboard"
+import { dkimRecordName, dkimTxtValue, MX_HOST, MX_PRIORITY, SPF_RECORD } from "@/lib/email/dns-records"
 import { cn } from "@/lib/utils"
 
 import { RecordRow } from "./record-row"
@@ -41,14 +42,8 @@ export function DomainDnsStep({
         }
     }
 
-    const dkimRecordName = `${dkimSelector || "default"}._domainkey`
-    const cleanDkimValue = dkimPublicKey
-        ?.replace(/-----BEGIN PUBLIC KEY-----/g, "")
-        .replace(/-----END PUBLIC KEY-----/g, "")
-        .replace(/[\n\r]/g, "")
-        .trim()
-
-    const dkimRecordValue = cleanDkimValue ? `v=DKIM1; k=rsa; p=${cleanDkimValue}` : ""
+    const dkimName = dkimRecordName(dkimSelector || "default")
+    const dkimValue = dkimPublicKey ? dkimTxtValue(dkimPublicKey) : ""
 
     return (
         <div
@@ -96,10 +91,10 @@ export function DomainDnsStep({
                         <RecordRow
                             type="MX"
                             name="@"
-                            value="mx.anon.li"
-                            priority="10"
+                            value={MX_HOST}
+                            priority={String(MX_PRIORITY)}
                             verified={mxVerified}
-                            onCopy={() => copyToClipboard("mx.anon.li", "MX Record")}
+                            onCopy={() => copyToClipboard(MX_HOST, "MX Record")}
                             icon={<Mail className="h-3 w-3" />}
                             label="Enables receiving emails"
                         />
@@ -108,9 +103,9 @@ export function DomainDnsStep({
                         <RecordRow
                             type="TXT"
                             name="@"
-                            value="v=spf1 include:anon.li ~all"
+                            value={SPF_RECORD}
                             verified={spfVerified}
-                            onCopy={() => copyToClipboard("v=spf1 include:anon.li ~all", "SPF Record")}
+                            onCopy={() => copyToClipboard(SPF_RECORD, "SPF Record")}
                             icon={<ShieldCheck className="h-3 w-3" />}
                             label="Enables sending emails (SPF)"
                         />
@@ -119,10 +114,10 @@ export function DomainDnsStep({
                         {dkimPublicKey ? (
                             <RecordRow
                                 type="TXT"
-                                name={dkimRecordName}
-                                value={dkimRecordValue}
+                                name={dkimName}
+                                value={dkimValue}
                                 verified={dkimVerified}
-                                onCopy={() => copyToClipboard(dkimRecordValue, "DKIM Record")}
+                                onCopy={() => copyToClipboard(dkimValue, "DKIM Record")}
                                 icon={<Fingerprint className="h-3 w-3" />}
                                 label="Authenticates emails (DKIM)"
                                 truncate

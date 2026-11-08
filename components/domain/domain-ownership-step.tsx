@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useClipboard } from "@/hooks/use-clipboard"
+import { ownershipTxtValue } from "@/lib/email/dns-records"
 import { cn } from "@/lib/utils"
 
 interface DomainOwnershipStepProps {
@@ -86,7 +87,7 @@ export function DomainOwnershipStep({ verified, verificationToken }: DomainOwner
                                 </span>
                                 <div className="flex min-w-0 items-start gap-2">
                                     <code className="flex-1 rounded border border-border/50 bg-background px-2 py-1 font-mono text-xs break-all">
-                                        anon.li={verificationToken}
+                                        {ownershipTxtValue(verificationToken)}
                                     </code>
                                     <Button
                                         variant="ghost"
@@ -94,7 +95,7 @@ export function DomainOwnershipStep({ verified, verificationToken }: DomainOwner
                                         aria-label="Copy verification token"
                                         className="h-6 w-6 shrink-0"
                                         onClick={() =>
-                                            copyToClipboard(`anon.li=${verificationToken}`, "Verification Token")
+                                            copyToClipboard(ownershipTxtValue(verificationToken), "Verification Token")
                                         }
                                     >
                                         <Copy className="h-3 w-3" />
