@@ -34,10 +34,14 @@ afterEach(() => {
 
 describe("FormSubmissionPage Turnstile", () => {
     it("renders the captcha only after the user attempts to submit", async () => {
-        const fetchMock = vi.fn().mockResolvedValue({
-            ok: true,
-            json: vi.fn().mockResolvedValue({}),
-        })
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValue(
+                Response.json(
+                    { data: { id: "s".repeat(14), created_at: "2026-01-01T00:00:00.000Z" } },
+                    { status: 201 },
+                ),
+            )
         vi.stubGlobal("fetch", fetchMock)
 
         const { FormSubmissionPage } = await import("@/components/form/public/submission-page")
@@ -91,7 +95,7 @@ describe("FormSubmissionPage Turnstile", () => {
                 "/api/v1/form/form_1/submit",
                 expect.objectContaining({
                     credentials: "omit",
-                    body: expect.stringContaining('"turnstileToken":"captcha-token"'),
+                    body: expect.stringContaining('"turnstile_token":"captcha-token"'),
                 }),
             )
         })

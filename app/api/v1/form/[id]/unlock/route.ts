@@ -1,23 +1,22 @@
 /**
- * POST /api/v1/form/[id]/unlock
- * Verifies a password-derived witness and returns the protected question
- * schema. The raw password never leaves the submitter's browser.
+ * POST /api/v1/form/:id/unlock — get a password-protected form's questions
+ *
+ * The browser derives a proof from the form password; the password itself
+ * never leaves the respondent's device.
  */
 
-import { z } from "zod"
-
-import { apiError, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
+import { parseJsonBody, parsePathParam } from "@/lib/api/request"
+import { apiSuccess, withNoStore } from "@/lib/api/response"
 import { withPolicy } from "@/lib/api/route-policy"
-import { ForbiddenError, GoneError, NotFoundError } from "@/lib/errors"
+import { unlockFormSchema } from "@/lib/api/v1/form"
+import { ApiError, ForbiddenError } from "@/lib/errors"
 import { getClientIp } from "@/lib/infra/rate-limit"
 import { FormService } from "@/lib/services/form/service"
-import { customKeyProofSchema, FormId } from "@/lib/validations/form"
+import { FormId } from "@/lib/validations/form"
 
 interface RouteParams {
     params: Promise<{ id: string }>
 }
-
-const bodySchema = z.object({ customKeyProof: customKeyProofSchema }).strict()
 
 export const POST = withPolicy<RouteParams>(
     {
@@ -26,41 +25,16 @@ export const POST = withPolicy<RouteParams>(
         rateLimitIdentifier: async () => getClientIp(),
     },
     async (ctx, routeContext) => {
-        const { id: rawId } = await routeContext.params
-        const parsedId = FormId.safeParse(rawId)
-        if (!parsedId.success) {
-            return apiError("Invalid form ID", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400)
-        }
-        const id = parsedId.data
-        const body = await ctx.request.json().catch(() => null)
-        const parsed = bodySchema.safeParse(body)
-        if (!parsed.success) {
-            return apiError(
-                "Validation failed",
-                ErrorCodes.VALIDATION_ERROR,
-                ctx.requestId,
-                400,
-                zodErrorToDetails(parsed.error),
-            )
-        }
+        const id = parsePathParam((await routeContext.params).id, FormId, "id")
+        const { custom_key_proof } = await parseJsonBody(ctx.request, unlockFormSchema)
 
-        try {
-            const form = await FormService.getPublicForm(id, parsed.data)
-            if (!form.customKey || !form.schema) {
-                return apiError("Form is not password-protected", ErrorCodes.INVALID_REQUEST, ctx.requestId, 400)
-            }
-            return withNoStore(apiSuccess({ schema: form.schema }, ctx.requestId))
-        } catch (error) {
-            if (error instanceof NotFoundError) {
-                return apiError(error.message, ErrorCodes.NOT_FOUND, ctx.requestId, 404)
-            }
-            if (error instanceof ForbiddenError) {
-                return apiError("Invalid form password", ErrorCodes.FORBIDDEN, ctx.requestId, 403)
-            }
-            if (error instanceof GoneError) {
-                return apiError("Form has been taken down", ErrorCodes.GONE, ctx.requestId, 410)
-            }
-            throw error
+        const form = await FormService.getPublicForm(id, { customKeyProof: custom_key_proof }).catch((error) => {
+            // A wrong proof is the respondent's typo, not an access-control event.
+            throw error instanceof ForbiddenError ? new ForbiddenError("Invalid form password") : error
+        })
+        if (!form.customKey || !form.schema) {
+            throw new ApiError("This form isn't password-protected", 400, "INVALID_REQUEST")
         }
+        return withNoStore(apiSuccess({ schema: form.schema }, ctx.requestId))
     },
 )

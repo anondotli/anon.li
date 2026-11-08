@@ -1,11 +1,16 @@
 /**
- * GET /api/v1/form/[id]/submission — list submissions (creator only).
+ * GET /api/v1/form/:id/submission — list a form's submissions (owner)
+ *
+ * `?include=payload` adds each submission's ciphertext so a page decrypts in
+ * one request. Listing never marks submissions read.
  */
 
-import { apiError, apiList, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
-import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { parsePathParam, parseSearchParams } from "@/lib/api/request"
+import { apiList } from "@/lib/api/response"
+import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
+import { listSubmissionsQuerySchema, serializeSubmissionListItem } from "@/lib/api/v1/form"
 import { FormService } from "@/lib/services/form/service"
-import { FormId, listSubmissionsQuerySchema } from "@/lib/validations/form"
+import { FormId } from "@/lib/validations/form"
 
 interface RouteParams {
     params: Promise<{ id: string }>
@@ -19,49 +24,19 @@ export const GET = withPolicy<RouteParams>(
         rateLimit: "formSubmissionRead",
     },
     async (ctx, routeContext) => {
-        const { id: rawId } = await routeContext.params
-        const parsedId = FormId.safeParse(rawId)
-        if (!parsedId.success) {
-            return apiError("Invalid form ID", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400)
-        }
-        const id = parsedId.data
-        const url = new URL(ctx.request.url)
-        const parsed = listSubmissionsQuerySchema.safeParse({
-            limit: url.searchParams.get("limit"),
-            offset: url.searchParams.get("offset"),
-            unreadOnly: url.searchParams.get("unreadOnly"),
-            includePayload: url.searchParams.get("include") === "payload" ? "true" : undefined,
+        const id = parsePathParam((await routeContext.params).id, FormId, "id")
+        const { limit, offset, unread_only, include } = parseSearchParams(ctx.request, listSubmissionsQuerySchema)
+
+        const result = await FormService.listSubmissions(id, scopeFromContext(ctx), {
+            limit,
+            offset,
+            unreadOnly: unread_only,
+            includePayload: include === "payload",
         })
-        if (!parsed.success) {
-            return apiError(
-                "Invalid query",
-                ErrorCodes.VALIDATION_ERROR,
-                ctx.requestId,
-                400,
-                zodErrorToDetails(parsed.error),
-            )
-        }
-
-        const result = await FormService.listSubmissions(id, scopeFromContext(ctx), parsed.data)
-        const data = result.submissions.map((s) => ({
-            id: s.id,
-            created_at: s.createdAt.toISOString(),
-            read_at: s.readAt?.toISOString() ?? null,
-            has_attached_drop: s.hasAttachedDrop,
-            attached_drop_id: s.attachedDropId,
-            ...(s.payload
-                ? {
-                      ephemeral_pub_key: s.payload.ephemeralPubKey,
-                      iv: s.payload.iv,
-                      encrypted_payload: s.payload.encryptedPayload,
-                  }
-                : {}),
-        }))
-
-        return apiList(data, ctx.requestId, {
+        return apiList(result.submissions.map(serializeSubmissionListItem), ctx.requestId, {
             total: result.total,
-            limit: parsed.data.limit,
-            offset: parsed.data.offset,
+            limit,
+            offset,
         })
     },
 )

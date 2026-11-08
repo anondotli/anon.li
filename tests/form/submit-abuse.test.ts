@@ -34,10 +34,10 @@ function request(turnstileToken?: string): Request {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-            ephemeralPubKey: "A".repeat(87),
+            ephemeral_pub_key: "A".repeat(87),
             iv: "I".repeat(16),
-            encryptedPayload: "ciphertext",
-            ...(turnstileToken ? { turnstileToken } : {}),
+            encrypted_payload: "ciphertext",
+            ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
         }),
     })
 }
@@ -87,10 +87,10 @@ describe("Form id length compatibility at the route boundary", () => {
                 method: "POST",
                 headers: { "content-type": "application/json" },
                 body: JSON.stringify({
-                    ephemeralPubKey: "A".repeat(87),
+                    ephemeral_pub_key: "A".repeat(87),
                     iv: "I".repeat(16),
-                    encryptedPayload: "ciphertext",
-                    turnstileToken: "captcha-token",
+                    encrypted_payload: "ciphertext",
+                    turnstile_token: "captcha-token",
                 }),
             }),
             { params: Promise.resolve({ id }) },
@@ -108,7 +108,7 @@ describe("Form id length compatibility at the route boundary", () => {
     ])("accepts %s and forwards it to the service", async (_label, id) => {
         const response = await submitWith(id)
 
-        expect(response.status).toBe(200)
+        expect(response.status).toBe(201)
         expect(recordSubmission).toHaveBeenCalledWith(id, expect.anything(), expect.anything())
     })
 
@@ -117,7 +117,7 @@ describe("Form id length compatibility at the route boundary", () => {
 
         expect(response.status).toBe(400)
         await expect(response.json()).resolves.toMatchObject({
-            error: expect.objectContaining({ message: "Invalid form ID" }),
+            error: { message: "Validation failed", details: [{ field: "id", message: "invalid form id" }] },
         })
         expect(requireTurnstile).not.toHaveBeenCalled()
         expect(recordSubmission).not.toHaveBeenCalled()

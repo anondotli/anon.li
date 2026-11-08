@@ -168,7 +168,7 @@ export function apiError(
     return NextResponse.json(response, { status })
 }
 
-export function zodErrorToDetails(error: ZodError): FieldIssue[] {
+function zodErrorToDetails(error: ZodError): FieldIssue[] {
     return error.issues.map((issue) => ({
         field: issue.path.join("."),
         message: issue.message,

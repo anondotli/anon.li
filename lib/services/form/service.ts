@@ -118,7 +118,7 @@ interface UpdateFormInput {
     customKeyVerifier?: string | null
 }
 
-interface FormListItem {
+export interface FormListItem {
     id: string
     title: string
     description: string | null
@@ -135,7 +135,7 @@ interface FormListItem {
     updatedAt: Date
 }
 
-interface PublicFormView {
+export interface PublicFormView {
     id: string
     title: string
     description: string | null
@@ -153,7 +153,7 @@ interface PublicFormView {
     maxFileSizeOverride: number | null
 }
 
-interface SubmissionListItem {
+export interface SubmissionListItem {
     id: string
     createdAt: Date
     readAt: Date | null
@@ -209,7 +209,7 @@ function assertFormOpen(
     >,
 ): void {
     if (form.deletedAt) throw new NotFoundError("Form not found")
-    if (form.takenDown) throw new ForbiddenError("Form unavailable")
+    if (form.takenDown) throw new GoneError("Form has been taken down", "TAKEN_DOWN")
     if (!form.active || form.disabledByUser) throw new ForbiddenError("Form is closed")
     if (form.closesAt && form.closesAt.getTime() <= Date.now()) {
         throw new ForbiddenError("Form has closed")
@@ -508,7 +508,7 @@ export class FormService {
             },
         })
         if (!form || form.deletedAt) throw new NotFoundError("Form not found")
-        if (form.takenDown) throw new GoneError("Form has been taken down")
+        if (form.takenDown) throw new GoneError("Form has been taken down", "TAKEN_DOWN")
 
         // schemaJson is always written via JSON.stringify after validation, so a
         // parse failure means DB corruption or a manual edit — not user input.

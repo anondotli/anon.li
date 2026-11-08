@@ -112,6 +112,8 @@ Every field shares the common properties `id` (unique, alphanumeric), `label`, `
 
 ## Endpoints
 
+Request and response fields are snake_case and every response uses the [standard envelope](/docs/api#conventions). The form `schema` document is the exception: it is passed through as written (see [Form Schema](#form-schema)), so its keys stay camelCase.
+
 ### List Forms
 
 <div className="flex items-center gap-2 mt-6 mb-4">
@@ -123,11 +125,11 @@ Every field shares the common properties `id` (unique, alphanumeric), `label`, `
 
 | Field | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `limit` | number | No | Max items (1–100, default 25) |
-| `offset` | number | No | Pagination offset |
-| `includeDeleted` | boolean | No | Include soft-deleted forms |
+| `limit` | integer | No | Page size, 1–100 (default: 50) |
+| `offset` | integer | No | Number of forms to skip (default: 0) |
+| `include_deleted` | `true` \| `false` | No | Include soft-deleted forms |
 
-Returns an array of forms with submission counts, public flags, and plan caps in `meta.plan`.
+Returns a page of forms (`id`, `title`, `description`, `active`, `disabled_by_user`, `taken_down`, `allow_file_uploads`, `submissions_count`, `max_submissions`, `closes_at`, `hide_branding`, `notify_on_submission`, `created_at`, `updated_at`), with plan caps in `meta.plan` (`forms_limit`, `submissions_per_month`, `submissions_used_current_month`, `retention_days`).
 
 ---
 
@@ -147,20 +149,21 @@ Creating a form requires a vault-unlocked caller. Clients using API-key authenti
 | `title` | string | Yes | Human-readable title (1–300 chars) |
 | `description` | string | No | Shown above the form (≤ 2000 chars) |
 | `schema` | object | Yes | `FormSchemaDoc` JSON (see above); its embedded `title`/`description` are reconciled with the top-level fields |
-| `publicKey` | string | Yes | Base64url-encoded raw P-256 public key (87 chars) |
-| `wrappedPrivateKey` | string | Yes | Vault-wrapped P-256 private key (PKCS#8 inside AES-GCM) |
-| `vaultId` | string | Yes | Caller's current vault identity |
-| `vaultGeneration` | number | Yes | Caller's current vault generation |
-| `allowFileUploads` | boolean | No | Enable file-attachment fields (default `false`) |
-| `maxFileSizeOverride` | number \| null | No | Per-upload byte cap override |
-| `maxSubmissions` | number \| null | No | Stop accepting submissions after this many |
-| `closesAt` | ISO-8601 \| null | No | Close the form at this date |
-| `hideBranding` | boolean | No | Remove anon.li branding (Pro only) |
-| `notifyOnSubmission` | boolean | No | Email the account owner when a new encrypted submission arrives (default `true`) |
-| `customKey` | boolean | No | Password-protect the public form (Plus and Pro) |
-| `salt`, `customKeyData`, `customKeyIv`, `customKeyVerifier` | string | No | Required when `customKey: true`; the verifier is a hash of the decrypted password witness |
+| `public_key` | string | Yes | Base64url-encoded raw P-256 public key (87 chars) |
+| `wrapped_private_key` | string | Yes | Vault-wrapped P-256 private key (PKCS#8 inside AES-GCM) |
+| `vault_generation` | integer | Yes | Generation of the key the private key is wrapped to |
+| `vault_id` | string | Personal forms | Caller's current vault identity |
+| `org_key_generation` | integer | Team forms | Team key generation the private key is wrapped to |
+| `allow_file_uploads` | boolean | No | Enable file-attachment fields (default `false`) |
+| `max_file_size_override` | integer \| null | No | Per-upload byte cap override |
+| `max_submissions` | integer \| null | No | Stop accepting submissions after this many |
+| `closes_at` | ISO-8601 \| null | No | Close the form at this date |
+| `hide_branding` | boolean | No | Remove anon.li branding (Pro only) |
+| `notify_on_submission` | boolean | No | Email the account owner when a new encrypted submission arrives (default `true`) |
+| `custom_key` | boolean | No | Password-protect the public form (Plus and Pro) |
+| `salt`, `custom_key_data`, `custom_key_iv`, `custom_key_verifier` | string | With `custom_key` | Password material; the verifier is a hash of the decrypted password witness |
 
-**Example response**
+**Response (201 Created)**
 
 ```json
 {
@@ -174,7 +177,7 @@ Creating a form requires a vault-unlocked caller. Clients using API-key authenti
 }
 ```
 
-Returns `402 PAYMENT_REQUIRED` if the caller is over their active-form cap for the current plan.
+Returns `402 UPGRADE_REQUIRED` if the caller is over their active-form cap for the current plan, and `409` if the private key was wrapped to a vault generation that is no longer current.
 
 ---
 
@@ -185,36 +188,37 @@ Returns `402 PAYMENT_REQUIRED` if the caller is over their active-form cap for t
     <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form/:id</code>
 </div>
 
-Returns public metadata needed to render the form and encrypt a submission. No authentication required; requests are rate-limited per IP. A disabled, closed, or over-quota form is returned with `active: false`; an unknown form returns `404`, and a taken-down form returns `410 Gone`.
-
-Unlike the authenticated endpoints, this response is **not** wrapped in a `data`/`meta` envelope — the form fields are returned at the top level.
+Returns public metadata needed to render the form and encrypt a submission. No authentication required; requests are rate-limited per IP. A disabled, closed, or over-quota form is returned with `active: false`; an unknown form returns `404`, and a taken-down form returns `410 TAKEN_DOWN`.
 
 **Response**
 
 ```json
 {
-  "id": "aB3x0Yz9Qw8t",
-  "title": "Whistleblower intake",
-  "description": null,
-  "schema": {
-    "version": 1,
+  "data": {
+    "id": "aB3x0Yz9Qw8t",
     "title": "Whistleblower intake",
-    "description": "A discreet intake form.",
-    "displayMode": "classic",
-    "fields": [ /* ... */ ],
-    "notifyOnSubmission": true
+    "description": null,
+    "schema": {
+      "version": 1,
+      "title": "Whistleblower intake",
+      "description": "A discreet intake form.",
+      "displayMode": "classic",
+      "fields": [ /* ... */ ],
+      "notifyOnSubmission": true
+    },
+    "field_count": 4,
+    "public_key": "<base64url>",
+    "custom_key": false,
+    "salt": null,
+    "custom_key_data": null,
+    "custom_key_iv": null,
+    "active": true,
+    "hide_branding": false,
+    "closes_at": null,
+    "allow_file_uploads": false,
+    "max_file_size_override": null
   },
-  "field_count": 4,
-  "public_key": "<base64url>",
-  "custom_key": false,
-  "salt": null,
-  "custom_key_data": null,
-  "custom_key_iv": null,
-  "active": true,
-  "hide_branding": false,
-  "closes_at": null,
-  "allow_file_uploads": false,
-  "max_file_size_override": null
+  "meta": { "request_id": "req_..." }
 }
 ```
 
@@ -231,7 +235,7 @@ Unlike the authenticated endpoints, this response is **not** wrapped in a `data`
 | `allow_file_uploads` | boolean | Whether file-upload fields can accept files |
 | `max_file_size_override` | number \| null | Per-form file size limit in bytes, if set |
 
-For a password-protected form, `schema` is `null`. Decrypt the password witness in the browser, then call `POST /form/:id/unlock` with `{ "customKeyProof": "..." }`. A successful response returns the schema; an invalid witness returns `403`. Never send the raw password.
+For a password-protected form, `schema` is `null`. Decrypt the password witness in the browser, then call `POST /form/:id/unlock` with `{ "custom_key_proof": "..." }`. A successful response returns `{ "schema" }`; an invalid witness returns `403`. Never send the raw password.
 
 ---
 
@@ -242,9 +246,9 @@ For a password-protected form, `schema` is `null`. Decrypt the password witness 
     <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form/:id</code>
 </div>
 
-Partial update. Pass any subset of the fields accepted by `POST /api/v1/form` (or `?action=update`); set `{ "disabledByUser": true }` to disable the form. Returns `{ "id", "updated_at" }`.
+Partial update (also `?action=update`). Pass any subset of `title`, `description`, `schema`, `active`, `disabled_by_user`, `allow_file_uploads`, `max_file_size_override`, `max_submissions`, `closes_at`, `hide_branding`, `notify_on_submission`, `custom_key`, `salt`, `custom_key_data`, `custom_key_iv` and `custom_key_verifier`; an empty body changes nothing. Returns `{ "id", "updated_at" }`.
 
-To flip the form's enabled state without a body, call `PATCH /api/v1/form/:id?action=toggle`; it returns `{ "disabled": true | false }`.
+To disable or re-enable the form, call `PATCH /api/v1/form/:id?action=toggle` with `{ "disabled": true | false }` (safe to retry); without a body it flips the current state. It returns `{ "id", "disabled" }`.
 
 ---
 
@@ -255,7 +259,7 @@ To flip the form's enabled state without a body, call `PATCH /api/v1/form/:id?ac
     <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form/:id</code>
 </div>
 
-Deletes the form, its submissions, its vault-wrapped private key, and any paired drops.
+Deletes the form, its submissions, its vault-wrapped private key, and any paired drops. Returns `{ "id", "deleted": true }`.
 
 ---
 
@@ -272,16 +276,16 @@ Posts an encrypted submission. No authentication is required by default. Attachm
 
 | Field | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `ephemeralPubKey` | string | Yes | Submitter's ephemeral P-256 public key (base64url) |
+| `ephemeral_pub_key` | string | Yes | Submitter's ephemeral P-256 public key (base64url) |
 | `iv` | string | Yes | 12-byte AES-GCM IV (16 base64url chars) |
-| `encryptedPayload` | string | Yes | Ciphertext of the JSON answers object (≤ 5 MB) |
-| `attachedDropId` | string | No | Paired Drop when the form has file fields |
-| `attachmentUploadToken` | string | No | Required with `attachedDropId`; consumed when the submission is recorded |
-| `attachmentManifest` | array | No | Required with `attachedDropId`; binds uploaded files to file fields |
-| `turnstileToken` | string | No | Required for public submissions when Turnstile is enabled and no attachment upload token was already verified; respondent authentication does not bypass this check |
-| `customKeyProof` | string | No | Required when the form is password-protected; this is the decrypted witness, not the password |
+| `encrypted_payload` | string | Yes | Ciphertext of the JSON answers object (≤ 5 MB) |
+| `attached_drop_id` | string | No | Paired Drop when the form has file fields |
+| `attachment_upload_token` | string | No | Required with `attached_drop_id`; consumed when the submission is recorded |
+| `attachment_manifest` | array | No | Required with `attached_drop_id`: up to 100 `{ field_id, file_id, size, mime_type }` binding uploaded files to file fields |
+| `turnstile_token` | string | No | Required unless an attachment upload token was already verified; respondent authentication does not bypass this check |
+| `custom_key_proof` | string | No | Required when the form is password-protected; this is the decrypted witness, not the password |
 
-Returns `403` if the form is disabled, closed, or taken down, and `402` when the owner is past the calendar-month submission allowance.
+Returns `201` with `{ "id", "created_at" }`. A disabled or closed form answers `403`, a taken-down form `410 TAKEN_DOWN`, and an owner past the calendar-month submission allowance `402 UPGRADE_REQUIRED`.
 
 ---
 
@@ -289,8 +293,8 @@ Returns `403` if the form is disabled, closed, or taken down, and `402` when the
 
 | Path | Verbs |
 | :--- | :--- |
-| `/api/v1/form/:id/submission` | `GET` (creator list) |
-| `/api/v1/form/submission/:sid` | `GET`, `DELETE` (creator only) |
+| `/api/v1/form/:id/submission` | `GET`: a page of submissions (`limit`, `offset`, `unread_only=true`; `include=payload` adds each row's ciphertext) |
+| `/api/v1/form/submission/:sid` | `GET` the ciphertext, `PATCH` to mark it read (returns `{ "id", "read_at" }`), `DELETE` (returns `{ "id", "deleted": true }`) |
 
 Submission payloads are returned as ciphertext. Decryption requires ECDH between the caller's vault-unwrapped form private key and the per-submission ephemeral public key, followed by AES-GCM decryption with the stored IV.
 
@@ -301,7 +305,9 @@ Submission payloads are returned as ciphertext. Decryption requires ECDH between
     <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form/:id/upload-token</code>
 </div>
 
-When a form allows file uploads, this endpoint validates the planned files and mints a form-scoped Drop upload token. Every caller must pass a valid Turnstile token when Turnstile is enabled. Storage is metered against the form owner using the owner's Form attachment limit, and concurrent staging is capped per form.
+When a form allows file uploads, this endpoint validates the planned files and mints a form-scoped Drop upload token. Send `iv`, `files` (up to the form's attachment cap, each `{ field_id, size, mime_type }`), `turnstile_token`, and `custom_key_proof` for a password-protected form. It answers `201` with `{ "drop_id", "upload_token", "expires_at" }`; upload the files with the [Drop file endpoints](/docs/api/drop#add-file-to-drop), sending the token as `X-Upload-Token`. Storage is metered against the form owner using the owner's Form attachment limit, and concurrent staging is capped per form.
+
+`DELETE /api/v1/form/:id/upload-token` with the `X-Upload-Token` header abandons an unused upload and frees its staging slot. It returns `{ "id": "<drop_id>", "deleted": true }`.
 
 ## Decrypting Submissions
 
@@ -356,12 +362,13 @@ Monthly Form API quotas for API-key requests are 500 on Free, 25,000 on Plus, an
 
 | Status | Description |
 | :--- | :--- |
-| `400` | Validation error |
-| `401` | Unauthorized — missing or invalid API key / session |
-| `402` | Upgrade required — caller is over their plan cap |
-| `403` | Form is disabled or submitter is not permitted |
-| `404` | Form not found |
-| `410` | Public form metadata was taken down |
+| `400` | `VALIDATION_ERROR` — `error.details` lists each invalid field |
+| `401` | Unauthorized — missing or invalid API key / session, or a missing upload token |
+| `402` | `UPGRADE_REQUIRED` — caller is over their plan cap; `error.details.upgrade` names the limit |
+| `403` | Form is disabled or closed, the form password is wrong, or the caller can't manage the form |
+| `404` | Form or submission not found |
+| `409` | The form's private key was wrapped to a stale vault generation |
+| `410` | `TAKEN_DOWN` — the form was removed for a policy violation |
 | `429` | Hourly abuse rate limit reached |
 
 ## Security Notes

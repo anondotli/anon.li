@@ -1,18 +1,25 @@
 /**
- * POST /api/v1/form/[id]/submit — public submission endpoint.
- * Body is hybrid-encrypted ciphertext; server never sees plaintext.
+ * POST /api/v1/form/:id/submit — submit a response
+ *
+ * The body is hybrid-encrypted to the form's public key in the browser;
+ * anon.li stores the ciphertext and never sees the answers.
+ *
+ * Authentication: none required. A signed-in respondent still passes the
+ * bot check: their login says nothing about the form owner's target.
  */
 
 import { after } from "next/server"
 
-import { apiError, apiSuccess, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
+import { enforceRateLimit } from "@/lib/api/rate-limit"
+import { parseJsonBody, parsePathParam } from "@/lib/api/request"
+import { apiCreated } from "@/lib/api/response"
 import { withPolicy } from "@/lib/api/route-policy"
+import { submitFormSchema } from "@/lib/api/v1/form"
 import { requireTurnstile } from "@/lib/auth/turnstile"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors"
-import { getClientIp, rateLimit } from "@/lib/infra/rate-limit"
+import { getClientIp } from "@/lib/infra/rate-limit"
 import { notifyFormSubmission } from "@/lib/services/form/notifications"
 import { FormService } from "@/lib/services/form/service"
-import { FormId, submitFormSchema } from "@/lib/validations/form"
+import { FormId } from "@/lib/validations/form"
 
 interface RouteParams {
     params: Promise<{ id: string }>
@@ -25,58 +32,25 @@ export const POST = withPolicy<RouteParams>(
         rateLimitIdentifier: async (ctx) => ctx.userId ?? (await getClientIp()),
     },
     async (ctx, routeContext) => {
-        const { id: rawId } = await routeContext.params
-        const parsedId = FormId.safeParse(rawId)
-        if (!parsedId.success) {
-            return apiError("Invalid form ID", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400)
-        }
-        const id = parsedId.data
-        const limited = await rateLimit("formSubmit", await getClientIp())
+        const id = parsePathParam((await routeContext.params).id, FormId, "id")
+        const ip = await getClientIp()
+        const limited = await enforceRateLimit(ctx, "formSubmit", ip)
         if (limited) return limited
-        const body = await ctx.request.json().catch(() => null)
-        const parsed = submitFormSchema.safeParse(body)
-        if (!parsed.success) {
-            return apiError(
-                "Validation failed",
-                ErrorCodes.VALIDATION_ERROR,
-                ctx.requestId,
-                400,
-                zodErrorToDetails(parsed.error),
-            )
-        }
 
-        // A login belongs to the respondent, not the Form owner, so it must not
-        // bypass bot protection on a public target. Attachment submissions reuse
-        // the one-time upload token issued after an earlier Turnstile check.
-        if (!parsed.data.attachedDropId) await requireTurnstile(parsed.data.turnstileToken)
+        const { turnstileToken, ...submission } = await parseJsonBody(ctx.request, submitFormSchema)
 
-        try {
-            const ip = await getClientIp().catch(() => null)
-            const submission = await FormService.recordSubmission(id, parsed.data, {
-                submitterUserId: ctx.userId ?? null,
-                submitterIp: ip,
-            })
-            // Keep the serverless invocation alive for delivery while preserving
-            // the successful submission response if email itself fails.
-            after(() => notifyFormSubmission(id, submission.id))
-            return apiSuccess(
-                {
-                    id: submission.id,
-                    created_at: submission.createdAt.toISOString(),
-                },
-                ctx.requestId,
-            )
-        } catch (error) {
-            if (error instanceof NotFoundError) {
-                return apiError(error.message, ErrorCodes.NOT_FOUND, ctx.requestId, 404)
-            }
-            if (error instanceof ForbiddenError) {
-                return apiError(error.message, ErrorCodes.FORBIDDEN, ctx.requestId, 403)
-            }
-            if (error instanceof ValidationError) {
-                return apiError(error.message, ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400)
-            }
-            throw error
-        }
+        // Attachment submissions reuse the one-time upload token issued after
+        // an earlier Turnstile check.
+        if (!submission.attachedDropId) await requireTurnstile(turnstileToken)
+
+        const recorded = await FormService.recordSubmission(id, submission, {
+            submitterUserId: ctx.userId ?? null,
+            submitterIp: ip,
+        })
+        // Keep the serverless invocation alive for delivery while preserving
+        // the successful submission response if email itself fails.
+        after(() => notifyFormSubmission(id, recorded.id))
+
+        return apiCreated({ id: recorded.id, created_at: recorded.createdAt.toISOString() }, ctx.requestId)
     },
 )

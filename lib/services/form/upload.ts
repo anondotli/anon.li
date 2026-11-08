@@ -351,22 +351,23 @@ export function validateAttachmentManifestAgainstSchema(
  * Deleting the token is the linearization point against recordSubmission,
  * which consumes the same token inside its transaction: whichever deletes it
  * first wins, so a submission that already committed keeps its attachment and
- * a revoked drop can never be attached afterwards. Returns false when the
- * token is unknown, belongs to another form, or was already consumed.
+ * a revoked drop can never be attached afterwards. Returns the staging drop's
+ * id, or null when the token is unknown, belongs to another form, or was
+ * already consumed.
  */
-export async function revokeFormStagingUpload(formId: string, rawToken: string): Promise<boolean> {
-    if (!/^[A-Za-z0-9_-]{43}$/.test(rawToken)) return false
+export async function revokeFormStagingUpload(formId: string, rawToken: string): Promise<string | null> {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(rawToken)) return null
     const tokenHash = hashUploadToken(rawToken)
     const token = await prisma.uploadToken.findUnique({
         where: { tokenHash },
         select: { dropId: true, formId: true },
     })
-    if (!token || token.formId !== formId) return false
+    if (!token || token.formId !== formId) return null
 
     const revoked = await prisma.uploadToken.deleteMany({
         where: { tokenHash, formId, dropId: token.dropId },
     })
-    if (revoked.count !== 1) return false
+    if (revoked.count !== 1) return null
 
     const drop = await prisma.drop.findUnique({
         where: { id: token.dropId },
@@ -382,12 +383,12 @@ export async function revokeFormStagingUpload(formId: string, rawToken: string):
     // Anything unexpected is left to the hourly staging cleanup, which reaps
     // drops still marked with formStagingId once no live token covers them.
     if (!drop || drop.deletedAt || drop.formSubmission || drop.formStagingId !== formId || !drop.userId) {
-        return true
+        return token.dropId
     }
 
     const ownerScope = drop.organizationId
         ? orgScope(drop.userId, drop.organizationId, "owner")
         : personalScope(drop.userId)
     await DropService.deleteDrop(drop.id, ownerScope)
-    return true
+    return token.dropId
 }

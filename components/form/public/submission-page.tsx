@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { Turnstile } from "@/components/ui/turnstile"
+import { readApiData } from "@/lib/api/client"
 import { encryptForForm } from "@/lib/crypto/asymmetric"
 import { cryptoService } from "@/lib/crypto/service.client"
 import { collectFormFieldErrors } from "@/lib/form/answer-validation"
@@ -240,18 +241,26 @@ export function FormSubmissionPage({ form }: Props) {
                 credentials: "omit",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    ...encrypted,
-                    ...(attachedDropId ? { attachedDropId } : {}),
-                    ...(attachmentUploadToken ? { attachmentUploadToken } : {}),
-                    ...(attachmentManifest.length > 0 ? { attachmentManifest } : {}),
-                    ...(!attachedDropId && tokenForSubmit ? { turnstileToken: tokenForSubmit } : {}),
-                    ...(customKeyProof ? { customKeyProof } : {}),
+                    ephemeral_pub_key: encrypted.ephemeralPubKey,
+                    iv: encrypted.iv,
+                    encrypted_payload: encrypted.encryptedPayload,
+                    ...(attachedDropId ? { attached_drop_id: attachedDropId } : {}),
+                    ...(attachmentUploadToken ? { attachment_upload_token: attachmentUploadToken } : {}),
+                    ...(attachmentManifest.length > 0
+                        ? {
+                              attachment_manifest: attachmentManifest.map((entry) => ({
+                                  field_id: entry.fieldId,
+                                  file_id: entry.fileId,
+                                  size: entry.size,
+                                  mime_type: entry.mimeType,
+                              })),
+                          }
+                        : {}),
+                    ...(!attachedDropId && tokenForSubmit ? { turnstile_token: tokenForSubmit } : {}),
+                    ...(customKeyProof ? { custom_key_proof: customKeyProof } : {}),
                 }),
             })
-            if (!res.ok) {
-                const body = await res.json().catch(() => ({}))
-                throw new Error(body.error?.message ?? body.error ?? `Submission failed (${res.status})`)
-            }
+            await readApiData(res, "Submission failed")
             pendingUpload = null
             setView({ state: "idle" })
             setPhase({ kind: "thanks" })
@@ -333,16 +342,12 @@ export function FormSubmissionPage({ form }: Props) {
                                 method: "POST",
                                 credentials: "omit",
                                 headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({ customKeyProof: proof }),
+                                body: JSON.stringify({ custom_key_proof: proof }),
                             })
-                            const body = await response.json().catch(() => null) as {
-                                data?: { schema?: unknown }
-                                error?: { message?: string }
-                            } | null
-                            if (!response.ok) {
-                                throw new Error(body?.error?.message ?? "That password didn't unlock the form.")
-                            }
-                            const unlockedSchema = FormSchemaValidator.parse(body?.data?.schema)
+                            const data = await readApiData(response, "That password didn't unlock the form.")
+                            const unlockedSchema = FormSchemaValidator.parse(
+                                (data as { schema?: unknown } | null)?.schema,
+                            )
                             setCustomKeyProof(proof)
                             setSchema(unlockedSchema)
                             setPhase(unlockedSchema.displayMode === "one_question"

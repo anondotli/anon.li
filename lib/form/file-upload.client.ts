@@ -82,12 +82,12 @@ export async function uploadFormAttachments({
         body: JSON.stringify({
             iv: dropIvString,
             files: files.map(({ fieldId, file }) => ({
-                fieldId,
+                field_id: fieldId,
                 size: file.size,
-                mimeType: file.type || "application/octet-stream",
+                mime_type: file.type || "application/octet-stream",
             })),
-            ...(turnstileToken ? { turnstileToken } : {}),
-            ...(customKeyProof ? { customKeyProof } : {}),
+            ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
+            ...(customKeyProof ? { custom_key_proof: customKeyProof } : {}),
         }),
         signal,
     })

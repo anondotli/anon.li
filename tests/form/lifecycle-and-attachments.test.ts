@@ -241,7 +241,7 @@ describe("revokeFormStagingUpload", () => {
             formSubmission: null,
         })
 
-        await expect(revokeFormStagingUpload("form-1", rawToken)).resolves.toBe(true)
+        await expect(revokeFormStagingUpload("form-1", rawToken)).resolves.toBe("drop-1")
 
         expect(prisma.uploadToken.deleteMany).toHaveBeenCalledWith({
             where: { tokenHash: hashUploadToken(rawToken), formId: "form-1", dropId: "drop-1" },
@@ -260,14 +260,14 @@ describe("revokeFormStagingUpload", () => {
         prisma.uploadToken.findUnique.mockResolvedValue({ dropId: "drop-1", formId: "form-1" })
         prisma.uploadToken.deleteMany.mockResolvedValue({ count: 0 })
 
-        await expect(revokeFormStagingUpload("form-1", rawToken)).resolves.toBe(false)
+        await expect(revokeFormStagingUpload("form-1", rawToken)).resolves.toBeNull()
         expect(deleteDrop).not.toHaveBeenCalled()
     })
 
     it("refuses a token bound to another form or malformed", async () => {
         prisma.uploadToken.findUnique.mockResolvedValue({ dropId: "drop-1", formId: "form-2" })
-        await expect(revokeFormStagingUpload("form-1", rawToken)).resolves.toBe(false)
-        await expect(revokeFormStagingUpload("form-1", "short")).resolves.toBe(false)
+        await expect(revokeFormStagingUpload("form-1", rawToken)).resolves.toBeNull()
+        await expect(revokeFormStagingUpload("form-1", "short")).resolves.toBeNull()
         expect(prisma.uploadToken.deleteMany).not.toHaveBeenCalled()
         expect(deleteDrop).not.toHaveBeenCalled()
     })
@@ -284,7 +284,7 @@ describe("revokeFormStagingUpload", () => {
             formSubmission: { id: "submission-1" },
         })
 
-        await expect(revokeFormStagingUpload("form-1", rawToken)).resolves.toBe(true)
+        await expect(revokeFormStagingUpload("form-1", rawToken)).resolves.toBe("drop-1")
         expect(deleteDrop).not.toHaveBeenCalled()
     })
 })
