@@ -85,6 +85,10 @@ export const docsConfig: DocsConfig = {
                     href: "/docs/api/recipient",
                 },
                 {
+                    title: "Account API",
+                    href: "/docs/api/account",
+                },
+                {
                     title: "MCP Server",
                     href: "/docs/api/mcp",
                 },

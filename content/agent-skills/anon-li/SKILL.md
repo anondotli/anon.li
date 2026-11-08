@@ -35,6 +35,9 @@ If MCP is not available, use the REST API:
 - Base URL: `https://anon.li/api/v1`
 - Auth: `Authorization: Bearer <api_key>`
 
+Every endpoint uses snake_case fields and the same response envelope, error
+codes and pagination: `https://anon.li/docs/api#conventions`.
+
 Relevant documentation:
 
 - Aliases: `https://anon.li/docs/api/alias`
@@ -42,6 +45,7 @@ Relevant documentation:
 - Domains: `https://anon.li/docs/api/domain`
 - Drops: `https://anon.li/docs/api/drop`
 - Forms: `https://anon.li/docs/api/form`
+- Account (plan, usage, vault): `https://anon.li/docs/api/account`
 
 ## Constraints
 
