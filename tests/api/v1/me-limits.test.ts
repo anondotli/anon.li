@@ -56,7 +56,7 @@ interface MeData {
     domains: { used: number }
     storage: { limit: string }
     forms: unknown
-    limits: { api_requests: number; api_requests_by_product: unknown; max_expiry_days: number }
+    limits: { api_requests_per_month: unknown; max_expiry_days: number }
 }
 
 async function getMe(): Promise<MeData> {
@@ -95,8 +95,7 @@ describe("GET /api/v1/me limits", () => {
 
         expect(me.tier).toBe("pro")
         expect(me.aliases.random.limit).toBe(ALIAS_LIMITS.free.random)
-        expect(me.limits.api_requests).toBe(ALIAS_LIMITS.free.apiRequests)
-        expect(me.limits.api_requests_by_product).toEqual({
+        expect(me.limits.api_requests_per_month).toEqual({
             alias: ALIAS_LIMITS.free.apiRequests,
             drop: DROP_LIMITS.pro.apiRequests,
             form: FORM_LIMITS.free.apiRequests,
@@ -133,7 +132,7 @@ describe("GET /api/v1/me limits", () => {
     it("reports forms with calendar-month submission usage from the enforcement helpers", async () => {
         const me = await getMe()
         expect(me.forms).toEqual({
-            count: 2,
+            used: 2,
             limit: 3,
             submissions_this_month: { used: 42, limit: 100 },
         })

@@ -1,14 +1,16 @@
 /**
- * GET /api/v1/api-key - List all API keys
- * POST /api/v1/api-key - Create a new API key
+ * GET  /api/v1/api-key — list API keys
+ * POST /api/v1/api-key — create an API key (the raw key is returned once)
  *
- * Authentication: browser session with 2FA verified
+ * Authentication: browser session with 2FA verified. An API key can't
+ * manage API keys.
  */
 
 import { z } from "zod"
 
-import { apiError, apiList, apiCreated, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
-import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { parseJsonBody } from "@/lib/api/request"
+import { apiCreated, apiFullList } from "@/lib/api/response"
+import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
 import { DAY_MS } from "@/lib/constants"
 import { getApiKeys } from "@/lib/data/api-key"
 import { ApiKeyService } from "@/lib/services/api-key"
@@ -28,12 +30,8 @@ export const GET = withPolicy(
         rateLimit: "apiKey",
     },
     async (ctx) => {
-        if (!ctx.userId) {
-            return apiError("Session authentication required", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401)
-        }
-
         const apiKeys = await getApiKeys(scopeFromContext(ctx))
-        return apiList(
+        return apiFullList(
             apiKeys.map((key) => ({
                 id: key.id,
                 key_prefix: key.keyPrefix,
@@ -43,11 +41,6 @@ export const GET = withPolicy(
                 expires_at: key.expiresAt?.toISOString() ?? null,
             })),
             ctx.requestId,
-            {
-                total: apiKeys.length,
-                limit: apiKeys.length,
-                offset: 0,
-            },
         )
     },
 )
@@ -60,44 +53,21 @@ export const POST = withPolicy(
         rateLimit: "apiKey",
     },
     async (ctx) => {
-        if (!ctx.userId) {
-            return apiError("Session authentication required", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401)
-        }
+        const { label, expires_in_days } = await parseJsonBody(ctx.request, createApiKeySchema)
+        const expiresAt = expires_in_days ? new Date(Date.now() + expires_in_days * DAY_MS) : undefined
 
-        const body = await ctx.request.json().catch(() => null)
-        const validation = createApiKeySchema.safeParse(body)
-        if (!validation.success) {
-            return apiError(
-                "Validation failed",
-                ErrorCodes.VALIDATION_ERROR,
-                ctx.requestId,
-                400,
-                zodErrorToDetails(validation.error),
-            )
-        }
+        const apiKey = await ApiKeyService.createWithMetadata(scopeFromContext(ctx), label || "My API Key", expiresAt)
 
-        const expiresAt = validation.data.expires_in_days
-            ? new Date(Date.now() + validation.data.expires_in_days * DAY_MS)
-            : undefined
-
-        const apiKey = await ApiKeyService.createWithMetadata(
-            scopeFromContext(ctx),
-            validation.data.label || "My API Key",
-            expiresAt,
-        )
-
-        return withNoStore(
-            apiCreated(
-                {
-                    id: apiKey.id,
-                    key: apiKey.key,
-                    key_prefix: apiKey.keyPrefix,
-                    label: apiKey.label,
-                    created_at: apiKey.createdAt.toISOString(),
-                    expires_at: apiKey.expiresAt?.toISOString() ?? null,
-                },
-                ctx.requestId,
-            ),
+        return apiCreated(
+            {
+                id: apiKey.id,
+                key: apiKey.key,
+                key_prefix: apiKey.keyPrefix,
+                label: apiKey.label,
+                created_at: apiKey.createdAt.toISOString(),
+                expires_at: apiKey.expiresAt?.toISOString() ?? null,
+            },
+            ctx.requestId,
         )
     },
 )

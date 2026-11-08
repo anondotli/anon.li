@@ -4,8 +4,9 @@
  */
 
 import { ALIAS_LIMITS, DROP_LIMITS, FORM_LIMITS } from "@/config/plans"
-import { apiError, apiSuccess, ErrorCodes } from "@/lib/api/response"
+import { apiSuccess } from "@/lib/api/response"
 import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
+import { snakeKeys } from "@/lib/api/wire"
 import { isOrgScope, personalScope } from "@/lib/auth/ownership"
 import {
     effectiveStorageLimit,
@@ -19,6 +20,7 @@ import { DAY_MS } from "@/lib/constants"
 import { countAliasesByFormat } from "@/lib/data/alias"
 import { getUserWithPersonalCounts } from "@/lib/data/user"
 import { hasVaultSecurity } from "@/lib/data/vault"
+import { ForbiddenError, NotFoundError } from "@/lib/errors"
 import { FormService } from "@/lib/services/form/service"
 
 export const dynamic = "force-dynamic"
@@ -29,28 +31,24 @@ export const GET = withPolicy(
         rateLimit: "api",
     },
     async (ctx) => {
-        if (!ctx.userId) {
-            return apiError("Unauthorized - API key or session required", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401)
-        }
+        const { userId } = scopeFromContext(ctx)
         if (ctx.apiKeyId && isOrgScope(scopeFromContext(ctx))) {
-            return apiError("A personal API key is required", ErrorCodes.FORBIDDEN, ctx.requestId, 403)
+            throw new ForbiddenError("A personal API key is required")
         }
 
-        const scope = personalScope(ctx.userId)
+        const scope = personalScope(userId)
         const [user, aliasCounts, vaultConfigured, formLimits, formCount, monthlySubmissions] = await Promise.all([
-            getUserWithPersonalCounts(ctx.userId),
+            getUserWithPersonalCounts(userId),
             countAliasesByFormat(scope),
-            hasVaultSecurity(ctx.userId),
+            hasVaultSecurity(userId),
             // Same helpers form enforcement uses: per-product form tier, and the
             // calendar-month (UTC) submission ledger the monthly cap counts.
-            getFormLimitsAsync(ctx.userId),
-            FormService.countActiveForms(ctx.userId),
+            getFormLimitsAsync(userId),
+            FormService.countActiveForms(userId),
             FormService.countCurrentMonthSubmissions(scope),
         ])
 
-        if (!user) {
-            return apiError("User not found", ErrorCodes.NOT_FOUND, ctx.requestId, 404)
-        }
+        if (!user) throw new NotFoundError("User not found")
 
         const limitContext = {
             subscriptions: ctx.user?.subscriptions ?? [],
@@ -94,10 +92,10 @@ export const GET = withPolicy(
                     limit: aliasLimits.recipients,
                 },
                 drops: {
-                    count: user._count.drops,
+                    used: user._count.drops,
                 },
                 forms: {
-                    count: formCount,
+                    used: formCount,
                     limit: formLimits.forms,
                     submissions_this_month: {
                         used: monthlySubmissions,
@@ -111,10 +109,9 @@ export const GET = withPolicy(
                 limits: {
                     max_file_size: dropLimits.maxFileSize,
                     max_expiry_days: dropLimits.maxExpiry,
-                    api_requests: apiRequests.alias,
-                    api_requests_by_product: apiRequests,
+                    api_requests_per_month: apiRequests,
                 },
-                features: dropLimits.features,
+                features: snakeKeys(dropLimits.features),
                 vault_configured: vaultConfigured,
             },
             ctx.requestId,

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { expectSnakeCase } from "@/tests/helpers/api"
+
 const prisma = {
     user: {
         findUnique: vi.fn(),
@@ -202,7 +204,10 @@ describe("extension parity routes", () => {
             email: "user@example.com",
             tier: "plus",
             vault_configured: true,
+            drops: { used: 2 },
+            features: { custom_key: true, download_limits: true, no_branding: true, download_notifications: true },
         })
+        expectSnakeCase(payload.data)
         expect(prisma.user.findUnique).toHaveBeenCalledWith(
             expect.objectContaining({
                 select: expect.objectContaining({
@@ -266,7 +271,7 @@ describe("extension parity routes", () => {
         )
         const payload = await readJson(response)
 
-        expect(response.status).toBe(200)
+        expect(response.status).toBe(201)
         expect(persistOwnedDropKey).toHaveBeenCalledWith(
             prisma,
             "user-123",

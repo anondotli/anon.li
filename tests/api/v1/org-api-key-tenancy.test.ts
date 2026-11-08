@@ -182,7 +182,7 @@ describe("v1 drop-owner-key tenancy", () => {
 
         const response = await POST(dropKeyRequest())
 
-        expect(response.status).toBe(200)
+        expect(response.status).toBe(201)
         expect(prisma.userSecurity.findUnique).not.toHaveBeenCalled()
         expect(persistOwnedDropKey).toHaveBeenCalledWith(prisma, "user-1", "drop-1", WRAPPED_KEY, 4, {
             organizationId: "org-1",
@@ -195,7 +195,7 @@ describe("v1 drop-owner-key tenancy", () => {
 
         const response = await POST(dropKeyRequest())
 
-        expect(response.status).toBe(200)
+        expect(response.status).toBe(201)
         expect(prisma.drop.findFirst).toHaveBeenCalledWith({
             where: { id: "drop-1", userId: "user-1", organizationId: null },
             select: { id: true },
