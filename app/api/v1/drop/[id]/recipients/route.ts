@@ -1,19 +1,18 @@
 /**
- * GET  /api/v1/drop/[id]/recipients
- *   List a drop's named recipients (owner only). Access tokens are never returned.
+ * GET  /api/v1/drop/:id/recipients — list a drop's named recipients (owner)
+ * POST /api/v1/drop/:id/recipients — add recipients and/or set "restrict
+ *      downloads to named recipients"
  *
- * POST /api/v1/drop/[id]/recipients
- *   Add recipients and/or toggle "restrict downloads to named recipients".
- *   Returns each new recipient's raw access token ONCE so the caller can build the
- *   share link with the decryption key in the fragment — the server never sees it.
+ * POST returns each new recipient's access token once, so the caller can build
+ * the share link with the decryption key in the fragment; the server never
+ * sees the key. Listing never returns tokens.
  */
 
-import { NextResponse } from "next/server"
-
-import { apiError, ErrorCodes } from "@/lib/api/response"
-import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { parseJsonBody } from "@/lib/api/request"
+import { apiCreated, apiFullList, apiSuccess } from "@/lib/api/response"
+import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
+import { addDropRecipientsSchema, serializeCreatedRecipient, serializeDropRecipient } from "@/lib/api/v1/drop"
 import { DropService } from "@/lib/services/drop/service"
-import { addRecipientsSchema } from "@/lib/validations/drop"
 
 interface RouteParams {
     params: Promise<{ id: string }>
@@ -29,7 +28,7 @@ export const GET = withPolicy<RouteParams>(
     async (ctx, routeContext) => {
         const { id: dropId } = await routeContext.params
         const recipients = await DropService.listRecipients(scopeFromContext(ctx), dropId)
-        return NextResponse.json({ recipients })
+        return apiFullList(recipients.map(serializeDropRecipient), ctx.requestId)
     },
 )
 
@@ -43,23 +42,22 @@ export const POST = withPolicy<RouteParams>(
     },
     async (ctx, routeContext) => {
         const { id: dropId } = await routeContext.params
-        const body = await ctx.request.json().catch(() => null)
-        const parsed = addRecipientsSchema.safeParse({ ...body, dropId })
-        if (!parsed.success) {
-            return apiError("Invalid request body", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400)
-        }
+        const { recipients, restrict, notify } = await parseJsonBody(ctx.request, addDropRecipientsSchema)
 
-        const recipients = await DropService.addRecipients(
+        const created = await DropService.addRecipients(
             scopeFromContext(ctx),
             dropId,
-            parsed.data.recipients.map((r) => ({
-                email: r.email,
-                label: r.label ?? null,
-                maxDownloads: r.maxDownloads ?? null,
-                expiresAt: r.expiresAt ? new Date(r.expiresAt) : null,
+            recipients.map((recipient) => ({
+                email: recipient.email,
+                label: recipient.label ?? null,
+                maxDownloads: recipient.maxDownloads ?? null,
+                expiresAt: recipient.expiresAt ? new Date(recipient.expiresAt) : null,
             })),
-            { restrict: parsed.data.restrict, notify: parsed.data.notify },
+            { restrict, notify },
         )
-        return NextResponse.json({ recipients }, { headers: { "Cache-Control": "no-store, max-age=0" } })
+
+        // 201 when the request added recipients; 200 when it only changed the restriction.
+        const respond = created.length > 0 ? apiCreated : apiSuccess
+        return respond(created.map(serializeCreatedRecipient), ctx.requestId)
     },
 )

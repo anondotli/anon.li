@@ -89,15 +89,17 @@ Call `/api/vault/bootstrap` with the account email to get `authSalt`, derive `au
 }
 ```
 
-The vault password and unwrapped vault key must remain local to the client. Use the unwrapped vault key only to AES-KW wrap the Drop key sent as `ownerKey.wrappedKey`.
+The vault password and unwrapped vault key must remain local to the client. Use the unwrapped vault key only to AES-KW wrap the Drop key sent as `owner_key.wrapped_key`.
 
 ---
 
 ## Endpoints
 
+Request and response fields are snake_case. Every response uses the [standard envelope](/docs/api#conventions).
+
 ### List Drops
 
-Retrieve all your uploaded drops.
+Retrieve your standalone drops, newest first.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
@@ -108,8 +110,8 @@ Retrieve all your uploaded drops.
 
 | Field | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `limit` | number | No | Max items to return (default: 50) |
-| `offset` | number | No | Pagination offset (default: 0) |
+| `limit` | integer | No | Page size, 1–100 (default: 50) |
+| `offset` | integer | No | Number of drops to skip (default: 0) |
 
 **Example Request**
 
@@ -125,14 +127,29 @@ curl https://anon.li/api/v1/drop \
   "data": [
     {
       "id": "abc123xyz",
-      "encryptedTitle": "base64...",
-      "iv": "base64_iv...",
+      "encrypted_title": "base64url...",
+      "iv": "q3J0VmZ4Y2Rl_WVo",
       "downloads": 3,
-      "maxDownloads": 10,
+      "max_downloads": 10,
       "expires_at": "2026-01-15T00:00:00.000Z",
+      "custom_key": false,
+      "hide_branding": false,
+      "disabled": false,
+      "taken_down": false,
+      "takedown_reason": null,
+      "upload_complete": true,
+      "file_count": 2,
+      "total_size": "1048576",
       "created_at": "2026-01-08T12:00:00.000Z",
-      "fileCount": 2,
-      "totalSize": "1048576"
+      "files": [
+        {
+          "id": "file123",
+          "encrypted_name": "base64url...",
+          "size": "524288",
+          "mime_type": "application/pdf",
+          "iv": "c2VjcmV0LWl2LTEy"
+        }
+      ]
     }
   ],
   "meta": {
@@ -140,6 +157,7 @@ curl https://anon.li/api/v1/drop \
     "total": 1,
     "limit": 50,
     "offset": 0,
+    "has_more": false,
     "storage": {
       "used": "5242880",
       "limit": "5368709120"
@@ -152,7 +170,7 @@ curl https://anon.li/api/v1/drop \
 
 ### Create Drop
 
-Create a new drop container for uploading encrypted files.
+Create a drop to upload encrypted files into. Signed-in callers and API keys may attach a vault-wrapped owner key so the dashboard can recover the drop key later. Guests (no API key or session) must send a Turnstile token and receive an `upload_token` that authorizes the rest of the upload via the `X-Upload-Token` header.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
@@ -163,13 +181,20 @@ Create a new drop container for uploading encrypted files.
 
 | Field | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `iv` | string | Yes | Drop metadata IV: 12 random bytes, base64url-encoded without padding (exactly 16 characters) |
-| `encryptedTitle` | string | No | Encrypted title (base64url, max 1024 chars) |
-| `encryptedMessage` | string | No | Encrypted message (base64url, max 4096 chars) |
-| `fileCount` | number | No | Number of files you intend to upload (1–50) |
-| `expiry` | number | No | Days until expiration (1–30, capped by your plan) |
-| `maxDownloads` | number | No | Max download count |
-| `ownerKey` | object | No | Wrapped owner key metadata for dashboard key recovery. Include `wrappedKey`, `vaultId`, and `vaultGeneration` from the caller's current vault. |
+| `iv` | string | Yes | Drop metadata IV: 12 random bytes, base64url without padding (exactly 16 characters) |
+| `encrypted_title` | string | No | Encrypted title (base64url, max 1024 characters) |
+| `encrypted_message` | string | No | Encrypted message (base64url, max 4096 characters) |
+| `file_count` | integer | No | Number of files you intend to upload (1–50) |
+| `expiry` | integer | No | Days until expiration (1–30, capped by your plan) |
+| `max_downloads` | integer | No | Maximum download count |
+| `custom_key` | boolean | No | Password-protect the drop. Requires `salt`, `custom_key_data` and `custom_key_iv` |
+| `salt` | string | With `custom_key` | Password salt (43 base64url characters) |
+| `custom_key_data` | string | With `custom_key` | The drop key, encrypted with the password-derived key |
+| `custom_key_iv` | string | With `custom_key` | IV for `custom_key_data` (16 base64url characters) |
+| `hide_branding` | boolean | No | Hide anon.li branding on the download page (paid plans) |
+| `notify_on_download` | boolean | No | Email the owner on each download (paid plans) |
+| `owner_key` | object | No | `{ wrapped_key, vault_id, vault_generation }` from the caller's unlocked vault. Not accepted from guests |
+| `turnstile_token` | string | Guests only | Cloudflare Turnstile token |
 
 **Example Request**
 
@@ -179,25 +204,26 @@ curl -X POST https://anon.li/api/v1/drop \
   -H "Content-Type: application/json" \
   -d '{
     "iv": "q3J0VmZ4Y2Rl_WVo",
-    "fileCount": 1,
+    "file_count": 1,
     "expiry": 7,
-    "maxDownloads": 10,
-    "ownerKey": {
-      "wrappedKey": "vault_wrapped_owner_key",
-      "vaultId": "vault_id_from_unlock_materials",
-      "vaultGeneration": 1
+    "max_downloads": 10,
+    "owner_key": {
+      "wrapped_key": "vault_wrapped_owner_key",
+      "vault_id": "vault_id_from_unlock_materials",
+      "vault_generation": 1
     }
   }'
 ```
 
-**Response**
+**Response (201 Created)**
 
 ```json
 {
   "data": {
     "drop_id": "abc123xyz",
     "expires_at": "2026-01-15T00:00:00.000Z",
-    "owner_key_stored": true
+    "owner_key_stored": true,
+    "upload_token": null
   },
   "meta": {
     "request_id": "req_1234567890abcdef"
@@ -209,7 +235,7 @@ curl -X POST https://anon.li/api/v1/drop \
 
 ### Add File to Drop
 
-Add an encrypted file to an existing drop.
+Provision an encrypted file's multipart upload. The response carries a presigned URL per part; `PUT` each encrypted part straight to storage and keep the `ETag` each upload returns for [Finish Upload](#finish-upload).
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
@@ -220,23 +246,84 @@ Add an encrypted file to an existing drop.
 
 | Field | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `size` | number | Yes | Encrypted file size in bytes, including one 16-byte AES-GCM tag per part |
-| `encryptedName` | string | Yes | Encrypted filename (base64url) |
-| `iv` | string | Yes | File base IV: 12 random bytes, base64url-encoded without padding (exactly 16 characters) |
-| `mimeType` | string | Yes | MIME type |
-| `chunkCount` | number | Yes | Number of encrypted parts (1–10,000) |
-| `chunkSize` | number | Yes | Plaintext bytes per full part; clients should target 50 MiB |
+| `size` | integer | Yes | Encrypted file size in bytes, including one 16-byte AES-GCM tag per part |
+| `encrypted_name` | string | Yes | Encrypted filename (base64url) |
+| `iv` | string | Yes | File base IV: 12 random bytes, base64url without padding (exactly 16 characters) |
+| `mime_type` | string | Yes | MIME type |
+| `chunk_count` | integer | Yes | Number of encrypted parts (1–10,000) |
+| `chunk_size` | integer | Yes | Plaintext bytes per full part; clients should target 50 MiB |
+
+**Response (201 Created)**
+
+```json
+{
+  "data": {
+    "file_id": "file123",
+    "upload_id": "multipart-upload-id",
+    "upload_urls": {
+      "1": "https://presigned-url-for-part-1...",
+      "2": "https://presigned-url-for-part-2..."
+    }
+  },
+  "meta": {
+    "request_id": "req_1234567890abcdef"
+  }
+}
+```
+
+`upload_urls` is keyed by part number, starting at 1.
+
+---
+
+### Finish Upload
+
+Complete every file's multipart upload and mark the drop ready to download.
+
+<div className="flex items-center gap-2 mt-6 mb-4">
+    <span className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-3 py-1 rounded-md font-mono text-sm font-bold">PATCH</span>
+    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id?action=finish</code>
+</div>
+
+**Body Parameters**
+
+| Field | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `files` | array | Yes | One entry per file (1–50): `{ file_id, chunks: [{ chunk_index, etag }] }`, where `chunk_index` is 0-based and `etag` is the value storage returned for that part |
 
 **Response**
 
 ```json
 {
-  "fileId": "file123",
-  "s3UploadId": "upload-id",
-  "uploadUrls": {
-    "1": "https://presigned-url-for-chunk-1...",
-    "2": "https://presigned-url-for-chunk-2..."
-  }
+  "data": { "id": "abc123xyz", "upload_complete": true },
+  "meta": { "request_id": "req_1234567890abcdef" }
+}
+```
+
+`PATCH /api/v1/drop/:id?action=complete` (no body) marks a drop complete whose files were already finalized one by one; it answers the same way.
+
+---
+
+### Abort File Upload
+
+Abort a file's unfinished upload, releasing its storage reservation. Aborting a file that already completed, or no longer exists, succeeds without doing anything.
+
+<div className="flex items-center gap-2 mt-6 mb-4">
+    <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-3 py-1 rounded-md font-mono text-sm font-bold">DELETE</span>
+    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/file/:fileId</code>
+</div>
+
+**Body Parameters**
+
+| Field | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `upload_id` | string | Yes | The `upload_id` the file was provisioned with |
+
+**Response**
+
+```json
+{
+  "data": { "id": "file123", "deleted": true },
+  "meta": { "request_id": "req_1234567890abcdef" }
 }
 ```
 
@@ -244,7 +331,7 @@ Add an encrypted file to an existing drop.
 
 ### Get Drop
 
-Get drop metadata and file info. No authentication is required - anyone with the drop ID can fetch encrypted metadata. Decryption requires the key from the share URL fragment. Returns `404` if the drop does not exist and `403` if it was removed for a policy violation.
+Get a drop's encrypted metadata and file list. No authentication is required: anyone with the drop ID can fetch the ciphertext, and decryption requires the key from the share URL fragment.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
@@ -255,44 +342,45 @@ Get drop metadata and file info. No authentication is required - anyone with the
 
 ```json
 {
-  "id": "abc123xyz",
-  "encryptedTitle": "base64...",
-  "encryptedMessage": "base64...",
-  "iv": "base64_iv...",
-  "customKey": false,
-  "salt": null,
-  "customKeyData": null,
-  "customKeyIv": null,
-  "downloads": 4,
-  "maxDownloads": 10,
-  "expiresAt": "2026-01-15T00:00:00.000Z",
-  "hideBranding": false,
-  "createdAt": "2026-01-08T12:00:00.000Z",
-  "files": [
-    {
-      "id": "file123",
-      "encryptedName": "base64...",
-      "size": "1048576",
-      "mimeType": "application/pdf",
-      "iv": "base64...",
-      "chunkSize": 52428800,
-      "chunkCount": 1
-    }
-  ]
+  "data": {
+    "id": "abc123xyz",
+    "encrypted_title": "base64url...",
+    "encrypted_message": "base64url...",
+    "iv": "q3J0VmZ4Y2Rl_WVo",
+    "custom_key": false,
+    "salt": null,
+    "custom_key_data": null,
+    "custom_key_iv": null,
+    "downloads": 4,
+    "max_downloads": 10,
+    "expires_at": "2026-01-15T00:00:00.000Z",
+    "hide_branding": false,
+    "created_at": "2026-01-08T12:00:00.000Z",
+    "files": [
+      {
+        "id": "file123",
+        "encrypted_name": "base64url...",
+        "size": "1048576",
+        "mime_type": "application/pdf",
+        "iv": "c2VjcmV0LWl2LTEy",
+        "chunk_size": 52428800,
+        "chunk_count": 1
+      }
+    ]
+  },
+  "meta": {
+    "request_id": "req_1234567890abcdef"
+  }
 }
 ```
 
-<div className="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg my-6">
-  <span className="text-yellow-800 dark:text-yellow-200 text-sm block">
-    <strong>Note:</strong> The GET endpoint returns encrypted metadata and file info but does not include download URLs. To get presigned download URLs, use the <a href="#record-download">Record Download</a> endpoint.
-  </span>
-</div>
+A drop that can't be downloaded answers with the [refusal status for its reason](#download-refusals). This endpoint doesn't return download URLs; use [Record Download](#record-download) or [Download One File](#download-one-file).
 
 ---
 
 ### Record Download
 
-Record a download event and get presigned download URLs for all files. This increments the download counter and returns time-limited URLs for fetching the encrypted file data.
+Spend one download for the whole drop and get a presigned URL for every file.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
@@ -303,7 +391,7 @@ No authentication or request body is required.
 
 **Recipient-restricted drops**
 
-If the owner restricted downloads to named recipients, each recipient gets a per-recipient access token (43 base64url characters). Recipient share links carry it in the fragment as `#k=<key>&r=<token>`; keyless email notification links carry it as `/d/:id?r=<token>`. Send that token with the request, preferably in the `X-Drop-Recipient` header; the `?r=<token>` query parameter is accepted as a fallback. The token only gates access to the ciphertext and counts against that recipient's own download limit; it is not a decryption key. The same applies to `GET /api/v1/drop/:id/file/:fileId`.
+If the owner restricted downloads to named recipients, each recipient gets a per-recipient access token (43 base64url characters). Recipient share links carry it in the fragment as `#k=<key>&r=<token>`; keyless email notification links carry it as `/d/:id?r=<token>`. Send that token in the `X-Drop-Recipient` header; the `?r=<token>` query parameter is accepted as a fallback. The token only gates access to the ciphertext and counts against that recipient's own download limit; it is not a decryption key. The same applies to [Download One File](#download-one-file).
 
 ```bash
 curl -X POST https://anon.li/api/v1/drop/abc123xyz/download \
@@ -314,27 +402,62 @@ curl -X POST https://anon.li/api/v1/drop/abc123xyz/download \
 
 ```json
 {
-  "success": true,
-  "downloadUrls": {
-    "file123": "https://presigned-url-for-file-1...",
-    "file456": "https://presigned-url-for-file-2..."
+  "data": {
+    "download_urls": {
+      "file123": "https://presigned-url-for-file-1...",
+      "file456": "https://presigned-url-for-file-2..."
+    }
+  },
+  "meta": {
+    "request_id": "req_1234567890abcdef"
   }
 }
 ```
 
-The `downloadUrls` object maps each file ID to a presigned URL. These URLs are temporary and should be used immediately to fetch the encrypted file data.
+`download_urls` maps each file ID to a short-lived presigned URL; fetch the ciphertext right away. File previews use the same encrypted bytes, so they count against the download limit too.
 
-File previews use the same full-file encrypted bytes as downloads. Preview requests therefore count against the drop's download limit.
+---
 
-**Errors**
+### Download One File
 
-Every unavailable state returns `404 NOT_FOUND` so the endpoint does not reveal why a drop can't be downloaded: the drop doesn't exist, is disabled, removed, still uploading, expired, has reached its download limit, or is restricted to recipients and no valid recipient token was sent.
+Spend one download and get a presigned URL for a single file. Send `Accept: application/json` (or `X-Drop-Recipient`) to get the URL as JSON; plain link clients are redirected (`302`) to it instead.
+
+<div className="flex items-center gap-2 mt-6 mb-4">
+    <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
+    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/file/:fileId</code>
+</div>
+
+**Response**
+
+```json
+{
+  "data": { "url": "https://presigned-url-for-file..." },
+  "meta": { "request_id": "req_1234567890abcdef" }
+}
+```
+
+---
+
+### Download Refusals
+
+Get Drop, Record Download and Download One File refuse a drop that can't be downloaded with one status and code per reason:
+
+| Reason | Status | Code |
+| :--- | :--- | :--- |
+| Doesn't exist, or restricted to recipients and no valid recipient token was sent | `404` | `NOT_FOUND` |
+| Still uploading | `409` | `DROP_NOT_READY` |
+| Disabled by its owner | `403` | `DROP_DISABLED` |
+| Expired | `410` | `DROP_EXPIRED` |
+| Download limit reached | `410` | `DOWNLOAD_LIMIT_REACHED` |
+| Removed for a policy violation | `410` | `TAKEN_DOWN` |
+
+A refused request never spends a download.
 
 ---
 
 ### Delete Drop
 
-Delete a drop you own.
+Delete a drop you own and its files.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-3 py-1 rounded-md font-mono text-sm font-bold">DELETE</span>
@@ -345,33 +468,82 @@ Delete a drop you own.
 
 ```json
 {
-  "success": true
+  "data": { "id": "abc123xyz", "deleted": true },
+  "meta": { "request_id": "req_1234567890abcdef" }
 }
 ```
 
 ---
 
-### Toggle Drop
+### Disable or Enable a Drop
 
-Enable or disable a drop you own. Disabled drops cannot be downloaded but are kept, so you can re-enable them later.
+Disabled drops can't be downloaded but are kept, so you can enable them again.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-3 py-1 rounded-md font-mono text-sm font-bold">PATCH</span>
     <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id?action=toggle</code>
 </div>
 
+**Body Parameters**
+
+| Field | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `disabled` | boolean | No | The state to set; safe to retry. Without a body, the request flips the current state |
+
 **Response**
 
 ```json
 {
-  "success": true,
-  "disabled": true
+  "data": { "id": "abc123xyz", "disabled": true },
+  "meta": { "request_id": "req_1234567890abcdef" }
 }
 ```
 
 <Callout type="note" title="Standalone drops only">
-Delete and toggle act only on the standalone drops returned by `GET /api/v1/drop`. Drops that hold form-submission attachments, form-staging drops, and already-deleted drops return `404 NOT_FOUND`; they are managed through their form.
+Delete and disable act only on the standalone drops returned by `GET /api/v1/drop`. Drops that hold form-submission attachments, form-staging drops, and already-deleted drops return `404 NOT_FOUND`; they are managed through their form.
 </Callout>
+
+---
+
+### Named Recipients
+
+Restrict a drop to named recipients, each with an access token and optional download limit and expiry (Plus and Pro).
+
+<div className="flex items-center gap-2 mt-6 mb-4">
+    <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
+    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/recipients</code>
+</div>
+
+Lists the drop's recipients (`id`, `email`, `label`, `max_downloads`, `downloads`, `expires_at`, `revoked_at`, `last_access_at`, `created_at`). Access tokens are never listed.
+
+<div className="flex items-center gap-2 mt-6 mb-4">
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/recipients</code>
+</div>
+
+| Field | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `recipients` | array | No | Up to 50 `{ email, label?, max_downloads?, expires_at? }` to add |
+| `restrict` | boolean | No | Restrict downloads to named recipients (or lift the restriction) |
+| `notify` | boolean | No | Email each new recipient a keyless access link |
+
+Send at least one recipient or `restrict`. The response lists each added recipient with its `access_token`, shown only this once: build each recipient's link as `https://anon.li/d/:id#k=<key>&r=<access_token>`. It answers `201` when it added recipients and `200` when it only changed the restriction.
+
+```json
+{
+  "data": [
+    { "id": "rcp_1", "email": "alice@example.com", "label": null, "access_token": "43-character-token..." }
+  ],
+  "meta": { "request_id": "req_1234567890abcdef" }
+}
+```
+
+<div className="flex items-center gap-2 mt-6 mb-4">
+    <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-3 py-1 rounded-md font-mono text-sm font-bold">DELETE</span>
+    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/recipients/:recipientId</code>
+</div>
+
+Revokes a recipient's future access and answers `{ "id": "rcp_1", "revoked": true }`. Revocation is idempotent; the recipient stays in the list with `revoked_at` set, and files they already downloaded can't be taken back.
 
 ---
 
@@ -420,19 +592,19 @@ const createResponse = await fetch('https://anon.li/api/v1/drop', {
   },
   body: JSON.stringify({
     iv: dropIv.toString('base64url'),
-    fileCount: 1,
+    file_count: 1,
     expiry: 7,
-    // ownerKey: {
-    //   wrappedKey: vaultWrappedOwnerKey,
-    //   vaultId,
-    //   vaultGeneration
+    // owner_key: {
+    //   wrapped_key: vaultWrappedOwnerKey,
+    //   vault_id: vaultId,
+    //   vault_generation: vaultGeneration
     // }
   })
 }).then(r => r.json());
 const drop = createResponse.data;
 
 // 5. Add file and get presigned upload URLs
-const file = await fetch(`https://anon.li/api/v1/drop/${drop.drop_id}/file`, {
+const { data: file } = await fetch(`https://anon.li/api/v1/drop/${drop.drop_id}/file`, {
   method: 'POST',
   headers: {
     'Authorization': 'Bearer ak_...',
@@ -440,16 +612,16 @@ const file = await fetch(`https://anon.li/api/v1/drop/${drop.drop_id}/file`, {
   },
   body: JSON.stringify({
     size: encryptedData.length,
-    encryptedName,
+    encrypted_name: encryptedName,
     iv: fileIv.toString('base64url'),
-    mimeType: 'application/octet-stream',
-    chunkCount: 1,
-    chunkSize: encryptedData.length
+    mime_type: 'application/octet-stream',
+    chunk_count: 1,
+    chunk_size: fileBuffer.length
   })
 }).then(r => r.json());
 
 // 6. Upload encrypted data to presigned URL
-const uploadResponse = await fetch(file.uploadUrls[1], {
+const uploadResponse = await fetch(file.upload_urls[1], {
   method: 'PUT',
   body: encryptedData
 });
@@ -465,8 +637,8 @@ await fetch(`https://anon.li/api/v1/drop/${drop.drop_id}?action=finish`, {
   },
   body: JSON.stringify({
     files: [{
-      fileId: file.fileId,
-      chunks: [{ chunkIndex: 0, etag }]
+      file_id: file.file_id,
+      chunks: [{ chunk_index: 0, etag }]
     }]
   })
 });
@@ -501,11 +673,11 @@ const keyBase64 = url.hash.slice(1); // Remove the '#'
 const keyBuffer = Buffer.from(keyBase64, 'base64url');
 
 // 3. Fetch drop metadata (no auth required)
-const drop = await fetch(`https://anon.li/api/v1/drop/${dropId}`)
+const { data: drop } = await fetch(`https://anon.li/api/v1/drop/${dropId}`)
   .then(r => r.json());
 
-// 4. Get presigned download URLs (increments download counter)
-const { downloadUrls } = await fetch(
+// 4. Get presigned download URLs (spends one download)
+const { data: { download_urls } } = await fetch(
   `https://anon.li/api/v1/drop/${dropId}/download`,
   { method: 'POST' }
 ).then(r => r.json());
@@ -513,9 +685,9 @@ const { downloadUrls } = await fetch(
 // 5. Decrypt title and message if present
 const dropIv = Buffer.from(drop.iv, 'base64url');
 
-if (drop.encryptedTitle) {
+if (drop.encrypted_title) {
   const titleIv = deriveChunkIv(dropIv, 0xFFFFFFFF);
-  const encTitle = Buffer.from(drop.encryptedTitle, 'base64url');
+  const encTitle = Buffer.from(drop.encrypted_title, 'base64url');
   const titleDec = crypto.createDecipheriv('aes-256-gcm', keyBuffer, titleIv);
   titleDec.setAuthTag(encTitle.slice(-16));
   const title = Buffer.concat([
@@ -525,11 +697,11 @@ if (drop.encryptedTitle) {
   console.log('Title:', title);
 }
 
-if (drop.encryptedMessage) {
+if (drop.encrypted_message) {
   // Messages use a separate reserved domain from titles. Reusing a GCM nonce
   // with the same key would break confidentiality and authentication.
   const msgIv = deriveChunkIv(dropIv, 0xFFFFFFFE);
-  const encMsg = Buffer.from(drop.encryptedMessage, 'base64url');
+  const encMsg = Buffer.from(drop.encrypted_message, 'base64url');
   const msgDec = crypto.createDecipheriv('aes-256-gcm', keyBuffer, msgIv);
   msgDec.setAuthTag(encMsg.slice(-16));
   const message = Buffer.concat([
@@ -545,7 +717,7 @@ for (const file of drop.files) {
 
   // Decrypt filename (reserved chunk index 0xFFFFFFFF)
   const filenameIv = deriveChunkIv(fileIv, 0xFFFFFFFF);
-  const encryptedName = Buffer.from(file.encryptedName, 'base64url');
+  const encryptedName = Buffer.from(file.encrypted_name, 'base64url');
   const decipher = crypto.createDecipheriv('aes-256-gcm', keyBuffer, filenameIv);
   decipher.setAuthTag(encryptedName.slice(-16));
   const filename = Buffer.concat([
@@ -554,16 +726,16 @@ for (const file of drop.files) {
   ]).toString('utf8');
 
   // Fetch the encrypted file using the presigned URL
-  const downloadUrl = downloadUrls[file.id];
+  const downloadUrl = download_urls[file.id];
   const encryptedData = await fetch(downloadUrl)
     .then(r => r.arrayBuffer())
     .then(ab => Buffer.from(ab));
 
   // Decrypt each chunk
   // Each encrypted chunk = ciphertext + 16-byte GCM auth tag
-  const chunkSize = file.chunkSize || (50 * 1024 * 1024); // from API or 50 MB default
+  const chunkSize = file.chunk_size || (50 * 1024 * 1024); // from API or 50 MB default
   const encryptedChunkSize = chunkSize + 16;
-  const chunkCount = file.chunkCount || Math.ceil(encryptedData.length / encryptedChunkSize);
+  const chunkCount = file.chunk_count || Math.ceil(encryptedData.length / encryptedChunkSize);
   const decryptedChunks = [];
 
   for (let i = 0; i < chunkCount; i++) {
@@ -598,7 +770,7 @@ for (const file of drop.files) {
 
 ## Encrypted Metadata (Zero-Knowledge Custom Data)
 
-The `encryptedMessage` field on a drop lets you attach arbitrary metadata - descriptions, tags, structured JSON, or any other data - encrypted with the same AES-256-GCM key. The server stores only the ciphertext and cannot read it.
+The `encrypted_message` field on a drop lets you attach arbitrary metadata - descriptions, tags, structured JSON, or any other data - encrypted with the same AES-256-GCM key. The server stores only the ciphertext and cannot read it.
 
 This is useful for attaching context to shared files while maintaining zero-knowledge guarantees.
 
@@ -653,9 +825,9 @@ const drop = await fetch('https://anon.li/api/v1/drop', {
   },
   body: JSON.stringify({
     iv: iv.toString('base64url'),
-    encryptedMessage,
-    encryptedTitle,
-    fileCount: 1,
+    encrypted_message: encryptedMessage,
+    encrypted_title: encryptedTitle,
+    file_count: 1,
     expiry: 7
   })
 }).then(r => r.json());
@@ -667,7 +839,7 @@ const drop = await fetch('https://anon.li/api/v1/drop', {
 // After fetching the drop (see Download & Decrypt Workflow above)
 const baseIv = Buffer.from(drop.iv, 'base64url');
 const metaIv = deriveChunkIv(baseIv, 0xFFFFFFFE);
-const encMsg = Buffer.from(drop.encryptedMessage, 'base64url');
+const encMsg = Buffer.from(drop.encrypted_message, 'base64url');
 
 const decipher = crypto.createDecipheriv('aes-256-gcm', keyBuffer, metaIv);
 decipher.setAuthTag(encMsg.slice(-16));
@@ -682,7 +854,7 @@ const metadata = JSON.parse(metadataJson);
 
 ### Why This Is Zero-Knowledge
 
-- The `encryptedMessage` field is encrypted client-side with the same key used for files
+- The `encrypted_message` field is encrypted client-side with the same key used for files
 - The encryption key exists only in the URL fragment, which is never sent to the server
 - The server stores and returns the ciphertext unchanged - it cannot read your metadata
 - You can store any structure: JSON, plain text, binary data (base64-encoded)
@@ -693,11 +865,13 @@ const metadata = JSON.parse(metadataJson);
 
 | Status | Description |
 | :--- | :--- |
-| `400` | Bad Request - Missing required fields or invalid parameters |
-| `401` | Unauthorized - Invalid or missing API key |
-| `402` | Payment Required (`PAYMENT_REQUIRED`) - Plan limit reached (storage quota, file size, expiry, custom key). `error.details.upgrade` names the limit and the suggested plan |
-| `403` | Forbidden - Access denied, drop removed for a policy violation (metadata), or file uploads are banned |
-| `404` | Not Found - Drop doesn't exist, or (for downloads) is disabled, expired, at its download limit, or restricted to recipients without a valid token |
+| `400` | Bad Request (`VALIDATION_ERROR`) - Missing or invalid fields; `error.details` lists each field |
+| `401` | Unauthorized - Invalid or missing API key, or an invalid upload token |
+| `402` | Upgrade Required (`UPGRADE_REQUIRED`) - Plan limit reached (storage quota, file size, expiry, custom key). `error.details.upgrade` names the limit and the suggested plan |
+| `403` | Forbidden - Your team role can't manage the drop, file uploads are banned, or the drop is disabled (see [Download Refusals](#download-refusals)) |
+| `404` | Not Found - The drop or file doesn't exist |
+| `409` | Conflict - The drop is still uploading (`DROP_NOT_READY`) |
+| `410` | Gone - Expired, out of downloads, or removed for a policy violation (see [Download Refusals](#download-refusals)) |
 | `429` | Too Many Requests - Rate limit exceeded |
 | `500` | Internal Server Error |
 

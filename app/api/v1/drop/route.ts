@@ -1,22 +1,25 @@
 /**
- * GET /api/v1/drop - List drops for authenticated user
- * POST /api/v1/drop - Create a new drop (file collection)
+ * GET  /api/v1/drop — list standalone drops
+ * POST /api/v1/drop — create a drop (guests too; the browser encrypts first)
  *
- * CLI-friendly API with client-side E2EE
+ * Authentication: API key or session; POST also accepts guests.
  */
 
-import { apiError, apiList, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
-import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
-import { isOrgScope, type OwnerScope } from "@/lib/auth/ownership"
+import { enforceRateLimit } from "@/lib/api/rate-limit"
+import { paginationQuerySchema, parseJsonBody, parseSearchParams } from "@/lib/api/request"
+import { apiCreated, apiList } from "@/lib/api/response"
+import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
+import { createDropSchema, serializeDropListItem } from "@/lib/api/v1/drop"
+import { isOrgScope } from "@/lib/auth/ownership"
 import { requireTurnstile } from "@/lib/auth/turnstile"
 import { effectiveStorageLimit, getDropLimits } from "@/lib/billing/limits"
 import { getOrgLimitContext } from "@/lib/data/auth"
 import { getUserById } from "@/lib/data/user"
-import { getClientIp, checkRateLimit, rateLimiters } from "@/lib/infra/rate-limit"
+import { ValidationError } from "@/lib/errors"
+import { getClientIp } from "@/lib/infra/rate-limit"
 import { createOwnedDrop } from "@/lib/services/drop/create"
-import { DropService, type DropListItem } from "@/lib/services/drop/service"
+import { DropService } from "@/lib/services/drop/service"
 import { issueUploadToken } from "@/lib/services/drop/upload-token"
-import { createDropApiSchema } from "@/lib/validations/drop"
 
 export const GET = withPolicy(
     {
@@ -26,18 +29,11 @@ export const GET = withPolicy(
         rateLimit: "dropList",
     },
     async (ctx) => {
-        if (!ctx.userId) {
-            return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401)
-        }
-
-        const url = new URL(ctx.request.url)
-        const limit = Math.min(Math.max(parseInt(url.searchParams.get("limit") || "50", 10) || 50, 1), 100)
-        const offset = Math.max(parseInt(url.searchParams.get("offset") || "0", 10) || 0, 0)
-
+        const { limit, offset } = parseSearchParams(ctx.request, paginationQuerySchema)
         const scope = scopeFromContext(ctx)
         const [result, user, orgLimitContext] = await Promise.all([
             DropService.listDrops(scope, { limit, offset }),
-            getUserById(ctx.userId),
+            getUserById(scope.userId),
             isOrgScope(scope) ? getOrgLimitContext(scope.organizationId) : null,
         ])
 
@@ -48,22 +44,11 @@ export const GET = withPolicy(
             orgLimitContext ? limits.maxStorage : effectiveStorageLimit(limits.maxStorage, user?.storageLimit),
         )
 
-        const data = result.drops.map((drop: DropListItem) => ({
-            ...drop,
-            expires_at: drop.expiresAt?.toISOString() || null,
-            created_at: drop.createdAt.toISOString(),
-        }))
-
         return apiList(
-            data,
+            result.drops.map(serializeDropListItem),
             ctx.requestId,
             { total: result.total, limit, offset },
-            {
-                storage: {
-                    used: storageUsed.toString(),
-                    limit: storageLimit.toString(),
-                },
-            },
+            { storage: { used: storageUsed.toString(), limit: storageLimit.toString() } },
         )
     },
 )
@@ -79,61 +64,37 @@ export const POST = withPolicy(
         rateLimitIdentifier: async (ctx) => ctx.userId ?? (await getClientIp()),
     },
     async (ctx) => {
-        const body = await ctx.request.json().catch(() => null)
-        const validation = createDropApiSchema.safeParse(body)
-
-        if (!validation.success) {
-            return apiError(
-                "Validation failed",
-                ErrorCodes.VALIDATION_ERROR,
-                ctx.requestId,
-                400,
-                zodErrorToDetails(validation.error),
-            )
-        }
-
-        const { ownerKey, turnstileToken, ...dropInput } = validation.data
-        const scope: OwnerScope | null = ctx.userId ? scopeFromContext(ctx) : null
+        const { ownerKey, turnstileToken, ...dropInput } = await parseJsonBody(ctx.request, createDropSchema)
 
         if (!ctx.userId) {
+            // Guests cannot persist vault-wrapped owner keys.
+            if (ownerKey) {
+                throw ValidationError.field("owner_key", "Owner keys are only available for authenticated drops")
+            }
             await requireTurnstile(turnstileToken)
             // Per-IP daily ceiling for anonymous drops, on top of the hourly
-            // dropCreate burst limit — bounds anonymous bandwidth cost/abuse.
-            // Anonymous storage allocation fails closed when Redis is
-            // unavailable; otherwise an outage would remove the only daily
-            // bandwidth ceiling and allow unbounded guest R2 writes.
-            const guestLimited = await checkRateLimit(rateLimiters.dropCreateGuest, await getClientIp(), true)
+            // dropCreate burst limit. It fails closed: an outage must not
+            // remove the only daily bound on guest storage writes.
+            const guestLimited = await enforceRateLimit(ctx, "dropCreateGuest", await getClientIp())
             if (guestLimited) return guestLimited
         }
 
-        // Guests cannot persist vault-wrapped owner keys.
-        if (!ctx.userId && ownerKey) {
-            return apiError(
-                "Owner keys are only available for authenticated drops",
-                ErrorCodes.VALIDATION_ERROR,
-                ctx.requestId,
-                400,
-            )
-        }
-
-        const result = scope
-            ? await createOwnedDrop(scope, dropInput, ownerKey)
+        const result = ctx.userId
+            ? await createOwnedDrop(scopeFromContext(ctx), dropInput, ownerKey)
             : await DropService.createDrop(null, dropInput)
 
         // Guests receive an upload capability bound to this drop. The raw token
         // is shown once; only its SHA-256 is stored server-side.
         const uploadToken = ctx.userId ? null : await issueUploadToken(result.dropId)
 
-        return withNoStore(
-            apiSuccess(
-                {
-                    drop_id: result.dropId,
-                    expires_at: result.expiresAt?.toISOString() || null,
-                    owner_key_stored: Boolean(ownerKey && ctx.userId),
-                    upload_token: uploadToken,
-                },
-                ctx.requestId,
-            ),
+        return apiCreated(
+            {
+                drop_id: result.dropId,
+                expires_at: result.expiresAt?.toISOString() ?? null,
+                owner_key_stored: Boolean(ownerKey && ctx.userId),
+                upload_token: uploadToken,
+            },
+            ctx.requestId,
         )
     },
 )

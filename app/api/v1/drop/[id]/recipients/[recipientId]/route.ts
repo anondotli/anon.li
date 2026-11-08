@@ -1,12 +1,13 @@
 /**
- * DELETE /api/v1/drop/[id]/recipients/[recipientId]
- * Revoke a single recipient's future access (owner only). Idempotent. Cannot
- * un-share data the recipient already downloaded.
+ * DELETE /api/v1/drop/:id/recipients/:recipientId — revoke a recipient (owner)
+ *
+ * Revocation stops future downloads with that recipient's token; it can't
+ * take back files already downloaded. Idempotent. The recipient stays in the
+ * list with `revoked_at` set, so the answer is { id, revoked: true }.
  */
 
-import { NextResponse } from "next/server"
-
-import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { apiSuccess } from "@/lib/api/response"
+import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
 import { DropService } from "@/lib/services/drop/service"
 
 interface RouteParams {
@@ -24,6 +25,6 @@ export const DELETE = withPolicy<RouteParams>(
     async (ctx, routeContext) => {
         const { id: dropId, recipientId } = await routeContext.params
         await DropService.revokeRecipient(scopeFromContext(ctx), dropId, recipientId)
-        return NextResponse.json({ success: true })
+        return apiSuccess({ id: recipientId, revoked: true }, ctx.requestId)
     },
 )

@@ -187,7 +187,7 @@ describe("useDropUpload abandoned-upload cleanup", () => {
                 "/api/v1/drop/auth-drop-1/file/auth-file-1",
                 expect.objectContaining({
                     method: "DELETE",
-                    body: JSON.stringify({ s3UploadId: "auth-multipart-1" }),
+                    body: JSON.stringify({ upload_id: "auth-multipart-1" }),
                 }),
             ),
         )

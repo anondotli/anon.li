@@ -1,7 +1,7 @@
 import "server-only"
 
 import { isWithinScope, type OwnerScope } from "@/lib/auth/ownership"
-import { NotFoundError, UnauthorizedError } from "@/lib/errors"
+import { ForbiddenError, NotFoundError } from "@/lib/errors"
 import { abortMultipartUpload, deleteObject } from "@/lib/infra/storage"
 import { prisma } from "@/lib/prisma"
 import { deletePendingDropFileAndReleaseQuota } from "@/lib/services/drop/storage"
@@ -26,12 +26,13 @@ export async function abortFileUpload(
     const file = await prisma.dropFile.findUnique({ where: { id: fileId }, include: { drop: true } })
     if (!file) return
     if (file.drop.id !== dropId) throw new NotFoundError("File not found")
-    if (file.s3UploadId && s3UploadId !== file.s3UploadId) throw new UnauthorizedError("Unauthorized upload ID")
+    if (file.s3UploadId && s3UploadId !== file.s3UploadId)
+        throw new ForbiddenError("Upload ID does not match this file")
 
     const allowed = scope
         ? isWithinScope(file.drop, scope)
         : file.drop.userId === null && file.drop.organizationId === null
-    if (!allowed) throw new UnauthorizedError()
+    if (!allowed) throw new ForbiddenError("Not allowed to abort this upload")
 
     // Claim the still-pending row before touching storage. A finalizer that
     // already marked the file complete wins atomically.

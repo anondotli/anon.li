@@ -1,13 +1,18 @@
 import "client-only"
 
+import { readApiData } from "@/lib/api/client"
 import { pMapLimit } from "@/lib/async-utils"
 import { CryptoConfig, calculateEncryptedSize, cryptoService } from "@/lib/crypto/service.client"
 import { uploadChunk } from "@/lib/drop/api.client"
 import {
+    finishDropBody,
     parseProvisionedFileResponse,
     parseUploadTargetResponse,
+    provisionFileBody,
+    type FileToProvision,
+    type FinishedFile,
     type ProvisionedFileResponse,
-} from "@/lib/drop/upload-response.client"
+} from "@/lib/drop/upload-wire.client"
 
 export type SelectedFormFile = {
     fieldId: string
@@ -87,19 +92,15 @@ export async function uploadFormAttachments({
         signal,
     })
 
-    if (!tokenResponse.ok) {
-        const body = await tokenResponse.json().catch(() => ({}))
-        throw new Error(readErrorMessage(body, `Unable to prepare file upload (${tokenResponse.status})`))
-    }
-
-    const tokenBody: unknown = await tokenResponse.json().catch(() => null)
-    const { dropId, uploadToken } = parseUploadTargetResponse(tokenBody)
+    const { dropId, uploadToken } = parseUploadTargetResponse(
+        await readApiData(tokenResponse, "Unable to prepare file upload"),
+    )
 
     const totalChunks = files.reduce((sum, { file }) => sum + CryptoConfig.getChunkParams(file.size).chunkCount, 0)
     let uploadedChunks = 0
     const activeUploads: { fileId: string; s3UploadId: string }[] = []
     const uploadedFiles: UploadedFormFile[] = []
-    const finishRecords: { fileId: string; chunks: { chunkIndex: number; etag: string }[] }[] = []
+    const finishRecords: FinishedFile[] = []
 
     try {
         for (let fileIndex = 0; fileIndex < files.length; fileIndex++) {
@@ -226,15 +227,7 @@ export async function revokeFormAttachmentUpload(formId: string, uploadToken: st
 async function addFileToFormDrop(
     dropId: string,
     uploadToken: string,
-    input: {
-        size: number
-        formFieldId: string
-        encryptedName: string
-        iv: string
-        mimeType: string
-        chunkCount: number
-        chunkSize: number
-    },
+    input: FileToProvision & { formFieldId: string },
     signal: AbortSignal,
 ): Promise<ProvisionedFileResponse> {
     const response = await fetch(`/api/v1/drop/${dropId}/file`, {
@@ -244,18 +237,16 @@ async function addFileToFormDrop(
             "Content-Type": "application/json",
             "X-Upload-Token": uploadToken,
         },
-        body: JSON.stringify(input),
+        body: JSON.stringify(provisionFileBody(input)),
         signal,
     })
-    const body: unknown = await response.json().catch(() => null)
-    if (!response.ok) throw new Error(readErrorMessage(body, `Unable to upload file (${response.status})`))
-    return parseProvisionedFileResponse(body, input.chunkCount)
+    return parseProvisionedFileResponse(await readApiData(response, "Unable to upload file"), input.chunkCount)
 }
 
 async function finishFormDrop(
     dropId: string,
     uploadToken: string,
-    files: { fileId: string; chunks: { chunkIndex: number; etag: string }[] }[],
+    files: FinishedFile[],
     signal: AbortSignal,
 ): Promise<void> {
     const response = await fetch(`/api/v1/drop/${dropId}?action=finish`, {
@@ -265,13 +256,10 @@ async function finishFormDrop(
             "Content-Type": "application/json",
             "X-Upload-Token": uploadToken,
         },
-        body: JSON.stringify({ files }),
+        body: JSON.stringify(finishDropBody(files)),
         signal,
     })
-    if (!response.ok) {
-        const body = await response.json().catch(() => ({}))
-        throw new Error(readErrorMessage(body, `Unable to finalize file upload (${response.status})`))
-    }
+    await readApiData(response, "Unable to finalize file upload")
 }
 
 async function abortFormFileUpload(
@@ -287,15 +275,6 @@ async function abortFormFileUpload(
             "Content-Type": "application/json",
             "X-Upload-Token": uploadToken,
         },
-        body: JSON.stringify({ s3UploadId }),
+        body: JSON.stringify({ upload_id: s3UploadId }),
     }).catch(() => undefined)
-}
-
-function readErrorMessage(body: unknown, fallback: string): string {
-    if (body && typeof body === "object") {
-        const maybe = body as { error?: { message?: string } | string }
-        if (typeof maybe.error === "string") return maybe.error
-        if (maybe.error?.message) return maybe.error.message
-    }
-    return fallback
 }

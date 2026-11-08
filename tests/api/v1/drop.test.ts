@@ -72,7 +72,6 @@ vi.mock("@/lib/services/drop/service", () => ({
 
 vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit: vi.fn().mockResolvedValue(null),
-    checkRateLimit: vi.fn().mockResolvedValue(null),
     getClientIp: vi.fn().mockResolvedValue("127.0.0.1"),
     rateLimiters: { dropCreateGuest: {} },
     monthlyApiLimiters: {
@@ -212,8 +211,8 @@ describe("POST /api/v1/drop validation", () => {
 
         const body = {
             iv: "1234567890123456", // 16 chars
-            fileCount: 1,
-            customKey: true,
+            file_count: 1,
+            custom_key: true,
             // Missing salt, key, iv
         }
 
@@ -250,11 +249,11 @@ describe("POST /api/v1/drop validation", () => {
 
         const body = {
             iv: "1234567890123456",
-            fileCount: 1,
-            customKey: true,
+            file_count: 1,
+            custom_key: true,
             salt: "a".repeat(43),
-            customKeyData: "a".repeat(79), // ~79 chars for password-encrypted key (base64url)
-            customKeyIv: "1234567890123456",
+            custom_key_data: "a".repeat(79), // ~79 chars for password-encrypted key (base64url)
+            custom_key_iv: "1234567890123456",
         }
 
         const request = new Request("http://localhost/api/v1/drop", {
@@ -264,7 +263,7 @@ describe("POST /api/v1/drop validation", () => {
         })
 
         const response = await POST(request)
-        expect(response.status).toBe(200)
+        expect(response.status).toBe(201)
         expect(mockCreateDrop).toHaveBeenCalled()
     })
 
@@ -284,8 +283,8 @@ describe("POST /api/v1/drop validation", () => {
 
         const body = {
             iv: "1234567890123456",
-            fileCount: 1,
-            customKey: false,
+            file_count: 1,
+            custom_key: false,
         }
 
         const request = new Request("http://localhost/api/v1/drop", {
@@ -295,7 +294,24 @@ describe("POST /api/v1/drop validation", () => {
         })
 
         const response = await POST(request)
-        expect(response.status).toBe(200)
+        expect(response.status).toBe(201)
+        expect((await response.json()).data).toMatchObject({ drop_id: "drop-public", upload_token: null })
+    })
+
+    it("rejects the old camelCase field names", async () => {
+        const { POST } = await import("@/app/api/v1/drop/route")
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
+
+        const response = await POST(
+            new Request("http://localhost/api/v1/drop", {
+                method: "POST",
+                body: JSON.stringify({ iv: "1234567890123456", fileCount: 1 }),
+                headers: { Origin: validUrl },
+            }),
+        )
+
+        expect(response.status).toBe(400)
+        expect((await response.json()).error.message).toBe("Validation failed")
     })
 
     it("should fail if encryptedTitle is too long", async () => {
@@ -308,8 +324,8 @@ describe("POST /api/v1/drop validation", () => {
 
         const body = {
             iv: "1234567890123456",
-            fileCount: 1,
-            encryptedTitle: "a".repeat(1025), // 1024 limit
+            file_count: 1,
+            encrypted_title: "a".repeat(1025), // 1024 limit
         }
 
         const request = new Request("http://localhost/api/v1/drop", {
@@ -323,25 +339,29 @@ describe("POST /api/v1/drop validation", () => {
 
         const data = await response.json()
         expect(data.error.message).toBe("Validation failed")
-        expect(data.error.details.some((d: { field: string }) => d.field === "encryptedTitle")).toBe(true)
+        expect(data.error.details.some((d: { field: string }) => d.field === "encrypted_title")).toBe(true)
     })
 
     it("fails closed when the guest allocation limiter is unavailable", async () => {
         const { POST } = await import("@/app/api/v1/drop/route")
-        const { checkRateLimit } = await import("@/lib/infra/rate-limit")
+        const { rateLimit } = await import("@/lib/infra/rate-limit")
         const { DropService } = await import("@/lib/services/drop/service")
 
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
-        ;(checkRateLimit as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
-            Response.json({ error: "Service temporarily unavailable" }, { status: 503 }),
+        // rateLimit() fails closed for dropCreateGuest (FAIL_CLOSED_LIMITERS):
+        // with Redis down it answers 503 instead of letting the guest through.
+        ;(rateLimit as unknown as ReturnType<typeof vi.fn>).mockImplementation(async (key: string) =>
+            key === "dropCreateGuest"
+                ? Response.json({ error: "Service temporarily unavailable" }, { status: 503 })
+                : null,
         )
 
         const request = new Request("http://localhost/api/v1/drop", {
             method: "POST",
             body: JSON.stringify({
                 iv: "1234567890123456",
-                fileCount: 1,
-                turnstileToken: "verified-token",
+                file_count: 1,
+                turnstile_token: "verified-token",
             }),
             headers: { Origin: validUrl },
         })
@@ -349,7 +369,8 @@ describe("POST /api/v1/drop validation", () => {
         const response = await POST(request)
 
         expect(response.status).toBe(503)
-        expect(checkRateLimit).toHaveBeenCalledWith(expect.anything(), "127.0.0.1", true)
+        expect((await response.json()).error.code).toBe("SERVICE_UNAVAILABLE")
+        expect(rateLimit).toHaveBeenCalledWith("dropCreateGuest", "127.0.0.1")
         expect(DropService.createDrop).not.toHaveBeenCalled()
     })
 })

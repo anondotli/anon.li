@@ -1,26 +1,22 @@
 /**
- * POST /api/v1/drop/[id]/download
- * Record a download and get signed URLs for all files
+ * POST /api/v1/drop/:id/download — spend one download and get a URL per file
+ *
+ * Downloading every file this way spends one download for the whole drop;
+ * fetching files one by one (GET /drop/:id/file/:fileId) spends one each.
+ *
+ * Authentication: none (the decryption key never reaches the server).
+ * Recipient-restricted drops need the recipient's token in X-Drop-Recipient.
  */
 
-import { NextResponse } from "next/server"
-
-import { apiError, ErrorCodes } from "@/lib/api/response"
+import { apiSuccess } from "@/lib/api/response"
 import { withPolicy } from "@/lib/api/route-policy"
-import type { DropUnavailableReason } from "@/lib/drop/availability"
+import { DropUnavailableError } from "@/lib/drop/availability"
 import { getClientIp } from "@/lib/infra/rate-limit"
 import { downloadWholeDrop } from "@/lib/services/drop/download"
 import { recordAccessEvent } from "@/lib/services/drop/recipient"
 
 interface RouteParams {
     params: Promise<{ id: string }>
-}
-
-/** Every refusal is a 404; only these reasons are worded specifically. */
-const REFUSAL_MESSAGES: Partial<Record<DropUnavailableReason, string>> = {
-    missing: "Drop not found",
-    expired: "This drop has expired.",
-    limit_reached: "Download limit reached.",
 }
 
 export const POST = withPolicy<RouteParams>(
@@ -36,10 +32,7 @@ export const POST = withPolicy<RouteParams>(
         const recipientToken =
             ctx.request.headers.get("x-drop-recipient") ?? new URL(ctx.request.url).searchParams.get("r")
         const download = await downloadWholeDrop(dropId, recipientToken)
-        if (!download.ok) {
-            const message = REFUSAL_MESSAGES[download.reason] ?? "This drop is not available."
-            return apiError(message, ErrorCodes.NOT_FOUND, ctx.requestId, 404)
-        }
+        if (!download.ok) throw new DropUnavailableError(download.reason)
 
         // Owner-facing access log: one event for the whole-drop (ZIP) download.
         void recordAccessEvent({
@@ -50,14 +43,9 @@ export const POST = withPolicy<RouteParams>(
             userAgent: ctx.request.headers.get("user-agent"),
         })
 
-        return NextResponse.json(
-            { success: true, downloadUrls: download.downloadUrls },
-            {
-                headers: {
-                    "Cache-Control": "no-store, max-age=0",
-                    "Referrer-Policy": "no-referrer",
-                },
-            },
-        )
+        const response = apiSuccess({ download_urls: download.downloadUrls }, ctx.requestId)
+        response.headers.set("Cache-Control", "no-store, max-age=0")
+        response.headers.set("Referrer-Policy", "no-referrer")
+        return response
     },
 )

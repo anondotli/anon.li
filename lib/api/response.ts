@@ -131,6 +131,13 @@ export const ErrorCodes = {
     // …or vault setup was retried after it already succeeded (treat as done).
     VAULT_ALREADY_CONFIGURED: "VAULT_ALREADY_CONFIGURED",
     GONE: "GONE",
+    // Drop and Form availability, one code per refusal reason
+    // (lib/drop/availability.ts maps each Drop reason to its status).
+    DROP_NOT_READY: "DROP_NOT_READY",
+    DROP_DISABLED: "DROP_DISABLED",
+    DROP_EXPIRED: "DROP_EXPIRED",
+    DOWNLOAD_LIMIT_REACHED: "DOWNLOAD_LIMIT_REACHED",
+    TAKEN_DOWN: "TAKEN_DOWN",
     RATE_LIMITED: "RATE_LIMITED",
 
     // 5xx Server Errors

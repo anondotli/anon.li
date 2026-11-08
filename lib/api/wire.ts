@@ -24,7 +24,7 @@ type CamelCase<S extends string> = S extends `${infer Head}_${infer Next}${infer
 export type SnakeKeys<T> = { [K in keyof T as K extends string ? SnakeCase<K> : K]: T[K] }
 export type CamelKeys<T> = { [K in keyof T as K extends string ? CamelCase<K> : K]: T[K] }
 
-function toSnakeCase(key: string): string {
+export function toSnakeCase(key: string): string {
     return key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)
 }
 

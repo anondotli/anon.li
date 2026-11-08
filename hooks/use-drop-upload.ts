@@ -121,9 +121,7 @@ async function discardUnfinalizedUpload({
             return fetch(`/api/v1/drop/${upload.dropId}/file/${upload.fileId}`, {
                 method: "DELETE",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    s3UploadId: upload.s3UploadId,
-                }),
+                body: JSON.stringify({ upload_id: upload.s3UploadId }),
                 credentials: "include",
             }).catch(() => {
                 // Ignore errors - best effort cleanup

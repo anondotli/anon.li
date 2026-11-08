@@ -164,7 +164,8 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
 
         expect(response.status).toBe(200)
         expect(response.headers.get("location")).toBeNull()
-        await expect(response.json()).resolves.toEqual({ url: "https://r2.example/file" })
+        expect(response.headers.get("referrer-policy")).toBe("no-referrer")
+        await expect(response.json()).resolves.toMatchObject({ data: { url: "https://r2.example/file" } })
     })
 
     it("counts a Range request on a download-limited drop (no Range bypass)", async () => {
@@ -278,8 +279,10 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
         )
 
         expect(DropService.consumeDownload).toHaveBeenCalledWith("drop-123", "recipient-123")
-        expect(response.status).toBe(404)
-        await expect(response.text()).resolves.not.toContain("https://r2.example/file")
+        expect(response.status).toBe(410)
+        const body = await response.text()
+        expect(body).not.toContain("https://r2.example/file")
+        expect(JSON.parse(body).error).toEqual({ message: "Download limit reached.", code: "DOWNLOAD_LIMIT_REACHED" })
     })
 
     it("does not consume either allowance when presigning fails", async () => {
@@ -366,7 +369,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         const response = await DELETE(
             new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
                 method: "DELETE",
-                body: JSON.stringify({ s3UploadId: "upload-123" }),
+                body: JSON.stringify({ upload_id: "upload-123" }),
                 headers: {
                     origin: "http://localhost",
                     "content-type": "application/json",
@@ -376,7 +379,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         )
 
         expect(response.status).toBe(200)
-        await expect(response.json()).resolves.toEqual({ success: true })
+        await expect(response.json()).resolves.toMatchObject({ data: { id: "file-123", deleted: true } })
         expect(deletePendingDropFileAndReleaseQuota).toHaveBeenCalledWith("file-123")
         expect(abortMultipartUpload).toHaveBeenCalledWith("claimed-key", "claimed-upload")
         expect(deleteObject).toHaveBeenCalledWith("claimed-key")
@@ -401,7 +404,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         const response = await DELETE(
             new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
                 method: "DELETE",
-                body: JSON.stringify({ s3UploadId: "upload-123" }),
+                body: JSON.stringify({ upload_id: "upload-123" }),
                 headers: {
                     origin: "http://localhost",
                     "content-type": "application/json",
@@ -437,7 +440,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         const response = await DELETE(
             new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
                 method: "DELETE",
-                body: JSON.stringify({ s3UploadId: "upload-123" }),
+                body: JSON.stringify({ upload_id: "upload-123" }),
                 headers: {
                     origin: "http://localhost",
                     "content-type": "application/json",
@@ -482,7 +485,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         const response = await DELETE(
             new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
                 method: "DELETE",
-                body: JSON.stringify({ s3UploadId: "upload-123" }),
+                body: JSON.stringify({ upload_id: "upload-123" }),
                 headers: {
                     authorization: "Bearer ak_org-key",
                     "content-type": "application/json",
@@ -491,9 +494,9 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
             { params: Promise.resolve({ id: "drop-123", fileId: "file-123" }) },
         )
 
-        expect(response.status).toBe(401)
+        expect(response.status).toBe(403)
         await expect(response.json()).resolves.toMatchObject({
-            error: { message: "Unauthorized", code: "UNAUTHORIZED" },
+            error: { message: "Not allowed to abort this upload", code: "FORBIDDEN" },
             meta: { request_id: expect.any(String) },
         })
         expect(deletePendingDropFileAndReleaseQuota).not.toHaveBeenCalled()
@@ -532,7 +535,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         const response = await DELETE(
             new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
                 method: "DELETE",
-                body: JSON.stringify({ s3UploadId: "upload-123" }),
+                body: JSON.stringify({ upload_id: "upload-123" }),
                 headers: {
                     origin: "http://localhost",
                     "content-type": "application/json",
@@ -542,7 +545,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         )
 
         expect(response.status).toBe(200)
-        await expect(response.json()).resolves.toEqual({ success: true })
+        await expect(response.json()).resolves.toMatchObject({ data: { id: "file-123", deleted: true } })
         expect(deletePendingDropFileAndReleaseQuota).toHaveBeenCalledWith("file-123")
         expect(abortMultipartUpload).toHaveBeenCalledWith("claimed-org-key", "claimed-upload")
         expect(deleteObject).toHaveBeenCalledWith("claimed-org-key")
@@ -559,7 +562,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
 
         const request = new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
             method: "DELETE",
-            body: JSON.stringify({ s3UploadId: "upload-123" }),
+            body: JSON.stringify({ upload_id: "upload-123" }),
             headers: {
                 origin: "http://localhost",
                 "content-type": "application/json",
@@ -584,7 +587,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         const response = await DELETE(
             new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
                 method: "DELETE",
-                body: JSON.stringify({ s3UploadId: "upload-123" }),
+                body: JSON.stringify({ upload_id: "upload-123" }),
                 headers: {
                     origin: "http://localhost",
                     "content-type": "application/json",

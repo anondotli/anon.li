@@ -67,7 +67,7 @@ describe("/api/v1/drop/[id] standalone-only mutations", () => {
             routeContext,
         )
         expect(response.status).toBe(200)
-        await expect(response.json()).resolves.toEqual({ success: true, disabled: true })
+        await expect(response.json()).resolves.toMatchObject({ data: { id: "drop-1", disabled: true } })
         expect(toggleDrop).toHaveBeenCalledWith("drop-1", personal, { standaloneOnly: true })
     })
 })

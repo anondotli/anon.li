@@ -116,7 +116,7 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
         })
     })
 
-    it("should fail if chunkCount exceeds 10000", async () => {
+    it("should fail if chunk_count exceeds 10000", async () => {
         const { POST } = await import("@/app/api/v1/drop/[id]/file/route")
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
 
@@ -124,21 +124,20 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
             method: "POST",
             body: JSON.stringify({
                 size: 1000,
-                encryptedName: "test",
+                encrypted_name: "test",
                 iv: "1234567890123456",
-                mimeType: "text/plain",
-                chunkCount: 10001, // Over limit
-                chunkSize: 100,
+                mime_type: "text/plain",
+                chunk_count: 10001, // Over limit
+                chunk_size: 100,
             }),
         })
 
         const response = await POST(request, { params: Promise.resolve({ id: "drop-123" }) })
 
         expect(response.status).toBe(400)
-        expect((await response.json()).error).toMatchObject({
-            message: "Invalid request body",
-            code: "VALIDATION_ERROR",
-        })
+        const error = (await response.json()).error
+        expect(error).toMatchObject({ message: "Validation failed", code: "VALIDATION_ERROR" })
+        expect(error.details.map((detail: { field: string }) => detail.field)).toContain("chunk_count")
     })
 
     it("validates CSRF for session-authenticated file mutations", async () => {
@@ -149,11 +148,11 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
             method: "POST",
             body: JSON.stringify({
                 size: 1000,
-                encryptedName: "test",
+                encrypted_name: "test",
                 iv: "1234567890123456",
-                mimeType: "text/plain",
-                chunkCount: 10001,
-                chunkSize: 100,
+                mime_type: "text/plain",
+                chunk_count: 10001,
+                chunk_size: 100,
             }),
             headers: { "content-type": "application/json", origin: "http://localhost" },
         })
@@ -178,18 +177,19 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
             method: "POST",
             body: JSON.stringify({
                 size: 104857632, // Encrypted size for 100MB original file size (100MB + 2 * 16 bytes auth tag)
-                encryptedName: "test",
+                encrypted_name: "test",
                 iv: "1234567890123456",
-                mimeType: "text/plain",
-                chunkCount: 2,
-                chunkSize: 52428800, // 50MB (MIN_CHUNK_SIZE)
+                mime_type: "text/plain",
+                chunk_count: 2,
+                chunk_size: 52428800, // 50MB (MIN_CHUNK_SIZE)
             }),
             headers: { "content-type": "application/json", origin: "http://localhost" },
         })
 
         const response = await POST(request, { params: Promise.resolve({ id: "drop-123" }) })
 
-        expect(response.status).not.toBe(400) // Should not fail schema validation
+        expect(response.status).toBe(201)
+        expect((await response.json()).data).toMatchObject({ file_id: "test-file-id", upload_id: "test-upload-id" })
         expect(buildMultipartUploadParts).toHaveBeenCalledWith(104857632, 52428800, 2)
         expect(getChunkPresignedUrls).toHaveBeenCalledWith("test-key", "test-upload-id", [
             { partNumber: 1, contentLength: 52428816 },
@@ -216,11 +216,11 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
                 method: "POST",
                 body: JSON.stringify({
                     size: 104857632,
-                    encryptedName: "test",
+                    encrypted_name: "test",
                     iv: "1234567890123456",
-                    mimeType: "text/plain",
-                    chunkCount: 2,
-                    chunkSize: 52428800,
+                    mime_type: "text/plain",
+                    chunk_count: 2,
+                    chunk_size: 52428800,
                 }),
                 headers: { "content-type": "application/json", origin: "http://localhost" },
             }),

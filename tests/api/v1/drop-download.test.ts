@@ -6,21 +6,13 @@ const consumeDownload = vi.fn()
 const recordAccessEvent = vi.fn()
 const getPresignedDownloadUrl = vi.fn()
 
-interface TestRouteContext {
-    params: Promise<{ id: string }>
-}
-
-interface TestPolicyContext {
-    request: Request
-    requestId: string
-}
-
-type TestHandler = (context: TestPolicyContext, routeContext: TestRouteContext) => Promise<Response>
-
-vi.mock("@/lib/api/route-policy", () => ({
-    withPolicy: (_policy: unknown, handler: TestHandler) => (request: Request, routeContext: TestRouteContext) =>
-        handler({ request, requestId: "req_test" }, routeContext),
-}))
+vi.mock("@/lib/api/route-policy", async () =>
+    (await import("@/tests/helpers/route-policy")).fakeRoutePolicy(() => ({
+        userId: null,
+        organizationId: null,
+        orgRole: null,
+    })),
+)
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {
@@ -83,9 +75,9 @@ describe("POST /api/v1/drop/[id]/download", () => {
             { params: Promise.resolve({ id: "drop-123" }) },
         )
 
-        expect(response.status).toBe(404)
+        expect(response.status).toBe(410)
         await expect(response.json()).resolves.toEqual({
-            error: { message: "Download limit reached.", code: "NOT_FOUND" },
+            error: { message: "Download limit reached.", code: "DOWNLOAD_LIMIT_REACHED" },
             meta: { request_id: "req_test" },
         })
     })
@@ -101,6 +93,9 @@ describe("POST /api/v1/drop/[id]/download", () => {
         )
 
         expect(response.status).toBe(200)
+        await expect(response.json()).resolves.toMatchObject({
+            data: { download_urls: { "file-1": expect.any(String), "file-2": expect.any(String) } },
+        })
         expect(getPresignedDownloadUrl).toHaveBeenCalledTimes(2)
         expect(consumeDownload).toHaveBeenCalledWith("drop-123", "recipient-123")
         expect(getPresignedDownloadUrl.mock.invocationCallOrder[1]).toBeLessThan(
@@ -114,15 +109,15 @@ describe("POST /api/v1/drop/[id]/download", () => {
             .mockResolvedValueOnce("https://r2.example/d/fi/file-1")
             .mockRejectedValueOnce(new Error("R2 signing failed"))
 
-        await expect(
-            POST(
-                new Request("http://localhost/api/v1/drop/drop-123/download", {
-                    method: "POST",
-                    headers: { "X-Drop-Recipient": "recipient-secret" },
-                }),
-                { params: Promise.resolve({ id: "drop-123" }) },
-            ),
-        ).rejects.toThrow("R2 signing failed")
+        const response = await POST(
+            new Request("http://localhost/api/v1/drop/drop-123/download", {
+                method: "POST",
+                headers: { "X-Drop-Recipient": "recipient-secret" },
+            }),
+            { params: Promise.resolve({ id: "drop-123" }) },
+        )
+
+        expect(response.status).toBe(500)
 
         expect(consumeDownload).not.toHaveBeenCalled()
     })
@@ -139,9 +134,9 @@ describe("POST /api/v1/drop/[id]/download", () => {
             { params: Promise.resolve({ id: "drop-123" }) },
         )
 
-        expect(response.status).toBe(404)
+        expect(response.status).toBe(410)
         const body = (await response.json()) as Record<string, unknown>
-        expect(body.downloadUrls).toBeUndefined()
+        expect(body.data).toBeUndefined()
     })
 
     it("still records download statistics for an unlimited anonymous drop", async () => {
@@ -170,7 +165,8 @@ describe("POST /api/v1/drop/[id]/download", () => {
             params: Promise.resolve({ id: "drop-123" }),
         })
 
-        expect(response.status).toBe(404)
+        expect(response.status).toBe(409)
+        await expect(response.json()).resolves.toMatchObject({ error: { code: "DROP_NOT_READY" } })
         expect(getPresignedDownloadUrl).not.toHaveBeenCalled()
         expect(consumeDownload).not.toHaveBeenCalled()
     })
@@ -187,7 +183,7 @@ describe("POST /api/v1/drop/[id]/download", () => {
             params: Promise.resolve({ id: "drop-123" }),
         })
 
-        expect(response.status).toBe(404)
+        expect(response.status).toBe(409)
         expect(getPresignedDownloadUrl).not.toHaveBeenCalled()
     })
 })

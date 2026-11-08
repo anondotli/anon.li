@@ -4,9 +4,10 @@ import { MAX_DROP_PLAINTEXT_FILE_SIZE, MIN_CHUNK_SIZE } from "@/lib/constants"
 import { calculateEncryptedSize, CryptoConfig } from "@/lib/crypto/service.client"
 import { encryptedStorageLimit } from "@/lib/drop/size"
 import { validateFileSize } from "@/lib/drop/utils"
-import { addFileApiSchema } from "@/lib/validations/drop"
+import { addFileActionSchema } from "@/lib/validations/drop"
 
 const baseInput = {
+    dropId: "drop-1",
     encryptedName: "encrypted-name",
     iv: "1234567890123456",
     mimeType: "application/octet-stream",
@@ -19,7 +20,7 @@ describe("Drop plaintext and ciphertext limits", () => {
         const storageLimit = encryptedStorageLimit(BigInt(MAX_DROP_PLAINTEXT_FILE_SIZE), 50)
 
         expect(
-            addFileApiSchema.safeParse({
+            addFileActionSchema.safeParse({
                 ...baseInput,
                 size: encryptedSize,
                 chunkSize,
@@ -44,7 +45,7 @@ describe("Drop plaintext and ciphertext limits", () => {
         const { chunkSize, chunkCount } = CryptoConfig.getChunkParams(plaintextSize)
 
         expect(
-            addFileApiSchema.safeParse({
+            addFileActionSchema.safeParse({
                 ...baseInput,
                 size: calculateEncryptedSize(plaintextSize, chunkSize),
                 chunkSize,

@@ -9,28 +9,18 @@ import {
 } from "@/lib/constants"
 import { plaintextSizeFromEncrypted } from "@/lib/drop/size"
 import { aesGcmIvSchema } from "@/lib/validations/encoding"
+import { addProblems, type FieldProblem } from "@/lib/validations/problems"
 import { vaultGenerationSchema, vaultIdSchema, wrappedDropKeySchema } from "@/lib/vault/validation"
 
-// Shared refinement validators
-function chunkSizeValid(data: { chunkCount: number; chunkSize: number }) {
-    if (data.chunkCount === 1) return true
-    return data.chunkSize >= MIN_MULTIPART_PART_SIZE
-}
+/**
+ * Drop request validation shared by the server actions (camelCase, below)
+ * and the v1 API's snake_case wire schemas (lib/api/v1/drop.ts), which reuse
+ * these field validators and cross-field checks.
+ */
 
-function chunkConsistencyValid(data: { chunkCount: number; chunkSize: number; size: number }) {
-    if (data.chunkCount === 1) return true
-    const encryptedChunkSize = data.chunkSize + AUTH_TAG_SIZE
-    const min = (data.chunkCount - 1) * encryptedChunkSize + (AUTH_TAG_SIZE + 1)
-    const max = data.chunkCount * encryptedChunkSize
-    return data.size >= min && data.size <= max
-}
+// ─── Files ───────────────────────────────────────────────────────────────────
 
-function plaintextSizeValid(data: { chunkCount: number; size: number }) {
-    const plaintextSize = plaintextSizeFromEncrypted(data.size, data.chunkCount)
-    return plaintextSize > 0 && plaintextSize <= MAX_DROP_PLAINTEXT_FILE_SIZE
-}
-
-const fileFields = {
+export const dropFileFields = {
     // `size` is encrypted bytes. The bounded allowance covers at most one
     // 16-byte AES-GCM tag for every protocol-valid part.
     size: z.number().int().positive().max(MAX_DROP_ENCRYPTED_FILE_SIZE),
@@ -52,87 +42,79 @@ const fileFields = {
     chunkSize: z.number().int().positive(),
 }
 
-/**
- * Schema for the API route — dropId comes from path params, not the body.
- * Used by: app/api/v1/drop/[id]/file/route.ts
- */
-export const addFileApiSchema = z
-    .object(fileFields)
-    .extend({
-        formFieldId: z.string().min(1).max(64).optional(),
-    })
-    .strict()
-    .refine(chunkSizeValid, {
-        message: "Chunk size must be at least 5MB for multi-part uploads",
-        path: ["chunkSize"],
-    })
-    .refine(chunkConsistencyValid, {
-        message: "Declared size is inconsistent with chunkCount and chunkSize",
-        path: ["size"],
-    })
-    .refine(plaintextSizeValid, {
-        message: "Plaintext file size exceeds the 250 GiB limit",
-        path: ["size"],
-    })
+/** Whether a declared file's size, part size and part count agree. */
+export function dropFileProblems(file: {
+    size: number
+    chunkCount: number
+    chunkSize: number
+}): FieldProblem<"size" | "chunkSize">[] {
+    const problems: FieldProblem<"size" | "chunkSize">[] = []
+    if (file.chunkCount > 1) {
+        if (file.chunkSize < MIN_MULTIPART_PART_SIZE) {
+            problems.push({ field: "chunkSize", message: "Chunk size must be at least 5MB for multi-part uploads" })
+        }
+        const encryptedChunkSize = file.chunkSize + AUTH_TAG_SIZE
+        const min = (file.chunkCount - 1) * encryptedChunkSize + (AUTH_TAG_SIZE + 1)
+        const max = file.chunkCount * encryptedChunkSize
+        if (file.size < min || file.size > max) {
+            problems.push({
+                field: "size",
+                message: "Declared size is inconsistent with the chunk count and chunk size",
+            })
+        }
+    }
+    const plaintextSize = plaintextSizeFromEncrypted(file.size, file.chunkCount)
+    if (plaintextSize <= 0 || plaintextSize > MAX_DROP_PLAINTEXT_FILE_SIZE) {
+        problems.push({ field: "size", message: "Plaintext file size exceeds the 250 GiB limit" })
+    }
+    return problems
+}
 
-/**
- * Schema for the server action — dropId is included in the request body.
- * Used by: actions/drop.ts
- */
+/** Add a file to a drop from the dashboard. */
 export const addFileActionSchema = z
     .object({
         dropId: z.string().min(1).max(64),
-        ...fileFields,
+        ...dropFileFields,
     })
     .strict()
-    .refine(chunkSizeValid, {
-        message: "Chunk size must be at least 5MB for multi-part uploads",
-        path: ["chunkSize"],
-    })
-    .refine(chunkConsistencyValid, {
-        message: "Declared size is inconsistent with chunkCount and chunkSize",
-        path: ["size"],
-    })
-    .refine(plaintextSizeValid, {
-        message: "Plaintext file size exceeds the 250 GiB limit",
-        path: ["size"],
-    })
+    .superRefine((file, ctx) => addProblems(ctx, dropFileProblems(file)))
+
+// ─── Recipients ──────────────────────────────────────────────────────────────
 
 /**
  * A single drop recipient. The decryption key is never sent here — the server
  * only mints an access token; the client assembles the share link with the key.
  */
-const recipientInputSchema = z
-    .object({
-        email: z.string().email().max(254),
-        label: z.string().max(120).optional(),
-        maxDownloads: z.number().int().positive().max(100_000).optional(),
-        expiresAt: z.string().datetime().optional(),
-    })
-    .strict()
+export const dropRecipientFields = {
+    email: z.email().max(254),
+    label: z.string().max(120).optional(),
+    maxDownloads: z.number().int().positive().max(100_000).optional(),
+    expiresAt: z.iso.datetime().optional(),
+}
 
-/**
- * Add recipients to a drop and/or toggle "restrict downloads to named recipients".
- * Used by: actions/drop.ts and app/api/v1/drop/[id]/recipients/route.ts
- */
+export const MAX_RECIPIENTS_PER_REQUEST = 50
+
+export const NO_RECIPIENT_CHANGE_MESSAGE = "Provide at least one recipient or change the restriction setting"
+
+/** Add recipients to a drop and/or toggle "restrict downloads to named recipients". */
 export const addRecipientsSchema = z
     .object({
         dropId: z.string().min(1),
-        recipients: z.array(recipientInputSchema).max(50).default([]),
+        recipients: z.array(z.object(dropRecipientFields).strict()).max(MAX_RECIPIENTS_PER_REQUEST).default([]),
         restrict: z.boolean().optional(),
         /** Email each new recipient their keyless access link (never carries the key). */
         notify: z.boolean().optional(),
     })
     .strict()
     .refine((d) => d.recipients.length > 0 || d.restrict !== undefined, {
-        message: "Provide at least one recipient or change the restriction setting",
+        message: NO_RECIPIENT_CHANGE_MESSAGE,
         path: ["recipients"],
     })
 
 // ─── Drop creation and completion ────────────────────────────────────────────
 
 /** Encrypted drop metadata, shared by the server action and the REST API. */
-const dropMetadataFields = {
+export const dropMetadataFields = {
     iv: aesGcmIvSchema,
     encryptedTitle: z.string().max(1024).optional(),
     encryptedMessage: z.string().max(4096).optional(),
@@ -147,13 +129,23 @@ const dropMetadataFields = {
     fileCount: z.number().int().min(1).max(50).optional(),
 }
 
-function customKeyComplete(data: { customKey?: boolean; salt?: string; customKeyData?: string; customKeyIv?: string }) {
-    return !data.customKey || (!!data.salt && !!data.customKeyData && !!data.customKeyIv)
+/** A password-protected drop must carry its salt, wrapped key and IV. */
+export function customKeyProblems(drop: {
+    customKey?: boolean
+    salt?: string
+    customKeyData?: string
+    customKeyIv?: string
+}): FieldProblem<"customKey">[] {
+    return drop.customKey && !(drop.salt && drop.customKeyData && drop.customKeyIv)
+        ? [{ field: "customKey", message: "Custom key drops must include salt, encrypted key, and IV" }]
+        : []
 }
 
-const customKeyIssue = {
-    message: "Custom key drops must include salt, encrypted key, and IV",
-    path: ["customKey"],
+/** A drop key wrapped to the creator's vault (or, with orgKeyGeneration, the team's). */
+export const dropOwnerKeyFields = {
+    wrappedKey: wrappedDropKeySchema,
+    vaultId: vaultIdSchema,
+    vaultGeneration: vaultGenerationSchema,
 }
 
 /**
@@ -161,68 +153,39 @@ const customKeyIssue = {
  * key is wrapped to the creator's vault, or to the org vault key at
  * `orgKeyGeneration` for org-context drops. The trusted scope (not
  * `orgKeyGeneration`) decides org ownership.
- * Used by: actions/drop.ts
  */
 export const createDropActionSchema = z
     .object({
         ...dropMetadataFields,
-        wrappedKey: wrappedDropKeySchema,
-        vaultId: vaultIdSchema,
-        vaultGeneration: vaultGenerationSchema,
+        ...dropOwnerKeyFields,
         orgKeyGeneration: z.number().int().positive().optional(),
     })
-    .refine(customKeyComplete, customKeyIssue)
+    .superRefine((drop, ctx) => addProblems(ctx, customKeyProblems(drop)))
 
-/**
- * Create a drop through the REST API. Guests send a Turnstile token and no
- * owner key; signed-in callers may attach one.
- * Used by: app/api/v1/drop/route.ts
- */
-export const createDropApiSchema = z
-    .object({
-        ...dropMetadataFields,
-        turnstileToken: z.string().min(1).max(2048).optional(),
-        ownerKey: z
-            .object({
-                wrappedKey: wrappedDropKeySchema,
-                vaultId: vaultIdSchema,
-                vaultGeneration: vaultGenerationSchema,
-            })
-            .optional(),
-    })
-    .refine(customKeyComplete, customKeyIssue)
+export const MAX_FINISHED_FILES = 50
 
-const finishedFilesSchema = z
-    .array(
-        z
-            .object({
-                fileId: z.string().min(1).max(64),
-                chunks: z
-                    .array(
-                        z
-                            .object({
-                                chunkIndex: z.number().int().min(0),
-                                etag: z.string().min(1).max(256),
-                            })
-                            .strict(),
-                    )
-                    .min(1)
-                    .max(MAX_CHUNKS_PER_FILE),
-            })
-            .strict(),
-    )
-    .min(1)
-    .max(50)
+/** One finished part of a multipart upload: its 0-based index and the ETag storage returned. */
+export const finishedChunkFields = {
+    chunkIndex: z.number().int().min(0),
+    etag: z.string().min(1).max(256),
+}
 
-/**
- * Complete a drop's multipart uploads.
- * Used by: app/api/v1/drop/[id]/route.ts (dropId from the path) and
- * actions/drop.ts (dropId in the body).
- */
-export const finishDropApiSchema = z.object({ files: finishedFilesSchema }).strict()
+export const finishedFileIdSchema = z.string().min(1).max(64)
+
+/** Complete a drop's multipart uploads from the dashboard. */
 export const finishDropActionSchema = z
     .object({
         dropId: z.string().min(1).max(64),
-        files: finishedFilesSchema,
+        files: z
+            .array(
+                z
+                    .object({
+                        fileId: finishedFileIdSchema,
+                        chunks: z.array(z.object(finishedChunkFields).strict()).min(1).max(MAX_CHUNKS_PER_FILE),
+                    })
+                    .strict(),
+            )
+            .min(1)
+            .max(MAX_FINISHED_FILES),
     })
     .strict()

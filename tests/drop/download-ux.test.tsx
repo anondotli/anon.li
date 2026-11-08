@@ -219,10 +219,13 @@ describe("Drop recipient download UX", () => {
         const fetchMock = vi
             .spyOn(globalThis, "fetch")
             .mockResolvedValueOnce(
-                new Response(JSON.stringify({ url: "https://r2.example/file" }), {
-                    status: 200,
-                    headers: { "content-type": "application/json" },
-                }),
+                new Response(
+                    JSON.stringify({ data: { url: "https://r2.example/file" }, meta: { request_id: "req_1" } }),
+                    {
+                        status: 200,
+                        headers: { "content-type": "application/json" },
+                    },
+                ),
             )
             .mockResolvedValueOnce(new Response(new Uint8Array(19), { status: 200 }))
 

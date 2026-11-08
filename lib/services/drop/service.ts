@@ -24,7 +24,7 @@ import { getDropLimits, getEffectiveTier, assertOrgPlanActive } from "@/lib/bill
 import { getOrgLimitContext } from "@/lib/data/auth"
 import { standaloneDropWhere } from "@/lib/data/drop"
 import { getUserById } from "@/lib/data/user"
-import { DROP_UNAVAILABLE_MESSAGES, dropUnavailableReason } from "@/lib/drop/availability"
+import { DropUnavailableError, dropUnavailableReason } from "@/lib/drop/availability"
 import { encryptedStorageLimit, plaintextSizeFromEncrypted } from "@/lib/drop/size"
 import {
     calculateExpiry,
@@ -1328,7 +1328,7 @@ export class DropService {
 
         const unavailable = dropUnavailableReason(drop)
         if (unavailable === "missing" || !drop) return null
-        if (unavailable) throw new ForbiddenError(DROP_UNAVAILABLE_MESSAGES[unavailable])
+        if (unavailable) throw new DropUnavailableError(unavailable)
 
         const filesWithMetadata = drop.files.map((f) => ({
             id: f.id,

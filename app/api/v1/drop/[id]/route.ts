@@ -1,34 +1,29 @@
 /**
- * GET /api/v1/drop/[id]
- * Get drop metadata and files for download
- *
- * DELETE /api/v1/drop/[id]
- * Delete a drop (owner only)
- *
- * PATCH /api/v1/drop/[id]?action=complete|toggle|finish
- * Complete a drop, toggle its disabled state, or batch finalize
+ * GET    /api/v1/drop/:id                  — public metadata for the download page
+ * DELETE /api/v1/drop/:id                  — delete a drop (owner)
+ * PATCH  /api/v1/drop/:id?action=complete  — mark an upload complete
+ * PATCH  /api/v1/drop/:id?action=finish    — complete multipart uploads, then the drop
+ * PATCH  /api/v1/drop/:id?action=toggle    — disable or re-enable the link
  */
 
-import { NextResponse } from "next/server"
-import { z } from "zod"
-
+import { enforceRateLimit } from "@/lib/api/rate-limit"
+import { parseJsonBody } from "@/lib/api/request"
 import { requestIdFrom } from "@/lib/api/request-id"
-import { apiError, ErrorCodes } from "@/lib/api/response"
-import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { apiDeleted, apiErrorFromUnknown, apiSuccess, withApiHeaders } from "@/lib/api/response"
+import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
+import { completeDropSchema, finishDropSchema, serializeDropMetadata, toggleDropSchema } from "@/lib/api/v1/drop"
 import type { OwnerScope } from "@/lib/auth/ownership"
 import { getPublicDropMetadata } from "@/lib/drop/metadata"
-import { getClientIp, rateLimit } from "@/lib/infra/rate-limit"
+import { NotFoundError, UnauthorizedError, ValidationError } from "@/lib/errors"
+import { getClientIp } from "@/lib/infra/rate-limit"
 import { DropService } from "@/lib/services/drop/service"
 import { resolveTokenUploadAccess, scopeForTokenUploadAccess } from "@/lib/services/form/upload"
-import { finishDropApiSchema } from "@/lib/validations/drop"
 
 interface RouteParams {
     params: Promise<{ id: string }>
 }
 
-const completeDropSchema = z.object({}).strict()
-
-const getHandler = withPolicy<RouteParams>(
+export const GET = withPolicy<RouteParams>(
     {
         auth: "none",
         rateLimit: "dropMetadata",
@@ -36,23 +31,14 @@ const getHandler = withPolicy<RouteParams>(
     },
     async (ctx, routeContext) => {
         const { id: dropId } = await routeContext.params
-        const clientIp = await getClientIp()
-
-        const perDropLimited = await rateLimit("dropMetadataPerDrop", `${clientIp}:${dropId}`)
-        if (perDropLimited) {
-            return perDropLimited
-        }
+        const perDropLimited = await enforceRateLimit(ctx, "dropMetadataPerDrop", `${await getClientIp()}:${dropId}`)
+        if (perDropLimited) return perDropLimited
 
         const drop = await getPublicDropMetadata(dropId)
-        if (!drop) {
-            return apiError("Drop not found", ErrorCodes.NOT_FOUND, ctx.requestId, 404)
-        }
-
-        return NextResponse.json(drop)
+        if (!drop) throw new NotFoundError("Drop not found")
+        return apiSuccess(serializeDropMetadata(drop), ctx.requestId)
     },
 )
-
-export const GET = getHandler
 
 export const DELETE = withPolicy<RouteParams>(
     {
@@ -69,12 +55,11 @@ export const DELETE = withPolicy<RouteParams>(
         // form attachment/staging drops belong to their form, and soft-deleted
         // drops are gone — both answer 404.
         await DropService.deleteDrop(dropId, scopeFromContext(ctx), { standaloneOnly: true })
-
-        return NextResponse.json({ success: true })
+        return apiDeleted(dropId, ctx.requestId)
     },
 )
 
-const completeHandler = withPolicy<RouteParams>(
+const complete = withPolicy<RouteParams>(
     {
         auth: "api_key_or_session",
         organizationAccess: "subscribed",
@@ -85,19 +70,13 @@ const completeHandler = withPolicy<RouteParams>(
     },
     async (ctx, routeContext) => {
         const { id: dropId } = await routeContext.params
-        const body = await ctx.request.json().catch(() => null)
-        const validation = completeDropSchema.safeParse(body)
-
-        if (!validation.success) {
-            return apiError("Invalid request body", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400)
-        }
-
+        await parseJsonBody(ctx.request, completeDropSchema)
         await DropService.completeDrop(dropId, scopeFromContext(ctx))
-        return NextResponse.json({ success: true })
+        return apiSuccess({ id: dropId, upload_complete: true }, ctx.requestId)
     },
 )
 
-const finishHandler = withPolicy<RouteParams>(
+const finish = withPolicy<RouteParams>(
     {
         auth: "optional_api_key_or_session",
         organizationAccess: "subscribed",
@@ -109,33 +88,24 @@ const finishHandler = withPolicy<RouteParams>(
     },
     async (ctx, routeContext) => {
         const { id: dropId } = await routeContext.params
-        // Session caller → org-aware scope; token caller → the token owner's scope; guest → null.
-        let finishScope: OwnerScope | null = ctx.userId ? scopeFromContext(ctx) : null
-        const hasUploadToken = Boolean(ctx.request.headers.get("x-upload-token"))
-
-        if (hasUploadToken) {
+        // An upload token (guest and form uploads) acts in its owner's scope;
+        // otherwise the signed-in caller's scope applies.
+        let scope: OwnerScope | null
+        if (ctx.request.headers.get("x-upload-token")) {
             const access = await resolveTokenUploadAccess(ctx.request, dropId)
-            if (!access) {
-                return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401)
-            }
-            finishScope = scopeForTokenUploadAccess(access)
-        } else if (!ctx.userId) {
-            return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401)
+            if (!access) throw new UnauthorizedError("Invalid upload token")
+            scope = scopeForTokenUploadAccess(access)
+        } else {
+            scope = scopeFromContext(ctx)
         }
 
-        const body = await ctx.request.json().catch(() => null)
-        const validation = finishDropApiSchema.safeParse(body)
-
-        if (!validation.success) {
-            return apiError("Invalid request body", ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400)
-        }
-
-        await DropService.finishDrop(dropId, validation.data.files, finishScope)
-        return NextResponse.json({ success: true })
+        const { files } = await parseJsonBody(ctx.request, finishDropSchema)
+        await DropService.finishDrop(dropId, files, scope)
+        return apiSuccess({ id: dropId, upload_complete: true }, ctx.requestId)
     },
 )
 
-const toggleHandler = withPolicy<RouteParams>(
+const toggle = withPolicy<RouteParams>(
     {
         auth: "api_key_or_session",
         organizationAccess: "subscribed",
@@ -145,32 +115,29 @@ const toggleHandler = withPolicy<RouteParams>(
     },
     async (ctx, routeContext) => {
         const { id: dropId } = await routeContext.params
-        const disabled = await DropService.toggleDrop(dropId, scopeFromContext(ctx), { standaloneOnly: true })
+        const body = await parseJsonBody(ctx.request, toggleDropSchema)
+        const scope = scopeFromContext(ctx)
+        const disabled =
+            body?.disabled === undefined
+                ? await DropService.toggleDrop(dropId, scope, { standaloneOnly: true })
+                : await DropService.setDropDisabled(dropId, scope, body.disabled, { standaloneOnly: true })
 
-        return NextResponse.json({ success: true, disabled })
+        return apiSuccess({ id: dropId, disabled }, ctx.requestId)
     },
 )
 
+const ACTIONS = { complete, finish, toggle }
+
 export async function PATCH(request: Request, routeContext: RouteParams) {
     const action = new URL(request.url).searchParams.get("action")
-
-    if (action === "complete") {
-        return completeHandler(request, routeContext)
+    if (action && Object.hasOwn(ACTIONS, action)) {
+        return ACTIONS[action as keyof typeof ACTIONS](request, routeContext)
     }
 
-    if (action === "finish") {
-        return finishHandler(request, routeContext)
-    }
-
-    if (action === "toggle") {
-        return toggleHandler(request, routeContext)
-    }
-
-    // Outside withPolicy, so read the request id here.
-    return apiError(
-        "Invalid action. Use ?action=complete, ?action=toggle, or ?action=finish",
-        ErrorCodes.INVALID_REQUEST,
-        requestIdFrom(request),
-        400,
+    // Outside withPolicy, so build the error response here.
+    const requestId = requestIdFrom(request)
+    return withApiHeaders(
+        apiErrorFromUnknown(ValidationError.field("action", "Use complete, finish or toggle"), requestId),
+        requestId,
     )
 }

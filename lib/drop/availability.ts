@@ -1,5 +1,7 @@
 import type { Prisma } from "@prisma/client"
 
+import { ApiError } from "@/lib/errors"
+
 /**
  * The public download gate for Drops: whether a visitor may fetch a Drop's
  * ciphertext right now. The download page's metadata, the download action and
@@ -25,6 +27,28 @@ export const DROP_UNAVAILABLE_MESSAGES: Record<DropUnavailableReason, string> = 
     limit_reached: "Download limit reached.",
     expired: "This drop has expired.",
     restricted: "This drop is not available.",
+}
+
+/**
+ * How the API reports each reason (codes are listed in ErrorCodes,
+ * lib/api/response.ts). A restricted drop answers like a missing one.
+ */
+const REFUSAL_STATUS: Record<DropUnavailableReason, { status: number; code: string }> = {
+    missing: { status: 404, code: "NOT_FOUND" },
+    restricted: { status: 404, code: "NOT_FOUND" },
+    not_ready: { status: 409, code: "DROP_NOT_READY" },
+    disabled: { status: 403, code: "DROP_DISABLED" },
+    expired: { status: 410, code: "DROP_EXPIRED" },
+    limit_reached: { status: 410, code: "DOWNLOAD_LIMIT_REACHED" },
+    taken_down: { status: 410, code: "TAKEN_DOWN" },
+}
+
+/** A refused download, carrying the visitor-facing message and the API status and code for its reason. */
+export class DropUnavailableError extends ApiError {
+    constructor(readonly reason: DropUnavailableReason) {
+        super(DROP_UNAVAILABLE_MESSAGES[reason], REFUSAL_STATUS[reason].status, REFUSAL_STATUS[reason].code)
+        this.name = "DropUnavailableError"
+    }
 }
 
 /** The Drop columns the gate reads. */

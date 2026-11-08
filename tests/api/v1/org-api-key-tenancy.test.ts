@@ -105,10 +105,10 @@ function createDropRequest() {
         method: "POST",
         body: JSON.stringify({
             iv: "AAAAAAAAAAAAAAAA",
-            ownerKey: {
-                wrappedKey: WRAPPED_KEY,
-                vaultId: VAULT_ID,
-                vaultGeneration: 4,
+            owner_key: {
+                wrapped_key: WRAPPED_KEY,
+                vault_id: VAULT_ID,
+                vault_generation: 4,
             },
         }),
     })
@@ -209,7 +209,7 @@ describe("v1 drop-owner-key tenancy", () => {
 
         const response = await POST(createDropRequest())
 
-        expect(response.status).toBe(200)
+        expect(response.status).toBe(201)
         expect(prisma.userSecurity.findUnique).not.toHaveBeenCalled()
         expect(createDrop).toHaveBeenCalledWith(
             { userId: "user-1", organizationId: "org-1", role: "member" },
@@ -226,7 +226,7 @@ describe("v1 drop-owner-key tenancy", () => {
 
         const response = await POST(createDropRequest())
 
-        expect(response.status).toBe(200)
+        expect(response.status).toBe(201)
         expect(prisma.userSecurity.findUnique).toHaveBeenCalledWith({
             where: { userId: "user-1" },
             select: { id: true, vaultGeneration: true },

@@ -35,4 +35,15 @@ describe("checkRateLimit behavior on Redis outage", () => {
         expect(result?.status).toBe(503)
         limit.mockRestore()
     })
+
+    it("fails CLOSED for the guest drop allocation limiter, the only daily bound on guest storage", async () => {
+        const limit = vi
+            .spyOn(rateLimiters.dropCreateGuest, "limit")
+            .mockRejectedValueOnce(new Error("Redis unreachable"))
+
+        const result = await rateLimit("dropCreateGuest", "203.0.113.7")
+
+        expect(result?.status).toBe(503)
+        limit.mockRestore()
+    })
 })

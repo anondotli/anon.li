@@ -153,6 +153,8 @@ const FAIL_CLOSED_LIMITERS: ReadonlySet<RateLimitKey> = new Set([
     "mcpRegister",
     "mcpOAuth",
     "mcpToken",
+    // The only daily ceiling on anonymous Drop storage writes.
+    "dropCreateGuest",
 ])
 
 /**

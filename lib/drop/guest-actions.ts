@@ -5,10 +5,17 @@
  * X-Upload-Token header on every subsequent call. No cookies are involved.
  */
 
-import type { UpgradeRequiredDetails } from "@/lib/errors"
+import { ApiResponseError, readApiData } from "@/lib/api/client"
 
 import { UpgradeRequiredClientError } from "./actions.client"
-import { parseProvisionedFileResponse, parseUploadTargetResponse } from "./upload-response.client"
+import {
+    finishDropBody,
+    parseProvisionedFileResponse,
+    parseUploadTargetResponse,
+    provisionFileBody,
+    type FileToProvision,
+    type FinishedFile,
+} from "./upload-wire.client"
 
 interface GuestCreateDropInput {
     iv: string
@@ -32,75 +39,22 @@ interface GuestCreateDropResult {
     uploadToken: string
 }
 
-interface GuestAddFileInput {
-    size: number
-    encryptedName: string
-    iv: string
-    mimeType: string
-    chunkCount: number
-    chunkSize: number
-}
-
 interface GuestAddFileResult {
     fileId: string
     s3UploadId: string
     uploadUrls: Record<number, string>
 }
 
-function isUpgradeDetails(value: unknown): value is UpgradeRequiredDetails {
-    if (!value || typeof value !== "object") return false
-    const details = value as Record<string, unknown>
-    return (
-        typeof details.scope === "string" &&
-        ["guest", "free", "plus", "pro"].includes(String(details.currentTier)) &&
-        ["plus", "pro"].includes(String(details.suggestedTier))
-    )
-}
-
-function parseErrorBody(body: unknown): { message: string; upgrade?: UpgradeRequiredDetails } | null {
-    if (!body || typeof body !== "object") return null
-    const record = body as Record<string, unknown>
-    const error = record.error
-    if (typeof error === "string") {
-        const legacyDetails = record.details
-        const legacyUpgrade =
-            legacyDetails && typeof legacyDetails === "object"
-                ? (legacyDetails as Record<string, unknown>).upgrade
-                : null
-        return {
-            message: error,
-            ...(isUpgradeDetails(legacyUpgrade) ? { upgrade: legacyUpgrade } : {}),
-        }
-    }
-    if (!error || typeof error !== "object") return null
-    const apiError = error as Record<string, unknown>
-    if (typeof apiError.message !== "string") return null
-    const details = apiError.details
-    const upgrade =
-        details && typeof details === "object" && !Array.isArray(details)
-            ? (details as Record<string, unknown>).upgrade
-            : null
-    return {
-        message: apiError.message,
-        ...(isUpgradeDetails(upgrade) ? { upgrade } : {}),
-    }
-}
-
-async function handleErrorResponse(response: Response): Promise<never> {
-    let body: unknown = null
+/** A response's data; a plan-limit refusal becomes the UpgradeRequiredClientError the upload UI handles. */
+async function readGuestResponse(response: Response, fallback: string): Promise<unknown> {
     try {
-        body = await response.json()
-    } catch {
-        // non-JSON error
+        return await readApiData(response, fallback)
+    } catch (error) {
+        if (error instanceof ApiResponseError && error.upgrade) {
+            throw new UpgradeRequiredClientError(error.message, error.upgrade)
+        }
+        throw error
     }
-
-    const parsed = parseErrorBody(body)
-    if (parsed?.upgrade) {
-        throw new UpgradeRequiredClientError(parsed.message, parsed.upgrade)
-    }
-
-    const message = parsed?.message ?? `Request failed (${response.status})`
-    throw new Error(message)
 }
 
 export async function createGuestDrop(
@@ -113,25 +67,31 @@ export async function createGuestDrop(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "omit",
-        body: JSON.stringify(input),
+        body: JSON.stringify({
+            iv: input.iv,
+            encrypted_title: input.encryptedTitle,
+            encrypted_message: input.encryptedMessage,
+            expiry: input.expiry,
+            max_downloads: input.maxDownloads,
+            custom_key: input.customKey,
+            salt: input.salt,
+            custom_key_data: input.customKeyData,
+            custom_key_iv: input.customKeyIv,
+            hide_branding: input.hideBranding,
+            notify_on_download: input.notifyOnDownload,
+            file_count: input.fileCount,
+            turnstile_token: input.turnstileToken,
+        }),
         signal,
     })
 
-    if (!response.ok) return handleErrorResponse(response)
-
-    const body: unknown = await response.json().catch(() => null)
-    const data = parseUploadTargetResponse(body)
-
-    return {
-        dropId: data.dropId,
-        expiresAt: data.expiresAt,
-        uploadToken: data.uploadToken,
-    }
+    const target = parseUploadTargetResponse(await readGuestResponse(response, "Unable to create the drop"))
+    return { dropId: target.dropId, expiresAt: target.expiresAt, uploadToken: target.uploadToken }
 }
 
 export async function addFileToGuestDrop(
     dropId: string,
-    input: GuestAddFileInput,
+    input: FileToProvision,
     uploadToken: string,
     signal?: AbortSignal,
 ): Promise<GuestAddFileResult> {
@@ -144,19 +104,19 @@ export async function addFileToGuestDrop(
             "X-Upload-Token": uploadToken,
         },
         credentials: "omit",
-        body: JSON.stringify(input),
+        body: JSON.stringify(provisionFileBody(input)),
         signal,
     })
 
-    if (!response.ok) return handleErrorResponse(response)
-
-    const body: unknown = await response.json().catch(() => null)
-    return parseProvisionedFileResponse(body, input.chunkCount)
+    return parseProvisionedFileResponse(
+        await readGuestResponse(response, "Unable to upload the file"),
+        input.chunkCount,
+    )
 }
 
 export async function finishGuestDrop(
     dropId: string,
-    files: { fileId: string; chunks: { chunkIndex: number; etag: string }[] }[],
+    files: FinishedFile[],
     uploadToken: string,
     signal?: AbortSignal,
 ): Promise<void> {
@@ -169,11 +129,11 @@ export async function finishGuestDrop(
             "X-Upload-Token": uploadToken,
         },
         credentials: "omit",
-        body: JSON.stringify({ files }),
+        body: JSON.stringify(finishDropBody(files)),
         signal,
     })
 
-    if (!response.ok) return handleErrorResponse(response)
+    await readGuestResponse(response, "Unable to finish the upload")
 }
 
 export async function abortGuestFileUpload(
@@ -189,7 +149,7 @@ export async function abortGuestFileUpload(
             "X-Upload-Token": uploadToken,
         },
         credentials: "omit",
-        body: JSON.stringify({ s3UploadId }),
+        body: JSON.stringify({ upload_id: s3UploadId }),
     }).catch(() => {
         // Best-effort cleanup only.
     })

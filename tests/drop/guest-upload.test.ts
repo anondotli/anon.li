@@ -14,7 +14,6 @@ const revokeUploadTokensMock = vi.fn()
 const resolveTokenUploadAccessMock = vi.fn()
 const validateFormDropFileMock = vi.fn()
 const requireTurnstileMock = vi.fn()
-const checkRateLimitMock = vi.fn()
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }))
 vi.mock("@/lib/email/send", () => ({
@@ -38,7 +37,6 @@ vi.mock("@/lib/email/send", () => ({
 }))
 vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit: vi.fn().mockResolvedValue(null),
-    checkRateLimit: checkRateLimitMock,
     getClientIp: vi.fn().mockResolvedValue("127.0.0.1"),
     rateLimiters: {},
     monthlyApiLimiters: {
@@ -130,7 +128,7 @@ import { DropService } from "@/lib/services/drop/service"
 
 const validDropBody = {
     iv: "AAAAAAAAAAAAAAAA",
-    fileCount: 1,
+    file_count: 1,
 }
 
 function makeRequest(body: unknown, headers: Record<string, string> = {}): Request {
@@ -153,7 +151,6 @@ describe("POST /api/v1/drop guest branch", () => {
             expiresAt: new Date("2026-04-22T00:00:00Z"),
         })
         requireTurnstileMock.mockResolvedValue(undefined)
-        checkRateLimitMock.mockResolvedValue(null)
     })
 
     it("returns an upload_token when no session is present", async () => {
@@ -163,7 +160,7 @@ describe("POST /api/v1/drop guest branch", () => {
         const { POST } = await import("@/app/api/v1/drop/route")
         const response = await POST(makeRequest(validDropBody))
 
-        expect(response.status).toBe(200)
+        expect(response.status).toBe(201)
         const body = await response.json()
         expect(body.data.drop_id).toBe("drop-new")
         expect(body.data.upload_token).toBe("raw-guest-token")
@@ -200,11 +197,11 @@ describe("POST /api/v1/drop guest branch", () => {
         const response = await POST(
             makeRequest({
                 ...validDropBody,
-                turnstileToken: "captcha-token",
+                turnstile_token: "captcha-token",
             }),
         )
 
-        expect(response.status).toBe(200)
+        expect(response.status).toBe(201)
         expect(requireTurnstileMock).toHaveBeenCalledWith("captcha-token")
         expect(DropService.createDrop).toHaveBeenCalledWith(
             null,
@@ -232,46 +229,48 @@ describe("POST /api/v1/drop guest branch", () => {
         const { POST } = await import("@/app/api/v1/drop/route")
         const response = await POST(makeRequest(validDropBody))
 
-        expect(response.status).toBe(200)
+        expect(response.status).toBe(201)
         const body = await response.json()
         expect(body.data.upload_token).toBeNull()
         expect(issueUploadTokenMock).not.toHaveBeenCalled()
         expect(requireTurnstileMock).not.toHaveBeenCalled()
     })
 
-    it("rejects an ownerKey payload from guest callers", async () => {
+    it("rejects an owner_key payload from guest callers", async () => {
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
 
         const { POST } = await import("@/app/api/v1/drop/route")
         const response = await POST(
             makeRequest({
                 ...validDropBody,
-                ownerKey: {
-                    wrappedKey: {
-                        version: 1,
-                        iv: "AAAAAAAAAAAAAAAA",
-                        ciphertext: "A".repeat(64),
-                    },
-                    vaultId: "00000000-0000-0000-0000-000000000000",
-                    vaultGeneration: 1,
+                owner_key: {
+                    wrapped_key: "A".repeat(64),
+                    vault_id: "cmau000000000000000000001",
+                    vault_generation: 1,
                 },
             }),
         )
 
         expect(response.status).toBe(400)
+        expect((await response.json()).error.details).toEqual([
+            { field: "owner_key", message: "Owner keys are only available for authenticated drops" },
+        ])
         expect(DropService.createDrop).not.toHaveBeenCalled()
         expect(issueUploadTokenMock).not.toHaveBeenCalled()
     })
 
     it("rejects guest create when the per-IP daily cap is exceeded", async () => {
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null)
-        const { NextResponse } = await import("next/server")
-        checkRateLimitMock.mockResolvedValueOnce(NextResponse.json({ error: "Too many requests" }, { status: 429 }))
+        const { rateLimit } = await import("@/lib/infra/rate-limit")
+        ;(rateLimit as unknown as ReturnType<typeof vi.fn>).mockImplementation(async (key: string) =>
+            key === "dropCreateGuest" ? Response.json({ error: "Too many requests" }, { status: 429 }) : null,
+        )
 
         const { POST } = await import("@/app/api/v1/drop/route")
         const response = await POST(makeRequest(validDropBody))
 
         expect(response.status).toBe(429)
+        expect((await response.json()).error.code).toBe("RATE_LIMITED")
         expect(DropService.createDrop).not.toHaveBeenCalled()
         expect(issueUploadTokenMock).not.toHaveBeenCalled()
     })
@@ -280,11 +279,11 @@ describe("POST /api/v1/drop guest branch", () => {
 describe("POST /api/v1/drop/[id]/file guest branch", () => {
     const validFileBody = {
         size: 1000,
-        encryptedName: "test",
+        encrypted_name: "test",
         iv: "1234567890123456",
-        mimeType: "text/plain",
-        chunkCount: 1,
-        chunkSize: 1000,
+        mime_type: "text/plain",
+        chunk_count: 1,
+        chunk_size: 1000,
     }
 
     beforeEach(() => {
@@ -342,7 +341,7 @@ describe("POST /api/v1/drop/[id]/file guest branch", () => {
             params: Promise.resolve({ id: "drop-123" }),
         })
 
-        expect(response.status).toBe(200)
+        expect(response.status).toBe(201)
         expect(DropService.addFile).toHaveBeenCalledWith(null, expect.objectContaining({ dropId: "drop-123" }))
     })
 })
