@@ -31,7 +31,6 @@ vi.mock("@/lib/api/route-policy", async () =>
 vi.mock("@/lib/services/alias", () => ({ AliasService }))
 vi.mock("@/lib/data/alias", () => ({ resolveAlias, getAliasById }))
 
-
 const row = {
     id: "alias-1",
     email: "abc@anon.li",

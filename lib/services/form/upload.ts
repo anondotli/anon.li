@@ -3,7 +3,7 @@ import "server-only"
 import { PLAN_ENTITLEMENTS } from "@/config/plans"
 import { orgScope, personalScope, type OwnerScope } from "@/lib/auth/ownership"
 import { plaintextSizeFromEncrypted } from "@/lib/drop/size"
-import { UpgradeRequiredError, ValidationError } from "@/lib/errors"
+import { UpgradeRequiredError, ValidationError, suggestedTierFor } from "@/lib/errors"
 import { FormSchemaDoc, type FormField } from "@/lib/form/schema"
 import { prisma } from "@/lib/prisma"
 import { DropService } from "@/lib/services/drop/service"
@@ -34,10 +34,6 @@ export interface FormUploadQuotaOverride {
     maxFileSize: number
     storageLimit: bigint
     currentTier: "free" | "plus" | "pro"
-}
-
-function nextFormTier(tier: "free" | "plus" | "pro"): "plus" | "pro" {
-    return tier === "pro" ? "pro" : tier === "plus" ? "pro" : "plus"
 }
 
 function assertSubscribedFormOwner(organizationId: string | null, subscribed: boolean): void {
@@ -186,7 +182,7 @@ export async function validateFormUploadManifest(
         throw new UpgradeRequiredError("File uploads require an upgrade.", {
             scope: "form_file_uploads",
             currentTier: tiers.form,
-            suggestedTier: nextFormTier(tiers.form),
+            suggestedTier: suggestedTierFor(tiers.form),
         })
     }
 
@@ -209,7 +205,7 @@ export async function validateFormUploadManifest(
         throw new UpgradeRequiredError("Attachment size exceeds this form's file upload limit.", {
             scope: "form_file_uploads",
             currentTier: tiers.form,
-            suggestedTier: nextFormTier(tiers.form),
+            suggestedTier: suggestedTierFor(tiers.form),
             currentValue: total,
             limitValue: cap,
         })
@@ -237,7 +233,7 @@ export async function validateFormDropFile(formId: string, input: FileUploadInpu
         throw new UpgradeRequiredError("File uploads require an upgrade.", {
             scope: "form_file_uploads",
             currentTier: tiers.form,
-            suggestedTier: nextFormTier(tiers.form),
+            suggestedTier: suggestedTierFor(tiers.form),
         })
     }
 
@@ -264,7 +260,7 @@ export async function validateFormDropFile(formId: string, input: FileUploadInpu
         throw new UpgradeRequiredError("Attachment size exceeds this form's file upload limit.", {
             scope: "form_file_uploads",
             currentTier: tiers.form,
-            suggestedTier: nextFormTier(tiers.form),
+            suggestedTier: suggestedTierFor(tiers.form),
             currentValue: total,
             limitValue: cap,
         })
@@ -288,7 +284,7 @@ export async function getFormUploadQuotaOverride(formId: string): Promise<FormUp
         throw new UpgradeRequiredError("File uploads require an upgrade.", {
             scope: "form_file_uploads",
             currentTier: tiers.form,
-            suggestedTier: nextFormTier(tiers.form),
+            suggestedTier: suggestedTierFor(tiers.form),
         })
     }
 

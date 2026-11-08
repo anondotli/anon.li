@@ -41,6 +41,7 @@ import {
     RateLimitError,
     ServiceUnavailableError,
     UpgradeRequiredError,
+    suggestedTierFor,
 } from "@/lib/errors"
 import {
     generateStorageKey,
@@ -775,12 +776,7 @@ export class DropService {
                     throw new UpgradeRequiredError("Attachment size exceeds this form's file upload limit.", {
                         scope: "form_file_uploads",
                         currentTier: options.quotaOverride.currentTier,
-                        suggestedTier:
-                            options.quotaOverride.currentTier === "pro"
-                                ? "pro"
-                                : options.quotaOverride.currentTier === "plus"
-                                  ? "pro"
-                                  : "plus",
+                        suggestedTier: suggestedTierFor(options.quotaOverride.currentTier),
                         currentValue: plaintextSize,
                         limitValue: options.quotaOverride.maxFileSize,
                     })
@@ -789,12 +785,7 @@ export class DropService {
                     throw new UpgradeRequiredError("Attachment storage limit reached for this form plan.", {
                         scope: "form_file_uploads",
                         currentTier: options.quotaOverride.currentTier,
-                        suggestedTier:
-                            options.quotaOverride.currentTier === "pro"
-                                ? "pro"
-                                : options.quotaOverride.currentTier === "plus"
-                                  ? "pro"
-                                  : "plus",
+                        suggestedTier: suggestedTierFor(options.quotaOverride.currentTier),
                         currentValue: Number(storageUsed + BigInt(input.size)),
                         limitValue: Number(plaintextStorageLimit),
                     })
@@ -813,12 +804,7 @@ export class DropService {
                               {
                                   scope: "form_file_uploads",
                                   currentTier: options.quotaOverride.currentTier,
-                                  suggestedTier:
-                                      options.quotaOverride.currentTier === "pro"
-                                          ? "pro"
-                                          : options.quotaOverride.currentTier === "plus"
-                                            ? "pro"
-                                            : "plus",
+                                  suggestedTier: suggestedTierFor(options.quotaOverride.currentTier),
                                   currentValue: plaintextSize,
                                   limitValue: options.quotaOverride.maxFileSize,
                               },
@@ -829,19 +815,14 @@ export class DropService {
                     ? new UpgradeRequiredError("Attachment storage limit reached for this form plan.", {
                           scope: "form_file_uploads",
                           currentTier: options.quotaOverride.currentTier,
-                          suggestedTier:
-                              options.quotaOverride.currentTier === "pro"
-                                  ? "pro"
-                                  : options.quotaOverride.currentTier === "plus"
-                                    ? "pro"
-                                    : "plus",
+                          suggestedTier: suggestedTierFor(options.quotaOverride.currentTier),
                           currentValue: Number(storageUsed + BigInt(input.size)),
                           limitValue: Number(plaintextStorageLimit),
                       })
                     : new UpgradeRequiredError("Bandwidth limit reached. Upgrade for more headroom.", {
                           scope: "drop_bandwidth",
                           currentTier: tier,
-                          suggestedTier: tier === "pro" ? "pro" : tier === "plus" ? "pro" : "plus",
+                          suggestedTier: suggestedTierFor(tier),
                           currentValue: Number(storageUsed + BigInt(input.size)),
                           limitValue: Number(plaintextStorageLimit),
                       }),

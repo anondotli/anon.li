@@ -21,7 +21,7 @@ import {
 } from "@/lib/data/recipient"
 import { getUserById } from "@/lib/data/user"
 import { sendRecipientVerificationEmail } from "@/lib/email/send"
-import { NotFoundError, ValidationError, ConflictError, UpgradeRequiredError } from "@/lib/errors"
+import { NotFoundError, ValidationError, ConflictError, UpgradeRequiredError, suggestedTierFor } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 
@@ -127,7 +127,7 @@ export class RecipientService {
                     throw new UpgradeRequiredError(`Recipient limit reached (${limit}). Upgrade to add more.`, {
                         scope: "alias_recipients",
                         currentTier,
-                        suggestedTier: currentTier === "free" ? "plus" : "pro",
+                        suggestedTier: suggestedTierFor(currentTier),
                         currentValue: currentCount,
                         limitValue: limit,
                     })

@@ -28,6 +28,7 @@ import {
     GoneError,
     UpgradeRequiredError,
     ServiceUnavailableError,
+    suggestedTierFor,
 } from "@/lib/errors"
 import { FormSchemaDoc, withFormMeta, type FormSchemaDoc as FormSchemaDocType } from "@/lib/form/schema"
 import { createLogger } from "@/lib/logger"
@@ -73,12 +74,6 @@ async function allocateFormId(): Promise<string> {
         logger.warn("Form id collision, regenerating", { attempt })
     }
     throw new ServiceUnavailableError("Could not allocate a form id, please retry")
-}
-
-type FormTier = "free" | "plus" | "pro"
-
-function nextFormTier(currentTier: FormTier): "plus" | "pro" {
-    return currentTier === "free" ? "plus" : "pro"
 }
 
 interface CreateFormInput {
@@ -355,7 +350,7 @@ export class FormService {
             throw new UpgradeRequiredError("File upload limit exceeds your Form plan.", {
                 scope: "form_file_uploads",
                 currentTier: tiers.form,
-                suggestedTier: nextFormTier(tiers.form),
+                suggestedTier: suggestedTierFor(tiers.form),
                 currentValue: input.maxFileSizeOverride,
                 limitValue: limits.maxSubmissionFileSize,
             })
@@ -395,7 +390,7 @@ export class FormService {
                 throw new UpgradeRequiredError(`Your plan allows ${limits.forms} forms. Upgrade to create more.`, {
                     scope: "form_forms",
                     currentTier: tiers.form,
-                    suggestedTier: nextFormTier(tiers.form),
+                    suggestedTier: suggestedTierFor(tiers.form),
                     currentValue: existing,
                     limitValue: limits.forms,
                 })
@@ -635,7 +630,7 @@ export class FormService {
             throw new UpgradeRequiredError("File upload limit exceeds your Form plan.", {
                 scope: "form_file_uploads",
                 currentTier: tiers.form,
-                suggestedTier: nextFormTier(tiers.form),
+                suggestedTier: suggestedTierFor(tiers.form),
                 currentValue: input.maxFileSizeOverride,
                 limitValue: limits.maxSubmissionFileSize,
             })
@@ -881,7 +876,7 @@ export class FormService {
                 throw new UpgradeRequiredError("Password-protected forms require Form Plus or Pro.", {
                     scope: "form_custom_key",
                     currentTier: liveTiers.form,
-                    suggestedTier: nextFormTier(liveTiers.form),
+                    suggestedTier: suggestedTierFor(liveTiers.form),
                 })
             }
             if (payload.attachedDropId && !liveForm.allowFileUploads) {
@@ -894,7 +889,7 @@ export class FormService {
                     throw new UpgradeRequiredError("This owner has reached its monthly submission cap.", {
                         scope: "form_submissions",
                         currentTier: liveTiers.form,
-                        suggestedTier: nextFormTier(liveTiers.form),
+                        suggestedTier: suggestedTierFor(liveTiers.form),
                         currentValue: recentCount,
                         limitValue: liveLimits.submissionsPerMonth,
                     })
@@ -963,7 +958,7 @@ export class FormService {
                     throw new UpgradeRequiredError("Attachment size exceeds this form's file upload limit.", {
                         scope: "form_file_uploads",
                         currentTier: liveTiers.form,
-                        suggestedTier: nextFormTier(liveTiers.form),
+                        suggestedTier: suggestedTierFor(liveTiers.form),
                         currentValue: plaintextBytes,
                         limitValue: attachmentLimit,
                     })
@@ -1236,7 +1231,7 @@ export class FormService {
             throw new UpgradeRequiredError("Password-protected forms require Form Plus or Pro.", {
                 scope: "form_custom_key",
                 currentTier: tiers.form,
-                suggestedTier: nextFormTier(tiers.form),
+                suggestedTier: suggestedTierFor(tiers.form),
             })
         }
         if (limits.submissionsPerMonth !== -1) {
@@ -1245,7 +1240,7 @@ export class FormService {
                 throw new UpgradeRequiredError("This owner has reached its monthly submission cap.", {
                     scope: "form_submissions",
                     currentTier: tiers.form,
-                    suggestedTier: nextFormTier(tiers.form),
+                    suggestedTier: suggestedTierFor(tiers.form),
                     currentValue: used,
                     limitValue: limits.submissionsPerMonth,
                 })

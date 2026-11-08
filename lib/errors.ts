@@ -104,6 +104,11 @@ export interface UpgradeRequiredDetails {
     limitValue?: number | string
 }
 
+/** The plan to suggest when `currentTier` hits a limit: the next tier up, and Pro for Pro. */
+export function suggestedTierFor(currentTier: UpgradeRequiredDetails["currentTier"]): "plus" | "pro" {
+    return currentTier === "plus" || currentTier === "pro" ? "pro" : "plus"
+}
+
 export class UpgradeRequiredError extends ApiError {
     public readonly details: UpgradeRequiredDetails
 

@@ -6,13 +6,13 @@
 import { effectiveStorageLimit, getDropLimits, getEffectiveTier, type SubscriptionLike } from "@/lib/billing/limits"
 import { getUserById } from "@/lib/data/user"
 import { evaluateBan } from "@/lib/data/user-bans"
-import { ForbiddenError, ValidationError, UpgradeRequiredError } from "@/lib/errors"
+import { ForbiddenError, ValidationError, UpgradeRequiredError, suggestedTierFor } from "@/lib/errors"
 import { formatBytes } from "@/lib/format"
 
 type DropTier = "guest" | "free" | "plus" | "pro"
 
 function nextDropTier(tier: DropTier): "plus" | "pro" {
-    return tier === "pro" ? "pro" : tier === "plus" ? "pro" : "plus"
+    return suggestedTierFor(tier)
 }
 
 // Input length limits for security

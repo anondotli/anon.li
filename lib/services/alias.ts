@@ -13,7 +13,14 @@ import { getOrgLimitContext } from "@/lib/data/auth"
 import { getDomains } from "@/lib/data/domain"
 import { getRecipientById, getDefaultRecipient, getRecipientByScopeAndEmail } from "@/lib/data/recipient"
 import { getUserById, type UserWithSubscriptions } from "@/lib/data/user"
-import { ValidationError, NotFoundError, ForbiddenError, ConflictError, UpgradeRequiredError } from "@/lib/errors"
+import {
+    ValidationError,
+    NotFoundError,
+    ForbiddenError,
+    ConflictError,
+    UpgradeRequiredError,
+    suggestedTierFor,
+} from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { LOCAL_PART_PATTERN } from "@/lib/validations/alias"
@@ -479,7 +486,7 @@ export class AliasService {
                         {
                             scope: format === "CUSTOM" ? "alias_custom" : "alias_random",
                             currentTier,
-                            suggestedTier: currentTier === "pro" ? "pro" : currentTier === "plus" ? "pro" : "plus",
+                            suggestedTier: suggestedTierFor(currentTier),
                             currentValue: currentCount,
                             limitValue: limit,
                         },
@@ -633,7 +640,7 @@ export class AliasService {
                 throw new UpgradeRequiredError(`Custom alias limit reached (${customLimit}). Upgrade to add more.`, {
                     scope: "alias_custom",
                     currentTier,
-                    suggestedTier: currentTier === "pro" ? "pro" : currentTier === "plus" ? "pro" : "plus",
+                    suggestedTier: suggestedTierFor(currentTier),
                     currentValue: currentCustomCount,
                     limitValue: customLimit,
                 })
@@ -647,7 +654,7 @@ export class AliasService {
                 throw new UpgradeRequiredError(`Random alias limit reached (${randomLimit}). Upgrade to add more.`, {
                     scope: "alias_random",
                     currentTier,
-                    suggestedTier: currentTier === "pro" ? "pro" : currentTier === "plus" ? "pro" : "plus",
+                    suggestedTier: suggestedTierFor(currentTier),
                     currentValue: currentRandomCount,
                     limitValue: randomLimit,
                 })
@@ -909,7 +916,7 @@ export class AliasService {
             throw new UpgradeRequiredError(`Maximum ${recipientsPerAlias} recipients per alias on your plan.`, {
                 scope: "alias_recipients_per_alias",
                 currentTier,
-                suggestedTier: currentTier === "pro" ? "pro" : currentTier === "plus" ? "pro" : "plus",
+                suggestedTier: suggestedTierFor(currentTier),
                 currentValue: recipientIds.length,
                 limitValue: recipientsPerAlias,
             })
