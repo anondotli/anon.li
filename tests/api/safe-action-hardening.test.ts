@@ -16,7 +16,7 @@ vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimiters: {},
     isRateLimitOutage: (limited: Response) => limited.status === 503,
 }))
-vi.mock("@/lib/logger", () => ({ logError }))
+vi.mock("@/lib/logger", () => ({ logError, setRequestIdSource: vi.fn() }))
 
 import { runAdminAction, runOrgScopedAction, runScopedAction } from "@/lib/api/safe-action"
 import {

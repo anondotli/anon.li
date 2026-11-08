@@ -34,6 +34,7 @@ vi.mock("next/navigation", () => ({ redirect }))
 vi.mock("@/lib/logger", () => ({
     createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
     logError: vi.fn(),
+    setRequestIdSource: vi.fn(),
 }))
 vi.mock("@/lib/auth/access-policy", () => ({
     requiresTwoFactorChallenge: () => false,

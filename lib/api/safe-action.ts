@@ -1,8 +1,10 @@
 import "server-only"
 
 import { Prisma } from "@prisma/client"
+import { headers } from "next/headers"
 import type { z } from "zod"
 
+import { generateRequestId, requestIdFromHeaders } from "@/lib/api/request-id"
 import { requiresTwoFactorChallenge, orgRequiresTwoFactorSetup } from "@/lib/auth/access-policy"
 import {
     isOrgScope,
@@ -17,6 +19,7 @@ import { getSession, type AppSession } from "@/lib/auth/session"
 import { getAuthUserState, getOrganizationSuspension } from "@/lib/data/auth"
 import { ApiError, UpgradeRequiredError, type UpgradeRequiredDetails } from "@/lib/errors"
 import { isRateLimitOutage, rateLimit, type rateLimiters } from "@/lib/infra/rate-limit"
+import { runWithRequestId } from "@/lib/infra/request-context"
 import { logError } from "@/lib/logger"
 
 export type ActionState<D = unknown> = {
@@ -93,7 +96,32 @@ function parseActionData<T>(schema: z.ZodSchema<T> | undefined, data: unknown): 
     return { data: data as T }
 }
 
-export async function runAdminAction<T = void, R = unknown>(
+/**
+ * Run an action inside the request context, so its log lines carry the id
+ * proxy.ts assigned to the action's POST. Outside a request (tests, scripts)
+ * `headers()` throws, and the action gets a fresh id instead; any Next.js
+ * control-flow error resurfaces from the session lookup that runs next.
+ */
+async function inRequestContext<R>(run: () => Promise<R>): Promise<R> {
+    return runWithRequestId(await actionRequestId(), run)
+}
+
+async function actionRequestId(): Promise<string> {
+    try {
+        return requestIdFromHeaders(await headers())
+    } catch {
+        return generateRequestId()
+    }
+}
+
+export function runAdminAction<T = void, R = unknown>(
+    options: AdminActionOptions<T>,
+    handler: (validatedData: T, adminId: string) => Promise<R>,
+): Promise<ActionState<R>> {
+    return inRequestContext(() => executeAdminAction(options, handler))
+}
+
+async function executeAdminAction<T, R>(
     options: AdminActionOptions<T>,
     handler: (validatedData: T, adminId: string) => Promise<R>,
 ): Promise<ActionState<R>> {
@@ -126,7 +154,14 @@ export async function runAdminAction<T = void, R = unknown>(
     }
 }
 
-export async function runSecureAction<T = void, R = unknown>(
+export function runSecureAction<T = void, R = unknown>(
+    options: SecureActionOptions<T>,
+    handler: (validatedData: T, userId: string, context: ActionContext) => Promise<R>,
+): Promise<ActionState<R>> {
+    return inRequestContext(() => executeSecureAction(options, handler))
+}
+
+async function executeSecureAction<T, R>(
     options: SecureActionOptions<T>,
     handler: (validatedData: T, userId: string, context: ActionContext) => Promise<R>,
 ): Promise<ActionState<R>> {
@@ -185,7 +220,14 @@ type ScopedActionOptions<T> = {
  * actions touching aliases/recipients/domains/drops/forms/api-keys once those
  * resources are org-scoped (see lib/auth/ownership.ts).
  */
-export async function runScopedAction<T = void, R = unknown>(
+export function runScopedAction<T = void, R = unknown>(
+    options: ScopedActionOptions<T>,
+    handler: (validatedData: T, scope: OwnerScope, context: ActionContext) => Promise<R>,
+): Promise<ActionState<R>> {
+    return inRequestContext(() => executeScopedAction(options, handler))
+}
+
+async function executeScopedAction<T, R>(
     options: ScopedActionOptions<T>,
     handler: (validatedData: T, scope: OwnerScope, context: ActionContext) => Promise<R>,
 ): Promise<ActionState<R>> {
