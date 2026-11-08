@@ -1,11 +1,16 @@
 /**
- * POST /api/v1/domain/[id]/verify - Verify domain DNS records
+ * POST /api/v1/domain/:id/verify — check the domain's DNS records now
+ *
+ * Answers with the domain as it stands after the check.
  *
  * Authentication: API key only (Bearer ak_...)
  */
 
-import { apiError, apiSuccess, ErrorCodes } from "@/lib/api/response"
-import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { apiSuccess } from "@/lib/api/response"
+import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
+import { serializeDomain } from "@/lib/api/v1/domain"
+import { getDomainById } from "@/lib/data/domain"
+import { NotFoundError } from "@/lib/errors"
 import { DomainService } from "@/lib/services/domain"
 
 export const dynamic = "force-dynamic"
@@ -22,23 +27,12 @@ export const POST = withPolicy<RouteParams>(
         rateLimit: "domainOps",
     },
     async (ctx, routeContext) => {
-        if (!ctx.userId) {
-            return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401)
-        }
-
         const { id } = await routeContext.params
-        const verification = await DomainService.verifyDomain(scopeFromContext(ctx), id)
+        const scope = scopeFromContext(ctx)
+        const { dnsVerified } = await DomainService.verifyDomain(scope, id)
 
-        return apiSuccess(
-            {
-                verified: verification.verified,
-                ownership_verified: verification.ownershipVerified,
-                mx_verified: verification.mxVerified,
-                spf_verified: verification.spfVerified,
-                dkim_verified: verification.dkimVerified,
-                dns_verified: verification.dnsVerified,
-            },
-            ctx.requestId,
-        )
+        const domain = await getDomainById(id, scope)
+        if (!domain) throw new NotFoundError("Domain not found")
+        return apiSuccess({ ...serializeDomain(domain), dns_verified: dnsVerified }, ctx.requestId)
     },
 )

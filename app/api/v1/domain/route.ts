@@ -1,55 +1,18 @@
 /**
- * GET /api/v1/domain - List all domains
- * POST /api/v1/domain - Add a new domain
+ * GET  /api/v1/domain — list custom domains
+ * POST /api/v1/domain — add a custom domain
  *
  * Authentication: API key only (Bearer ak_...)
  */
 
-import { z } from "zod"
-
-import { apiError, apiList, apiCreated, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
-import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { parseJsonBody } from "@/lib/api/request"
+import { apiCreated, apiFullList } from "@/lib/api/response"
+import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
+import { createDomainSchema, serializeDomain } from "@/lib/api/v1/domain"
 import { getDomainsNewestFirst } from "@/lib/data/domain"
 import { DomainService } from "@/lib/services/domain"
 
 export const dynamic = "force-dynamic"
-
-const createDomainSchema = z.object({
-    domain: z
-        .string()
-        .trim()
-        .toLowerCase()
-        .min(1)
-        .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/, "Invalid domain format"),
-})
-
-function toApiFormat(domain: {
-    id: string
-    domain: string
-    verified: boolean
-    ownershipVerified: boolean
-    mxVerified: boolean
-    spfVerified: boolean
-    dkimVerified: boolean
-    verificationToken: string
-    dkimPublicKey: string | null
-    dkimSelector: string | null
-    createdAt: Date
-}) {
-    return {
-        id: domain.id,
-        domain: domain.domain,
-        verified: domain.verified,
-        ownership_verified: domain.ownershipVerified,
-        mx_verified: domain.mxVerified,
-        spf_verified: domain.spfVerified,
-        dkim_verified: domain.dkimVerified,
-        verification_token: domain.verificationToken,
-        dkim_public_key: domain.dkimPublicKey,
-        dkim_selector: domain.dkimSelector,
-        created_at: domain.createdAt.toISOString(),
-    }
-}
 
 export const GET = withPolicy(
     {
@@ -58,14 +21,8 @@ export const GET = withPolicy(
         rateLimit: "api",
     },
     async (ctx) => {
-        if (!ctx.userId) {
-            return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401)
-        }
-
         const domains = await getDomainsNewestFirst(scopeFromContext(ctx))
-
-        const data = domains.map(toApiFormat)
-        return apiList(data, ctx.requestId, { total: data.length, limit: data.length, offset: 0 })
+        return apiFullList(domains.map(serializeDomain), ctx.requestId)
     },
 )
 
@@ -77,23 +34,8 @@ export const POST = withPolicy(
         rateLimit: "domainCreate",
     },
     async (ctx) => {
-        if (!ctx.userId) {
-            return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401)
-        }
-
-        const body = await ctx.request.json().catch(() => null)
-        const validation = createDomainSchema.safeParse(body)
-        if (!validation.success) {
-            return apiError(
-                "Validation failed",
-                ErrorCodes.VALIDATION_ERROR,
-                ctx.requestId,
-                400,
-                zodErrorToDetails(validation.error),
-            )
-        }
-
-        const domain = await DomainService.createDomain(scopeFromContext(ctx), validation.data.domain)
-        return apiCreated(toApiFormat(domain), ctx.requestId)
+        const { domain: name } = await parseJsonBody(ctx.request, createDomainSchema)
+        const domain = await DomainService.createDomain(scopeFromContext(ctx), name)
+        return apiCreated(serializeDomain(domain), ctx.requestId)
     },
 )

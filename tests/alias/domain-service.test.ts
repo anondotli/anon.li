@@ -19,7 +19,7 @@ vi.mock("@/lib/prisma", () => ({
 }))
 
 import { personalScope } from "@/lib/auth/ownership"
-import { ValidationError } from "@/lib/errors"
+import { UpgradeRequiredError, ValidationError } from "@/lib/errors"
 import { DomainService } from "@/lib/services/domain"
 
 const scope = personalScope("user-1")
@@ -46,5 +46,27 @@ describe("DomainService.createDomain validation", () => {
         })
         // Reserved check short-circuits before the plan-limit lookup.
         expect(userFindUnique).not.toHaveBeenCalled()
+    })
+})
+
+describe("DomainService.createDomain plan limit", () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+    })
+
+    it("reports the plan's domain limit as UPGRADE_REQUIRED, like the other plan limits", async () => {
+        userFindUnique.mockResolvedValue({ id: "user-1", subscriptions: [], referralPlusUntil: null })
+        domainCount.mockResolvedValue(0)
+
+        const error = await DomainService.createDomain(scope, "mail.example.com").catch((e: unknown) => e)
+
+        expect(error).toBeInstanceOf(UpgradeRequiredError)
+        expect((error as UpgradeRequiredError).details).toEqual({
+            scope: "alias_domains",
+            currentTier: "free",
+            suggestedTier: "plus",
+            currentValue: 0,
+            limitValue: 0,
+        })
     })
 })

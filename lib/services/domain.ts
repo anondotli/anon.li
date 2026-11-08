@@ -9,13 +9,20 @@ import { z } from "zod"
 
 import { trackServerEvent } from "@/lib/analytics/posthog.server"
 import { ownerWhere, assertCanAccess, assertCanManage, isWithinScope, type OwnerScope } from "@/lib/auth/ownership"
-import { getPlanLimits, assertOrgPlanActive } from "@/lib/billing/limits"
+import { assertOrgPlanActive, getPlanLimits, getProductTier, type UserSub } from "@/lib/billing/limits"
 import { generateDkimKeys } from "@/lib/crypto/dkim"
 import { encryptField } from "@/lib/crypto/field-encryption"
 import { getOrgLimitContext } from "@/lib/data/auth"
 import { getUserById } from "@/lib/data/user"
 import { dkimPublicKeyBody, dkimRecordName, MX_HOST, ownershipTxtValue, SPF_INCLUDE } from "@/lib/email/dns-records"
-import { ValidationError, NotFoundError, ForbiddenError, ConflictError, ServiceUnavailableError } from "@/lib/errors"
+import {
+    ConflictError,
+    NotFoundError,
+    ServiceUnavailableError,
+    suggestedTierFor,
+    UpgradeRequiredError,
+    ValidationError,
+} from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { audit } from "@/lib/services/audit"
@@ -45,6 +52,23 @@ const domainSchema = z.object({
 })
 
 type DomainReader = Pick<Prisma.TransactionClient, "domain">
+
+/** The plan limit on custom domains, reported like every other plan limit. */
+function domainLimitError(limitContext: UserSub | null, currentCount: number, limit: number) {
+    const currentTier = getProductTier(limitContext, "alias")
+    return new UpgradeRequiredError(
+        limit === 0
+            ? "Custom domains are available on Plus and Pro plans."
+            : `Domain limit reached (${limit}). Upgrade to increase.`,
+        {
+            scope: "alias_domains",
+            currentTier,
+            suggestedTier: suggestedTierFor(currentTier),
+            currentValue: currentCount,
+            limitValue: limit,
+        },
+    )
+}
 
 /**
  * Reject a domain claim when the name is already VERIFIED by anyone (the proven
@@ -102,11 +126,7 @@ export class DomainService {
         // Early-exit optimization (authoritative check is inside the transaction)
         const currentDomainCount = await prisma.domain.count({ where: ownerWhere(scope) })
         if (currentDomainCount >= domainsLimit) {
-            const message =
-                domainsLimit === 0
-                    ? "Custom domains are available on Plus and Pro plans."
-                    : `Domain limit reached (${domainsLimit}). Upgrade to increase.`
-            throw new ForbiddenError(message)
+            throw domainLimitError(limitContext, currentDomainCount, domainsLimit)
         }
 
         // Early-exit duplicate check (authoritative re-check is inside the transaction)
@@ -121,11 +141,7 @@ export class DomainService {
             async (tx) => {
                 const currentCount = await tx.domain.count({ where: ownerWhere(scope) })
                 if (currentCount >= domainsLimit) {
-                    const message =
-                        domainsLimit === 0
-                            ? "Custom domains are available on Plus and Pro plans."
-                            : `Domain limit reached (${domainsLimit}). Upgrade to increase.`
-                    throw new ForbiddenError(message)
+                    throw domainLimitError(limitContext, currentCount, domainsLimit)
                 }
                 await assertDomainClaimable(tx, scope, domain)
                 const encryptedPrivateKey = encryptField(dkimKeys.privateKey, "DKIM_ENCRYPTION_KEY")

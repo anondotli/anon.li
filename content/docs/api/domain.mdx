@@ -41,6 +41,8 @@ curl https://anon.li/api/v1/domain \
 
 **Response**
 
+Every domain route returns the same domain object, including the `dns_records` the domain needs (shown in full under [Get Domain Details](#get-domain-details)).
+
 ```json
 {
   "data": [
@@ -55,7 +57,8 @@ curl https://anon.li/api/v1/domain \
       "verification_token": "3f9c2a7e51b04d8c96e1a0b7d2c4f68e9a1b3c5d7e9f0a2b",
       "dkim_public_key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkq...\n-----END PUBLIC KEY-----\n",
       "dkim_selector": "default",
-      "created_at": "2026-01-15T10:00:00.000Z"
+      "created_at": "2026-01-15T10:00:00.000Z",
+      "dns_records": { "ownership": { ... }, "mx": { ... }, "spf": { ... }, "dkim": { ... } }
     }
   ],
   "meta": {
@@ -72,7 +75,7 @@ curl https://anon.li/api/v1/domain \
 
 ### Add Domain
 
-Add a new custom domain to your account. A DKIM key pair is generated automatically, so the response already includes `dkim_public_key` and `dkim_selector`. Custom domains require a Plus or Pro plan; adding a domain beyond your plan's limit returns `403`.
+Add a new custom domain to your account. A DKIM key pair is generated automatically, so the response already includes `dkim_public_key` and `dkim_selector`. Custom domains require a Plus or Pro plan; adding a domain beyond your plan's limit returns `402` with code `UPGRADE_REQUIRED`.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
@@ -109,7 +112,8 @@ curl -X POST https://anon.li/api/v1/domain \
     "verification_token": "3f9c2a7e51b04d8c96e1a0b7d2c4f68e9a1b3c5d7e9f0a2b",
     "dkim_public_key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkq...\n-----END PUBLIC KEY-----\n",
     "dkim_selector": "default",
-    "created_at": "2026-01-15T10:00:00.000Z"
+    "created_at": "2026-01-15T10:00:00.000Z",
+    "dns_records": { "ownership": { ... }, "mx": { ... }, "spf": { ... }, "dkim": { ... } }
   },
   "meta": {
     "request_id": "req_abc123"
@@ -137,7 +141,7 @@ curl https://anon.li/api/v1/domain/domain_xyz123 \
 
 **Response**
 
-The response includes the full domain object plus a `dns_records` object listing every DNS record required for verification, including the DKIM record.
+The domain object's `dns_records` lists every DNS record required for verification, including the DKIM record.
 
 ```json
 {
@@ -205,14 +209,19 @@ curl -X POST https://anon.li/api/v1/domain/domain_xyz123/verify \
 
 **Response**
 
+The domain object as it stands after the check, plus `dns_verified`:
+
 ```json
 {
   "data": {
+    "id": "domain_xyz123",
+    "domain": "mail.example.com",
     "verified": true,
     "ownership_verified": true,
     "mx_verified": true,
     "spf_verified": true,
     "dkim_verified": true,
+    "dns_records": { "ownership": { ... }, "mx": { ... }, "spf": { ... }, "dkim": { ... } },
     "dns_verified": true
   },
   "meta": {
@@ -225,7 +234,7 @@ curl -X POST https://anon.li/api/v1/domain/domain_xyz123/verify \
 
 ### Regenerate DKIM Key
 
-Generate a new DKIM key pair for a domain and return the new DKIM DNS record.
+Generate a new DKIM key pair for a domain. The response is the updated domain object; publish its `dns_records.dkim`, then verify.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
@@ -250,11 +259,14 @@ curl -X POST https://anon.li/api/v1/domain/domain_xyz123/dkim \
   "data": {
     "id": "domain_xyz123",
     "domain": "mail.example.com",
+    "dkim_verified": false,
     "dkim_selector": "default",
-    "dkim_record": {
-      "type": "TXT",
-      "host": "default._domainkey.mail.example.com",
-      "value": "v=DKIM1; k=rsa; p=MIIBIjANBgkq..."
+    "dns_records": {
+      "dkim": {
+        "type": "TXT",
+        "host": "default._domainkey.mail.example.com",
+        "value": "v=DKIM1; k=rsa; p=MIIBIjANBgkq..."
+      }
     }
   },
   "meta": {
@@ -286,6 +298,7 @@ curl -X DELETE https://anon.li/api/v1/domain/domain_xyz123 \
 ```json
 {
   "data": {
+    "id": "domain_xyz123",
     "deleted": true
   },
   "meta": {
@@ -334,10 +347,10 @@ Only call `POST /api/v1/domain/:id/dkim` if you need to rotate the DKIM key; it 
 
 | Status | Code | Description |
 | :--- | :--- | :--- |
-| `400` | `VALIDATION_ERROR` | Invalid domain format, or a reserved domain (`anon.li` and its subdomains) |
+| `400` | `VALIDATION_ERROR` | Invalid domain format (`error.details` names the field), or a reserved domain (`anon.li` and its subdomains) |
 | `401` | `UNAUTHORIZED` | Invalid or missing API key |
-| `402` | `PAYMENT_REQUIRED` | Team workspace without an active Business plan |
-| `403` | `FORBIDDEN` | Custom domains not included in your plan, or domain limit reached |
+| `402` | `UPGRADE_REQUIRED` | Custom domains not included in your plan, domain limit reached, or a team workspace without an active Business plan |
+| `403` | `FORBIDDEN` | Your team role can't manage this domain |
 | `404` | `NOT_FOUND` | Domain not found |
 | `409` | `CONFLICT` | Domain already added to your account, or already verified by another account |
 | `429` | `RATE_LIMITED` | Too many requests |
