@@ -26,11 +26,11 @@ type Handler<C> = (ctx: C & { request: Request }, routeContext: unknown) => Prom
 export function fakeRoutePolicy<C extends FakePolicyContext>(getContext: () => C) {
     return {
         withPolicy: (_policy: unknown, handler: Handler<C>) => async (request: Request, routeContext?: unknown) => {
-            const ctx = getContext()
+            const ctx = { requestId: "req_test", ...getContext() }
             try {
                 return await handler({ ...ctx, request }, routeContext)
             } catch (error) {
-                return apiErrorFromUnknown(error, ctx.requestId ?? "req_test")
+                return apiErrorFromUnknown(error, ctx.requestId)
             }
         },
         scopeFromContext: (ctx: FakePolicyContext) => {

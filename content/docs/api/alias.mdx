@@ -90,6 +90,13 @@ Retrieve all your active and inactive aliases.
     <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/alias</code>
 </div>
 
+**Query Parameters**
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `limit` | integer | Page size, 1–100 (default: 50). |
+| `offset` | integer | Number of aliases to skip (default: 0). |
+
 **Example Request**
 
 ```bash
@@ -115,7 +122,14 @@ curl https://anon.li/api/v1/alias \
       "created_at": "2026-10-27T10:00:00.000Z",
       "updated_at": "2026-10-27T10:00:00.000Z"
     }
-  ]
+  ],
+  "meta": {
+    "request_id": "req_...",
+    "total": 1,
+    "limit": 50,
+    "offset": 0,
+    "has_more": false
+  }
 }
 ```
 
@@ -322,6 +336,7 @@ curl -X DELETE https://anon.li/api/v1/alias/cuid... \
 ```json
 {
   "data": {
+    "id": "cuid...",
     "deleted": true
   },
   "meta": {
@@ -334,9 +349,9 @@ curl -X DELETE https://anon.li/api/v1/alias/cuid... \
 
 | Status | Description |
 | :--- | :--- |
-| `400` | Bad Request - Invalid parameters |
+| `400` | Bad Request (`VALIDATION_ERROR`) - Invalid parameters; `error.details` lists each field |
 | `401` | Unauthorized - Invalid or missing API key |
-| `402` | Payment Required (`PAYMENT_REQUIRED`) - Plan limit reached (alias count, custom domains, recipients). `error.details.upgrade` names the limit and the suggested plan |
+| `402` | Upgrade Required (`UPGRADE_REQUIRED`) - Plan limit reached (alias count, custom domains, recipients). `error.details.upgrade` names the limit and the suggested plan |
 | `403` | Forbidden - Domain not associated with your account, or alias creation is banned |
 | `404` | Not Found - Alias doesn't exist |
 | `409` | Conflict - Alias already exists |
@@ -349,14 +364,14 @@ A plan-limit error looks like this:
 {
   "error": {
     "message": "Random alias limit reached (10). Upgrade to add more.",
-    "code": "PAYMENT_REQUIRED",
+    "code": "UPGRADE_REQUIRED",
     "details": {
       "upgrade": {
         "scope": "alias_random",
-        "currentTier": "free",
-        "suggestedTier": "plus",
-        "currentValue": 10,
-        "limitValue": 10
+        "current_tier": "free",
+        "suggested_tier": "plus",
+        "current_value": 10,
+        "limit_value": 10
       }
     }
   },

@@ -87,7 +87,7 @@ interface RoutePolicy {
 
 // ─── Request context passed to handlers ─────────────────────────────────────
 
-interface PolicyContext {
+export interface PolicyContext {
     requestId: string
     request: Request
     /** Authenticated user ID. Null only when policy.auth is "none". */

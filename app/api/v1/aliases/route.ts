@@ -15,11 +15,11 @@
 
 import { z } from "zod"
 
-import { apiError, apiCreated, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
-import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
+import { parseJsonBody } from "@/lib/api/request"
+import { apiCreated } from "@/lib/api/response"
+import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
+import { serializeAlias } from "@/lib/api/v1/alias"
 import { AliasService } from "@/lib/services/alias"
-
-import { toAddyFormat } from "../alias/_utils"
 
 export const dynamic = "force-dynamic"
 
@@ -39,39 +39,9 @@ const createAlias = withPolicy(
         rateLimit: "aliasCreate",
     },
     async (ctx) => {
-        if (!ctx.userId) {
-            return apiError("Unauthorized", ErrorCodes.UNAUTHORIZED, ctx.requestId, 401)
-        }
-
-        const body: unknown = await ctx.request.json().catch(() => null)
-        const validation = bitwardenAliasSchema.safeParse(body)
-        if (!validation.success) {
-            return apiError(
-                "Validation failed",
-                ErrorCodes.VALIDATION_ERROR,
-                ctx.requestId,
-                400,
-                zodErrorToDetails(validation.error),
-            )
-        }
-
-        const alias = await AliasService.createAlias(scopeFromContext(ctx), {
-            domain: validation.data.domain,
-            format: "RANDOM",
-        })
-
-        return apiCreated(
-            toAddyFormat({
-                id: alias.id,
-                email: alias.email,
-                active: alias.active,
-                encryptedLabel: alias.encryptedLabel,
-                encryptedNote: alias.encryptedNote,
-                createdAt: alias.createdAt,
-                updatedAt: alias.updatedAt,
-            }),
-            ctx.requestId,
-        )
+        const { domain } = await parseJsonBody(ctx.request, bitwardenAliasSchema)
+        const alias = await AliasService.createAlias(scopeFromContext(ctx), { domain, format: "RANDOM" })
+        return apiCreated(serializeAlias(alias), ctx.requestId)
     },
 )
 
