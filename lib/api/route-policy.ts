@@ -31,7 +31,7 @@ import { getSession } from "@/lib/auth/session"
 import type { SubscriptionLike } from "@/lib/billing/limits"
 import { getAuthUserState, getOrganizationAccessState } from "@/lib/data/auth"
 import { evaluateBan } from "@/lib/data/user-bans"
-import { ApiError, ForbiddenError } from "@/lib/errors"
+import { ApiError, UnauthorizedError } from "@/lib/errors"
 import { type rateLimiters, rateLimit } from "@/lib/infra/rate-limit"
 import { runWithRequestId } from "@/lib/infra/request-context"
 import { createLogger } from "@/lib/logger"
@@ -39,6 +39,7 @@ import { prisma } from "@/lib/prisma"
 
 import { validateApiKey, hasExplicitApiKey } from "./auth"
 import { createRateLimitHeaders, type ApiQuotaType } from "./quota"
+import { rateLimitedResponse } from "./rate-limit"
 import { requestIdFrom } from "./request-id"
 import { apiError, apiRateLimitError, apiErrorFromUnknown, withApiHeaders, withNoStore, ErrorCodes } from "./response"
 
@@ -133,39 +134,7 @@ async function applyPolicyRateLimit<TRouteContext>(
     if (!identifier) return null
 
     const limited = await rateLimit(policy.rateLimit, identifier)
-    return limited ? toPolicyRateLimitResponse(limited, ctx.requestId) : null
-}
-
-const PER_REQUEST_LIMIT_HEADERS = ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After"]
-
-/**
- * lib/infra/rate-limit.ts returns a legacy `{ error: string, message, retryAfter }`
- * body. Re-shape it into the documented API error envelope
- * (`{ error: { message, code }, meta: { request_id } }`), keeping its
- * per-request rate-limit headers, plus X-Request-Id and no-store.
- */
-function toPolicyRateLimitResponse(limited: Response, requestId: string): Response {
-    let response: Response
-    if (limited.status === 429) {
-        const resetMs = Number(limited.headers.get("X-RateLimit-Reset"))
-        response = apiRateLimitError(
-            requestId,
-            new Date(Number.isFinite(resetMs) && resetMs > 0 ? resetMs : Date.now()),
-        )
-    } else {
-        // Fail-closed limiter could not reach Redis (503).
-        response = apiError(
-            "We couldn't verify this request right now. Please try again shortly.",
-            ErrorCodes.SERVICE_UNAVAILABLE,
-            requestId,
-            limited.status,
-        )
-    }
-    for (const header of PER_REQUEST_LIMIT_HEADERS) {
-        const value = limited.headers.get(header)
-        if (value) response.headers.set(header, value)
-    }
-    return withNoStore(withApiHeaders(response, requestId))
+    return limited ? rateLimitedResponse(limited, ctx.requestId) : null
 }
 
 // ─── Main middleware ────────────────────────────────────────────────────────
@@ -384,7 +353,7 @@ async function runPolicy<TRouteContext>(
             if (policy.organizationAccess === "subscribed" && !organization.subscribed) {
                 return apiError(
                     "An active Business subscription is required for this organization.",
-                    ErrorCodes.PAYMENT_REQUIRED,
+                    ErrorCodes.UPGRADE_REQUIRED,
                     requestId,
                     402,
                 )
@@ -459,7 +428,7 @@ async function runPolicy<TRouteContext>(
  */
 export function scopeFromContext(ctx: PolicyContext): OwnerScope {
     if (!ctx.userId) {
-        throw new ForbiddenError("Authentication required")
+        throw new UnauthorizedError("Authentication required")
     }
     return ctx.organizationId && ctx.orgRole
         ? orgScope(ctx.userId, ctx.organizationId, ctx.orgRole)

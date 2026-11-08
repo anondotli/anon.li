@@ -8,7 +8,7 @@ import { after } from "next/server"
 import { apiError, apiSuccess, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy } from "@/lib/api/route-policy"
 import { requireTurnstile } from "@/lib/auth/turnstile"
-import { ForbiddenError, NotFoundError, ValidationError, UpgradeRequiredError } from "@/lib/errors"
+import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors"
 import { getClientIp, rateLimit } from "@/lib/infra/rate-limit"
 import { notifyFormSubmission } from "@/lib/services/form/notifications"
 import { FormService } from "@/lib/services/form/service"
@@ -75,11 +75,6 @@ export const POST = withPolicy<RouteParams>(
             }
             if (error instanceof ValidationError) {
                 return apiError(error.message, ErrorCodes.VALIDATION_ERROR, ctx.requestId, 400)
-            }
-            if (error instanceof UpgradeRequiredError) {
-                return apiError(error.message, ErrorCodes.PAYMENT_REQUIRED, ctx.requestId, 402, {
-                    upgrade: error.details,
-                })
             }
             throw error
         }

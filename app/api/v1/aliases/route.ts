@@ -15,7 +15,7 @@
 
 import { z } from "zod"
 
-import { apiError, apiSuccessWithStatus, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
+import { apiError, apiCreated, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
 import { AliasService } from "@/lib/services/alias"
 
@@ -60,7 +60,7 @@ const createAlias = withPolicy(
             format: "RANDOM",
         })
 
-        return apiSuccessWithStatus(
+        return apiCreated(
             toAddyFormat({
                 id: alias.id,
                 email: alias.email,
@@ -71,7 +71,6 @@ const createAlias = withPolicy(
                 updatedAt: alias.updatedAt,
             }),
             ctx.requestId,
-            201,
         )
     },
 )

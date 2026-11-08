@@ -7,7 +7,7 @@
 
 import { z } from "zod"
 
-import { apiError, apiList, apiSuccessWithStatus, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
+import { apiError, apiList, apiCreated, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
 import { DAY_MS } from "@/lib/constants"
 import { getApiKeys } from "@/lib/data/api-key"
@@ -87,7 +87,7 @@ export const POST = withPolicy(
         )
 
         return withNoStore(
-            apiSuccessWithStatus(
+            apiCreated(
                 {
                     id: apiKey.id,
                     key: apiKey.key,
@@ -97,7 +97,6 @@ export const POST = withPolicy(
                     expires_at: apiKey.expiresAt?.toISOString() ?? null,
                 },
                 ctx.requestId,
-                201,
             ),
         )
     },

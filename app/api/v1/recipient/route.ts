@@ -7,7 +7,7 @@
 
 import { z } from "zod"
 
-import { apiError, apiList, apiSuccessWithStatus, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
+import { apiError, apiList, apiCreated, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
 import { RecipientService } from "@/lib/services/recipient"
 
@@ -82,7 +82,7 @@ export const POST = withPolicy(
         }
 
         const recipient = await RecipientService.addRecipient(scopeFromContext(ctx), validation.data.email)
-        return apiSuccessWithStatus(
+        return apiCreated(
             {
                 id: recipient.id,
                 email: recipient.email,
@@ -91,7 +91,6 @@ export const POST = withPolicy(
                 created_at: recipient.createdAt.toISOString(),
             },
             ctx.requestId,
-            201,
         )
     },
 )

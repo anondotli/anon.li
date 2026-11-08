@@ -8,7 +8,6 @@ import { z } from "zod"
 import { apiError, apiList, apiSuccess, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
 import { getVaultIdentity } from "@/lib/data/vault"
-import { UpgradeRequiredError } from "@/lib/errors"
 import { getFormOwnerEntitlements } from "@/lib/services/form/entitlements"
 import { FormService } from "@/lib/services/form/service"
 import { createFormSchema, listFormsQuerySchema } from "@/lib/validations/form"
@@ -145,26 +144,17 @@ export const POST = withPolicy(
             if (identityError) return identityError
         }
 
-        try {
-            const { vaultId: _vaultId, ...input } = validation.data
-            void _vaultId
-            const form = await FormService.createForm(scope, input)
-            return apiSuccess(
-                {
-                    id: form.id,
-                    title: form.title,
-                    public_key: form.publicKey,
-                    created_at: form.createdAt.toISOString(),
-                },
-                ctx.requestId,
-            )
-        } catch (error) {
-            if (error instanceof UpgradeRequiredError) {
-                return apiError(error.message, ErrorCodes.PAYMENT_REQUIRED, ctx.requestId, 402, {
-                    upgrade: error.details,
-                })
-            }
-            throw error
-        }
+        const { vaultId: _vaultId, ...input } = validation.data
+        void _vaultId
+        const form = await FormService.createForm(scope, input)
+        return apiSuccess(
+            {
+                id: form.id,
+                title: form.title,
+                public_key: form.publicKey,
+                created_at: form.createdAt.toISOString(),
+            },
+            ctx.requestId,
+        )
     },
 )

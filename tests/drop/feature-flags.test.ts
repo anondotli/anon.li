@@ -23,7 +23,7 @@ describe("enforceFeatureFlags", () => {
         })
     })
 
-    it("maps the rejection to a 402 PAYMENT_REQUIRED API error", async () => {
+    it("maps the rejection to a 402 UPGRADE_REQUIRED API error", async () => {
         let thrown: unknown
         try {
             enforceFeatureFlags({ customKey: true }, DROP_FEATURES.free, "free")
@@ -35,7 +35,7 @@ describe("enforceFeatureFlags", () => {
         expect(response.status).toBe(402)
         await expect(response.json()).resolves.toMatchObject({
             error: {
-                code: "PAYMENT_REQUIRED",
+                code: "UPGRADE_REQUIRED",
                 details: { upgrade: { scope: "drop_custom_key" } },
             },
         })

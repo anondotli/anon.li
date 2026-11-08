@@ -10,7 +10,7 @@
 
 import { z } from "zod"
 
-import { apiError, apiList, apiSuccessWithStatus, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
+import { apiError, apiList, apiCreated, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
 import { AliasService } from "@/lib/services/alias"
 
@@ -131,7 +131,7 @@ export const POST = withPolicy(
                 recipientIds: validation.data.recipient_ids,
             })
 
-            return apiSuccessWithStatus(
+            return apiCreated(
                 toAddyFormat({
                     id: alias.id,
                     email: alias.email,
@@ -142,7 +142,6 @@ export const POST = withPolicy(
                     updatedAt: alias.updatedAt,
                 }),
                 ctx.requestId,
-                201,
             )
         }
 
@@ -166,7 +165,7 @@ export const POST = withPolicy(
             recipientIds: validation.data.recipient_ids,
         })
 
-        return apiSuccessWithStatus(
+        return apiCreated(
             toAddyFormat({
                 id: alias.id,
                 email: alias.email,
@@ -177,7 +176,6 @@ export const POST = withPolicy(
                 updatedAt: alias.updatedAt,
             }),
             ctx.requestId,
-            201,
         )
     },
 )

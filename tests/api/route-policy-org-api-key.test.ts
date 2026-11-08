@@ -151,7 +151,7 @@ describe("withPolicy — API key OwnerScope", () => {
         const response = await route(new Request("https://x/api/v1/drop"))
 
         expect(response.status).toBe(402)
-        expect(await response.json()).toMatchObject({ error: { code: "PAYMENT_REQUIRED" } })
+        expect(await response.json()).toMatchObject({ error: { code: "UPGRADE_REQUIRED" } })
         expect(handler).not.toHaveBeenCalled()
     })
 

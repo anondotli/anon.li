@@ -1,33 +1,34 @@
 import "server-only"
 
 /**
- * Standardized API response helpers for consistent DX across all v1 endpoints.
+ * The v1 API response envelope (documented in content/docs/api/index.mdx):
  *
- * Response format:
- * - Success: { data: T, meta: { request_id, ... } }
- * - List: { data: T[], meta: { total, limit, offset, has_more, request_id } }
- * - Error: { error: { message, code, details? }, meta: { request_id } }
+ * - Success: { data: T, meta: { request_id } }
+ * - List:    { data: T[], meta: { request_id, total, limit, offset, has_more, ... } }
+ * - Error:   { error: { message, code, details? }, meta: { request_id } }
+ *
+ * The internal first-party routes (/api/vault/*) share it.
  */
 
 import { NextResponse } from "next/server"
 import { ZodError } from "zod"
 
-import { ApiError, UpgradeRequiredError, type UpgradeRequiredDetails } from "@/lib/errors"
+import {
+    ApiError,
+    UpgradeRequiredError,
+    ValidationError,
+    type FieldIssue,
+    type UpgradeRequiredDetails,
+} from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("APIResponse")
 const NO_STORE_HEADER_VALUE = "no-store, max-age=0"
 
-/**
- * Standard metadata included in all responses
- */
 interface ResponseMeta {
     request_id: string
 }
 
-/**
- * Pagination metadata for list endpoints
- */
 interface PaginationMeta extends ResponseMeta {
     total: number
     limit: number
@@ -35,35 +36,27 @@ interface PaginationMeta extends ResponseMeta {
     has_more: boolean
 }
 
-/**
- * Success response wrapper
- */
 interface ApiSuccessResponse<T> {
     data: T
     meta: ResponseMeta
 }
 
-/**
- * List response wrapper with pagination
- */
 interface ApiListResponse<T> {
     data: T[]
     meta: PaginationMeta
 }
 
-/**
- * Error detail for validation errors
- */
-interface ErrorDetail {
-    field: string
-    message: string
+/** Upgrade guidance on a 402, in wire (snake_case) form. */
+interface WireUpgradeDetails {
+    scope: UpgradeRequiredDetails["scope"]
+    current_tier: UpgradeRequiredDetails["currentTier"]
+    suggested_tier: UpgradeRequiredDetails["suggestedTier"]
+    current_value?: number | string
+    limit_value?: number | string
 }
 
-type ApiErrorDetails = ErrorDetail[] | { upgrade: UpgradeRequiredDetails }
+type ApiErrorDetails = FieldIssue[] | { upgrade: WireUpgradeDetails }
 
-/**
- * Error response wrapper
- */
 interface ApiErrorResponse {
     error: {
         message: string
@@ -73,47 +66,24 @@ interface ApiErrorResponse {
     meta: ResponseMeta
 }
 
-/**
- * Create a success response with standard format
- */
-export function apiSuccess<T>(
-    data: T,
-    requestId: string,
-    additionalMeta?: Record<string, unknown>,
-): NextResponse<ApiSuccessResponse<T>> {
-    return NextResponse.json({
-        data,
-        meta: {
-            request_id: requestId,
-            ...additionalMeta,
-        },
-    })
+export function apiSuccess<T>(data: T, requestId: string): NextResponse<ApiSuccessResponse<T>> {
+    return NextResponse.json({ data, meta: { request_id: requestId } })
 }
 
-/**
- * Create a success response with custom status code
- */
-export function apiSuccessWithStatus<T>(
-    data: T,
-    requestId: string,
-    status: number,
-    additionalMeta?: Record<string, unknown>,
-): NextResponse<ApiSuccessResponse<T>> {
-    return NextResponse.json(
-        {
-            data,
-            meta: {
-                request_id: requestId,
-                ...additionalMeta,
-            },
-        },
-        { status },
-    )
+/** 201 for a request that created a resource. */
+export function apiCreated<T>(data: T, requestId: string): NextResponse<ApiSuccessResponse<T>> {
+    return NextResponse.json({ data, meta: { request_id: requestId } }, { status: 201 })
 }
 
-/**
- * Create a list response with pagination metadata
- */
+/** The body every DELETE that removed a resource answers with. */
+export function apiDeleted(
+    id: string,
+    requestId: string,
+): NextResponse<ApiSuccessResponse<{ id: string; deleted: true }>> {
+    return apiSuccess({ id, deleted: true as const }, requestId)
+}
+
+/** A page of a paginated collection. */
 export function apiList<T>(
     data: T[],
     requestId: string,
@@ -133,9 +103,11 @@ export function apiList<T>(
     })
 }
 
-/**
- * Error code mapping for common scenarios
- */
+/** A small, bounded collection returned whole, in the same shape as a page. */
+export function apiFullList<T>(data: T[], requestId: string): NextResponse<ApiListResponse<T>> {
+    return apiList(data, requestId, { total: data.length, limit: data.length, offset: 0 })
+}
+
 export const ErrorCodes = {
     // 4xx Client Errors
     VALIDATION_ERROR: "VALIDATION_ERROR",
@@ -144,6 +116,8 @@ export const ErrorCodes = {
     // 401: signed in, but the session is too old for a sensitive operation
     // (vault setup / password change) — the client should prompt a re-sign-in.
     SESSION_NOT_FRESH: "SESSION_NOT_FRESH",
+    // 402: the plan (or the team's subscription) doesn't cover this request.
+    UPGRADE_REQUIRED: "UPGRADE_REQUIRED",
     FORBIDDEN: "FORBIDDEN",
     NOT_FOUND: "NOT_FOUND",
     CONFLICT: "CONFLICT",
@@ -158,8 +132,6 @@ export const ErrorCodes = {
     VAULT_ALREADY_CONFIGURED: "VAULT_ALREADY_CONFIGURED",
     GONE: "GONE",
     RATE_LIMITED: "RATE_LIMITED",
-    PLAN_LIMIT_EXCEEDED: "PLAN_LIMIT_EXCEEDED",
-    PAYMENT_REQUIRED: "PAYMENT_REQUIRED",
 
     // 5xx Server Errors
     INTERNAL_ERROR: "INTERNAL_ERROR",
@@ -168,9 +140,6 @@ export const ErrorCodes = {
 
 type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes]
 
-/**
- * Create an error response with standard format
- */
 export function apiError(
     message: string,
     code: ErrorCode,
@@ -192,48 +161,50 @@ export function apiError(
     return NextResponse.json(response, { status })
 }
 
-/**
- * Convert Zod validation errors to our standard format
- */
-export function zodErrorToDetails(error: ZodError): ErrorDetail[] {
+export function zodErrorToDetails(error: ZodError): FieldIssue[] {
     return error.issues.map((issue) => ({
         field: issue.path.join("."),
         message: issue.message,
     }))
 }
 
+function toWireUpgrade(details: UpgradeRequiredDetails): WireUpgradeDetails {
+    return {
+        scope: details.scope,
+        current_tier: details.currentTier,
+        suggested_tier: details.suggestedTier,
+        ...(details.currentValue !== undefined ? { current_value: details.currentValue } : {}),
+        ...(details.limitValue !== undefined ? { limit_value: details.limitValue } : {}),
+    }
+}
+
 /**
- * Create error response from any error type
- * Handles ApiError, ZodError, and generic errors
+ * The error response for anything a handler throws: request validation
+ * (ZodError) is a 400 with per-field details, a typed ApiError keeps its
+ * status, code and message, and anything else is logged and hidden behind a
+ * generic 500.
  */
 export function apiErrorFromUnknown(error: unknown, requestId: string): NextResponse<ApiErrorResponse> {
-    // Handle Zod validation errors
     if (error instanceof ZodError) {
         return apiError("Validation failed", ErrorCodes.VALIDATION_ERROR, requestId, 400, zodErrorToDetails(error))
     }
 
     if (error instanceof UpgradeRequiredError) {
-        return apiError(error.message, ErrorCodes.PAYMENT_REQUIRED, requestId, error.statusCode, {
-            upgrade: error.details,
+        return apiError(error.message, ErrorCodes.UPGRADE_REQUIRED, requestId, error.statusCode, {
+            upgrade: toWireUpgrade(error.details),
         })
     }
 
-    // Handle our typed API errors
     if (error instanceof ApiError) {
         const code = (error.code as ErrorCode) || getCodeFromStatus(error.statusCode)
-        return apiError(error.message, code, requestId, error.statusCode)
+        const details = error instanceof ValidationError ? error.details : undefined
+        return apiError(error.message, code, requestId, error.statusCode, details)
     }
 
-    // Log unexpected errors
     logger.error("Unexpected API error", error)
-
-    // Return generic error for unknown types
     return apiError("Internal server error", ErrorCodes.INTERNAL_ERROR, requestId, 500)
 }
 
-/**
- * Get error code from HTTP status
- */
 function getCodeFromStatus(status: number): ErrorCode {
     switch (status) {
         case 400:
@@ -241,7 +212,7 @@ function getCodeFromStatus(status: number): ErrorCode {
         case 401:
             return ErrorCodes.UNAUTHORIZED
         case 402:
-            return ErrorCodes.PAYMENT_REQUIRED
+            return ErrorCodes.UPGRADE_REQUIRED
         case 403:
             return ErrorCodes.FORBIDDEN
         case 404:
@@ -297,7 +268,7 @@ export function apiRateLimitError(
 
     const response = apiError(message, ErrorCodes.RATE_LIMITED, requestId, 429)
 
-    response.headers.set("Retry-After", Math.ceil((reset.getTime() - Date.now()) / 1000).toString())
+    response.headers.set("Retry-After", Math.max(0, Math.ceil((reset.getTime() - Date.now()) / 1000)).toString())
 
     return response
 }

@@ -9,7 +9,7 @@ import { NextResponse } from "next/server"
 import { requestIdFrom } from "@/lib/api/request-id"
 import { apiError, apiSuccess, ErrorCodes, withNoStore, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
-import { GoneError, NotFoundError, UpgradeRequiredError } from "@/lib/errors"
+import { GoneError, NotFoundError } from "@/lib/errors"
 import { getClientIp, rateLimit } from "@/lib/infra/rate-limit"
 import { FormService } from "@/lib/services/form/service"
 import { FormId, updateFormSchema } from "@/lib/validations/form"
@@ -114,23 +114,14 @@ const updateHandler = withPolicy<RouteParams>(
                 zodErrorToDetails(parsed.error),
             )
         }
-        try {
-            const updated = await FormService.updateForm(id, scopeFromContext(ctx), parsed.data)
-            return apiSuccess(
-                {
-                    id: updated.id,
-                    updated_at: updated.updatedAt.toISOString(),
-                },
-                ctx.requestId,
-            )
-        } catch (error) {
-            if (error instanceof UpgradeRequiredError) {
-                return apiError(error.message, ErrorCodes.PAYMENT_REQUIRED, ctx.requestId, 402, {
-                    upgrade: error.details,
-                })
-            }
-            throw error
-        }
+        const updated = await FormService.updateForm(id, scopeFromContext(ctx), parsed.data)
+        return apiSuccess(
+            {
+                id: updated.id,
+                updated_at: updated.updatedAt.toISOString(),
+            },
+            ctx.requestId,
+        )
     },
 )
 

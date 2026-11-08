@@ -7,7 +7,7 @@
 
 import { z } from "zod"
 
-import { apiError, apiList, apiSuccessWithStatus, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
+import { apiError, apiList, apiCreated, ErrorCodes, zodErrorToDetails } from "@/lib/api/response"
 import { withPolicy, scopeFromContext } from "@/lib/api/route-policy"
 import { getDomainsNewestFirst } from "@/lib/data/domain"
 import { DomainService } from "@/lib/services/domain"
@@ -94,6 +94,6 @@ export const POST = withPolicy(
         }
 
         const domain = await DomainService.createDomain(scopeFromContext(ctx), validation.data.domain)
-        return apiSuccessWithStatus(toApiFormat(domain), ctx.requestId, 201)
+        return apiCreated(toApiFormat(domain), ctx.requestId)
     },
 )

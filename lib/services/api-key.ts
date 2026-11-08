@@ -30,7 +30,7 @@ export class ApiKeyService {
             throw new ApiError(
                 "An active Business subscription is required for this organization.",
                 402,
-                "PAYMENT_REQUIRED",
+                "UPGRADE_REQUIRED",
             )
         }
 

@@ -13,11 +13,27 @@ export class ApiError extends Error {
     }
 }
 
+/** One invalid request field: its dotted path and what is wrong with it. */
+export interface FieldIssue {
+    field: string
+    message: string
+}
+
 // Convenience error classes for common scenarios
 export class ValidationError extends ApiError {
+    /** Per-field problems, when the error is about specific request fields. */
+    public details?: FieldIssue[]
+
     constructor(message: string, code?: string) {
         super(message, 400, code || "VALIDATION_ERROR")
         this.name = "ValidationError"
+    }
+
+    /** The standard "Validation failed" error for one request field. */
+    static field(field: string, message: string): ValidationError {
+        const error = new ValidationError("Validation failed")
+        error.details = [{ field, message }]
+        return error
     }
 }
 
