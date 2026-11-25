@@ -1,0 +1,56 @@
+# anon.li web app (Next.js production server). Linked into systemd from the
+# checkout (systemctl enable /opt/anonli/deploy/vps/anonli.service); see
+# docs/runbooks/vps-deployment.md.
+[Unit]
+Description=anon.li web app (Next.js)
+Documentation=file:/opt/anonli/docs/runbooks/vps-deployment.md
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=anonli
+Group=anonli
+WorkingDirectory=/srv/anonli/current
+EnvironmentFile=/etc/anonli/anonli.env
+Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+# Loopback only: cloudflared is the sole ingress. A publicly reachable listener
+# would let any caller forge cf-connecting-ip, which the app trusts under
+# TRUSTED_PROXY_PROVIDER=cloudflare (rate limits, abuse-report IP hashing).
+# The keep-alive timeout outlasts cloudflared's 90 s pooled-connection idle
+# timeout so the proxy never reuses a socket Node has just closed.
+ExecStart=node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000 --keepAliveTimeout 120000
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=30s
+
+# The host also runs PostgreSQL and the mail server; cap the app so a leak
+# cannot push the kernel OOM killer toward them. Raise if the box has room.
+MemoryHigh=1G
+MemoryMax=1536M
+
+# Sandbox. The app can write only its ISR/image cache (.next, which deploy.sh
+# hands to this user); its code and dependencies are read-only.
+UMask=0027
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/anonli/current/.next
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

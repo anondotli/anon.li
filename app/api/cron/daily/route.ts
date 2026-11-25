@@ -13,12 +13,13 @@ export const maxDuration = 300
 /**
  * Daily workloads dispatched by this aggregator.
  *
- * Vercel Hobby allows at most three cron entries, so the per-job schedules
- * are consolidated here. Each job is invoked as an internal HTTP call to its
- * own dedicated route, which keeps the reliability model intact: every job
- * still runs in its own function invocation with its own auth scope, Redis
- * lock, maxDuration budget, and error reporting, so one slow or failing
- * workload cannot consume another's function budget.
+ * One scheduled entry point (originally to fit Vercel Hobby's three-cron cap)
+ * keeps the scheduler down to two systemd timers (deploy/vps/). Each job is
+ * invoked as an internal HTTP call to its own dedicated route, which keeps the
+ * reliability model intact: every job still runs as its own request with its
+ * own auth scope, Redis lock, maxDuration budget (enforced on serverless
+ * hosts), and error reporting, so one slow or failing workload cannot block
+ * another.
  *
  * Jobs are dispatched concurrently: awaited one after another, their combined
  * runtime could exceed this route's own 300-second budget and the later jobs
@@ -28,7 +29,8 @@ export const maxDuration = 300
  * that write the same rows (drop deletion in billing and cleanup) already
  * claim them atomically.
  *
- * The weekly heavy-user upsell keeps its own vercel.json entry.
+ * The weekly heavy-user upsell keeps its own timer
+ * (deploy/vps/anonli-cron-weekly.timer).
  */
 const DAILY_JOBS = ["domains", "billing", "cleanup", "drip", "crypto-recovery", "business-snapshot"] as const
 

@@ -1,0 +1,13 @@
+# Daily aggregator; it fans out to the dedicated job routes listed in
+# DAILY_JOBS (app/api/cron/daily/route.ts).
+[Unit]
+Description=anon.li daily cron jobs
+
+[Timer]
+OnCalendar=*-*-* 01:00:00 UTC
+# Run once after boot if the VPS was down at the scheduled time.
+Persistent=true
+Unit=anonli-cron@daily.service
+
+[Install]
+WantedBy=timers.target

@@ -39,9 +39,18 @@ const xFrameOptionsHeader = {
   value: "DENY",
 }
 
+// VPS deploys (deploy/vps/deploy.sh) set VPS_BUILD=1. On that small host,
+// shared with PostgreSQL and the mail server, the type check adds minutes and a
+// large heap (`bun run typecheck` gates changes beforehand), and every release
+// builds in a fresh directory, so Turbopack's build cache is never reused.
+const isVpsBuild = process.env.VPS_BUILD === "1"
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactCompiler: true,
+  typescript: {
+    ignoreBuildErrors: isVpsBuild,
+  },
   // The OG image routes (app/(public)/{d,f}/[id]/{opengraph,twitter}-image.tsx)
   // read brand fonts from assets/og via fs at request time. @vercel/nft doesn't
   // reliably trace process.cwd()-relative reads, so include them explicitly to
@@ -72,6 +81,7 @@ const nextConfig: NextConfig = {
       "@radix-ui/react-dialog",
       "@radix-ui/react-dropdown-menu",
     ],
+    turbopackFileSystemCacheForBuild: !isVpsBuild,
   },
   async headers() {
     return [

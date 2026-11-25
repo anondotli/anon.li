@@ -1,0 +1,25 @@
+# One anon.li cron route per instance (%i = route under /api/cron/), started
+# by the anonli-cron-*.timer units. Linked into systemd from the checkout
+# (systemctl link). See docs/cron-operations.md.
+[Unit]
+Description=anon.li cron job: %i
+After=anonli.service
+
+[Service]
+Type=oneshot
+User=anonli
+Group=anonli
+EnvironmentFile=/etc/anonli/anonli.env
+ExecStart=/bin/sh /srv/anonli/current/deploy/vps/cron.sh %i
+TimeoutStartSec=30min
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=

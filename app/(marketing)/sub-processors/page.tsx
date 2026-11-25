@@ -9,9 +9,9 @@ import { buildOpenGraph } from "@/config/open-graph"
 
 /*
  * Sub-processors disclosure. Entries below are grounded in the services actually
- * configured in lib/env.ts + vercel.json (Stripe, NOWPayments, Cloudflare R2,
- * Cloudflare Turnstile, Upstash, Resend, Vercel, PostHog, optional Google/GitHub
- * OAuth). Keep this list identical to section 4 of content/docs/legal/privacy.mdx.
+ * configured in lib/env.ts + deploy/vps (Stripe, NOWPayments, Cloudflare R2,
+ * Cloudflare Turnstile, Upstash, Resend, PostHog, optional Google/GitHub OAuth).
+ * The app and database run on our own server, reached through Cloudflare. Keep this list identical to section 4 of content/docs/legal/privacy.mdx.
  * REVIEW BEFORE PUBLISHING: confirm each provider, its purpose, and especially
  * data-residency regions (left general here) and bump LAST_UPDATED — this page
  * is a customer-facing commitment once live.
@@ -21,7 +21,7 @@ const TITLE = "Sub-processors — anon.li"
 const DESCRIPTION =
     "The third-party providers anon.li uses to operate the service, what each one processes, and why. Most never see your plaintext — end-to-end encrypted content stays encrypted."
 const URL = "https://anon.li/sub-processors"
-const LAST_UPDATED = "October 22, 2026"
+const LAST_UPDATED = "November 25, 2026"
 
 export const metadata: Metadata = {
     title: TITLE,
@@ -54,13 +54,6 @@ const SUBPROCESSORS: SubProcessor[] = [
         purpose: "Cryptocurrency payments",
         data: "Crypto invoice and transaction data for orders paid in cryptocurrency.",
         href: "https://nowpayments.io/privacy-policy",
-    },
-    {
-        name: "Vercel",
-        category: "Infrastructure",
-        purpose: "Application hosting & serverless compute",
-        data: "Request metadata and operational logs needed to serve the application.",
-        href: "https://vercel.com/legal/privacy-policy",
     },
     {
         name: "Cloudflare",

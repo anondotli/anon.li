@@ -1,0 +1,10 @@
+[Unit]
+Description=anon.li weekly heavy-user upsell email
+
+[Timer]
+OnCalendar=Tue *-*-* 15:00:00 UTC
+Persistent=true
+Unit=anonli-cron@heavy-user-upsell.service
+
+[Install]
+WantedBy=timers.target

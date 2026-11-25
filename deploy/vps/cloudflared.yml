@@ -1,0 +1,10 @@
+# Locally-managed Cloudflare Tunnel: the only ingress to the app, which listens
+# on loopback. Installed as /etc/cloudflared/config.yml with TUNNEL_ID
+# replaced; see docs/runbooks/vps-deployment.md.
+tunnel: TUNNEL_ID
+credentials-file: /etc/cloudflared/TUNNEL_ID.json
+
+ingress:
+  - hostname: anon.li
+    service: http://127.0.0.1:3000
+  - service: http_status:404

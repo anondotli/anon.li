@@ -1,6 +1,6 @@
 /**
- * Tests for the /api/cron/daily aggregator (Vercel Hobby caps vercel.json
- * at three cron entries; this route fans out to the dedicated job routes).
+ * Tests for the /api/cron/daily aggregator (the single daily schedule; this
+ * route fans out to the dedicated job routes).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
