@@ -208,9 +208,13 @@ model Recipient {
 
   // PGP Integration
   // Users can provide their public key to have forwarded emails encrypted.
-  pgpPublicKey   String? @db.Text
-  pgpFingerprint String?
-  pgpKeyName     String?
+  pgpPublicKey      String? @db.Text
+  pgpFingerprint    String?
+  pgpKeyName        String?
+  // Hide the subject of encrypted forwards: the mail server moves the real
+  // headers inside the PGP/MIME payload (RFC 9788 header protection) and the
+  // outer Subject becomes "[...]". Only takes effect while a key is set.
+  pgpEncryptSubject Boolean @default(false) @map("pgp_encrypt_subject")
 
   // Nullable + SetNull so deleting the creating user keeps an org-owned recipient
   // (owned by organizationId) instead of cascade-deleting it.

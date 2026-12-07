@@ -6,6 +6,14 @@ Dates are UTC.
 
 ## Unreleased
 
+### Added: encrypted subjects for PGP recipients
+
+- Recipients have a new `pgp_encrypt_subject` field (default `false`), returned by every recipient
+  route and settable with `PATCH /recipient/:id`. When it is on, forwarded copies encrypted to the
+  recipient's PGP key show the subject as `[...]` and carry the real one inside the encrypted
+  message (RFC 9788 header protection). Turning it on without a PGP key is `400 VALIDATION_ERROR`;
+  `DELETE /recipient/:id/pgp` turns it off.
+
 ### Changed: REST API v1 contract (breaking)
 
 The v1 API now follows one contract, documented under

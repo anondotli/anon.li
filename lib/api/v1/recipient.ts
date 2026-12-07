@@ -7,7 +7,12 @@ import { z } from "zod"
 
 export const createRecipientSchema = z.object({ email: z.email("Invalid email address") }).strict()
 
-export const updateRecipientSchema = z.object({ is_default: z.boolean().optional() }).strict()
+export const updateRecipientSchema = z
+    .object({
+        is_default: z.boolean().optional(),
+        pgp_encrypt_subject: z.boolean().optional(),
+    })
+    .strict()
 
 export const setPgpKeySchema = z
     .object({
@@ -18,7 +23,7 @@ export const setPgpKeySchema = z
 
 type RecipientRow = Pick<
     Recipient,
-    "id" | "email" | "verified" | "isDefault" | "pgpFingerprint" | "pgpKeyName" | "createdAt"
+    "id" | "email" | "verified" | "isDefault" | "pgpFingerprint" | "pgpKeyName" | "pgpEncryptSubject" | "createdAt"
 > & { _count: { aliases: number } }
 
 export function serializeRecipient(recipient: RecipientRow) {
@@ -29,6 +34,7 @@ export function serializeRecipient(recipient: RecipientRow) {
         is_default: recipient.isDefault,
         pgp_fingerprint: recipient.pgpFingerprint,
         pgp_key_name: recipient.pgpKeyName,
+        pgp_encrypt_subject: recipient.pgpEncryptSubject,
         alias_count: recipient._count.aliases,
         created_at: recipient.createdAt.toISOString(),
     }

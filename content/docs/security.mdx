@@ -35,7 +35,7 @@ Emails are forwarded in real-time through our Haraka mail server. The system doe
 
 ### PGP Encryption
 
-Users can upload an OpenPGP public key on a verified recipient. When enabled, the forwarded copy for aliases routed to that recipient is encrypted with the recipient's public key before delivery using [OpenPGP.js](https://openpgpjs.org/). This protects the delivered message in the destination mailbox and limits exposure after forwarding, but standard alias forwarding still requires transient server-side processing of the original message. Public key fingerprints are cached using SHA-256 hashes for efficient lookup.
+Users can upload an OpenPGP public key on a verified recipient. When enabled, the forwarded copy for aliases routed to that recipient is encrypted with the recipient's public key before delivery using [OpenPGP.js](https://openpgpjs.org/). This protects the delivered message in the destination mailbox and limits exposure after forwarding, but standard alias forwarding still requires transient server-side processing of the original message. The subject stays readable unless the recipient turns on subject encryption: the outer subject is then replaced with `[...]` and the real one is carried inside the encrypted message as a protected header (RFC 9788). Sender, recipient and date remain visible so the message can be delivered. Public key fingerprints are cached using SHA-256 hashes for efficient lookup.
 
 ### Sender Rewriting Scheme (SRS)
 

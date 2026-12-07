@@ -1,10 +1,13 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { z } from "zod"
 
 import { type ActionState, runScopedAction } from "@/lib/api/safe-action"
 import { RecipientService } from "@/lib/services/recipient"
 import { entityIdInput } from "@/lib/validations/id"
+
+const encryptSubjectInput = entityIdInput.extend({ enabled: z.boolean() })
 
 export async function setDefaultRecipient(recipientId: string): Promise<ActionState> {
     return runScopedAction(
@@ -57,6 +60,16 @@ export async function removePgpKeyAction(recipientId: string): Promise<ActionSta
         { schema: entityIdInput, data: { id: recipientId }, rateLimitKey: "pgpOps" },
         async ({ id }, scope) => {
             await RecipientService.removePgpKey(scope, id)
+            revalidatePath("/dashboard/alias/recipients")
+        },
+    )
+}
+
+export async function setPgpEncryptSubjectAction(recipientId: string, enabled: boolean): Promise<ActionState> {
+    return runScopedAction(
+        { schema: encryptSubjectInput, data: { id: recipientId, enabled }, rateLimitKey: "pgpOps" },
+        async ({ id, enabled }, scope) => {
+            await RecipientService.setPgpEncryptSubject(scope, id, enabled)
             revalidatePath("/dashboard/alias/recipients")
         },
     )

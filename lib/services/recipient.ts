@@ -330,13 +330,35 @@ export class RecipientService {
         // Removing it would silently downgrade the team's mail to plaintext → admin+.
         assertCanManage(recipient, scope)
 
+        // The subject option belongs to the key: a key added later starts with
+        // it off again instead of silently inheriting it.
         await updateRecipientPgpKey(recipientId, scope, {
             pgpPublicKey: null,
             pgpFingerprint: null,
             pgpKeyName: null,
+            pgpEncryptSubject: false,
         })
 
         return { success: true }
+    }
+
+    /**
+     * Turn subject encryption on or off for a recipient's encrypted forwards.
+     * The mail server only applies it while the recipient has a PGP key.
+     */
+    static async setPgpEncryptSubject(scope: OwnerScope, recipientId: string, enabled: boolean) {
+        const recipient = await getRecipientById(recipientId, scope)
+        if (!recipient) {
+            throw new NotFoundError("Recipient not found")
+        }
+        // Shared org recipient: it changes what the whole team's inbox shows → admin+.
+        assertCanManage(recipient, scope)
+
+        if (enabled && !recipient.pgpPublicKey) {
+            throw new ValidationError("Add a PGP key to this recipient before encrypting the subject")
+        }
+
+        await updateRecipient(recipientId, scope, { pgpEncryptSubject: enabled })
     }
 
     /**
@@ -368,7 +390,7 @@ export class RecipientService {
 
 type RecipientUpdate = Pick<
     Prisma.RecipientUpdateManyMutationInput,
-    "verificationToken" | "verificationExpiry" | "pgpPublicKey" | "pgpFingerprint" | "pgpKeyName"
+    "verificationToken" | "verificationExpiry" | "pgpPublicKey" | "pgpFingerprint" | "pgpKeyName" | "pgpEncryptSubject"
 >
 
 function updateRecipient(id: string, scope: OwnerScope, data: RecipientUpdate) {
@@ -378,7 +400,12 @@ function updateRecipient(id: string, scope: OwnerScope, data: RecipientUpdate) {
 function updateRecipientPgpKey(
     id: string,
     scope: OwnerScope,
-    key: { pgpPublicKey: string | null; pgpFingerprint: string | null; pgpKeyName: string | null },
+    key: {
+        pgpPublicKey: string | null
+        pgpFingerprint: string | null
+        pgpKeyName: string | null
+        pgpEncryptSubject?: boolean
+    },
 ) {
     return updateRecipient(id, scope, key)
 }

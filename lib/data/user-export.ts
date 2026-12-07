@@ -133,6 +133,7 @@ export async function buildUserDataExport(userId: string) {
                 isDefault: true,
                 pgpFingerprint: true,
                 pgpKeyName: true,
+                pgpEncryptSubject: true,
                 createdAt: true,
             },
         }),

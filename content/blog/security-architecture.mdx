@@ -87,7 +87,7 @@ What we do: we process messages in memory, we do not write inbound mail bodies t
 
 What we don't do, and can't honestly claim: we do not magically make unencrypted SMTP private. For the moments our process is handling your mail, plaintext exists in RAM. A sufficiently motivated adversary with root on our machine during that window would see it. This is the nature of the medium, not a bug we're hiding.
 
-If you need stronger guarantees, Alias supports PGP. You upload your public key, and from that point on we encrypt every forwarded message to your key before it leaves our SMTP process. The sender never has to know you use PGP; we do the encryption on the forwarding hop. Your inbox receives only ciphertext, and only your private key - which we never see - can open it. This turns email forwarding into something closer to a zero-knowledge pipe, with the caveat that metadata (sender, subject unless you ask us to strip it, timing) is still visible.
+If you need stronger guarantees, Alias supports PGP. You upload your public key, and from that point on we encrypt every forwarded message to your key before it leaves our SMTP process. The sender never has to know you use PGP; we do the encryption on the forwarding hop. Your inbox receives only ciphertext, and only your private key - which we never see - can open it. This turns email forwarding into something closer to a zero-knowledge pipe, with the caveat that metadata (sender, timing, and the subject unless you turn on subject encryption for that recipient) is still visible.
 
 We'd rather tell you this clearly than pretend email is something it isn't.
 

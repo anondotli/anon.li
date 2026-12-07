@@ -10,6 +10,7 @@ interface Recipient {
     pgpPublicKey: string | null
     pgpFingerprint: string | null
     pgpKeyName: string | null
+    pgpEncryptSubject: boolean
     createdAt: Date
     _count: { aliases: number }
 }

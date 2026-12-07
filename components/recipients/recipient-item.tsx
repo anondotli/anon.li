@@ -17,7 +17,12 @@ import {
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 
-import { setDefaultRecipient, resendVerificationAction, deleteRecipientAction } from "@/actions/recipient"
+import {
+    setDefaultRecipient,
+    resendVerificationAction,
+    deleteRecipientAction,
+    setPgpEncryptSubjectAction,
+} from "@/actions/recipient"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
@@ -31,6 +36,8 @@ import {
     DialogTrigger,
     DialogClose,
 } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { useClipboard } from "@/hooks/use-clipboard"
 import { formatRelativeTime } from "@/lib/format"
 
@@ -44,6 +51,7 @@ interface Recipient {
     pgpPublicKey: string | null
     pgpFingerprint: string | null
     pgpKeyName: string | null
+    pgpEncryptSubject: boolean
     createdAt: Date
     scheduledForRemovalAt?: Date | null
     _count: { aliases: number }
@@ -94,6 +102,21 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
                 }
             } catch {
                 toast.error("Failed to send verification email. Please try again.")
+            }
+        })
+    }
+
+    const handleEncryptSubjectChange = (enabled: boolean) => {
+        startTransition(async () => {
+            try {
+                const result = await setPgpEncryptSubjectAction(recipient.id, enabled)
+                if (result.error) {
+                    toast.error(result.error)
+                } else {
+                    toast.success(enabled ? "Subject encryption turned on" : "Subject encryption turned off")
+                }
+            } catch {
+                toast.error("Failed to update subject encryption. Please try again.")
             }
         })
     }
@@ -307,6 +330,26 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
                                             {recipient.pgpPublicKey ? "Manage" : "Add Key"}
                                         </Button>
                                     </div>
+                                    {recipient.pgpPublicKey && (
+                                        <div className="mt-3 flex items-start justify-between gap-4 border-t pt-3">
+                                            <div className="space-y-1">
+                                                <Label htmlFor={`encrypt-subject-${recipient.id}`}>
+                                                    Encrypt subject line
+                                                </Label>
+                                                <p className="text-xs text-muted-foreground">
+                                                    Your inbox shows the subject as [...]. Mail apps that support
+                                                    protected headers, such as Thunderbird, show the real subject once
+                                                    the message is decrypted; other apps keep showing [...].
+                                                </p>
+                                            </div>
+                                            <Switch
+                                                id={`encrypt-subject-${recipient.id}`}
+                                                checked={recipient.pgpEncryptSubject}
+                                                onCheckedChange={handleEncryptSubjectChange}
+                                                disabled={isPending}
+                                            />
+                                        </div>
+                                    )}
                                 </div>
                             )}
 

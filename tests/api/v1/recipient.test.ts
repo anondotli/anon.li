@@ -21,6 +21,7 @@ const { RecipientService } = vi.hoisted(() => ({
         resendVerification: vi.fn(),
         setPgpKey: vi.fn(),
         removePgpKey: vi.fn(),
+        setPgpEncryptSubject: vi.fn(),
     },
 }))
 
@@ -40,6 +41,7 @@ const row = {
     isDefault: false,
     pgpFingerprint: null,
     pgpKeyName: null,
+    pgpEncryptSubject: false,
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     _count: { aliases: 4 },
 }
@@ -51,6 +53,7 @@ const serialized = {
     is_default: false,
     pgp_fingerprint: null,
     pgp_key_name: null,
+    pgp_encrypt_subject: false,
     alias_count: 4,
     created_at: "2026-01-01T00:00:00.000Z",
 }
@@ -102,7 +105,39 @@ describe("/api/v1/recipient/:id", () => {
             await PATCH(apiRequest("PATCH", "/api/v1/recipient/rec-1", { is_default: true }), params({ id: "rec-1" })),
         )
         expect(RecipientService.setAsDefault).toHaveBeenCalledWith(expect.anything(), "rec-1")
+        expect(RecipientService.setPgpEncryptSubject).not.toHaveBeenCalled()
         expect(data.alias_count).toBe(4)
+    })
+
+    it("turns subject encryption on and off, and reports it on the recipient", async () => {
+        RecipientService.getRecipient.mockResolvedValue({ ...row, pgpFingerprint: "ABCD", pgpEncryptSubject: true })
+        const on = await expectData(
+            await PATCH(
+                apiRequest("PATCH", "/api/v1/recipient/rec-1", { pgp_encrypt_subject: true }),
+                params({ id: "rec-1" }),
+            ),
+        )
+        expect(RecipientService.setPgpEncryptSubject).toHaveBeenCalledWith(expect.anything(), "rec-1", true)
+        expect(RecipientService.setAsDefault).not.toHaveBeenCalled()
+        expect(on).toMatchObject({ id: "rec-1", pgp_encrypt_subject: true })
+
+        await PATCH(
+            apiRequest("PATCH", "/api/v1/recipient/rec-1", { pgp_encrypt_subject: false }),
+            params({ id: "rec-1" }),
+        )
+        expect(RecipientService.setPgpEncryptSubject).toHaveBeenLastCalledWith(expect.anything(), "rec-1", false)
+    })
+
+    it("rejects a non-boolean pgp_encrypt_subject against its field", async () => {
+        await expectError(
+            await PATCH(
+                apiRequest("PATCH", "/api/v1/recipient/rec-1", { pgp_encrypt_subject: "yes" }),
+                params({ id: "rec-1" }),
+            ),
+            400,
+            { code: "VALIDATION_ERROR", fields: ["pgp_encrypt_subject"] },
+        )
+        expect(RecipientService.setPgpEncryptSubject).not.toHaveBeenCalled()
     })
 
     it("answers DELETE with the deleted id", async () => {

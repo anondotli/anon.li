@@ -1,6 +1,7 @@
 /**
  * GET    /api/v1/recipient/:id — get a recipient
- * PATCH  /api/v1/recipient/:id — update a recipient (make it the default)
+ * PATCH  /api/v1/recipient/:id — update a recipient (make it the default,
+ *                                 encrypt the subject of PGP forwards)
  * DELETE /api/v1/recipient/:id — delete a recipient
  *
  * Authentication: API key only (Bearer ak_...)
@@ -40,10 +41,13 @@ export const PATCH = withPolicy<RouteParams>(
     },
     async (ctx, routeContext) => {
         const { id } = await routeContext.params
-        const { is_default } = await parseJsonBody(ctx.request, updateRecipientSchema)
+        const { is_default, pgp_encrypt_subject } = await parseJsonBody(ctx.request, updateRecipientSchema)
         const scope = scopeFromContext(ctx)
 
         if (is_default) await RecipientService.setAsDefault(scope, id)
+        if (pgp_encrypt_subject !== undefined) {
+            await RecipientService.setPgpEncryptSubject(scope, id, pgp_encrypt_subject)
+        }
 
         return apiSuccess(serializeRecipient(await RecipientService.getRecipient(scope, id)), ctx.requestId)
     },

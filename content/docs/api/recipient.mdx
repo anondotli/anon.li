@@ -51,6 +51,7 @@ curl https://anon.li/api/v1/recipient \
       "is_default": true,
       "pgp_fingerprint": "A1B2C3D4E5F6...",
       "pgp_key_name": "Main key",
+      "pgp_encrypt_subject": false,
       "alias_count": 12,
       "created_at": "2026-01-10T08:00:00.000Z"
     },
@@ -61,6 +62,7 @@ curl https://anon.li/api/v1/recipient \
       "is_default": false,
       "pgp_fingerprint": null,
       "pgp_key_name": null,
+      "pgp_encrypt_subject": false,
       "alias_count": 5,
       "created_at": "2026-02-15T10:00:00.000Z"
     }
@@ -114,6 +116,7 @@ curl -X POST https://anon.li/api/v1/recipient \
     "is_default": false,
     "pgp_fingerprint": null,
     "pgp_key_name": null,
+    "pgp_encrypt_subject": false,
     "alias_count": 0,
     "created_at": "2026-03-20T14:00:00.000Z"
   },
@@ -158,6 +161,7 @@ curl https://anon.li/api/v1/recipient/rec_abc123 \
     "is_default": true,
     "pgp_fingerprint": "A1B2C3D4E5F6...",
     "pgp_key_name": "Main key",
+    "pgp_encrypt_subject": false,
     "alias_count": 12,
     "created_at": "2026-01-10T08:00:00.000Z"
   }
@@ -168,7 +172,7 @@ curl https://anon.li/api/v1/recipient/rec_abc123 \
 
 ### Update Recipient
 
-Set a recipient as the default forwarding address. New aliases will forward to the default recipient unless a specific recipient is specified.
+Set a recipient as the default forwarding address, or turn subject encryption on or off. New aliases will forward to the default recipient unless a specific recipient is specified.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-3 py-1 rounded-md font-mono text-sm font-bold">PATCH</span>
@@ -180,6 +184,7 @@ Set a recipient as the default forwarding address. New aliases will forward to t
 | Field | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
 | `is_default` | boolean | No | Set to `true` to make this the default recipient. |
+| `pgp_encrypt_subject` | boolean | No | Hide the subject of encrypted forwards. Requires a PGP key; see [Encrypted subjects](#encrypted-subjects). |
 
 **Example Request**
 
@@ -201,6 +206,7 @@ curl -X PATCH https://anon.li/api/v1/recipient/rec_def456 \
     "is_default": true,
     "pgp_fingerprint": null,
     "pgp_key_name": null,
+    "pgp_encrypt_subject": false,
     "alias_count": 5,
     "created_at": "2026-02-15T10:00:00.000Z"
   }
@@ -308,6 +314,7 @@ The updated recipient:
     "is_default": true,
     "pgp_fingerprint": "A1B2C3D4E5F6...",
     "pgp_key_name": "Main key",
+    "pgp_encrypt_subject": false,
     "alias_count": 3,
     "created_at": "2026-03-01T09:00:00.000Z"
   },
@@ -337,7 +344,7 @@ curl -X DELETE https://anon.li/api/v1/recipient/rec_abc123/pgp \
 
 **Response**
 
-The updated recipient, with `pgp_fingerprint` and `pgp_key_name` set to `null`:
+The updated recipient, with `pgp_fingerprint` and `pgp_key_name` set to `null`. Removing the key also turns `pgp_encrypt_subject` off:
 
 ```json
 {
@@ -348,6 +355,7 @@ The updated recipient, with `pgp_fingerprint` and `pgp_key_name` set to `null`:
     "is_default": true,
     "pgp_fingerprint": null,
     "pgp_key_name": null,
+    "pgp_encrypt_subject": false,
     "alias_count": 3,
     "created_at": "2026-03-01T09:00:00.000Z"
   },
@@ -356,6 +364,23 @@ The updated recipient, with `pgp_fingerprint` and `pgp_key_name` set to `null`:
   }
 }
 ```
+
+---
+
+### Encrypted subjects
+
+PGP encrypts the body and attachments of a forwarded message, but the subject stays readable in the mailbox by default. Set `pgp_encrypt_subject` to `true` on a recipient that has a PGP key to hide it as well:
+
+```bash
+curl -X PATCH https://anon.li/api/v1/recipient/rec_abc123 \
+  -H "Authorization: Bearer ak_..." \
+  -H "Content-Type: application/json" \
+  -d '{ "pgp_encrypt_subject": true }'
+```
+
+The forwarded copy's subject becomes `[...]`, and the real subject travels inside the encrypted message as a protected header ([RFC 9788](https://www.rfc-editor.org/rfc/rfc9788)). Mail apps that support protected headers, such as Thunderbird, show the real subject after decrypting; other apps keep showing `[...]`. Sender, recipient and date stay readable so your mail provider can deliver and sort the message.
+
+Turning it on for a recipient without a PGP key returns `400 VALIDATION_ERROR`.
 
 ---
 

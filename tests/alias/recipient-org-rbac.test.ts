@@ -77,6 +77,68 @@ describe("RecipientService PGP key management RBAC", () => {
             success: true,
         })
     })
+
+    it("turns subject encryption off together with the key", async () => {
+        await RecipientService.removePgpKey(orgScope("admin-2", "org-1", "admin"), "rec-1")
+
+        expect(mocks.recipientUpdateMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({ pgpPublicKey: null, pgpEncryptSubject: false }),
+            }),
+        )
+    })
+})
+
+describe("RecipientService.setPgpEncryptSubject", () => {
+    const keyed = { ...orgRecipient, pgpPublicKey: "-----BEGIN PGP PUBLIC KEY BLOCK-----" }
+
+    beforeEach(() => {
+        vi.clearAllMocks()
+        mocks.getRecipientById.mockResolvedValue(keyed)
+    })
+
+    it("forbids a member from changing it on a shared org recipient", async () => {
+        await expect(
+            RecipientService.setPgpEncryptSubject(orgScope("member-1", "org-1", "member"), "rec-1", true),
+        ).rejects.toBeInstanceOf(ForbiddenError)
+        expect(mocks.recipientUpdateMany).not.toHaveBeenCalled()
+    })
+
+    it("lets an org admin turn it on, scoped to the recipient", async () => {
+        await RecipientService.setPgpEncryptSubject(orgScope("admin-2", "org-1", "admin"), "rec-1", true)
+
+        expect(mocks.recipientUpdateMany).toHaveBeenCalledWith({
+            where: expect.objectContaining({ id: "rec-1", organizationId: "org-1" }),
+            data: { pgpEncryptSubject: true },
+        })
+    })
+
+    it("refuses to turn it on without a PGP key", async () => {
+        mocks.getRecipientById.mockResolvedValue({ ...keyed, pgpPublicKey: null })
+
+        await expect(
+            RecipientService.setPgpEncryptSubject(orgScope("admin-2", "org-1", "admin"), "rec-1", true),
+        ).rejects.toBeInstanceOf(ValidationError)
+        expect(mocks.recipientUpdateMany).not.toHaveBeenCalled()
+    })
+
+    it("always allows turning it off", async () => {
+        mocks.getRecipientById.mockResolvedValue({ ...keyed, pgpPublicKey: null })
+
+        await RecipientService.setPgpEncryptSubject(orgScope("admin-2", "org-1", "admin"), "rec-1", false)
+
+        expect(mocks.recipientUpdateMany).toHaveBeenCalledWith(
+            expect.objectContaining({ data: { pgpEncryptSubject: false } }),
+        )
+    })
+
+    it("reports a recipient outside the scope as not found", async () => {
+        mocks.getRecipientById.mockResolvedValue(null)
+
+        await expect(
+            RecipientService.setPgpEncryptSubject(personalScope("user-1"), "rec-1", true),
+        ).rejects.toBeInstanceOf(NotFoundError)
+    })
 })
 
 describe("RecipientService.setAsDefault RBAC", () => {

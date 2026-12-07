@@ -174,6 +174,10 @@ PGP (Pretty Good Privacy) encrypts the forwarded copy of your emails so the mess
 
 Forwarded copies for aliases routed to that recipient will now be encrypted with its public key.
 
+### Encrypt the Subject Line
+
+PGP encrypts the message body and attachments, but the subject stays readable in your inbox. To hide it too, open the recipient's details and turn on **Encrypt subject line**. Your inbox then shows the subject as `[...]`; mail apps that support protected headers, such as Thunderbird, show the real subject once the message is decrypted. Other apps keep showing `[...]`, so check that yours supports it before turning this on.
+
 ### Verify PGP is Working
 
 After setting up:

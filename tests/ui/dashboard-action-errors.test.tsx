@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
     toggleAliasAction: vi.fn(),
     resendVerificationAction: vi.fn(),
     addRecipientAction: vi.fn(),
+    setPgpEncryptSubjectAction: vi.fn(),
 }))
 
 vi.mock("sonner", () => ({ toast: mocks.toast }))
@@ -26,6 +27,7 @@ vi.mock("@/actions/recipient", () => ({
     resendVerificationAction: mocks.resendVerificationAction,
     deleteRecipientAction: vi.fn(),
     addRecipientAction: mocks.addRecipientAction,
+    setPgpEncryptSubjectAction: mocks.setPgpEncryptSubjectAction,
 }))
 vi.mock("@/components/vault/vault-provider", () => ({
     useVault: () => ({ status: "unlocked", getVaultKey: () => ({}) }),
@@ -56,6 +58,7 @@ const recipient = {
     pgpPublicKey: null,
     pgpFingerprint: null,
     pgpKeyName: null,
+    pgpEncryptSubject: false,
     createdAt: new Date(),
     _count: { aliases: 0 },
 }
@@ -100,6 +103,49 @@ describe("transition error handling", () => {
         })
 
         expect(mocks.toast.error).toHaveBeenCalledWith("Failed to add recipient. Please try again.")
+    })
+})
+
+describe("subject encryption switch", () => {
+    const keyed = {
+        ...recipient,
+        verified: true,
+        pgpPublicKey: "-----BEGIN PGP PUBLIC KEY BLOCK-----",
+        pgpFingerprint: "ABCD",
+    }
+    const expand = () => fireEvent.click(screen.getByRole("button", { name: "Expand recipient details" }))
+
+    it("turns it on for a recipient with a key", async () => {
+        mocks.setPgpEncryptSubjectAction.mockResolvedValueOnce({})
+        render(<RecipientItem recipient={keyed} />)
+        expand()
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("switch", { name: "Encrypt subject line" }))
+        })
+
+        expect(mocks.setPgpEncryptSubjectAction).toHaveBeenCalledWith("r2", true)
+        expect(mocks.toast.success).toHaveBeenCalledWith("Subject encryption turned on")
+    })
+
+    it("toasts the action's error", async () => {
+        mocks.setPgpEncryptSubjectAction.mockResolvedValueOnce({ error: "Forbidden" })
+        render(<RecipientItem recipient={{ ...keyed, pgpEncryptSubject: true }} />)
+        expand()
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("switch", { name: "Encrypt subject line" }))
+        })
+
+        expect(mocks.setPgpEncryptSubjectAction).toHaveBeenCalledWith("r2", false)
+        expect(mocks.toast.error).toHaveBeenCalledWith("Forbidden")
+    })
+
+    it("is not offered without a PGP key", () => {
+        render(<RecipientItem recipient={{ ...keyed, pgpPublicKey: null, pgpFingerprint: null }} />)
+        expand()
+
+        expect(screen.queryByRole("switch", { name: "Encrypt subject line" })).toBeNull()
     })
 })
 
