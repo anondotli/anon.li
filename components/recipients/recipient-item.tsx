@@ -337,9 +337,10 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
                                                     Encrypt subject line
                                                 </Label>
                                                 <p className="text-xs text-muted-foreground">
-                                                    Your inbox shows the subject as [...]. Mail apps that support
-                                                    protected headers, such as Thunderbird, show the real subject once
-                                                    the message is decrypted; other apps keep showing [...].
+                                                    Your inbox shows the subject as [...] and the To and Cc lines
+                                                    without names. Mail apps that support protected headers, such as
+                                                    Thunderbird, show the real subject and names once the message is
+                                                    decrypted; other apps keep showing [...].
                                                 </p>
                                             </div>
                                             <Switch

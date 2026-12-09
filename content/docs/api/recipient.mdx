@@ -184,7 +184,7 @@ Set a recipient as the default forwarding address, or turn subject encryption on
 | Field | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
 | `is_default` | boolean | No | Set to `true` to make this the default recipient. |
-| `pgp_encrypt_subject` | boolean | No | Hide the subject of encrypted forwards. Requires a PGP key; see [Encrypted subjects](#encrypted-subjects). |
+| `pgp_encrypt_subject` | boolean | No | Hide the subject and the To/Cc display names of encrypted forwards. Requires a PGP key; see [Encrypted subjects](#encrypted-subjects). |
 
 **Example Request**
 
@@ -378,7 +378,7 @@ curl -X PATCH https://anon.li/api/v1/recipient/rec_abc123 \
   -d '{ "pgp_encrypt_subject": true }'
 ```
 
-The forwarded copy's subject becomes `[...]`, and the real subject travels inside the encrypted message as a protected header ([RFC 9788](https://www.rfc-editor.org/rfc/rfc9788)). Mail apps that support protected headers, such as Thunderbird, show the real subject after decrypting; other apps keep showing `[...]`. Sender, recipient and date stay readable so your mail provider can deliver and sort the message.
+The forwarded copy's subject becomes `[...]` and its To and Cc lines keep only their addresses, without display names. The real subject and names travel inside the encrypted message as protected headers ([RFC 9788](https://www.rfc-editor.org/rfc/rfc9788)). Mail apps that support protected headers, such as Thunderbird, show them after decrypting; other apps keep showing `[...]` and the bare addresses. The sender, the recipient addresses and the date stay readable so your mail provider can deliver and sort the message.
 
 Turning it on for a recipient without a PGP key returns `400 VALIDATION_ERROR`.
 

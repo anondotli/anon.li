@@ -14,6 +14,12 @@ Dates are UTC.
   message (RFC 9788 header protection). Turning it on without a PGP key is `400 VALIDATION_ERROR`;
   `DELETE /recipient/:id/pgp` turns it off.
 
+### Changed: subject encryption also hides recipient names
+
+- With `pgp_encrypt_subject` on, forwarded copies encrypted to the recipient's PGP key also drop
+  the display names from the outer `To` and `Cc` fields, leaving only the addresses. The original
+  fields travel inside the encrypted message with the subject. `From` is unchanged.
+
 ### Changed: REST API v1 contract (breaking)
 
 The v1 API now follows one contract, documented under
