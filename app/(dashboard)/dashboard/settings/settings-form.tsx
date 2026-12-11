@@ -10,6 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
+import { EmailSettings, type EmailSettingsProps } from "./email-settings"
+
 const initialState: State = null
 
 function SubmitButton() {
@@ -21,7 +23,7 @@ function SubmitButton() {
     )
 }
 
-export function SettingsForm({ user }: { user: { name?: string | null; email?: string | null } }) {
+export function SettingsForm({ user, email }: { user: { name?: string | null }; email: EmailSettingsProps }) {
     const [state, formAction] = useActionState(updateProfile, initialState)
 
     useEffect(() => {
@@ -33,13 +35,14 @@ export function SettingsForm({ user }: { user: { name?: string | null; email?: s
     }, [state])
 
     return (
-        <form action={formAction}>
-            <Card className="rounded-3xl border-border/40 shadow-sm">
-                <CardHeader className="p-6 pb-3">
-                    <CardTitle className="font-serif text-xl font-medium">Profile</CardTitle>
-                    <CardDescription>Update your personal information.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5 p-6 pt-3">
+        <Card className="rounded-3xl border-border/40 shadow-sm">
+            <CardHeader className="p-6 pb-3">
+                <CardTitle className="font-serif text-xl font-medium">Profile</CardTitle>
+                <CardDescription>Update your personal information.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5 p-6 pt-3">
+                {/* The email row stays outside this form: its dialog has its own form. */}
+                <form action={formAction}>
                     <div className="space-y-2">
                         <Label htmlFor="name" className="text-sm font-medium">
                             Display Name
@@ -71,22 +74,9 @@ export function SettingsForm({ user }: { user: { name?: string | null; email?: s
                             </p>
                         )}
                     </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="email" className="text-sm font-medium">
-                            Email Address
-                        </Label>
-                        <Input
-                            id="email"
-                            defaultValue={user.email || ""}
-                            disabled
-                            className="h-12 rounded-xl border-border/40 bg-secondary/50"
-                        />
-                        <p className="text-[0.8rem] font-light text-muted-foreground">
-                            Your email address is managed by your login provider.
-                        </p>
-                    </div>
-                </CardContent>
-            </Card>
-        </form>
+                </form>
+                <EmailSettings {...email} />
+            </CardContent>
+        </Card>
     )
 }

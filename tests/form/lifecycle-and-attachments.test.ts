@@ -63,7 +63,7 @@ function formRow(overrides: Record<string, unknown> = {}) {
         takenDown: false,
         active: true,
         disabledByUser: false,
-        closesAt: new Date("2026-12-01T10:00:30.000Z"),
+        closesAt: new Date("2099-12-01T10:00:30.000Z"),
         maxSubmissions: 50,
         submissionsCount: 0,
         hideBranding: false,
@@ -139,7 +139,7 @@ describe("FormService.updateForm lifecycle permissions", () => {
         await expect(
             FormService.updateForm("form-1", member, {
                 title: "Edited",
-                closesAt: "2026-12-01T10:00:00.000Z",
+                closesAt: "2099-12-01T10:00:00.000Z",
                 maxSubmissions: 50,
                 disabledByUser: false,
             }),

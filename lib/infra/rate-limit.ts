@@ -78,6 +78,9 @@ export const rateLimiters = {
     domainCreate: createLimiter("ratelimit:domain:create", 10, "1 h"),
     recipientOps: createLimiter("ratelimit:recipient:ops", 60, "1 h"),
     emailResend: createLimiter("ratelimit:email:resend", 10, "1 h"),
+    // Account email-change requests mail the current inbox; keyed by the acting
+    // user and by the requested address (see hooks.before in lib/auth/server.ts).
+    emailChange: createLimiter("ratelimit:email:change", 5, "1 h"),
     // Org invitations send email to arbitrary addresses with inviter-chosen
     // content — keyed by inviter user id so one account can't spam inboxes.
     orgInvite: createLimiter("ratelimit:org:invite", 20, "1 h"),
@@ -149,6 +152,7 @@ const FAIL_CLOSED_LIMITERS: ReadonlySet<RateLimitKey> = new Set([
     "passwordReset",
     "passwordResetEmail",
     "emailResend",
+    "emailChange",
     "orgInvite",
     "mcpRegister",
     "mcpOAuth",

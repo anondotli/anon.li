@@ -8,7 +8,7 @@ import { createLogger } from "@/lib/logger"
 import { publicEnv } from "@/lib/public-env"
 import { sanitizeDomain } from "@/lib/validations/domain"
 
-import { emailFrom } from "./from"
+import { emailFrom, mailboxAddress } from "./from"
 import { sanitizeEmailSubject, sanitizeEmailUserContent } from "./sanitize"
 import { unsubscribeUrl as buildUnsubscribeUrl } from "./unsubscribe"
 
@@ -132,6 +132,59 @@ export function sendPasswordResetEmail(email: string, url: string) {
         text: `Reset your anon.li password using the secure link below:\n\n${url}\n\nResetting your password makes previously encrypted vault data permanently inaccessible. After signing back in, you will need to create a new vault.\n\nIf you didn't request this, you can ignore this email.`,
         render: async () =>
             React.createElement((await import("./templates/password-reset")).PasswordResetEmail, { url }),
+    })
+}
+
+/**
+ * Email change, step 1: ask the CURRENT address to approve the change. Throws
+ * in production when delivery fails, so the request reports an error instead
+ * of a confirmation that never arrives.
+ */
+export async function sendEmailChangeConfirmationEmail(currentEmail: string, newEmail: string, url: string) {
+    logDevAuthLink("Email change confirmation", currentEmail, url)
+    // Defanged so mail clients don't turn the requested address into a link.
+    const displayNewEmail = sanitizeEmailUserContent(newEmail, 254)
+    const result = await deliver("email change confirmation", {
+        to: currentEmail,
+        subject: "Confirm your anon.li email change",
+        text: `Someone signed in to your anon.li account asked to change its email address to:\n${displayNewEmail}\n\nConfirm the change (the link expires in 1 hour):\n${url}\n\nAfter you confirm, we'll email the new address a link to finish. Until then, nothing changes.\n\nDidn't ask for this? Don't open the link. Someone may be signed in to your account: change your password and sign out other sessions in your anon.li settings.`,
+        render: async () =>
+            React.createElement((await import("./templates/email-change-confirmation")).EmailChangeConfirmationEmail, {
+                url,
+                newEmail: displayNewEmail,
+            }),
+    })
+    return process.env.NODE_ENV === "production" ? orThrow(result) : result
+}
+
+/** Email change, step 2: the NEW address confirms, which commits the change. Throws like step 1. */
+export async function sendEmailChangeVerificationEmail(newEmail: string, url: string) {
+    logDevAuthLink("Email change verification", newEmail, url)
+    const result = await deliver("email change verification", {
+        to: newEmail,
+        subject: "Confirm your new anon.li email address",
+        text: `Finish moving your anon.li account to this address (the link expires in 1 hour):\n\n${url}\n\nIf you didn't ask to use this address for an anon.li account, you can ignore this email and nothing will change.`,
+        render: async () =>
+            React.createElement((await import("./templates/email-change-verification")).EmailChangeVerificationEmail, {
+                url,
+            }),
+    })
+    return process.env.NODE_ENV === "production" ? orThrow(result) : result
+}
+
+/** After an email change commits: tell the PREVIOUS address where the account went. */
+export function sendEmailChangedNoticeEmail(previousEmail: string, newEmail: string) {
+    const displayNewEmail = sanitizeEmailUserContent(newEmail, 254)
+    const supportEmail = mailboxAddress("hi")
+    return deliver("email changed notice", {
+        to: previousEmail,
+        subject: "Your anon.li email address was changed",
+        text: `Your anon.li account now uses this address:\n${displayNewEmail}\n\nSign-in links, password resets and account emails go there from now on.\n\nWasn't you? Contact us right away at ${supportEmail} from this address so we can help you recover the account.`,
+        render: async () =>
+            React.createElement((await import("./templates/email-changed-notice")).EmailChangedNoticeEmail, {
+                newEmail: displayNewEmail,
+                supportEmail,
+            }),
     })
 }
 

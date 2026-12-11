@@ -4,6 +4,7 @@ import { createHmac } from "node:crypto"
 
 import { cimd } from "@better-auth/cimd"
 import { fetchClientMetadataResource } from "@better-auth/cimd/node"
+import { tryGetCurrentAuthEndpointContext } from "@better-auth/core/context"
 import { APIError } from "@better-auth/core/error"
 import { mcp } from "@better-auth/mcp"
 import { betterAuth } from "better-auth"
@@ -14,8 +15,11 @@ import { twoFactor, magicLink, captcha, organization, jwt } from "better-auth/pl
 import { headers } from "next/headers"
 
 import { trackServerEvent } from "@/lib/analytics/posthog.server"
+import { EMAIL_LINK_TTL_SECONDS, emailChangeLink, readEmailChangeToken } from "@/lib/auth/email-change"
 import {
     sendAccountVerificationEmail,
+    sendEmailChangeConfirmationEmail,
+    sendEmailChangeVerificationEmail,
     sendMagicLinkEmail,
     sendOrganizationInvitationEmail,
     sendPasswordResetEmail,
@@ -32,6 +36,7 @@ import {
 import { getOrgSeatLimit } from "@/lib/org/seats"
 import { prisma } from "@/lib/prisma"
 import { publicEnv } from "@/lib/public-env"
+import { finalizeEmailChange } from "@/lib/services/account-email"
 import {
     recordInvitationSent,
     recordMemberAdded,
@@ -42,6 +47,7 @@ import { validateOrganizationName } from "@/lib/validations/organization"
 import { purgePersonalVaultKeysOps } from "@/lib/vault/personal-purge"
 
 import {
+    emailChangeBeforeHook,
     mcpOAuthBeforeHook,
     organizationAfterHook,
     organizationBeforeHook,
@@ -95,6 +101,24 @@ async function hasDeletionRequest(userId: string): Promise<boolean> {
     return Boolean(request)
 }
 
+/** better-auth's signing secret; the email-change links are JWTs signed with it. */
+async function authSecret(): Promise<string> {
+    return (await auth.$context).secret
+}
+
+interface EndpointContextLike {
+    path?: string
+    query?: unknown
+    context?: { secret?: string }
+}
+
+/** The email-change token a `/verify-email` request carries, or null for any other request. */
+async function emailChangeOfRequest(ctx: EndpointContextLike | null | undefined) {
+    if (ctx?.path !== "/verify-email" || !ctx.context?.secret) return null
+    const token = ctx.query && typeof ctx.query === "object" ? (ctx.query as { token?: unknown }).token : undefined
+    return readEmailChangeToken(token, ctx.context.secret)
+}
+
 export const auth = betterAuth({
     database: prismaAdapter(prisma, { provider: "postgresql" }),
     secret: env.AUTH_SECRET,
@@ -120,12 +144,24 @@ export const auth = betterAuth({
     emailVerification: {
         autoSignInAfterVerification: true,
         sendOnSignIn: true,
-        sendVerificationEmail: async ({ user, url }) => {
+        expiresIn: EMAIL_LINK_TTL_SECONDS,
+        sendVerificationEmail: async ({ user, url, token }) => {
+            // better-auth also mails the second email-change link through here
+            // (to the NEW address, once the current one confirmed); it gets its
+            // own wording and lands on the email-change page.
+            const change = await readEmailChangeToken(token, await authSecret())
+            if (change?.stage === "verify-new") {
+                await sendEmailChangeVerificationEmail(user.email, emailChangeLink(url, "complete"))
+                return
+            }
             await sendAccountVerificationEmail(user.email, url)
         },
         // Email/password sign-ups are created unverified; welcome them once
         // they prove the address (see databaseHooks.user.create.after).
         afterEmailVerification: async (user) => {
+            // Committing an email change re-runs this for the new address: not
+            // a new account, so no welcome.
+            if (await emailChangeOfRequest(tryGetCurrentAuthEndpointContext())) return
             if (user.email) await sendWelcomeEmail(user.email, user.id)
         },
     },
@@ -332,6 +368,16 @@ export const auth = betterAuth({
     },
 
     user: {
+        // Self-service email change, two-step: the current address confirms,
+        // then the new one verifies (lib/auth/email-change.ts). Unverified
+        // accounts are refused in emailChangeBeforeHook, and
+        // updateEmailWithoutVerification stays off, so no change skips a step.
+        changeEmail: {
+            enabled: true,
+            sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
+                await sendEmailChangeConfirmationEmail(user.email, newEmail, emailChangeLink(url, "confirmed"))
+            },
+        },
         additionalFields: {
             isAdmin: { type: "boolean", defaultValue: false, input: false },
             banned: { type: "boolean", defaultValue: false, input: false },
@@ -393,6 +439,32 @@ export const auth = betterAuth({
                     trackServerEvent(user.id, "user_signed_up", undefined)
                 },
             },
+            update: {
+                // Backstop: an email may only change by committing the second
+                // email-change link for exactly that address. Fails closed for
+                // any other path (better-auth's one-step flows, future plugins).
+                before: async (data, ctx) => {
+                    if (data.email === undefined) return undefined
+                    const change = await emailChangeOfRequest(ctx)
+                    if (change?.stage !== "verify-new" || change.newEmail !== String(data.email).toLowerCase()) {
+                        throw APIError.from("FORBIDDEN", {
+                            message: "Email changes must be confirmed from both addresses.",
+                            code: "EMAIL_CHANGE_NOT_ALLOWED",
+                        })
+                    }
+                    return undefined
+                },
+                // Runs once per committed change (a replayed link never reaches the update).
+                after: async (user, ctx) => {
+                    const change = await emailChangeOfRequest(ctx)
+                    if (change?.stage !== "verify-new" || user.email !== change.newEmail) return
+                    await finalizeEmailChange({
+                        userId: user.id,
+                        previousEmail: change.currentEmail,
+                        newEmail: change.newEmail,
+                    })
+                },
+            },
         },
     },
 
@@ -426,6 +498,28 @@ export const auth = betterAuth({
             const resolveSession = async () => ctx.context.session ?? (await getSessionFromCtx(ctx))
             await mcpOAuthBeforeHook(ctx, resolveSession)
             await organizationBeforeHook(ctx, resolveSession)
+            const emailChange = await emailChangeBeforeHook(ctx, resolveSession, ctx.context.secret)
+
+            // Each request mails the current inbox: bound it per account and per
+            // requested address (the gates above already passed).
+            if (ctx.path === "/change-email") {
+                const session = await resolveSession()
+                const target = normalizeAuthEmail((ctx.body as { newEmail?: unknown } | undefined)?.newEmail)
+                const attempts: Array<readonly [type: Parameters<typeof rateLimit>[0], identifier?: string]> = []
+                if (session?.user.id) attempts.push(["emailChange", authRateLimitIdentifier("actor", session.user.id)])
+                if (target) attempts.push(["emailChange", authRateLimitIdentifier("target", target)])
+                if (attempts.length > 0) await enforce(attempts, "EMAIL_CHANGE_RATE_LIMITED")
+                return
+            }
+
+            // Every click on the first email-change link mails the new address.
+            if (emailChange?.stage === "confirm-current") {
+                await enforce(
+                    [["emailResend", authRateLimitIdentifier("target", emailChange.newEmail)]],
+                    "EMAIL_VERIFICATION_RATE_LIMITED",
+                )
+                return
+            }
 
             // Credential sign-in: throttle by client IP and by submitted email
             // (mirrors the sign-up guard in databaseHooks.user.create).

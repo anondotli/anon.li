@@ -1,3 +1,4 @@
+import { signJWT } from "better-auth/crypto"
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 interface AuthHookSession {
@@ -13,8 +14,11 @@ interface AuthHookContext {
 type AuthBeforeHook = (ctx: AuthHookContext) => Promise<void>
 
 const harness = vi.hoisted(() => ({
+    authSecret: "auth-rate-limit-test-secret-with-sufficient-entropy",
     authOptions: null as unknown,
     mcpOptions: null as unknown,
+    currentEndpointContext: vi.fn((): unknown => undefined),
+    finalizeEmailChange: vi.fn(async (_change: unknown) => {}),
     getSessionFromCtx: vi.fn(async (): Promise<{ user: { id: string } } | null> => null),
     rateLimit: vi.fn(async (_type: string, _identifier?: string): Promise<Response | null> => null),
 }))
@@ -22,7 +26,7 @@ const harness = vi.hoisted(() => ({
 vi.mock("better-auth", () => ({
     betterAuth: vi.fn((options: unknown) => {
         harness.authOptions = options
-        return { api: {}, handler: vi.fn() }
+        return { api: {}, handler: vi.fn(), $context: Promise.resolve({ secret: harness.authSecret }) }
     }),
 }))
 
@@ -69,8 +73,15 @@ vi.mock("@/lib/infra/rate-limit", () => ({
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }))
+vi.mock("@better-auth/core/context", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@better-auth/core/context")>()),
+    tryGetCurrentAuthEndpointContext: harness.currentEndpointContext,
+}))
+vi.mock("@/lib/services/account-email", () => ({ finalizeEmailChange: harness.finalizeEmailChange }))
 vi.mock("@/lib/email/send", () => ({
     sendAccountVerificationEmail: vi.fn(),
+    sendEmailChangeConfirmationEmail: vi.fn(),
+    sendEmailChangeVerificationEmail: vi.fn(),
     sendMagicLinkEmail: vi.fn(),
     sendOrganizationInvitationEmail: vi.fn(),
     sendPasswordResetEmail: vi.fn(),
@@ -94,6 +105,7 @@ vi.mock("@/lib/mcp/oauth-metadata", () => ({
 }))
 vi.mock("@/lib/auth/hooks", async (importOriginal) => ({
     rateLimitedAuthError: (await importOriginal<typeof import("@/lib/auth/hooks")>()).rateLimitedAuthError,
+    emailChangeBeforeHook: vi.fn(async (): Promise<unknown> => null),
     mcpOAuthBeforeHook: vi.fn(async () => {}),
     organizationBeforeHook: vi.fn(async () => {}),
     organizationAfterHook: vi.fn(async () => {}),
@@ -130,7 +142,7 @@ function identifierWithPrefix(type: string, prefix: string): string {
 
 describe("Better Auth endpoint rate limiting", () => {
     beforeAll(async () => {
-        process.env.AUTH_SECRET = "auth-rate-limit-test-secret-with-sufficient-entropy"
+        process.env.AUTH_SECRET = harness.authSecret
         await import("@/lib/auth/server")
     })
 
@@ -264,12 +276,49 @@ describe("Better Auth endpoint rate limiting", () => {
         )
     })
 
-    it("runs the OAuth and organization guards on every request", async () => {
+    it("runs the OAuth, organization and email-change guards on every request", async () => {
         const hooks = await import("@/lib/auth/hooks")
         const ctx = hookContext("/oauth2/consent", { accept: true })
         await beforeHook()(ctx)
         expect(hooks.mcpOAuthBeforeHook).toHaveBeenCalledWith(ctx, expect.any(Function))
         expect(hooks.organizationBeforeHook).toHaveBeenCalledWith(ctx, expect.any(Function))
+        expect(hooks.emailChangeBeforeHook).toHaveBeenCalledWith(ctx, expect.any(Function), undefined)
+    })
+
+    it("limits email-change requests per account and per requested address, without exposing either", async () => {
+        harness.getSessionFromCtx.mockResolvedValue({ user: { id: "changer-user-id" } })
+        harness.rateLimit.mockImplementation(async (type, identifier) =>
+            type === "emailChange" && identifier?.startsWith("target:") ? new Response(null, { status: 429 }) : null,
+        )
+
+        await expect(
+            beforeHook()(hookContext("/change-email", { newEmail: " New.Address@Example.com " })),
+        ).rejects.toMatchObject({
+            statusCode: 429,
+            body: { code: "EMAIL_CHANGE_RATE_LIMITED" },
+        })
+
+        const actor = identifierWithPrefix("emailChange", "actor:")
+        const target = identifierWithPrefix("emailChange", "target:")
+        expect(actor).not.toContain("changer-user-id")
+        expect(target).not.toContain("new.address@example.com")
+    })
+
+    it("bounds how often the first email-change link can mail the new address", async () => {
+        const hooks = await import("@/lib/auth/hooks")
+        vi.mocked(hooks.emailChangeBeforeHook).mockResolvedValueOnce({
+            stage: "confirm-current",
+            userId: "user-1",
+            currentEmail: "old@example.com",
+            newEmail: "new@example.com",
+        })
+        harness.rateLimit.mockResolvedValue(new Response(null, { status: 429 }))
+
+        await expect(beforeHook()(hookContext("/verify-email"))).rejects.toMatchObject({
+            statusCode: 429,
+            body: { code: "EMAIL_VERIFICATION_RATE_LIMITED" },
+        })
+        expect(limiterCalls()).toEqual([["emailResend", expect.stringMatching(/^target:[a-f0-9]{64}$/)]])
     })
 
     it("keeps password, magic-link, and 2FA sign-in guards active", async () => {
@@ -346,5 +395,149 @@ describe("welcome email timing", () => {
             emailVerified: true,
         })
         expect(resend.sendWelcomeEmail).toHaveBeenCalledWith("new@example.com", "u1")
+    })
+})
+
+describe("email change wiring", () => {
+    type ChangeUser = { id: string; email: string; emailVerified: boolean }
+    type UpdateCtx = { path?: string; query?: unknown; context: { secret: string } } | null
+    const options = () =>
+        harness.authOptions as {
+            user: {
+                changeEmail: {
+                    enabled: boolean
+                    updateEmailWithoutVerification?: boolean
+                    sendChangeEmailConfirmation: (data: {
+                        user: ChangeUser
+                        newEmail: string
+                        url: string
+                    }) => Promise<void>
+                }
+            }
+            emailVerification: {
+                expiresIn: number
+                sendVerificationEmail: (data: { user: ChangeUser; url: string; token: string }) => Promise<void>
+                afterEmailVerification: (user: ChangeUser) => Promise<void>
+            }
+            databaseHooks: {
+                user: {
+                    update: {
+                        before: (data: Record<string, unknown>, ctx: UpdateCtx) => Promise<unknown>
+                        after: (user: ChangeUser, ctx: UpdateCtx) => Promise<void>
+                    }
+                }
+            }
+        }
+
+    function changeToken(requestType: string, updateTo = "new@example.com") {
+        return signJWT({ email: "old@example.com", updateTo, userId: "user-1", requestType }, harness.authSecret, 3600)
+    }
+
+    function verifyEmailCtx(token: string): UpdateCtx {
+        return { path: "/verify-email", query: { token }, context: { secret: harness.authSecret } }
+    }
+
+    const user: ChangeUser = { id: "user-1", email: "new@example.com", emailVerified: true }
+
+    beforeEach(async () => {
+        const resend = await import("@/lib/email/send")
+        vi.mocked(resend.sendWelcomeEmail).mockClear()
+        vi.mocked(resend.sendAccountVerificationEmail).mockClear()
+        vi.mocked(resend.sendEmailChangeConfirmationEmail).mockClear()
+        vi.mocked(resend.sendEmailChangeVerificationEmail).mockClear()
+        harness.finalizeEmailChange.mockClear()
+        harness.currentEndpointContext.mockReset()
+    })
+
+    it("enables only the two-step change, with one-hour links", () => {
+        expect(options().user.changeEmail.enabled).toBe(true)
+        expect(options().user.changeEmail.updateEmailWithoutVerification).toBeFalsy()
+        expect(options().emailVerification.expiresIn).toBe(3600)
+    })
+
+    it("mails the confirmation to the current address, landing on the email-change page", async () => {
+        const resend = await import("@/lib/email/send")
+        await options().user.changeEmail.sendChangeEmailConfirmation({
+            user: { id: "user-1", email: "old@example.com", emailVerified: true },
+            newEmail: "new@example.com",
+            url: "https://anon.li/api/auth/verify-email?token=t1&callbackURL=%2Fdashboard",
+        })
+
+        const [to, newEmail, link] = vi.mocked(resend.sendEmailChangeConfirmationEmail).mock.calls[0]!
+        expect([to, newEmail]).toEqual(["old@example.com", "new@example.com"])
+        expect(new URL(link).searchParams.get("callbackURL")).toBe("/email-change?step=confirmed")
+    })
+
+    it("words the second link as an email change, and leaves ordinary verification alone", async () => {
+        const resend = await import("@/lib/email/send")
+        const url = "https://anon.li/api/auth/verify-email?token=t2&callbackURL=%2Femail-change%3Fstep%3Dconfirmed"
+
+        await options().emailVerification.sendVerificationEmail({
+            user,
+            url,
+            token: await changeToken("change-email-verification"),
+        })
+        const [to, link] = vi.mocked(resend.sendEmailChangeVerificationEmail).mock.calls[0]!
+        expect(to).toBe("new@example.com")
+        expect(new URL(link).searchParams.get("callbackURL")).toBe("/email-change?step=complete")
+        expect(resend.sendAccountVerificationEmail).not.toHaveBeenCalled()
+
+        const signUpToken = await signJWT({ email: "fresh@example.com", userId: "user-2" }, harness.authSecret, 3600)
+        await options().emailVerification.sendVerificationEmail({
+            user: { id: "user-2", email: "fresh@example.com", emailVerified: false },
+            url: "https://anon.li/api/auth/verify-email?token=x",
+            token: signUpToken,
+        })
+        expect(resend.sendAccountVerificationEmail).toHaveBeenCalledWith(
+            "fresh@example.com",
+            "https://anon.li/api/auth/verify-email?token=x",
+        )
+    })
+
+    it("does not send a welcome email when an email change commits", async () => {
+        const resend = await import("@/lib/email/send")
+        harness.currentEndpointContext.mockReturnValue(verifyEmailCtx(await changeToken("change-email-verification")))
+
+        await options().emailVerification.afterEmailVerification(user)
+
+        expect(resend.sendWelcomeEmail).not.toHaveBeenCalled()
+    })
+
+    it("only lets an email land through the committing link for exactly that address", async () => {
+        const update = options().databaseHooks.user.update
+        const commit = verifyEmailCtx(await changeToken("change-email-verification"))
+
+        await expect(update.before({ email: "new@example.com" }, commit)).resolves.toBeUndefined()
+        await expect(update.before({ name: "Renamed" }, null)).resolves.toBeUndefined()
+
+        for (const [data, ctx] of [
+            [{ email: "other@example.com" }, commit],
+            [{ email: "new@example.com" }, verifyEmailCtx(await changeToken("change-email-confirmation"))],
+            [{ email: "new@example.com" }, { ...commit!, path: "/change-email" }],
+            [{ email: "new@example.com" }, null],
+        ] as const) {
+            await expect(update.before(data, ctx)).rejects.toMatchObject({
+                statusCode: 403,
+                body: { code: "EMAIL_CHANGE_NOT_ALLOWED" },
+            })
+        }
+    })
+
+    it("runs the follow-up work once the change has committed", async () => {
+        const update = options().databaseHooks.user.update
+        const commit = verifyEmailCtx(await changeToken("change-email-verification"))
+
+        await update.after(user, commit)
+        expect(harness.finalizeEmailChange).toHaveBeenCalledWith({
+            userId: "user-1",
+            previousEmail: "old@example.com",
+            newEmail: "new@example.com",
+        })
+
+        harness.finalizeEmailChange.mockClear()
+        await update.after({ ...user, email: "old@example.com" }, commit)
+        await update.after(user, { path: "/update-user", context: { secret: harness.authSecret } })
+        await update.after(user, null)
+        expect(harness.finalizeEmailChange).not.toHaveBeenCalled()
     })
 })

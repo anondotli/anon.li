@@ -18,7 +18,7 @@ import {
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import React, { useState, useEffect } from "react"
+import { useState, useEffect, type MouseEvent } from "react"
 
 import { Icons } from "@/components/shared/icons"
 import { Button } from "@/components/ui/button"
@@ -60,7 +60,7 @@ export function SiteNav({ isLoggedIn }: { isLoggedIn?: boolean }) {
         }
     }, [pathname, shouldOpenAfterNav, isOnLandingPage])
 
-    const handleLogoClick = (e: React.MouseEvent) => {
+    const handleLogoClick = (e: MouseEvent) => {
         if (!isOnLandingPage) {
             e.preventDefault()
             setShouldOpenAfterNav(true)

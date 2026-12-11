@@ -1,7 +1,7 @@
 "use client"
 
 import { ChevronDown } from "lucide-react"
-import React, { useId, useRef, useState } from "react"
+import { useId, useRef, useState, type MouseEvent, type ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
  * or Escape dismiss the panel, which `:focus-within`/`:hover` would otherwise
  * keep open after a client-side navigation.
  */
-export function NavDropdown({ trigger, children }: { trigger: string; children: React.ReactNode }) {
+export function NavDropdown({ trigger, children }: { trigger: string; children: ReactNode }) {
   const panelId = useId()
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [hovered, setHovered] = useState(false)
@@ -19,7 +19,7 @@ export function NavDropdown({ trigger, children }: { trigger: string; children: 
   const [dismissed, setDismissed] = useState(false)
   const expanded = (hovered || focusWithin) && !dismissed
 
-  const handlePanelClick = (event: React.MouseEvent<HTMLDivElement>) => {
+  const handlePanelClick = (event: MouseEvent<HTMLDivElement>) => {
     if (!(event.target as HTMLElement).closest("a")) return
     // Drop focus so :focus-within releases the panel, then keep it hidden
     // until the pointer leaves (hover would otherwise re-show it).

@@ -6,7 +6,7 @@
  * All layout uses table/td instead of div for Outlook's Word rendering engine.
  */
 
-import React from "react"
+import type React from "react"
 
 // Solid hex palette — rgba values pre-blended on the #121110 body background
 export const emailColors = {

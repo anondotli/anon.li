@@ -41,7 +41,7 @@ describe("scrubPostHogEvent", () => {
     })
 
     it("drops events from token-bearing / internal routes", () => {
-        for (const path of ["/reset", "/verify-recipient", "/2fa", "/admin/users"]) {
+        for (const path of ["/reset", "/verify-recipient", "/email-change", "/2fa", "/admin/users"]) {
             const out = scrubPostHogEvent({ event: "$pageview", properties: { $pathname: path } })
             expect(out).toBeNull()
         }

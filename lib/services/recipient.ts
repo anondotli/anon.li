@@ -10,6 +10,7 @@ import { ownerWhere, personalScope, assertCanManage, type OwnerScope } from "@/l
 import { getRecipientLimit, assertOrgPlanActive, getEffectiveTier } from "@/lib/billing/limits"
 import { DAY_MS } from "@/lib/constants"
 import { getOrgLimitContext } from "@/lib/data/auth"
+import { isAnonliMailAddress } from "@/lib/data/domain"
 import {
     getRecipientsWithAliasCount,
     getVerifiedRecipients as dbGetVerifiedRecipients,
@@ -79,16 +80,9 @@ export class RecipientService {
 
         const normalizedEmail = email.toLowerCase().trim()
 
-        // Block alias domains to prevent forwarding loops
-        const domain = normalizedEmail.split("@")[1]
-        if (domain === "anon.li") {
-            throw new ValidationError("Cannot use an alias domain as a recipient — this would create a forwarding loop")
-        }
-        // Only verified domains receive mail through us, so only they can loop.
-        // (Matching unverified claims would let anyone block a provider's
-        // addresses as recipients just by adding e.g. gmail.com as a domain.)
-        const customDomain = await prisma.domain.findFirst({ where: { domain, verified: true } })
-        if (customDomain) {
+        // Block alias domains (shared or anyone's verified custom domain) to
+        // prevent forwarding loops.
+        if (await isAnonliMailAddress(normalizedEmail)) {
             throw new ValidationError("Cannot use an alias domain as a recipient — this would create a forwarding loop")
         }
 

@@ -2,12 +2,20 @@ import "server-only"
 
 import { APIError } from "@better-auth/core/error"
 
+import {
+    EMAIL_CHANGE_ERRORS,
+    emailChangeLandingPath,
+    readEmailChangeToken,
+    validateNewAccountEmail,
+    type EmailChangeToken,
+} from "@/lib/auth/email-change"
 import { getAuthUserState, getOrganizationSuspension } from "@/lib/data/auth"
 import { isRateLimitOutage, rateLimit } from "@/lib/infra/rate-limit"
 import { createLogger } from "@/lib/logger"
 import { isSafeMcpRedirectUri, validateMcpClientRegistration } from "@/lib/mcp/client-registration"
 import { prisma } from "@/lib/prisma"
 import { recordMemberRemoved } from "@/lib/services/audit"
+import { isVaultSessionFresh, SESSION_NOT_FRESH_ERROR_CODE } from "@/lib/vault/session-freshness"
 
 const logger = createLogger("AuthHooks")
 
@@ -103,6 +111,69 @@ async function assertActiveVerifiedAccount(session: HookSession): Promise<{ twoF
         throw forbidden("TWO_FACTOR_REQUIRED", "Complete two-factor authentication first.")
     }
     return { twoFactorEnabled: state.twoFactorEnabled }
+}
+
+// ── Account email change ────────────────────────────────────────────────────
+
+interface EmailChangeSession extends HookSession {
+    session: HookSession["session"] & { createdAt?: Date | string | null }
+    user: HookSession["user"] & { emailVerified?: boolean | null }
+}
+
+/** A redirect to the email-change landing page carrying an error code (the links are opened from an inbox). */
+function emailChangeErrorRedirect(error: string) {
+    return new APIError("FOUND", undefined, { location: emailChangeLandingPath({ error }) })
+}
+
+/**
+ * Gates for the self-service email change (see lib/auth/email-change.ts).
+ * better-auth's `/change-email` only requires a session, so this adds what an
+ * account-recovery-grade change needs: a completed 2FA challenge, an active
+ * account, a verified current address (so the confirmation goes to an inbox
+ * the user proved), a recent sign-in, and an address outside anon.li.
+ *
+ * On `/verify-email` it decodes change tokens and, before the link mails the
+ * new address or commits the change, re-checks the account is still active
+ * and the new address still available. Returns the decoded change token (for
+ * the caller's rate limits), or null for every other request.
+ */
+export async function emailChangeBeforeHook(
+    ctx: AuthHookContext,
+    resolveSession: ResolveHookSession,
+    secret: string,
+): Promise<EmailChangeToken | null> {
+    if (ctx.path === "/change-email") {
+        const session = asHookSession(await resolveSession()) as EmailChangeSession | null
+        if (!session) return null // the endpoint's session middleware answers 401
+
+        await assertActiveVerifiedAccount(session)
+        if (session.user.emailVerified !== true) {
+            throw forbidden("EMAIL_NOT_VERIFIED", "Verify your current email address before changing it.")
+        }
+        if (!isVaultSessionFresh(session.session.createdAt)) {
+            throw forbidden(
+                SESSION_NOT_FRESH_ERROR_CODE,
+                "For your security, sign in again before changing your email address.",
+            )
+        }
+        const problem = await validateNewAccountEmail(field(ctx.body, "newEmail"))
+        if (problem) throw APIError.from("BAD_REQUEST", { message: problem, code: "INVALID_NEW_EMAIL" })
+        return null
+    }
+
+    if (ctx.path !== "/verify-email") return null
+    const change = await readEmailChangeToken(field(ctx.query, "token"), secret)
+    if (!change) return null // an ordinary verification link, or one better-auth rejects itself
+    if (change.stage === "unsupported") throw emailChangeErrorRedirect("INVALID_TOKEN")
+
+    const state = await getAuthUserState(change.userId)
+    if (!state || state.banned) throw emailChangeErrorRedirect(EMAIL_CHANGE_ERRORS.accountUnavailable)
+
+    const owner = await prisma.user.findUnique({ where: { email: change.newEmail }, select: { id: true } })
+    if ((owner && owner.id !== change.userId) || (await validateNewAccountEmail(change.newEmail))) {
+        throw emailChangeErrorRedirect(EMAIL_CHANGE_ERRORS.emailUnavailable)
+    }
+    return change
 }
 
 // ── OAuth provider endpoints (MCP) ──────────────────────────────────────────

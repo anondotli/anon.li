@@ -12,6 +12,7 @@ import { getActiveSessions } from "@/lib/data/auth"
 import { getConnectedApps } from "@/lib/data/connected-apps"
 import { getUserRecord } from "@/lib/data/user"
 import { publicEnv } from "@/lib/public-env"
+import { getAccountEmailForwarding } from "@/lib/services/account-email"
 import { getReferralStats, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
 
 import { ConnectedApps } from "./connected-apps"
@@ -34,9 +35,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     const { required } = await searchParams
     const adminTwoFactorRequired = required === "admin-2fa" && user.isAdmin && !user.twoFactorEnabled
 
-    const [referral, connectedApps] = await Promise.all([
+    const [referral, connectedApps, emailForwarding] = await Promise.all([
         getReferralStats(session.user.id),
         getConnectedApps(session.user.id),
+        getAccountEmailForwarding(session.user.id, user.email),
     ])
     const referralLink = `${publicEnv.NEXT_PUBLIC_APP_URL}/?ref=${referral.code}`
 
@@ -44,6 +46,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     // carries a `__Secure-` prefix in production.
     const currentSession = await betterAuth.api.getSession({ headers: await headers() })
     const currentSessionId = currentSession?.session?.id ?? null
+    const currentSessionCreatedAt = currentSession?.session?.createdAt
+        ? new Date(currentSession.session.createdAt).toISOString()
+        : null
 
     const sessionData = (await getActiveSessions(session.user.id)).map((activeSession) => ({
         id: activeSession.id,
@@ -72,7 +77,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 )}
 
                 {/* Profile */}
-                <SettingsForm user={user} />
+                <SettingsForm
+                    user={{ name: user.name }}
+                    email={{
+                        email: user.email,
+                        emailVerified: user.emailVerified,
+                        sessionCreatedAt: currentSessionCreatedAt,
+                        accountEmailIsRecipient: emailForwarding.accountEmailIsRecipient,
+                    }}
+                />
 
                 {/* Invite & earn */}
                 <div className="space-y-2">

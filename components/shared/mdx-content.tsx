@@ -1,6 +1,6 @@
 import { AlertCircle, Info, AlertTriangle, CheckCircle2, Terminal } from "lucide-react"
 import { MDXRemote } from "next-mdx-remote/rsc"
-import * as React from "react"
+import type * as React from "react"
 import remarkGfm from "remark-gfm"
 
 import { remarkHeadingIds } from "@/lib/content/heading-slug"

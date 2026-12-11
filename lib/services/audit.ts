@@ -28,6 +28,7 @@ export const AUDIT_ACTIONS = [
     "user.ban",
     "user.unban",
     "user.delete_request",
+    "user.email_change",
     "user.set_admin",
     "user.set_storage_limit",
     "user.reset_2fa",

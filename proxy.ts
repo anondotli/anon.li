@@ -43,6 +43,7 @@ const STRICT_CSP_PATH_PREFIXES = [
     "/setup",
     "/2fa",
     "/verify-recipient",
+    "/email-change",
     "/workspace",
     "/oauth",
     "/d",

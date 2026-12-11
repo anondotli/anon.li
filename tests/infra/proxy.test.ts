@@ -161,6 +161,18 @@ describe("proxy strict CSP for public Drop/Form pages", () => {
     )
 })
 
+describe("proxy strict CSP for the email-change landing page", () => {
+    it("applies a nonce-based CSP to /email-change", async () => {
+        const response = await proxy(new NextRequest("http://localhost/email-change?step=complete"))
+        const nonce = response.headers.get("x-middleware-request-x-nonce")
+
+        expect(nonce).toBeTruthy()
+        expect(scriptSrcOf(response)).toContain(`'nonce-${nonce}'`)
+        expect(scriptSrcOf(response)).not.toContain("'unsafe-inline'")
+        expect(response.headers.get("location")).toBeNull()
+    })
+})
+
 describe("proxy matcher", () => {
     function matches(path: string) {
         return unstable_doesMiddlewareMatch({ config, url: `http://localhost${path}` })

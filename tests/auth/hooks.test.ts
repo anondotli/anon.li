@@ -1,4 +1,5 @@
 import { APIError } from "@better-auth/core/error"
+import { signJWT } from "better-auth/crypto"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const h = vi.hoisted(() => ({
@@ -15,6 +16,8 @@ const h = vi.hoisted(() => ({
         organizationMemberKey: { deleteMany: vi.fn((args: unknown) => ({ op: "memberKey.deleteMany", args })) },
         apiKey: { deleteMany: vi.fn((args: unknown) => ({ op: "apiKey.deleteMany", args })) },
         session: { update: vi.fn() },
+        user: { findUnique: vi.fn() },
+        domain: { findFirst: vi.fn() },
         $transaction: vi.fn(async (ops: unknown[]) => ops),
     },
 }))
@@ -32,6 +35,7 @@ vi.mock("@/lib/services/audit", () => ({ recordMemberRemoved: h.recordMemberRemo
 vi.mock("@/lib/prisma", () => ({ prisma: h.prisma }))
 
 import {
+    emailChangeBeforeHook,
     mcpOAuthBeforeHook,
     organizationAfterHook,
     organizationBeforeHook,
@@ -72,6 +76,8 @@ beforeEach(() => {
     h.getAuthUserState.mockResolvedValue(activeUser())
     h.getOrganizationSuspension.mockResolvedValue({ suspended: false, reason: null })
     h.prisma.organization.findUnique.mockResolvedValue({ enforce2FA: false })
+    h.prisma.user.findUnique.mockResolvedValue(null)
+    h.prisma.domain.findFirst.mockResolvedValue(null)
 })
 
 describe("mcpOAuthBeforeHook", () => {
@@ -372,5 +378,160 @@ describe("twoFactorSessionAfterHook", () => {
         await twoFactorSessionAfterHook(ctx("/two-factor/verify-totp", { context: { returned: { status: true } } }))
         await twoFactorSessionAfterHook(ctx("/sign-in/email", { context: { newSession: { session: { id: "s" } } } }))
         expect(h.prisma.session.update).not.toHaveBeenCalled()
+    })
+})
+
+describe("emailChangeBeforeHook", () => {
+    const SECRET = "email-change-hook-test-secret-with-enough-entropy"
+
+    function changeSession(
+        overrides: { session?: Record<string, unknown>; user?: Record<string, unknown> } = {},
+    ): unknown {
+        return {
+            session: { id: "sess-1", twoFactorVerified: true, createdAt: new Date(), ...overrides.session },
+            user: { id: "user-1", email: "old@example.com", emailVerified: true, ...overrides.user },
+        }
+    }
+
+    function requestChange(newEmail: unknown, session: unknown = changeSession()) {
+        return emailChangeBeforeHook(ctx("/change-email", { body: { newEmail } }), sessionResolver(session), SECRET)
+    }
+
+    function changeToken(requestType: string | undefined, extra: Record<string, unknown> = {}) {
+        return signJWT(
+            { email: "old@example.com", updateTo: "new@example.com", userId: "user-1", requestType, ...extra },
+            SECRET,
+            3600,
+        )
+    }
+
+    async function openLink(token: string) {
+        return emailChangeBeforeHook(ctx("/verify-email", { query: { token } }), sessionResolver(null), SECRET)
+    }
+
+    async function redirectOf(promise: Promise<unknown>) {
+        const error = await rejection(promise)
+        expect(error.statusCode).toBe(302)
+        return (error.headers as Record<string, string>).location
+    }
+
+    describe("/change-email", () => {
+        it("lets a verified, recently signed-in account request an ordinary address", async () => {
+            await expect(requestChange("new@proton.me")).resolves.toBeNull()
+        })
+
+        it("leaves signed-out requests to the endpoint's session middleware", async () => {
+            await expect(requestChange("new@proton.me", null)).resolves.toBeNull()
+            expect(h.getAuthUserState).not.toHaveBeenCalled()
+        })
+
+        it("refuses a session that skipped its 2FA challenge", async () => {
+            h.getAuthUserState.mockResolvedValue(activeUser({ twoFactorEnabled: true }))
+            const error = await rejection(
+                requestChange("new@proton.me", changeSession({ session: { twoFactorVerified: false } })),
+            )
+            expect(error.body?.code).toBe("TWO_FACTOR_REQUIRED")
+        })
+
+        it("refuses banned accounts and accounts pending deletion", async () => {
+            h.getAuthUserState.mockResolvedValue(activeUser({ banned: true }))
+            expect((await rejection(requestChange("new@proton.me"))).body?.code).toBe("ACCOUNT_SUSPENDED")
+
+            h.getAuthUserState.mockResolvedValue(null)
+            expect((await rejection(requestChange("new@proton.me"))).body?.code).toBe("ACCOUNT_SUSPENDED")
+        })
+
+        it("refuses an unverified current address (the confirmation must reach a proven inbox)", async () => {
+            const error = await rejection(
+                requestChange("new@proton.me", changeSession({ user: { emailVerified: false } })),
+            )
+            expect(error.body?.code).toBe("EMAIL_NOT_VERIFIED")
+        })
+
+        it("requires a recent sign-in", async () => {
+            const stale = changeSession({ session: { createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000) } })
+            const error = await rejection(requestChange("new@proton.me", stale))
+            expect(error.body?.code).toBe("SESSION_NOT_FRESH")
+
+            const missing = changeSession({ session: { createdAt: undefined } })
+            expect((await rejection(requestChange("new@proton.me", missing))).body?.code).toBe("SESSION_NOT_FRESH")
+        })
+
+        it("rejects addresses anon.li receives mail for, and malformed input", async () => {
+            const alias = await rejection(requestChange("me@anon.li"))
+            expect(alias.statusCode).toBe(400)
+            expect(alias.body?.code).toBe("INVALID_NEW_EMAIL")
+
+            h.prisma.domain.findFirst.mockResolvedValue({ id: "domain-1" })
+            expect((await rejection(requestChange("me@custom.example"))).body?.code).toBe("INVALID_NEW_EMAIL")
+
+            h.prisma.domain.findFirst.mockResolvedValue(null)
+            expect((await rejection(requestChange("nope"))).body?.code).toBe("INVALID_NEW_EMAIL")
+        })
+    })
+
+    describe("/verify-email", () => {
+        it("leaves ordinary verification links alone", async () => {
+            const verification = await signJWT({ email: "user@example.com", userId: "user-1" }, SECRET, 3600)
+
+            await expect(openLink(verification)).resolves.toBeNull()
+            await expect(openLink("garbage")).resolves.toBeNull()
+            expect(h.getAuthUserState).not.toHaveBeenCalled()
+            expect(h.prisma.user.findUnique).not.toHaveBeenCalled()
+        })
+
+        it("returns the decoded change for both steps when the account and address are still fine", async () => {
+            await expect(openLink(await changeToken("change-email-confirmation"))).resolves.toMatchObject({
+                stage: "confirm-current",
+                newEmail: "new@example.com",
+            })
+            await expect(openLink(await changeToken("change-email-verification"))).resolves.toMatchObject({
+                stage: "verify-new",
+            })
+            expect(h.prisma.user.findUnique).toHaveBeenCalledWith({
+                where: { email: "new@example.com" },
+                select: { id: true },
+            })
+        })
+
+        it("sends links for flows this app doesn't allow to the landing page as invalid", async () => {
+            const legacy = await changeToken(undefined)
+            expect(await redirectOf(openLink(legacy))).toBe("/email-change?error=INVALID_TOKEN")
+        })
+
+        it("stops a change whose address was taken meanwhile", async () => {
+            h.prisma.user.findUnique.mockResolvedValue({ id: "someone-else" })
+
+            expect(await redirectOf(openLink(await changeToken("change-email-verification")))).toBe(
+                "/email-change?error=EMAIL_UNAVAILABLE",
+            )
+        })
+
+        it("stops a change whose address became an anon.li domain meanwhile", async () => {
+            h.prisma.domain.findFirst.mockResolvedValue({ id: "domain-1" })
+
+            expect(await redirectOf(openLink(await changeToken("change-email-confirmation")))).toBe(
+                "/email-change?error=EMAIL_UNAVAILABLE",
+            )
+        })
+
+        it("stops a change for an account suspended or deleted meanwhile", async () => {
+            h.getAuthUserState.mockResolvedValue(activeUser({ banned: true }))
+            expect(await redirectOf(openLink(await changeToken("change-email-verification")))).toBe(
+                "/email-change?error=ACCOUNT_UNAVAILABLE",
+            )
+
+            h.getAuthUserState.mockResolvedValue(null)
+            expect(await redirectOf(openLink(await changeToken("change-email-confirmation")))).toBe(
+                "/email-change?error=ACCOUNT_UNAVAILABLE",
+            )
+        })
+    })
+
+    it("ignores every other path", async () => {
+        await expect(
+            emailChangeBeforeHook(ctx("/sign-in/email", { body: { newEmail: "x" } }), sessionResolver(), SECRET),
+        ).resolves.toBeNull()
+        expect(h.getAuthUserState).not.toHaveBeenCalled()
     })
 })

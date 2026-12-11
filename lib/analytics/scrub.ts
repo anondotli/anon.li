@@ -7,7 +7,7 @@
  *  - Events from secret-bearing / internal routes are dropped entirely: Drop
  *    download `/d/*` (the decryption key is in the URL fragment), public Form
  *    routes (`/f/*` and `/embed/f/*`), auth/verify token routes (`/reset`,
- *    `/verify-recipient`, `/2fa`), and `/admin`.
+ *    `/verify-recipient`, `/email-change`, `/2fa`), and `/admin`.
  *  - URL properties never retain a `#fragment`; query strings are filtered to an
  *    attribution allowlist; resource IDs in paths are masked to `[id]`.
  *  - Autocaptured element hrefs are scrubbed the same way (a displayed Drop
@@ -34,7 +34,7 @@ const NOISE_EXCEPTION_PATTERNS = [
 
 // Pages whose URL can carry a secret (Drop key fragment, auth/verify token) or
 // are internal-only — never emit ANY event from these.
-const PRIVATE_PATH_PREFIXES = ["/d", "/f", "/embed/f", "/verify-recipient", "/reset", "/2fa", "/admin"]
+const PRIVATE_PATH_PREFIXES = ["/d", "/f", "/embed/f", "/verify-recipient", "/email-change", "/reset", "/2fa", "/admin"]
 
 // Query params worth keeping for attribution; everything else is stripped so a
 // stray token/secret in the query string never reaches PostHog.
