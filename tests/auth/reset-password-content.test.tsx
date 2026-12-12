@@ -77,7 +77,7 @@ describe("ResetPasswordContent", () => {
         })
 
         expect(authMocks.resetPassword).not.toHaveBeenCalled()
-        expect(screen.getByText("Check your inbox")).toBeTruthy()
+        expect(await screen.findByText("Check your inbox")).toBeTruthy()
     })
 
     it("resets a password when opened with a token", async () => {
@@ -106,6 +106,6 @@ describe("ResetPasswordContent", () => {
         })
 
         expect(actionMocks.requestPasswordResetAction).not.toHaveBeenCalled()
-        expect(screen.getByText("Password reset")).toBeTruthy()
+        expect(await screen.findByText("Password reset")).toBeTruthy()
     })
 })
