@@ -97,7 +97,7 @@ Filenames and drop titles use the reserved domain `0xFFFFFFFF`; drop messages us
 
 ### Password Protection
 
-For password-protected drops, the encryption key is wrapped using a key derived from the user's password via **Argon2id** ([hash-wasm](https://github.com/nicolo-ribaudo/hash-wasm)):
+For password-protected drops, the encryption key is wrapped using a key derived from the user's password via **Argon2id** ([hash-wasm](https://github.com/Daninet/hash-wasm)):
 
 | Parameter | Value |
 |---|---|
@@ -244,6 +244,7 @@ All cryptographic operations use standard, well-audited implementations:
 
 - **Web Crypto API** - browser-native AES-256-GCM, key generation, and HKDF
 - **hash-wasm** - WebAssembly Argon2id implementation
+- **@noble/hashes** - plain-JavaScript Argon2id, used when the browser blocks WebAssembly (for example Tor Browser on "Safer"). It gives the same key, but takes much longer
 - **OpenPGP.js** - RFC 4880-compliant PGP encryption
 - **Node.js `crypto` module** - server-side HMAC, hashing, and encryption
 

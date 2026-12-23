@@ -3,6 +3,7 @@
 import { AlertCircle, Check, Eye, EyeOff, Loader2, Lock } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 
+import { SlowKeyNotice } from "@/components/shared/slow-key-notice"
 import { Button } from "@/components/ui/button"
 import {
     Dialog,
@@ -15,7 +16,6 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cryptoService } from "@/lib/crypto/service.client"
-import { WebAssemblyBlockedError } from "@/lib/crypto/webassembly"
 import { cn } from "@/lib/utils"
 
 export interface PasswordPayload {
@@ -101,8 +101,8 @@ function FormPasswordDialogBody({
                 customKeyIv: result.iv,
                 customKeyVerifier: await hashCustomKeyWitness(witness),
             })
-        } catch (error) {
-            setError(error instanceof WebAssemblyBlockedError ? error.message : "Couldn't encrypt password. Try again.")
+        } catch {
+            setError("Couldn't encrypt password. Try again.")
         } finally {
             setSubmitting(false)
         }
@@ -219,6 +219,7 @@ function FormPasswordDialogBody({
                         {MIN_PASSWORD_LENGTH - password.length === 1 ? "" : "s"} to go.
                     </p>
                 ) : null}
+                <SlowKeyNotice active={submitting} />
                 <DialogFooter className="gap-2 sm:gap-2">
                     <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
                         Cancel

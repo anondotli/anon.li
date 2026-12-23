@@ -5,26 +5,35 @@ import {
     MARKDOWN_REWRITE_HEADER,
 } from "@/lib/content/markdown-negotiation"
 import { renderMarkdownDocument } from "@/lib/content/markdown-render"
+import { publicEnv } from "@/lib/public-env"
 
 // Served at /__markdown (the %5F escape keeps Next from treating the folder as
 // a private `_` folder). Only reached via the proxy's Accept-based rewrite.
 export const dynamic = "force-dynamic"
 
+// The page's public URL, which is both fetched and used to resolve its links.
+// `request.url` can't provide it when self-hosted: its origin is the address the
+// server listens on with the visitor's scheme (https://localhost:3000), and
+// after a rewrite it is still the original URL, without `target`. The proxy
+// passes the path in `x-pathname`, which it always overwrites.
 function resolveTarget(request: Request): URL | null {
-    const requestUrl = new URL(request.url)
-    const target = requestUrl.searchParams.get("target")
+    const target =
+        request.headers.get(MARKDOWN_REWRITE_HEADER) === "1"
+            ? request.headers.get("x-pathname")
+            : new URL(request.url).searchParams.get("target")
     if (!target || !target.startsWith("/") || target.startsWith("//")) return null
 
+    const appOrigin = new URL(publicEnv.NEXT_PUBLIC_APP_URL).origin
     let targetUrl: URL
     try {
-        targetUrl = new URL(target, requestUrl)
+        targetUrl = new URL(target, appOrigin)
     } catch {
         return null
     }
 
-    // `/\host` and similar parse to a different origin; only same-origin pages
-    // may be converted, and never the converter itself.
-    if (targetUrl.origin !== requestUrl.origin) return null
+    // `/\host` and similar parse to a different origin; only our own pages may
+    // be converted, and never the converter itself.
+    if (targetUrl.origin !== appOrigin) return null
     if (isMarkdownInternalPath(targetUrl.pathname)) return null
 
     return targetUrl

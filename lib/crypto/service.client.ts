@@ -10,11 +10,11 @@ import {
     ARGON2_HASH_LENGTH,
     AUTH_TAG_SIZE,
 } from "@/lib/constants"
+import { deriveArgon2id } from "@/lib/crypto/argon2id.client"
 import {
     arrayBufferToBase64Url as encodeBase64Url,
     base64UrlToArrayBuffer as decodeBase64Url,
 } from "@/lib/crypto/base64url"
-import { assertWebAssembly } from "@/lib/crypto/webassembly"
 
 /**
  * Calculate the encrypted size of a file.
@@ -245,24 +245,8 @@ class FileEncryptionService {
     }
 
     async deriveKeyFromPassword(password: string, salt: string): Promise<CryptoKey> {
-        assertWebAssembly()
         const saltBytes = new Uint8Array(this.base64UrlToArrayBuffer(salt))
-
-        // Argon2 is only needed for password-protected Drops/Forms. Loading the
-        // WASM implementation lazily keeps it out of the initial download and
-        // ordinary random-key encryption path.
-        const { argon2id } = await import("hash-wasm")
-        const hash = await argon2id({
-            password,
-            salt: saltBytes,
-            memorySize: ARGON2_MEMORY,
-            iterations: ARGON2_TIME,
-            parallelism: ARGON2_PARALLELISM,
-            hashLength: ARGON2_HASH_LENGTH,
-            outputType: "binary",
-        })
-
-        const keyBytes = new Uint8Array(hash)
+        const keyBytes = await deriveArgon2id(password, saltBytes)
 
         return crypto.subtle.importKey("raw", keyBytes, CryptoConfig.ALGORITHM, true, ["encrypt", "decrypt"])
     }

@@ -19,7 +19,11 @@ Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 # TRUSTED_PROXY_PROVIDER=cloudflare (rate limits, abuse-report IP hashing).
 # The keep-alive timeout outlasts cloudflared's 90 s pooled-connection idle
 # timeout so the proxy never reuses a socket Node has just closed.
-ExecStart=node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000 --keepAliveTimeout 120000
+# The hostname has to be spelled "localhost": Next.js writes loopback addresses
+# that way in proxy.ts rewrites and treats any other spelling as an external
+# site, which broke text/markdown pages. ipv4first makes it bind 127.0.0.1, where
+# cloudflared and the readiness check connect, rather than ::1.
+ExecStart=node --dns-result-order=ipv4first node_modules/next/dist/bin/next start --hostname localhost --port 3000 --keepAliveTimeout 120000
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=30s

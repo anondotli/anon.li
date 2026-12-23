@@ -2,6 +2,7 @@
 
 import { Upload, RotateCcw, AlertCircle } from "lucide-react"
 
+import { SlowKeyNotice } from "@/components/shared/slow-key-notice"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import type { UploadProgress as HookUploadProgress } from "@/hooks/use-drop-upload"
@@ -9,12 +10,13 @@ import type { UploadProgress as HookUploadProgress } from "@/hooks/use-drop-uplo
 interface UploadProgressProps {
     progress: HookUploadProgress
     pct: number
+    passwordProtected: boolean
     onCancel: () => void
     onRetry: () => void
     onReset: () => void
 }
 
-export function UploadProgress({ progress, pct, onCancel, onRetry, onReset }: UploadProgressProps) {
+export function UploadProgress({ progress, pct, passwordProtected, onCancel, onRetry, onReset }: UploadProgressProps) {
     if (progress.phase === "error") {
         const isNetworkError =
             progress.error?.toLowerCase().includes("network") ||
@@ -75,6 +77,10 @@ export function UploadProgress({ progress, pct, onCancel, onRetry, onReset }: Up
                     {progress.phase === "finalizing" && "Almost done..."}
                 </p>
             </div>
+            {/* The password becomes a key before the first chunk is encrypted. */}
+            <SlowKeyNotice
+                active={passwordProtected && progress.phase === "encrypting" && progress.encryptedChunks === 0}
+            />
             <div className="space-y-2">
                 <Progress value={pct} className="h-1.5" />
                 <p className="text-center text-xs text-muted-foreground">{pct}%</p>

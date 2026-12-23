@@ -71,7 +71,10 @@ describe("VPS ingress", () => {
         // listener would let any caller forge it.
         const [execStart] = unitValues(await readVpsFile("anonli.service"), "ExecStart")
 
-        expect(execStart).toMatch(/ --hostname 127\.0\.0\.1 /)
+        // "localhost", not 127.0.0.1: Next.js treats proxy.ts rewrites as
+        // external under any other spelling. ipv4first binds it to 127.0.0.1.
+        expect(execStart).toMatch(/^node --dns-result-order=ipv4first /)
+        expect(execStart).toMatch(/ --hostname localhost /)
         expect(execStart).toMatch(/ --port 3000(?: |$)/)
     })
 

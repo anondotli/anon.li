@@ -1,10 +1,7 @@
 "use client"
 
-import { argon2id } from "hash-wasm"
-
-import { ARGON2_HASH_LENGTH, ARGON2_MEMORY, ARGON2_PARALLELISM, ARGON2_TIME } from "@/lib/constants"
+import { deriveArgon2id } from "@/lib/crypto/argon2id.client"
 import { arrayBufferToBase64Url, base64UrlToArrayBuffer, toUint8Array } from "@/lib/crypto/base64url"
-import { assertWebAssembly } from "@/lib/crypto/webassembly"
 
 // Re-exported so existing `@/lib/vault/crypto` importers keep working; the
 // implementations now live once in `@/lib/crypto/base64url`.
@@ -42,20 +39,8 @@ function toCryptoBufferSource(value: BinaryLike): BufferSource {
 }
 
 async function deriveBytes(password: string, salt: string | Uint8Array): Promise<Uint8Array> {
-    assertWebAssembly()
     const saltBytes = typeof salt === "string" ? new Uint8Array(base64UrlToArrayBuffer(salt)) : salt
-
-    const output = await argon2id({
-        password,
-        salt: saltBytes,
-        memorySize: ARGON2_MEMORY,
-        iterations: ARGON2_TIME,
-        parallelism: ARGON2_PARALLELISM,
-        hashLength: ARGON2_HASH_LENGTH,
-        outputType: "binary",
-    })
-
-    return new Uint8Array(output)
+    return deriveArgon2id(password, saltBytes)
 }
 
 async function importAesKwKey(raw: BinaryLike, extractable = false) {

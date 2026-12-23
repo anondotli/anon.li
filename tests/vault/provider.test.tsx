@@ -2,8 +2,6 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import * as React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { WebAssemblyBlockedError } from "@/lib/crypto/webassembly"
-
 const getVaultRuntime = vi.fn()
 const setVaultRuntime = vi.fn()
 const clearVaultRuntime = vi.fn()
@@ -329,60 +327,6 @@ describe("VaultProvider", () => {
         })
 
         expect(screen.getByText("error:Incorrect password")).toBeTruthy()
-        expect(clearVaultRuntime).toHaveBeenCalled()
-        expect(setVaultRuntime).not.toHaveBeenCalled()
-    })
-
-    it("says so when the browser blocks WebAssembly instead of blaming the password", async () => {
-        getVaultRuntime.mockReturnValue({
-            key: null,
-            vaultGeneration: null,
-            vaultId: null,
-        })
-        readCapsule.mockReturnValue(null)
-        readVaultApiData.mockResolvedValue({
-            vaultSalt: "vault-salt",
-            passwordWrappedVaultKey: "wrapped-vault-key",
-            vaultGeneration: 2,
-            vaultId: "vault-123",
-        })
-        const blocked = new WebAssemblyBlockedError()
-        derivePasswordKEK.mockRejectedValue(blocked)
-
-        const { VaultProvider, useVault } = await import("@/components/vault/vault-provider")
-        function Probe() {
-            const context = useVault()
-            return (
-                <>
-                    <div>{`${context.status}:${context.error ?? "none"}`}</div>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            void context.unlockWithPassword("wrong-password", { trustBrowser: false }).catch(() => {})
-                        }}
-                    >
-                        Unlock test vault
-                    </button>
-                </>
-            )
-        }
-
-        render(
-            <VaultProvider>
-                <Probe />
-            </VaultProvider>,
-        )
-
-        await act(async () => {
-            await Promise.resolve()
-        })
-
-        fireEvent.click(screen.getByRole("button", { name: "Unlock test vault" }))
-        await act(async () => {
-            await flushPromises()
-        })
-
-        expect(screen.getByText(`error:${blocked.message}`)).toBeTruthy()
         expect(clearVaultRuntime).toHaveBeenCalled()
         expect(setVaultRuntime).not.toHaveBeenCalled()
     })

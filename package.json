@@ -48,6 +48,7 @@
     "@better-auth/oauth-provider": "~1.7.31",
     "@better-auth/utils": "0.5.2",
     "@modelcontextprotocol/server": "^2.6.0",
+    "@noble/hashes": "^2.5.1",
     "@posthog/mcp": "^0.22.3",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",

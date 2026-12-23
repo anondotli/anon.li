@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ZodError } from "zod"
 
+import { SlowKeyNotice } from "@/components/shared/slow-key-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
@@ -773,6 +774,7 @@ function PasswordGate({
                     </p>
                 ) : null}
             </div>
+            <SlowKeyNotice active={submitting} />
             <Button
                 type="submit"
                 disabled={submitting || password.length === 0}

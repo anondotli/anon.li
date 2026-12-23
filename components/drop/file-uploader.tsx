@@ -290,7 +290,14 @@ export function FileUploader({
     if (progress && progress.phase !== "complete") {
         return (
             <>
-                <UploadProgress progress={progress} pct={pct} onCancel={cancel} onRetry={retryUpload} onReset={reset} />
+                <UploadProgress
+                    progress={progress}
+                    pct={pct}
+                    passwordProtected={config.protectionMode === "password"}
+                    onCancel={cancel}
+                    onRetry={retryUpload}
+                    onReset={reset}
+                />
                 {upgradeDialog}
             </>
         )

@@ -5,6 +5,7 @@ import Link from "next/link"
 import * as React from "react"
 
 import { Icons } from "@/components/shared/icons"
+import { SlowKeyNotice } from "@/components/shared/slow-key-notice"
 import { Button } from "@/components/ui/button"
 import { TrustBrowserToggle } from "@/components/vault/trust-browser-toggle"
 import { VaultAuthShell } from "@/components/vault/vault-auth-shell"
@@ -108,6 +109,8 @@ export function UnlockPrompt() {
                     available={support?.trustedBrowser ?? true}
                     disabled={isUnlocking || isUnlocked}
                 />
+
+                <SlowKeyNotice active={isUnlocking} />
 
                 <Button
                     type="submit"

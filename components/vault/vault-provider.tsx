@@ -3,7 +3,6 @@
 import * as React from "react"
 
 import { authClient } from "@/lib/auth/client"
-import { WebAssemblyBlockedError } from "@/lib/crypto/webassembly"
 import { persistTrustedBrowser, readVaultApiData } from "@/lib/vault/api.client"
 import {
     base64UrlToArrayBuffer,
@@ -424,14 +423,13 @@ function EnabledVaultProvider({ children }: { children: React.ReactNode }) {
                 setVaultGeneration(null)
                 setVaultId(null)
                 setStatus("error")
-                // Only surface errors we wrote for the user: a wrong password and
-                // blocked WebAssembly. Any other error (network, API, key-import)
-                // gets a generic label so we never leak server-side detail or
-                // sensitive metadata.
-                const isKnownError =
-                    unlockError instanceof WebAssemblyBlockedError ||
-                    (unlockError instanceof Error && unlockError.message === "Incorrect password")
-                const message = isKnownError ? unlockError.message : "Vault unlock failed. Please try again."
+                // Only surface the known "Incorrect password" message to the UI.
+                // Any other error (network, API, key-import) gets a generic label
+                // so we never leak server-side detail or sensitive metadata.
+                const message =
+                    unlockError instanceof Error && unlockError.message === "Incorrect password"
+                        ? "Incorrect password"
+                        : "Vault unlock failed. Please try again."
                 setError(message)
                 throw unlockError
             }

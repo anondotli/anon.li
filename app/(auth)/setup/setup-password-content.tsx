@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import * as React from "react"
 
 import { Icons } from "@/components/shared/icons"
+import { SlowKeyNotice } from "@/components/shared/slow-key-notice"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { TrustBrowserToggle } from "@/components/vault/trust-browser-toggle"
@@ -100,8 +101,11 @@ export function SetupPasswordPageContent({
         try {
             const authSalt = arrayBufferToBase64Url(generateSalt())
             const vaultSalt = arrayBufferToBase64Url(generateSalt())
-            const authSecret = arrayBufferToBase64Url(await deriveAuthSecret(password, authSalt))
-            const passwordKey = await derivePasswordKEK(password, vaultSalt)
+            const [authSecretBytes, passwordKey] = await Promise.all([
+                deriveAuthSecret(password, authSalt),
+                derivePasswordKEK(password, vaultSalt),
+            ])
+            const authSecret = arrayBufferToBase64Url(authSecretBytes)
             const vaultKey = await generateVaultKey()
             const passwordWrappedVaultKey = arrayBufferToBase64Url(await wrapVaultKey(vaultKey, passwordKey))
 
@@ -291,6 +295,8 @@ export function SetupPasswordPageContent({
                             <span>{error}</span>
                         </div>
                     )}
+
+                    <SlowKeyNotice active={isSubmitting} />
 
                     <Button
                         type="submit"

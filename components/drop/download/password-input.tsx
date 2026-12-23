@@ -2,6 +2,7 @@
 
 import { Lock, Loader2 } from "lucide-react"
 
+import { SlowKeyNotice } from "@/components/shared/slow-key-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
@@ -52,6 +53,7 @@ export function PasswordInputView({
                             {passwordError}
                         </p>
                     )}
+                    <SlowKeyNotice active={isLoading} />
                     <Button className="h-12 w-full rounded-full" onClick={handlePasswordSubmit} disabled={isLoading}>
                         {isLoading ? (
                             <>

@@ -1,11 +1,16 @@
 import { NextRequest } from "next/server"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import proxy from "@/proxy"
 
 describe("markdown negotiation", () => {
+    beforeEach(() => {
+        vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://anon.li")
+    })
+
     afterEach(() => {
         vi.restoreAllMocks()
+        vi.unstubAllEnvs()
     })
 
     it("rewrites only when markdown is explicitly preferred", async () => {
@@ -84,17 +89,20 @@ describe("markdown negotiation", () => {
 
         const { GET } = await import("@/app/%5F%5Fmarkdown/route")
         const response = await GET(
-            new Request("http://localhost/__markdown?target=%2Fdocs%2Fapi", {
+            // What the route sees in production: the listening address instead of
+            // the site's, and the original path instead of the rewritten one.
+            new Request("https://localhost:3000/docs/api", {
                 headers: {
                     Accept: "text/markdown",
                     cookie: "session=abc123",
                     "x-markdown-rewrite": "1",
+                    "x-pathname": "/docs/api",
                 },
             }),
         )
 
         expect(fetchMock).toHaveBeenCalledWith(
-            new URL("http://localhost/docs/api"),
+            new URL("https://anon.li/docs/api"),
             expect.objectContaining({
                 headers: expect.any(Headers),
             }),
@@ -107,7 +115,7 @@ describe("markdown negotiation", () => {
         const body = await response.text()
         expect(body).toContain('title: "Developer API - anon.li"')
         expect(body).toContain("# Developer API")
-        expect(body).toContain("[Alias API](http://localhost/docs/api/alias)")
+        expect(body).toContain("[Alias API](https://anon.li/docs/api/alias)")
         expect(body).toContain("```")
         // Negotiated responses at the public URL stay indexable.
         expect(response.headers.get("x-robots-tag")).toBeNull()
@@ -134,6 +142,23 @@ describe("markdown negotiation", () => {
 
             const { GET } = await import("@/app/%5F%5Fmarkdown/route")
             const response = await GET(new Request(`http://localhost/__markdown?target=${encodeURIComponent(target)}`))
+
+            expect(response.status).toBe(400)
+            expect(fetchMock).not.toHaveBeenCalled()
+        },
+    )
+
+    it.each(["//evil.example/", "/\\evil.example/", "/__markdown?target=%2Fdocs"])(
+        "rejects unsafe rewritten path %j without fetching",
+        async (pathname) => {
+            const fetchMock = vi.spyOn(globalThis, "fetch")
+
+            const { GET } = await import("@/app/%5F%5Fmarkdown/route")
+            const response = await GET(
+                new Request("https://localhost:3000/", {
+                    headers: { "x-markdown-rewrite": "1", "x-pathname": pathname },
+                }),
+            )
 
             expect(response.status).toBe(400)
             expect(fetchMock).not.toHaveBeenCalled()

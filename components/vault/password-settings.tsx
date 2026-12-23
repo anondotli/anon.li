@@ -4,6 +4,7 @@ import { ArrowLeft, KeyRound } from "lucide-react"
 import * as React from "react"
 import { toast } from "sonner"
 
+import { SlowKeyNotice } from "@/components/shared/slow-key-notice"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -108,13 +109,15 @@ export function PasswordSettings() {
                 body: JSON.stringify({ email: session.user.email }),
             })
 
-            const currentAuthSecret = arrayBufferToBase64Url(
-                await deriveAuthSecret(currentPassword, bootstrap.authSalt),
-            )
             const newAuthSalt = arrayBufferToBase64Url(generateSalt())
             const newVaultSalt = arrayBufferToBase64Url(generateSalt())
-            const newAuthSecret = arrayBufferToBase64Url(await deriveAuthSecret(newPassword, newAuthSalt))
-            const newPasswordKey = await derivePasswordKEK(newPassword, newVaultSalt)
+            const [currentAuthSecretBytes, newAuthSecretBytes, newPasswordKey] = await Promise.all([
+                deriveAuthSecret(currentPassword, bootstrap.authSalt),
+                deriveAuthSecret(newPassword, newAuthSalt),
+                derivePasswordKEK(newPassword, newVaultSalt),
+            ])
+            const currentAuthSecret = arrayBufferToBase64Url(currentAuthSecretBytes)
+            const newAuthSecret = arrayBufferToBase64Url(newAuthSecretBytes)
             const newPasswordWrappedVaultKey = arrayBufferToBase64Url(await wrapVaultKey(vaultKey, newPasswordKey))
 
             const result = await readVaultApiData<{ vaultGeneration: number; vaultId: string }>(
@@ -254,6 +257,8 @@ export function PasswordSettings() {
                                 </div>
                             </>
                         )}
+
+                        <SlowKeyNotice active={isSubmitting} />
 
                         {step === 2 && (
                             <div className="flex w-full justify-end gap-2">
