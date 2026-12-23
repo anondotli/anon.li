@@ -14,6 +14,7 @@ import {
     arrayBufferToBase64Url as encodeBase64Url,
     base64UrlToArrayBuffer as decodeBase64Url,
 } from "@/lib/crypto/base64url"
+import { assertWebAssembly } from "@/lib/crypto/webassembly"
 
 /**
  * Calculate the encrypted size of a file.
@@ -244,6 +245,7 @@ class FileEncryptionService {
     }
 
     async deriveKeyFromPassword(password: string, salt: string): Promise<CryptoKey> {
+        assertWebAssembly()
         const saltBytes = new Uint8Array(this.base64UrlToArrayBuffer(salt))
 
         // Argon2 is only needed for password-protected Drops/Forms. Loading the

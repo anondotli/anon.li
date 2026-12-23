@@ -159,9 +159,9 @@ export const CLAIMS: Claim[] = [
         statement: "Reply to forwarded emails using your alias address",
         class: "depends_on_external_infra",
         category: "email",
-        lastVerified: "2026-04-04",
+        lastVerified: "2026-12-23",
         sourceUrl: "https://github.com/anondotli/mx/blob/main/plugins/rcpt_to.reply.js",
-        caveats: ["Reply tokens are cryptographically validated and expire after 7 days"],
+        caveats: ["Reply tokens work only from the alias owner's verified addresses and expire after 7 days"],
         appliesTo: ["alias"],
     },
     {

@@ -74,7 +74,7 @@ const SUBPROCESSORS: SubProcessor[] = [
         name: "Upstash",
         category: "Infrastructure",
         purpose: "Redis for rate limiting & transient state",
-        data: "Ephemeral counters and short-lived tokens, keyed by hashed identifiers. No message or file content.",
+        data: "Rate-limit counters keyed by IP address, account ID or email address (or a one-way hash of these), and encrypted routing data for alias replies. No message or file content.",
         href: "https://upstash.com/trust",
     },
     {

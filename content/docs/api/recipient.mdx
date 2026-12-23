@@ -289,6 +289,8 @@ Upload a PGP public key for a recipient. When set, all emails forwarded to this 
 | `public_key` | string | Yes | The ASCII-armored PGP public key. |
 | `name` | string | No | A label for the key (max 100 characters). |
 
+The key must be one we can encrypt to. Expired, revoked and signing-only keys are rejected with `400 VALIDATION_ERROR`, and so are key types we don't support yet, such as post-quantum keys.
+
 **Example Request**
 
 ```bash

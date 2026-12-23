@@ -41,6 +41,23 @@ const pgpKeySchema = z.object({
     name: z.string().max(100, "Key name too long").optional(),
 })
 
+const UNSUPPORTED_PGP_KEY_MESSAGE =
+    "This type of PGP key isn't supported yet (post-quantum keys, for example). Please use an RSA or ECC (Curve25519) key."
+
+/**
+ * Whether the key has parts OpenPGP.js doesn't implement, such as post-quantum
+ * algorithms. It skips those by default, which leaves a valid key looking
+ * malformed or without an encryption key; in strict mode it reports them.
+ */
+async function usesUnsupportedPgpFeatures(armoredKey: string): Promise<boolean> {
+    try {
+        await openpgp.readKey({ armoredKey, config: { ignoreUnsupportedPackets: false } })
+        return false
+    } catch (error) {
+        return error instanceof Error && error.name === "UnsupportedError"
+    }
+}
+
 export class RecipientService {
     /**
      * Get all recipients within a scope with alias counts.
@@ -293,7 +310,23 @@ export class RecipientService {
         try {
             key = await openpgp.readKey({ armoredKey: publicKey })
         } catch {
-            throw new ValidationError("Invalid PGP key format. Please paste a valid ASCII-armored public key.")
+            throw new ValidationError(
+                (await usesUnsupportedPgpFeatures(publicKey))
+                    ? UNSUPPORTED_PGP_KEY_MESSAGE
+                    : "Invalid PGP key format. Please paste a valid ASCII-armored public key.",
+            )
+        }
+
+        // The mail server forwards unencrypted when encrypting fails, so a key
+        // that parses but can't encrypt must never be saved.
+        try {
+            await key.getEncryptionKey()
+        } catch {
+            throw new ValidationError(
+                (await usesUnsupportedPgpFeatures(publicKey))
+                    ? UNSUPPORTED_PGP_KEY_MESSAGE
+                    : "This PGP key can't be used for encryption. It may be expired, revoked or meant only for signing.",
+            )
         }
 
         const fingerprint = key.getFingerprint()

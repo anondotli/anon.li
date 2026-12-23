@@ -2,7 +2,7 @@
 title: Privacy Policy
 summary: How we handle and protect your data at anon.li
 description: How we handle and protect your data at anon.li
-lastUpdated: "2026-11-25"
+lastUpdated: "2026-12-23"
 ---
 
 ## 1. Introduction
@@ -35,6 +35,7 @@ We adhere to the principle of data minimization. We only collect the information
 
 - **No Hosted Mailbox Storage**: We do not provide stored inboxes or long-term message archives for forwarded mail. Email content is processed by the mail stack for delivery, and the pipeline may queue messages transiently during transport.
 - **Metadata Logging**: We temporarily log minimal metadata (sender address, recipient alias, timestamp) for a maximum of **7 days**. This is used solely for delivery debugging, spam prevention, and usage calculation. Logs are automatically purged after this period.
+- **Replying from an Alias**: So that you can reply through your alias, we store the original sender's address, your alias, and the recipient address of each forwarded email for **7 days**. We also store the return address used for delivery failures (the sender's address or your alias) for up to 7 days. When you reply, we keep the message ID your mail app assigned, together with the alias you used, for **180 days**, so that conversations stay threaded without revealing that ID to the other person. These entries are encrypted before they are stored with Upstash, which does not receive the keys.
 - **PGP Encryption**: If you enable PGP encryption, emails are encrypted with your public key before forwarding, ensuring we cannot read the content.
 - **Separate Mail Infrastructure**: Alias forwarding is handled by a dedicated mail stack outside this web application repository. The product behavior described here reflects that deployed mail infrastructure and its published companion code, not this repository alone.
 
@@ -81,7 +82,7 @@ We share data only with trusted partners necessary for operation. All partners a
 | **Cloudflare** | CDN, DDoS protection, DNS | IP addresses, traffic data | Global |
 | **Cloudflare R2** | Encrypted file storage (Drop files and Form attachments) | Encrypted file data only | Global |
 | **Cloudflare Turnstile** | Bot & abuse protection (sign-in, guest uploads, form submissions) | Browser and network signals | Global |
-| **Upstash** | Rate limiting & short-lived state | Ephemeral counters and short-lived tokens, keyed by hashed identifiers | Global |
+| **Upstash** | Rate limiting & short-lived state | Rate-limit counters, keyed by IP address, account ID or email address (or a one-way hash of these); encrypted reply and delivery-failure routing data (see 2.3) | Global |
 | **PostHog** | Product analytics & error monitoring | Pseudonymous usage events & sanitized error reports (no cookies, no session replay, no Drop keys/PII) | EU |
 | **Google & GitHub** | Optional social sign-in (OAuth) | Account email and basic profile, only if you sign in with them | See provider |
 
@@ -91,6 +92,7 @@ The same list is maintained at [anon.li/sub-processors](/sub-processors).
 
 - **Account Data**: Retained as long as your account is active. When you delete your account, your personal aliases, recipients, domains, Drops, Forms and their submissions, files, API keys, sessions, credentials, vault materials, and the account record are removed from live systems immediately, and any active personal subscription is canceled. Any saved local browser trust becomes unusable. Resources you created inside a team belong to the team and remain with it. If you are the sole owner of a team, you must transfer ownership or delete the team before you can delete your account. Rolling disaster-recovery backups may retain historical snapshots for their normal retention period and are not an account restore path.
 - **Metadata Logs**: Automatically deleted after 7 days.
+- **Reply & Delivery-Failure Routing Data**: Automatically deleted after 7 days. The message IDs of replies you send are deleted after 180 days.
 - **Alias Counters**: Kept for as long as the alias exists.
 - **Encrypted Files**: Deleted according to your configured expiration settings, or immediately upon manual deletion.
 - **Drop Recipients & Access Logs**: Kept for as long as the Drop exists and deleted with it.

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react"
 
 import { MAX_ZIP_SIZE, MIN_CHUNK_SIZE, AUTH_TAG_SIZE } from "@/lib/constants"
 import { cryptoService } from "@/lib/crypto/service.client"
+import { WebAssemblyBlockedError } from "@/lib/crypto/webassembly"
 import { getDrop, recordDownload, type DropMetadata } from "@/lib/drop/actions.client"
 import {
     MAX_IN_MEMORY_DOWNLOAD_SIZE,
@@ -369,8 +370,8 @@ export function useDropDownload({ dropId, initialDrop = null, initialError = nul
             )
 
             setKeyString(derivedKey)
-        } catch {
-            setPasswordError("Incorrect password")
+        } catch (error) {
+            setPasswordError(error instanceof WebAssemblyBlockedError ? error.message : "Incorrect password")
         } finally {
             passwordSubmitInFlightRef.current = false
             setSubmittingPassword(false)

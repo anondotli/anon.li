@@ -47,7 +47,11 @@ All outbound forwarded emails are signed with per-domain RSA-2048 DKIM keys fetc
 
 ### Reply Tokens
 
-Reply support uses stateless encrypted tokens - no database lookup required. Tokens are encrypted with AES-256-GCM using keys derived via HKDF-SHA256 (info string: `reply-token-v1`). Each token embeds the original sender, recipient, and alias information, sealed with a 12-byte random IV and 16-byte GCM authentication tag. Tokens expire after 7 days. The token format is versioned (currently v1) to allow future algorithm upgrades without breaking existing tokens.
+Every forwarded email carries its own reply address on `@reply.anon.li`. The token in that address is 144 bits of randomness and contains no information itself. What it stands for (the original sender, your alias, and the recipient address the email was forwarded to) is stored for 7 days in Redis, hosted by [Upstash](https://upstash.com/), and then deleted.
+
+The stored entry is encrypted with AES-256-GCM, using a key derived from the token via HKDF-SHA256, and is filed under a separate hash of the token. The token itself is never written to that store, so the entry cannot be read without the email that carries it. Our mail server handles the token when it forwards the email and again when you reply.
+
+A token alone is not enough to send as your alias. A reply is accepted only while the alias still exists (a disabled alias can still reply), and only if SPF, DKIM or DMARC shows that it came from one of your verified recipient addresses. Of the message headers, only the subject and those needed for content and threading are passed on, so your address, IP and mail client are not revealed. The text of your reply is sent as you wrote it, including any signature.
 
 ### Tracking Prevention
 

@@ -1,5 +1,6 @@
 import "server-only"
 
+import { base32 } from "@better-auth/utils/base32"
 import { createOTP } from "@better-auth/utils/otp"
 import { symmetricEncrypt, generateRandomString } from "better-auth/crypto"
 import QRCode from "qrcode"
@@ -11,6 +12,7 @@ import { prisma } from "@/lib/prisma"
 const APP_NAME = "anon.li"
 
 interface TwoFactorSetupResult {
+    /** Base32, as authenticator apps expect it: the same value the QR code carries. */
     secret: string
     qrCodeDataUrl: string
     backupCodes: string[]
@@ -74,7 +76,9 @@ export class TwoFactorService {
             },
         })
 
-        return { secret, qrCodeDataUrl, backupCodes }
+        // Better Auth stores and verifies the raw string; authenticator apps take
+        // its bytes base32-encoded, which is what createOTP().url() puts in the QR.
+        return { secret: base32.encode(secret, { padding: false }), qrCodeDataUrl, backupCodes }
     }
 
     /**

@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cryptoService } from "@/lib/crypto/service.client"
+import { WebAssemblyBlockedError } from "@/lib/crypto/webassembly"
 import { cn } from "@/lib/utils"
 
 export interface PasswordPayload {
@@ -100,8 +101,8 @@ function FormPasswordDialogBody({
                 customKeyIv: result.iv,
                 customKeyVerifier: await hashCustomKeyWitness(witness),
             })
-        } catch {
-            setError("Couldn't encrypt password. Try again.")
+        } catch (error) {
+            setError(error instanceof WebAssemblyBlockedError ? error.message : "Couldn't encrypt password. Try again.")
         } finally {
             setSubmitting(false)
         }

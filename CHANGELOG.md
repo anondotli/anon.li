@@ -20,6 +20,13 @@ Dates are UTC.
   the display names from the outer `To` and `Cc` fields, leaving only the addresses. The original
   fields travel inside the encrypted message with the subject. `From` is unchanged.
 
+### Changed: PGP keys that can't encrypt are rejected
+
+- `PUT /recipient/:id/pgp` answers `400 VALIDATION_ERROR` for a key that parses but can't be
+  encrypted to: expired, revoked, signing-only, or with only post-quantum encryption keys. These
+  used to be saved, and mail to the recipient was then forwarded unencrypted. The error for
+  post-quantum keys now says they aren't supported yet instead of calling them invalid.
+
 ### Changed: REST API v1 contract (breaking)
 
 The v1 API now follows one contract, documented under

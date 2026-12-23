@@ -2,6 +2,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { useDropDownload } from "@/hooks/use-drop-download"
+import { WebAssemblyBlockedError } from "@/lib/crypto/webassembly"
 import type { DropMetadata } from "@/lib/drop/actions.client"
 
 const mocks = vi.hoisted(() => ({
@@ -390,5 +391,26 @@ describe("useDropDownload password submission", () => {
         })
         await waitFor(() => expect(result.current.submittingPassword).toBe(false))
         expect(result.current.keyString).toBe(urlKey)
+    })
+
+    it.each([
+        ["a wrong password", new Error("OperationError"), "Incorrect password"],
+        ["blocked WebAssembly", new WebAssemblyBlockedError(), new WebAssemblyBlockedError().message],
+    ])("explains %s", async (_name, failure, message) => {
+        window.history.replaceState({}, "", "/d/drop-1")
+        const initialDrop = dropWith([{ id: "a", size: "19" }], {
+            customKey: true,
+            salt: "salt",
+            customKeyData: "wrapped",
+            customKeyIv: "iv",
+        })
+        mocks.decryptKeyWithPassword.mockRejectedValue(failure)
+
+        const { result } = renderHook(() => useDropDownload({ dropId: "drop-1", initialDrop }))
+        await waitFor(() => expect(result.current.needsPassword).toBe(true))
+        act(() => result.current.setPassword("correct horse"))
+        await act(() => result.current.submitPassword())
+
+        expect(result.current.passwordError).toBe(message)
     })
 })
