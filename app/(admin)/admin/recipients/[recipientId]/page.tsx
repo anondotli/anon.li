@@ -8,12 +8,15 @@ import { VerificationBadge } from "@/components/admin/verification-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminRecipientDetail } from "@/lib/data/admin/aliases"
 import { formatRelativeTime } from "@/lib/format"
 
 import { RecipientActions } from "./recipient-actions"
 
 export default async function RecipientDetailPage({ params }: { params: Promise<{ recipientId: string }> }) {
+    await requireAdminPage()
+
     const { recipientId } = await params
     const recipient = await getAdminRecipientDetail(recipientId)
 

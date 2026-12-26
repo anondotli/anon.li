@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminOrganizations } from "@/lib/data/admin/billing"
 
 import { OrganizationsTable, OrganizationsTableSkeleton } from "./organizations-table"
@@ -10,6 +11,8 @@ export default async function OrganizationsPage({
 }: {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
+    await requireAdminPage()
+
     const params = await searchParams
 
     return (

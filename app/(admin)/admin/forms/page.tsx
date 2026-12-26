@@ -2,6 +2,7 @@ import { Suspense } from "react"
 
 import { FormTable } from "@/components/admin/form-table"
 import { PageHeader } from "@/components/admin/page-header"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminForms } from "@/lib/data/admin/content"
 
 interface FormsPageProps {
@@ -9,6 +10,8 @@ interface FormsPageProps {
 }
 
 export default async function FormsPage({ searchParams }: FormsPageProps) {
+    await requireAdminPage()
+
     const params = await searchParams
     const { forms, total, page, totalPages, search, filter } = await getAdminForms(params)
 

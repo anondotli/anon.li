@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { DASHBOARD_FEATURE_PROMPTS } from "@/config/features"
 import { meetsMinRole } from "@/lib/auth/ownership"
-import { getSession, scopeFromSession } from "@/lib/auth/session"
+import { requireDashboardSession } from "@/lib/auth/page-guard"
+import { scopeFromSession } from "@/lib/auth/session"
 import { getDisplayPlanLimits } from "@/lib/billing/limits"
 import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
 import { countAliasesByFormat, getDashboardAliasList } from "@/lib/data/alias"
@@ -22,8 +23,7 @@ import { RecipientService } from "@/lib/services/recipient"
 import { getReferralStats, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
 
 export default async function DashboardPage() {
-    const session = await getSession()
-    if (!session?.user?.id) redirect("/login")
+    const session = await requireDashboardSession()
 
     const user = await getUserById(session.user.id)
 

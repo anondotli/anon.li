@@ -8,12 +8,15 @@ import { DomainVerificationStatus, VerificationBadge } from "@/components/admin/
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminDomainDetail } from "@/lib/data/admin/aliases"
 import { formatRelativeTime } from "@/lib/format"
 
 import { DomainActions } from "./domain-actions"
 
 export default async function DomainDetailPage({ params }: { params: Promise<{ domainId: string }> }) {
+    await requireAdminPage()
+
     const { domainId } = await params
     const data = await getAdminDomainDetail(domainId)
 

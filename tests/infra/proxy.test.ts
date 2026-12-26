@@ -7,6 +7,40 @@ import { describe, expect, it } from "vitest"
 import { THEME_INIT_SCRIPT, THEME_INIT_SCRIPT_SHA256 } from "@/lib/ui/theme-init"
 import proxy, { config } from "@/proxy"
 
+describe("analytics proxy", () => {
+    const send = (path: string) =>
+        proxy(
+            new NextRequest(`https://anon.li${path}`, {
+                method: "POST",
+                headers: {
+                    cookie: "__Secure-better-auth.session_token=secret",
+                    authorization: "Bearer ak_secret",
+                    referer: "https://anon.li/d/abc12345",
+                    "content-type": "text/plain",
+                },
+            }),
+        )
+
+    it.each([
+        ["/ingest/e/?ip=0&ver=1", "https://eu.i.posthog.com/e/?ip=0&ver=1"],
+        ["/ingest/static/lazy.js", "https://eu-assets.i.posthog.com/static/lazy.js"],
+        ["/ingest/array/phc_x/config.js", "https://eu-assets.i.posthog.com/array/phc_x/config.js"],
+        // The path never picks the host.
+        ["/ingest//evil.example/e/", "https://eu.i.posthog.com//evil.example/e/"],
+    ])("forwards %s to PostHog", async (path, target) => {
+        expect((await send(path)).headers.get("x-middleware-rewrite")).toBe(target)
+        expect(unstable_doesMiddlewareMatch({ config, url: `https://anon.li${path}` })).toBe(true)
+    })
+
+    // Next.js drops every request header missing from this list.
+    it("keeps the session, API keys and the page URL from PostHog", async () => {
+        const forwarded = (await send("/ingest/e/")).headers.get("x-middleware-override-headers")!.split(",")
+
+        expect(forwarded).toContain("content-type")
+        for (const name of ["cookie", "authorization", "referer"]) expect(forwarded).not.toContain(name)
+    })
+})
+
 describe("proxy auth guard", () => {
     it("redirects protected routes without a session", async () => {
         const response = await proxy(new NextRequest("http://localhost/dashboard/alias"))

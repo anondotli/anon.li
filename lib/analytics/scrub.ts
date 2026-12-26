@@ -8,10 +8,15 @@
  *    download `/d/*` (the decryption key is in the URL fragment), public Form
  *    routes (`/f/*` and `/embed/f/*`), auth/verify token routes (`/reset`,
  *    `/verify-recipient`, `/email-change`, `/2fa`), and `/admin`.
+ *  - Every other event is scrubbed at any depth, person properties (`$set`,
+ *    `$set_once`) included. posthog-js remembers the page a session or person
+ *    started on and repeats it on later events (`$session_entry_url`,
+ *    `$initial_current_url`, …), so a Drop link opened earlier in the session
+ *    would otherwise leave with an ordinary pageview.
  *  - URL properties never retain a `#fragment`; query strings are filtered to an
  *    attribution allowlist; resource IDs in paths are masked to `[id]`.
- *  - Autocaptured element hrefs are scrubbed the same way (a displayed Drop
- *    share link must not leak its key via autocapture).
+ *  - Links to private routes inside any other string (element chains, exception
+ *    messages, stack frames) are redacted, key and all.
  *  - Known third-party noise `$exception` events (browser extensions / antivirus
  *    / email link-scanners) are dropped — they carry no app frames and are pure
  *    false positives in error tracking.
@@ -20,6 +25,8 @@
 export interface PostHogEventLike {
     event?: string
     properties?: Record<string, unknown>
+    $set?: Record<string, unknown>
+    $set_once?: Record<string, unknown>
 }
 
 // Unhandled rejections injected by software *outside* the page — Microsoft
@@ -32,9 +39,11 @@ const NOISE_EXCEPTION_PATTERNS = [
     /Object Not Found Matching Id:\d+, MethodName:/i,
 ]
 
-// Pages whose URL can carry a secret (Drop key fragment, auth/verify token) or
-// are internal-only — never emit ANY event from these.
-const PRIVATE_PATH_PREFIXES = ["/d", "/f", "/embed/f", "/verify-recipient", "/email-change", "/reset", "/2fa", "/admin"]
+// Pages whose URL can carry a secret (Drop key fragment, auth/verify token).
+const SECRET_URL_PATH_PREFIXES = ["/d", "/f", "/embed/f", "/verify-recipient", "/email-change", "/reset"]
+
+// Those, plus internal-only pages — never emit ANY event from these.
+const PRIVATE_PATH_PREFIXES = [...SECRET_URL_PATH_PREFIXES, "/2fa", "/admin"]
 
 // Query params worth keeping for attribution; everything else is stripped so a
 // stray token/secret in the query string never reaches PostHog.
@@ -50,15 +59,34 @@ const QUERY_ALLOWLIST = new Set([
     "fbclid",
 ])
 
-const URL_PROP_KEYS = ["$current_url", "$referrer", "$initial_current_url", "$initial_referrer"]
+// Matched on the key, not on what the value looks like: rewriting every URL
+// would also rewrite stack-frame filenames and break error symbolication.
+const URL_KEY_PATTERN = /(?:url|referrer|pathname|href)$/i
+
+// A link to a Drop or Form, with its query and key fragment, inside free text.
+const PRIVATE_LINK_PATTERN = /\/(?:d|f|embed\/f)\/[A-Za-z0-9_-]+(?:[?#][^\s"'<>()\\]*)?/g
+const TOKEN_PARAM_PATTERN = /([?&]token=)[^&#\s"'<>()\\]+/gi
 
 function beforeChar(s: string, ch: string): string {
     const i = s.indexOf(ch)
     return i === -1 ? s : s.slice(0, i)
 }
 
+function matchesPrefix(pathname: string, prefixes: readonly string[]): boolean {
+    return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+}
+
 function matchesPrivatePrefix(pathname: string): boolean {
-    return PRIVATE_PATH_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+    return matchesPrefix(pathname, PRIVATE_PATH_PREFIXES)
+}
+
+/**
+ * True when the page's own URL can hold a secret. PostHog must not even start
+ * there: it stores the landing URL and sends it with requests that never pass
+ * through `before_send`.
+ */
+export function isSecretUrlPath(pathname: string): boolean {
+    return matchesPrefix(pathname, SECRET_URL_PATH_PREFIXES)
 }
 
 // Path segments that are always immediately followed by a resource id. Masking
@@ -150,6 +178,35 @@ function pathFromProps(props: Record<string, unknown>): string {
     return ""
 }
 
+function scrubText(value: string): string {
+    return value.replace(PRIVATE_LINK_PATTERN, "/[private]").replace(TOKEN_PARAM_PATTERN, "$1[redacted]")
+}
+
+function scrubValue(key: string, value: unknown): unknown {
+    if (typeof value === "string") {
+        if (key === "$elements_chain") return scrubText(value).replace(/#[^"'\s)]+/g, "#[redacted]")
+        return URL_KEY_PATTERN.test(key) ? sanitizeUrl(value) : scrubText(value)
+    }
+    if (Array.isArray(value)) {
+        value.forEach((item, index) => {
+            value[index] = scrubValue(key, item)
+        })
+    } else if (value && typeof value === "object") {
+        scrubRecord(value as Record<string, unknown>)
+    }
+    return value
+}
+
+function scrubRecord(record: Record<string, unknown>): void {
+    for (const [key, value] of Object.entries(record)) {
+        const scrubbed = scrubValue(key, value)
+        // Heatmap data is keyed by page URL.
+        const safeKey = /^https?:\/\//i.test(key) ? sanitizeUrl(key) : key
+        if (safeKey !== key) delete record[key]
+        record[safeKey] = scrubbed
+    }
+}
+
 /**
  * Redact a PostHog event in place. Returns the event, or `null` to drop it.
  */
@@ -163,30 +220,9 @@ export function scrubPostHogEvent(event: PostHogEventLike | null): PostHogEventL
     const pathname = pathFromProps(props)
     if (pathname && matchesPrivatePrefix(pathname)) return null
 
-    if (typeof props.$pathname === "string") {
-        props.$pathname = maskIds(beforeChar(beforeChar(props.$pathname, "#"), "?"))
-    }
-    for (const key of URL_PROP_KEYS) {
-        const val = props[key]
-        if (typeof val === "string" && val) props[key] = sanitizeUrl(val)
-    }
-
-    const elements = props.$elements
-    if (Array.isArray(elements)) {
-        for (const el of elements) {
-            if (el && typeof el === "object") {
-                const e = el as Record<string, unknown>
-                if (typeof e.href === "string") e.href = sanitizeUrl(e.href)
-                if (typeof e.attr__href === "string") e.attr__href = sanitizeUrl(e.attr__href)
-            }
-        }
-    }
-    if (typeof props.$elements_chain === "string") {
-        props.$elements_chain = props.$elements_chain
-            .replace(/\/(?:embed\/)?f\/[A-Za-z0-9_-]+/g, "/[private]")
-            .replace(/\/d\/[A-Za-z0-9_-]+/g, "/[private]")
-            .replace(/#[^"'\s)]+/g, "#[redacted]")
-    }
+    scrubRecord(props)
+    if (event.$set) scrubRecord(event.$set)
+    if (event.$set_once) scrubRecord(event.$set_once)
 
     return event
 }

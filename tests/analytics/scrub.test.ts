@@ -195,4 +195,58 @@ describe("scrubPostHogEvent", () => {
         expect(elements[0]!.href).toBe("https://anon.li/[private]")
         expect(out!.properties!.$elements_chain).not.toContain("abcdefghijkl")
     })
+
+    // posthog-js repeats the page a session or person started on.
+    it("scrubs a Drop link remembered as the session or person entry page", () => {
+        const drop = "https://anon.li/d/abc12345#SECRETKEYMATERIAL"
+        const out = scrubPostHogEvent({
+            event: "$identify",
+            properties: {
+                $current_url: "https://anon.li/pricing",
+                $pathname: "/pricing",
+                $session_entry_url: drop,
+                $session_entry_pathname: "/d/abc12345",
+                $prev_pageview_pathname: "/d/abc12345",
+                $web_vitals_LCP_event: { $current_url: drop, value: 12 },
+                $heatmap_data: { [drop]: [{ x: 1, y: 2 }] },
+            },
+            $set: { last_url: drop },
+            $set_once: { $initial_current_url: drop, $initial_pathname: "/d/abc12345" },
+        })
+
+        const sent = JSON.stringify(out)
+        expect(sent).not.toContain("SECRETKEYMATERIAL")
+        expect(sent).not.toContain("abc12345")
+        expect(out!.properties!.$session_entry_url).toBe("https://anon.li/[private]")
+        expect(out!.properties!.$heatmap_data).toEqual({ "https://anon.li/[private]": [{ x: 1, y: 2 }] })
+        expect(out!.$set_once).toEqual({
+            $initial_current_url: "https://anon.li/[private]",
+            $initial_pathname: "/[private]",
+        })
+    })
+
+    it("redacts private links in exceptions but keeps script URLs for symbolication", () => {
+        const filename = "https://anon.li/_next/static/chunks/0a1b2c3d4e5f6.js"
+        const out = scrubPostHogEvent({
+            event: "$exception",
+            properties: {
+                $current_url: "https://anon.li/login",
+                $exception_list: [
+                    {
+                        type: "Error",
+                        value: "Failed to open https://anon.li/d/abc12345#SECRETKEYMATERIAL (error #418)",
+                        stacktrace: { frames: [{ filename }, { filename: "https://anon.li/reset?token=secret123" }] },
+                    },
+                ],
+            },
+        })
+
+        const [exception] = out!.properties!.$exception_list as Array<{
+            value: string
+            stacktrace: { frames: Array<{ filename: string }> }
+        }>
+        expect(exception!.value).toBe("Failed to open https://anon.li/[private] (error #418)")
+        expect(exception!.stacktrace.frames[0]!.filename).toBe(filename)
+        expect(exception!.stacktrace.frames[1]!.filename).not.toContain("secret123")
+    })
 })

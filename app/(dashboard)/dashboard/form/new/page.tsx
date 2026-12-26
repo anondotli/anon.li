@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation"
 
 import { FormBuilderPage } from "@/components/form/dashboard/builder-page"
-import { getSession, scopeFromSession } from "@/lib/auth/session"
+import { requireDashboardSession } from "@/lib/auth/page-guard"
+import { scopeFromSession } from "@/lib/auth/session"
 import { getFormOwnerEntitlements } from "@/lib/services/form/entitlements"
 
 export const metadata = {
@@ -9,8 +10,7 @@ export const metadata = {
 }
 
 export default async function NewFormPage() {
-    const session = await getSession()
-    if (!session?.user?.id) redirect("/login")
+    const session = await requireDashboardSession()
 
     // Purchase-first Teams: an unsubscribed team can't create forms — send the
     // owner to the Team page to subscribe (the create UI is gated there too).

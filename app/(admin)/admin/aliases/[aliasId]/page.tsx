@@ -8,12 +8,15 @@ import { VerificationBadge } from "@/components/admin/verification-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminAliasDetail } from "@/lib/data/admin/aliases"
 import { formatRelativeTime, formatDateTime } from "@/lib/format"
 
 import { AliasActions } from "./alias-actions"
 
 export default async function AliasDetailPage({ params }: { params: Promise<{ aliasId: string }> }) {
+    await requireAdminPage()
+
     const { aliasId } = await params
     const data = await getAdminAliasDetail(aliasId)
 

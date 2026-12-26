@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminReferrals } from "@/lib/data/admin/users"
 
 import { ReferralsTable, ReferralsTableSkeleton } from "./referrals-table"
@@ -10,6 +11,8 @@ export default async function ReferralsPage({
 }: {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
+    await requireAdminPage()
+
     const params = await searchParams
 
     return (

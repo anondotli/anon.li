@@ -5,15 +5,15 @@ import { redirect } from "next/navigation"
 import { TeamWorkspaceLocked } from "@/components/dashboard/team/team-workspace-locked"
 import { AddDomainDialog, DomainItem } from "@/components/domain"
 import { Progress } from "@/components/ui/progress"
-import { getSession, scopeFromSession } from "@/lib/auth/session"
+import { requireDashboardSession } from "@/lib/auth/page-guard"
+import { scopeFromSession } from "@/lib/auth/session"
 import { getPlanLimits } from "@/lib/billing/limits"
 import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
 import { getOrgLimitContext, isOrgSubscribed } from "@/lib/data/auth"
 import { getDomains } from "@/lib/data/domain"
 import { getUserById } from "@/lib/data/user"
 export default async function DomainsPage() {
-    const session = await getSession()
-    if (!session?.user?.id) redirect("/login")
+    const session = await requireDashboardSession()
 
     const user = await getUserById(session.user.id)
 

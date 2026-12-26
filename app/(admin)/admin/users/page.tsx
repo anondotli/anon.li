@@ -2,6 +2,7 @@ import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
 import { UserTable } from "@/components/admin/user-table"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminUsers } from "@/lib/data/admin/users"
 
 interface UsersPageProps {
@@ -9,6 +10,8 @@ interface UsersPageProps {
 }
 
 export default async function UsersPage({ searchParams }: UsersPageProps) {
+    await requireAdminPage()
+
     const params = await searchParams
     const { users, total, page, totalPages, search, filter } = await getAdminUsers(params)
 

@@ -1,11 +1,11 @@
 import { Key } from "lucide-react"
-import { redirect } from "next/navigation"
 
 import { ApiUsageCard } from "@/components/dashboard"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { EmptyState } from "@/components/ui/empty-state"
 import { isOrgScope } from "@/lib/auth/ownership"
-import { getSession, scopeFromSession } from "@/lib/auth/session"
+import { requireDashboardSession } from "@/lib/auth/page-guard"
+import { scopeFromSession } from "@/lib/auth/session"
 import { getApiKeys } from "@/lib/data/api-key"
 import { isOrgSubscribed } from "@/lib/data/auth"
 import { getOrganizationName } from "@/lib/data/organization"
@@ -14,8 +14,7 @@ import { ApiKeyList } from "./api-key-list"
 import { CreateApiKeyForm } from "./create-api-key-form"
 
 export default async function ApiKeysPage() {
-    const session = await getSession()
-    if (!session?.user?.id) redirect("/login")
+    const session = await requireDashboardSession()
 
     // List the keys of the ACTIVE scope — the same scope the create/delete
     // actions (runScopedAction) operate in — so a key created while a team is

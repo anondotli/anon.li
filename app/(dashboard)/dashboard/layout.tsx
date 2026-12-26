@@ -1,5 +1,4 @@
 import { AlertTriangle } from "lucide-react"
-import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { DashboardNav, UserNav, DashboardBranding, DashboardMobileNav } from "@/components/dashboard"
@@ -10,20 +9,14 @@ import { ReferralClaim } from "@/components/referral/referral-claim"
 import { PostHogIdentify } from "@/components/shared/posthog-identify"
 import { VaultGate } from "@/components/vault/vault-gate"
 import { VaultProvider } from "@/components/vault/vault-provider"
-import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
-import { getSession } from "@/lib/auth/session"
+import { requireDashboardSession } from "@/lib/auth/page-guard"
 import { getPromotionForUser } from "@/lib/billing/promotions"
 import { getUserBanFlags } from "@/lib/data/user"
 import { hasVaultSecurity } from "@/lib/data/vault"
 import { revokeAllUserSessions } from "@/lib/services/session"
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-    const session = await getSession()
-
-    if (!session?.user || (session.user.twoFactorEnabled && !session.twoFactorVerified)) {
-        const callbackUrl = encodeURIComponent(sanitizeAuthCallbackUrl((await headers()).get("x-pathname")))
-        redirect(session?.user ? `/2fa?callbackUrl=${callbackUrl}` : `/login?callbackUrl=${callbackUrl}`)
-    }
+    const session = await requireDashboardSession()
 
     const user = await getUserBanFlags(session.user.id)
 

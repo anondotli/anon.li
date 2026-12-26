@@ -2,6 +2,7 @@ import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
 import { ReportTable } from "@/components/admin/report-table"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminReports } from "@/lib/data/admin/moderation"
 
 interface ReportsPageProps {
@@ -9,6 +10,8 @@ interface ReportsPageProps {
 }
 
 export default async function ReportsPage({ searchParams }: ReportsPageProps) {
+    await requireAdminPage()
+
     const params = await searchParams
     const { reports, total, page, totalPages, status, serviceType, search } = await getAdminReports(params)
 

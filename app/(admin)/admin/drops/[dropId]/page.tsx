@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminDropDetail } from "@/lib/data/admin/content"
 
 import { DropDetailClient } from "./drop-detail-client"
@@ -9,6 +10,8 @@ interface DropDetailPageProps {
 }
 
 export default async function DropDetailPage({ params }: DropDetailPageProps) {
+    await requireAdminPage()
+
     const { dropId } = await params
     const drop = await getAdminDropDetail(dropId)
 

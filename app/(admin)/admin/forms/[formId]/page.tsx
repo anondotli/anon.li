@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminFormDetail, getAdminFormSubmissions } from "@/lib/data/admin/content"
 import { formatDateTime } from "@/lib/format"
 
@@ -14,6 +15,8 @@ interface FormDetailPageProps {
 }
 
 export default async function FormDetailPage({ params }: FormDetailPageProps) {
+    await requireAdminPage()
+
     const { formId } = await params
     const form = await getAdminFormDetail(formId)
 

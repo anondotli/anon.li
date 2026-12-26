@@ -126,6 +126,9 @@ export const auth = betterAuth({
 
     emailAndPassword: {
         enabled: true,
+        // Accounts start with a magic link or a social provider. The password
+        // sign-up endpoint is public and hashes before any rate limit applies.
+        disableSignUp: true,
         requireEmailVerification: true,
         revokeSessionsOnPasswordReset: true,
         sendResetPassword: async ({ user, url }) => {
@@ -166,9 +169,33 @@ export const auth = betterAuth({
         },
     },
 
-    // Endpoints of the OAuth provider / JWT plugins anon.li does not use. The MCP
-    // flow needs only authorize, consent, token, register, revoke and jwks.
+    // Closed over HTTP only; auth.api calls still work.
     disabledPaths: [
+        // Magic-link and social sign-in create a session before 2FA is passed, and
+        // these ask it for nothing more than the account password. The app's own
+        // actions (actions/two-factor.ts) also require a current code.
+        "/two-factor/enable",
+        "/two-factor/disable",
+        "/two-factor/get-totp-uri",
+        "/two-factor/generate-backup-codes",
+        "/two-factor/send-otp",
+        "/two-factor/verify-otp",
+        // Account endpoints with the same gap that nothing here calls.
+        "/update-user",
+        "/update-session",
+        "/change-password",
+        "/link-social",
+        "/unlink-account",
+        "/list-accounts",
+        "/account-info",
+        "/get-access-token",
+        "/refresh-token",
+        "/list-sessions",
+        "/revoke-session",
+        "/revoke-sessions",
+        "/revoke-other-sessions",
+        // Unused endpoints of the OAuth provider and JWT plugins. The MCP flow
+        // needs only authorize, consent, token, register, revoke and jwks.
         "/token",
         "/oauth2/create-client",
         "/oauth2/update-client",

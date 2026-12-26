@@ -225,7 +225,7 @@ Reporters receive email notifications when their report is reviewed. Affected us
 | Encrypted files | User-configured expiry (1–30 days) or manual deletion |
 | Account data | Aliases, domains, files, drops, API keys, recipients, sign-in credentials, vault materials, and the account record are deleted from live systems immediately on account deletion |
 | IP addresses | Never stored in sessions; hashed for abuse reports only; ephemeral in rate-limit cache |
-| Analytics | [PostHog](https://posthog.com/) (EU region), cookie-free (local-storage id), no session replay; URL fragments and resource IDs are stripped before any event is sent; not loaded on Drop download, auth/verify/reset, or admin routes |
+| Analytics | [PostHog](https://posthog.com/) (EU region), cookie-free (local-storage id), no session replay; URL fragments and resource IDs are stripped before any event is sent; not started on Drop download, public Form, verification, or password-reset links, and no events are sent from 2FA or admin pages |
 
 We do not serve advertising, build user profiles, or sell data to third parties.
 

@@ -97,9 +97,9 @@ function buildCsp(nonce: string | null, allowEmbed: boolean, strict: boolean) {
         .filter((value): value is string => Boolean(value))
         .join(" ")
 
-    // PostHog ingestion is first-party via the /ingest reverse proxy (see
-    // next.config.ts), so analytics needs no external script-src/connect-src
-    // origin — 'self' covers it, and posthog-js is bundled (not a remote script).
+    // PostHog ingestion is first-party (see proxyAnalytics), so analytics needs no
+    // external script-src/connect-src origin — 'self' covers it, and posthog-js is
+    // bundled (not a remote script).
     const connectSrc = ["'self'", TURNSTILE_ORIGIN, r2DirectOrigin]
         .filter((value): value is string => Boolean(value))
         .join(" ")
@@ -141,6 +141,26 @@ function hasPendingTwoFactorCookie(req: NextRequest) {
 // here before the request reaches the router.
 const ENCODED_BACKSLASH = /%5c/i
 
+const ANALYTICS_PATH_PREFIX = "/ingest/"
+
+// Reverse-proxy PostHog (EU) so analytics ingestion is first-party; posthog-js
+// points api_host at /ingest. The browser attaches our cookies to these
+// same-origin requests, so forwarding them unchanged (as a next.config rewrite
+// does) would hand the session token to a third party. The Referer is dropped
+// for the same reason: it can name a private page.
+function proxyAnalytics(req: NextRequest) {
+    const path = req.nextUrl.pathname.slice(ANALYTICS_PATH_PREFIX.length)
+    const isAsset = path.startsWith("static/") || path.startsWith("array/")
+    const target = new URL(isAsset ? "https://eu-assets.i.posthog.com" : "https://eu.i.posthog.com")
+    target.pathname = `/${path}`
+    target.search = req.nextUrl.search
+
+    const headers = new Headers(req.headers)
+    for (const name of ["cookie", "authorization", "referer"]) headers.delete(name)
+
+    return NextResponse.rewrite(target, { request: { headers } })
+}
+
 // addy.io-compatible alias endpoint used by Bitwarden's username generator.
 const BITWARDEN_ALIAS_PATH = "/api/v1/aliases"
 
@@ -150,6 +170,10 @@ export default async function proxy(req: NextRequest) {
 
     if (ENCODED_BACKSLASH.test(pathname)) {
         return new NextResponse("Not Found", { status: 404 })
+    }
+
+    if (pathname.startsWith(ANALYTICS_PATH_PREFIX)) {
+        return proxyAnalytics(req)
     }
 
     // One id per request, forwarded to route handlers and their logs; a
@@ -282,6 +306,6 @@ export default async function proxy(req: NextRequest) {
 // Vary, markdown negotiation and ?ref= capture.
 export const config = {
     matcher: [
-        "/((?!_next/static|_next/image|_next/data|favicon\\.ico|favicon-\\d+x\\d+\\.png|apple-touch-icon\\.png|android-chrome-\\d+x\\d+\\.png|icon-\\d+\\.png|og-image\\.png|noise\\.svg|(?:black|white)-square\\.svg|anonli\\.lottie|site\\.webmanifest|canary\\.json|robots\\.txt|llms\\.txt|sitemap\\.xml|sitemap-\\d+\\.xml|fonts/.*|videos/.*|cli/install\\.(?:sh|ps1)|docs/context7\\.json|\\.well-known/.*|ingest/.*|api/health).*)",
+        "/((?!_next/static|_next/image|_next/data|favicon\\.ico|favicon-\\d+x\\d+\\.png|apple-touch-icon\\.png|android-chrome-\\d+x\\d+\\.png|icon-\\d+\\.png|og-image\\.png|noise\\.svg|(?:black|white)-square\\.svg|anonli\\.lottie|site\\.webmanifest|canary\\.json|robots\\.txt|llms\\.txt|sitemap\\.xml|sitemap-\\d+\\.xml|fonts/.*|videos/.*|cli/install\\.(?:sh|ps1)|docs/context7\\.json|\\.well-known/.*|api/health).*)",
     ],
 }

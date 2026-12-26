@@ -1,8 +1,6 @@
-import { redirect } from "next/navigation"
-
 import { TeamCheckoutReturn } from "@/components/dashboard/team/team-checkout-return"
 import { TeamManagement } from "@/components/dashboard/team/team-management"
-import { getSession } from "@/lib/auth/session"
+import { requireDashboardSession } from "@/lib/auth/page-guard"
 import { getTeamOverview } from "@/lib/data/organization"
 import { FREE_TEAM_MEMBER_LIMIT } from "@/lib/org/seats"
 
@@ -12,8 +10,7 @@ export const metadata = {
 }
 
 export default async function TeamPage() {
-    const session = await getSession()
-    if (!session?.user?.id) redirect("/login")
+    const session = await requireDashboardSession()
 
     // Plan facts come from the server — subscriptions aren't exposed through
     // authClient. Switching teams calls router.refresh(), which re-runs this

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 
-import { getSession } from "@/lib/auth/session"
+import { requireDashboardSession } from "@/lib/auth/page-guard"
 import { getCryptoIntervalForStripePriceId } from "@/lib/billing/crypto-prices"
 import { getUserSubscriptionPlan } from "@/lib/billing/subscription"
 import { userExists } from "@/lib/data/user"
@@ -10,8 +10,7 @@ import { BillingContent } from "./billing-content"
 import { BillingToast } from "./billing-toast"
 
 export default async function BillingPage() {
-    const session = await getSession()
-    if (!session?.user?.id) redirect("/login")
+    const session = await requireDashboardSession()
 
     if (!(await userExists(session.user.id))) redirect("/login")
 

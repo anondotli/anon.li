@@ -6,12 +6,15 @@ import { PageHeader } from "@/components/admin/page-header"
 import { StatCard } from "@/components/admin/stat-card"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminOauthAppDetail } from "@/lib/data/admin/oauth"
 import { formatDate } from "@/lib/format"
 
 import { OauthAppActions } from "./oauth-app-actions"
 
 export default async function OauthAppDetailPage({ params }: { params: Promise<{ appId: string }> }) {
+    await requireAdminPage()
+
     const { appId } = await params
     const app = await getAdminOauthAppDetail(appId)
 

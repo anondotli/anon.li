@@ -6,8 +6,8 @@ import { redirect } from "next/navigation"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent } from "@/components/ui/card"
 import { PasswordSettings } from "@/components/vault/password-settings"
+import { requireDashboardSession } from "@/lib/auth/page-guard"
 import { auth as betterAuth } from "@/lib/auth/server"
-import { getSession } from "@/lib/auth/session"
 import { getActiveSessions } from "@/lib/data/auth"
 import { getConnectedApps } from "@/lib/data/connected-apps"
 import { getUserRecord } from "@/lib/data/user"
@@ -24,8 +24,7 @@ import { SettingsForm } from "./settings-form"
 import { TwoFactorSettings } from "./two-factor-settings"
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ required?: string }> }) {
-    const session = await getSession()
-    if (!session?.user?.id) redirect("/login")
+    const session = await requireDashboardSession()
 
     const user = await getUserRecord(session.user.id)
 

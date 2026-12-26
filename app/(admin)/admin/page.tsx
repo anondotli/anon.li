@@ -18,12 +18,15 @@ import { MiniSparkline } from "@/components/admin/charts/mini-sparkline"
 import { PageHeader } from "@/components/admin/page-header"
 import { StatCard } from "@/components/admin/stat-card"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminDashboardStats, getAdminGrowthSeries } from "@/lib/data/admin/overview"
 import { formatBytes } from "@/lib/format"
 
 export const dynamic = "force-dynamic"
 
 export default async function AdminDashboard() {
+    await requireAdminPage()
+
     const [stats, growth] = await Promise.all([getAdminDashboardStats(), getAdminGrowthSeries(30)])
 
     const spark = (key: "users" | "drops" | "aliases" | "forms") => growth.points.map((p) => p[key] as number)

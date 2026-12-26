@@ -6,6 +6,7 @@ import { ChartCard } from "@/components/admin/charts/chart-card"
 import { RangeTabs } from "@/components/admin/charts/range-tabs"
 import { PageHeader } from "@/components/admin/page-header"
 import { StatCard } from "@/components/admin/stat-card"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminGrowthSeries, getAdminRevenueSeries, parseAnalyticsRange } from "@/lib/data/admin/overview"
 
 export const dynamic = "force-dynamic"
@@ -15,6 +16,8 @@ interface AnalyticsPageProps {
 }
 
 export default async function AnalyticsPage({ searchParams }: AnalyticsPageProps) {
+    await requireAdminPage()
+
     const { range: rangeParam } = await searchParams
     const range = parseAnalyticsRange(rangeParam)
 

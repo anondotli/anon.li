@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 
 import { PageHeader } from "@/components/admin/page-header"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminDomains } from "@/lib/data/admin/aliases"
 
 import { DomainsTable } from "./domains-table"
@@ -10,6 +11,8 @@ export default async function DomainsPage({
 }: {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
+    await requireAdminPage()
+
     const params = await searchParams
     const { domains, total, page, totalPages, search, filter } = await getAdminDomains(params)
 

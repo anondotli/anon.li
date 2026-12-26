@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 
-import { getSession } from "@/lib/auth/session"
+import { requireDashboardSession } from "@/lib/auth/page-guard"
 
 import { CryptoSuccessContent } from "./crypto-success-content"
 
@@ -9,8 +9,7 @@ interface PageProps {
 }
 
 export default async function CryptoSuccessPage({ searchParams }: PageProps) {
-    const session = await getSession()
-    if (!session?.user?.id) redirect("/login")
+    await requireDashboardSession()
 
     const { orderId } = await searchParams
     if (!orderId) redirect("/dashboard/billing")

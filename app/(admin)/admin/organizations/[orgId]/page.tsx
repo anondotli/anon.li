@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminOrgDetail } from "@/lib/data/admin/billing"
 import { formatDateTime, formatRelativeTime } from "@/lib/format"
 
@@ -32,6 +33,8 @@ function statusVariant(status: string) {
 }
 
 export default async function OrgDetailPage({ params }: OrgDetailPageProps) {
+    await requireAdminPage()
+
     const { orgId } = await params
     const org = await getAdminOrgDetail(orgId)
 

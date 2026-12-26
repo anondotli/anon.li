@@ -1,12 +1,11 @@
 import { ScrollText, ShieldAlert } from "lucide-react"
-import { redirect } from "next/navigation"
 
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { meetsMinRole } from "@/lib/auth/ownership"
-import { getSession } from "@/lib/auth/session"
+import { requireDashboardSession } from "@/lib/auth/page-guard"
 import { getAuditUsers, getOrgAuditLogs } from "@/lib/data/audit"
 
 export const metadata = {
@@ -49,8 +48,7 @@ function shorten(id: string): string {
 }
 
 export default async function TeamAuditPage() {
-    const session = await getSession()
-    if (!session?.user?.id) redirect("/login")
+    const session = await requireDashboardSession()
 
     const orgId = session.activeOrganizationId
     const canView = Boolean(orgId) && meetsMinRole(session.activeOrgRole, "admin")

@@ -63,18 +63,9 @@ const nextConfig: NextConfig = {
     // runtime to recompute staleness; ship the file with the function.
     "/warrant-canary": ["./public/canary.json", "./public/canary.json.sig"],
   },
-  // Reverse-proxy PostHog (EU) so analytics ingestion is first-party and
-  // ad-blocker resistant; posthog-js points api_host at /ingest. Static/array
-  // asset rewrites must precede the catch-all. Trailing-slash redirects break
-  // PostHog API requests, so they are disabled.
+  // proxy.ts forwards /ingest/* to PostHog, whose API paths end in a slash; a
+  // trailing-slash redirect would break those requests.
   skipTrailingSlashRedirect: true,
-  async rewrites() {
-    return [
-      { source: "/ingest/static/:path*", destination: "https://eu-assets.i.posthog.com/static/:path*" },
-      { source: "/ingest/array/:path*", destination: "https://eu-assets.i.posthog.com/array/:path*" },
-      { source: "/ingest/:path*", destination: "https://eu.i.posthog.com/:path*" },
-    ]
-  },
   experimental: {
     optimizePackageImports: [
       "@radix-ui/react-navigation-menu",

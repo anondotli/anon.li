@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 
 import { ReportReviewPage } from "@/components/admin/report-review-page"
+import { requireAdminPage } from "@/lib/auth/page-guard"
 import { NotFoundError } from "@/lib/errors"
 import { AdminService } from "@/lib/services/admin"
 
@@ -9,6 +10,8 @@ interface ReportDetailPageProps {
 }
 
 export default async function ReportDetailPage({ params }: ReportDetailPageProps) {
+    await requireAdminPage()
+
     const { id } = await params
 
     let data

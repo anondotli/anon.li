@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { personalScope } from "@/lib/auth/ownership"
-import { getSession } from "@/lib/auth/session"
+import { requireDashboardSession } from "@/lib/auth/page-guard"
 import { getDisplayPlanLimits, getDropLimits, getEffectiveTier, getFormLimitsAsync } from "@/lib/billing/limits"
 import { countAliasesByFormat } from "@/lib/data/alias"
 import { countDomains } from "@/lib/data/domain"
@@ -16,8 +16,7 @@ import { formatBytes } from "@/lib/format"
 import { FormService } from "@/lib/services/form/service"
 
 export default async function UsagePage() {
-    const session = await getSession()
-    if (!session?.user?.id) redirect("/login")
+    const session = await requireDashboardSession()
 
     const user = await getUserById(session.user.id)
 
