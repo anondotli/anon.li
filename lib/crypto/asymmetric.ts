@@ -18,8 +18,8 @@
  *      and decrypts.
  *
  * Used by Form submissions (per-form keypair) and, via the same primitive, the
- * org shared-E2EE grants (see lib/vault/ORG-E2EE-DESIGN.md §10.1). Form and org
- * deliberately share one audited primitive.
+ * org shared-E2EE grants (docs/architecture/org-e2ee.md). Form and org
+ * deliberately share one primitive.
  *
  * This module runs identically on server and client (WebCrypto only).
  */

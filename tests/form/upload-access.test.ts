@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { PLAN_ENTITLEMENTS } from "@/config/plans"
+
 const {
     getValidUploadTokenForRequest,
     getFormLimitsAsync,
@@ -33,6 +35,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/billing/limits", () => ({
     getFormLimitsAsync,
     getEffectiveTier: vi.fn(() => "pro"),
+    effectiveStorageLimit: (planLimit: number, grant?: bigint | null) => Math.max(planLimit, Number(grant ?? 0)),
 }))
 
 vi.mock("@/lib/billing/entitlements", () => ({
@@ -267,6 +270,21 @@ describe("form upload token access", () => {
             maxFileSize: fiftyGb,
             storageLimit: BigInt(fiftyGb),
             currentTier: "pro",
+        })
+    })
+
+    it("honours storage granted to a personal owner, but not to a team form's creator", async () => {
+        const grant = BigInt(PLAN_ENTITLEMENTS.drop.pro.bandwidth) * BigInt(2)
+        getEffectiveTiers.mockResolvedValue({ form: "pro", drop: "pro" })
+        const form = { userId: "owner-1", maxFileSizeOverride: null, user: { storageLimit: grant } }
+        const { getFormUploadQuotaOverride } = await import("@/lib/services/form/upload")
+
+        formFindUnique.mockResolvedValue({ ...form, organizationId: null })
+        await expect(getFormUploadQuotaOverride("form-1")).resolves.toMatchObject({ storageLimit: grant })
+
+        formFindUnique.mockResolvedValue({ ...form, organizationId: "org-1" })
+        await expect(getFormUploadQuotaOverride("form-1")).resolves.toMatchObject({
+            storageLimit: BigInt(PLAN_ENTITLEMENTS.drop.pro.bandwidth),
         })
     })
 })

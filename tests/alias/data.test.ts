@@ -24,7 +24,7 @@ vi.mock("@/lib/prisma", () => ({
 }))
 
 import { personalScope } from "@/lib/auth/ownership"
-import { countAliasesByFormat, getAliases, resolveAlias } from "@/lib/data/alias"
+import { countAliasesByFormat, getAliases, getDashboardAliasList, resolveAlias } from "@/lib/data/alias"
 
 const scope = personalScope("user-1")
 
@@ -68,6 +68,18 @@ describe("countAliasesByFormat", () => {
     it("treats missing formats as zero", async () => {
         aliasGroupBy.mockResolvedValue([{ format: "RANDOM", _count: { _all: 4 } }])
         await expect(countAliasesByFormat(scope)).resolves.toEqual({ random: 4, custom: 0, total: 4 })
+    })
+})
+
+describe("getDashboardAliasList", () => {
+    it("loads key fingerprints, not whole PGP keys, for the recipients", async () => {
+        aliasFindMany.mockResolvedValue([])
+
+        await getDashboardAliasList(scope)
+
+        const query = JSON.stringify(aliasFindMany.mock.lastCall![0])
+        expect(query.match(/pgpFingerprint/g)).toHaveLength(2)
+        expect(query).not.toContain("pgpPublicKey")
     })
 })
 

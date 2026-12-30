@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 
 import { ALIAS_LIMITS, EXPIRY_LIMITS, STORAGE_LIMITS } from "@/config/plans"
 import {
-    getDisplayPlanLimits,
     getDropLimits,
     getEffectiveTier,
     getPlanLimits,
@@ -91,24 +90,6 @@ describe("getDropLimits", () => {
 
         expect(result.maxStorage).toBe(STORAGE_LIMITS.free)
         expect(result.maxExpiry).toBe(EXPIRY_LIMITS.free)
-    })
-})
-
-describe("getDisplayPlanLimits", () => {
-    it("keeps the public pro alias display unlimited", () => {
-        expect(
-            getDisplayPlanLimits({
-                subscriptions: [sub("bundle", "pro", futureDate())],
-            }),
-        ).toEqual(ALIAS_LIMITS.pro)
-    })
-
-    it("keeps visible limits unchanged for non-pro users", () => {
-        expect(
-            getDisplayPlanLimits({
-                subscriptions: [sub("bundle", "plus", futureDate())],
-            }),
-        ).toEqual(ALIAS_LIMITS.plus)
     })
 })
 

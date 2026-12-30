@@ -29,7 +29,7 @@ Retrieve all custom domains for your account.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/domain</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/domain</code>
 </div>
 
 **Example Request**
@@ -78,8 +78,8 @@ Every domain route returns the same domain object, including the `dns_records` t
 Add a new custom domain to your account. A DKIM key pair is generated automatically, so the response already includes `dkim_public_key` and `dkim_selector`. Custom domains require a Plus or Pro plan; adding a domain beyond your plan's limit returns `402` with code `UPGRADE_REQUIRED`.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/domain</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/domain</code>
 </div>
 
 **Body Parameters**
@@ -129,7 +129,7 @@ Retrieve a domain with its DNS configuration records.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/domain/:id</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/domain/:id</code>
 </div>
 
 **Example Request**
@@ -193,9 +193,11 @@ The domain object's `dns_records` lists every DNS record required for verificati
 
 Check DNS records and update the domain's verification status. A domain is `verified` only when the ownership TXT, MX, SPF, **and DKIM** records all resolve correctly. `dns_verified` reports whether the mail-routing records (MX, SPF, DKIM) are correct, independent of ownership.
 
+If a DNS lookup fails, the request returns `503 DNS_LOOKUP_FAILED` and the domain keeps its status. If a record is missing or wrong, a domain that was verified becomes unverified.
+
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/domain/:id/verify</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/domain/:id/verify</code>
 </div>
 
 **Example Request**
@@ -237,8 +239,8 @@ The domain object as it stands after the check, plus `dns_verified`:
 Generate a new DKIM key pair for a domain. The response is the updated domain object; publish its `dns_records.dkim`, then verify.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/domain/:id/dkim</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/domain/:id/dkim</code>
 </div>
 
 <Callout type="warning" title="This replaces your existing DKIM key">
@@ -283,7 +285,7 @@ Permanently remove a domain from your account. Aliases using this domain will no
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-3 py-1 rounded-md font-mono text-sm font-bold">DELETE</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/domain/:id</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/domain/:id</code>
 </div>
 
 **Example Request**
@@ -354,3 +356,5 @@ Only call `POST /api/v1/domain/:id/dkim` if you need to rotate the DKIM key; it 
 | `404` | `NOT_FOUND` | Domain not found |
 | `409` | `CONFLICT` | Domain already added to your account, or already verified by another account |
 | `429` | `RATE_LIMITED` | Too many requests |
+| `503` | `DNS_LOOKUP_FAILED` | A DNS lookup failed during verification; nothing changed, so try again |
+| `503` | `SERVICE_UNAVAILABLE` | Too many changes at once; try again |

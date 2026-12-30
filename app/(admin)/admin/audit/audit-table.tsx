@@ -3,8 +3,8 @@
 import Link from "next/link"
 
 import { DataTable, type Column } from "@/components/admin/data-table"
+import { RelativeTime } from "@/components/admin/relative-time"
 import { Badge } from "@/components/ui/badge"
-import { formatRelativeTime } from "@/lib/format"
 
 interface AuditLogRow {
     id: string
@@ -12,7 +12,6 @@ interface AuditLogRow {
     actorId: string
     targetId: string | null
     metadata: string | null
-    ip: string | null
     createdAt: Date
     actor: { id: string; email: string; name: string | null } | null
 }
@@ -87,13 +86,8 @@ export function AuditTable({ logs, actions, total, page, totalPages, search, act
             accessor: (row) => <code className="text-xs text-muted-foreground">{shortMetadata(row.metadata)}</code>,
         },
         {
-            header: "IP",
-            accessor: (row) =>
-                row.ip ? <code className="text-xs">{row.ip}</code> : <span className="text-muted-foreground">-</span>,
-        },
-        {
             header: "Created",
-            accessor: (row) => formatRelativeTime(row.createdAt),
+            accessor: (row) => <RelativeTime date={row.createdAt} />,
         },
     ]
 

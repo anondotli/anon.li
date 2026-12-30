@@ -2,7 +2,6 @@ import { cronRoute } from "@/lib/infra/cron-route"
 import { handleCryptoRecoveryCron } from "@/lib/services/cron/crypto-recovery"
 
 export const dynamic = "force-dynamic"
-export const maxDuration = 300
 
 const handler = cronRoute({
     scope: "crypto-recovery",

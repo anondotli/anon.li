@@ -26,6 +26,7 @@ const storeDropKeySchema = z
         wrapped_key: wrappedDropKeySchema,
         vault_id: vaultIdSchema,
         vault_generation: vaultGenerationSchema,
+        org_key_generation: vaultGenerationSchema.optional(),
     })
     .strict()
 
@@ -61,12 +62,11 @@ export const POST = withPolicy(
     { auth: "api_key", organizationAccess: "subscribed", requireCsrf: true, rateLimit: "vaultOps" },
     async (ctx) => {
         const body = await parseJsonBody(ctx.request, storeDropKeySchema)
-        const scope = scopeFromContext(ctx)
-        const stored = await storeScopedDropKey(scope, scope.userId, {
-            resourceId: body.drop_id,
+        const stored = await storeScopedDropKey(scopeFromContext(ctx), body.drop_id, {
             wrappedKey: body.wrapped_key,
             vaultId: body.vault_id,
             vaultGeneration: body.vault_generation,
+            orgKeyGeneration: body.org_key_generation,
         })
         return apiCreated(
             {

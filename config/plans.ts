@@ -275,15 +275,14 @@ export const GUEST_MAX_DROP_BYTES = 100 * 1024 * 1024
 
 // ─── Helpers for generating feature strings from entitlements ──────────────
 
-function formatAliasCount(count: number, noun = "aliases", hideLimit = false): string {
-    return hideLimit || count === -1 ? `Unlimited ${noun}` : `${count} ${noun}`
+function formatAliasCount(count: number, noun = "aliases"): string {
+    return count === -1 ? `Unlimited ${noun}` : `${count} ${noun}`
 }
 
 function aliasFeatureStrings(tier: "free" | PaidTier): { features: string[]; missingFeatures: string[] } {
     const e = PLAN_ENTITLEMENTS.alias[tier]
-    const hidesRandomLimit = tier === "pro"
     const features: string[] = [
-        formatAliasCount(e.random, "email aliases", hidesRandomLimit),
+        formatAliasCount(e.random, "email aliases"),
         `${e.custom} custom alias${e.custom !== 1 ? "es" : ""}`,
         `${e.recipients} email recipient${e.recipients !== 1 ? "s" : ""}`,
         ...(e.recipientsPerAlias > 1 ? [`${e.recipientsPerAlias} recipients per alias`] : []),
@@ -300,7 +299,7 @@ function aliasFeatureStrings(tier: "free" | PaidTier): { features: string[]; mis
         missingFeatures.push(`${PLAN_ENTITLEMENTS.alias.plus.random} aliases`, "Custom domains")
     } else if (tier === "plus") {
         missingFeatures.push(
-            formatAliasCount(PLAN_ENTITLEMENTS.alias.pro.random, "aliases", true),
+            formatAliasCount(PLAN_ENTITLEMENTS.alias.pro.random),
             `${PLAN_ENTITLEMENTS.alias.pro.domains} custom domains`,
         )
     }

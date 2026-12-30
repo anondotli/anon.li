@@ -8,10 +8,7 @@ import { useState } from "react"
 import { LoginForm } from "@/components/auth"
 import { Icons } from "@/components/shared/icons"
 
-const PRODUCT_DASHBOARDS: Record<string, string> = {
-    alias: "/dashboard/alias",
-    drop: "/dashboard/drop",
-}
+import { getAuthDestination, getAuthPageHref } from "../auth-links"
 
 interface RegisterPageContentProps {
     /** Days of Plus the visitor will receive on signup via a valid pending
@@ -22,8 +19,6 @@ interface RegisterPageContentProps {
 export function RegisterPageContent({ referralRewardDays = null }: RegisterPageContentProps) {
     const [emailSent, setEmailSent] = useState(false)
     const searchParams = useSearchParams()
-    const from = searchParams.get("from")
-    const callbackUrl = (from && PRODUCT_DASHBOARDS[from]) || undefined
 
     return (
         <div className="flex min-h-svh flex-col items-center justify-center px-4 py-24">
@@ -54,19 +49,23 @@ export function RegisterPageContent({ referralRewardDays = null }: RegisterPageC
                         </p>
                     </div>
                 ) : null}
-                <LoginForm mode="register" onEmailSentChange={setEmailSent} callbackUrl={callbackUrl} />
+                <LoginForm
+                    mode="register"
+                    onEmailSentChange={setEmailSent}
+                    callbackUrl={getAuthDestination(searchParams)}
+                />
                 {!emailSent && (
                     <div className="mt-6 space-y-3">
                         <p className="text-center text-sm text-muted-foreground">
                             Already have an account?{" "}
                             <Link
-                                href={from ? `/login?from=${from}` : "/login"}
+                                href={getAuthPageHref("/login", searchParams)}
                                 className="font-medium text-primary hover:underline"
                             >
                                 Sign in
                             </Link>
                         </p>
-                        <p className="text-center text-xs leading-relaxed text-muted-foreground/70">
+                        <p className="text-center text-xs leading-relaxed text-muted-foreground">
                             By continuing, you agree to our{" "}
                             <Link
                                 href="/terms"

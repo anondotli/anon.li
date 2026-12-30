@@ -140,6 +140,34 @@ describe("POST /api/v1/drop/[id]/file validation", () => {
         expect(error.details.map((detail: { field: string }) => detail.field)).toContain("chunk_count")
     })
 
+    it.each([
+        ["a single part larger than its declared chunk size", { chunk_size: 100, size: 200 }, "size"],
+        ["a single part above 5 GiB", { chunk_size: 5 * 1024 ** 3, size: 5 * 1024 ** 3 + 16 }, "chunk_size"],
+    ])("answers 400 for %s", async (_name, declared, field) => {
+        const { POST } = await import("@/app/api/v1/drop/[id]/file/route")
+        const { DropService } = await import("@/lib/services/drop/service")
+        ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })
+
+        const response = await POST(
+            new Request("http://localhost/api/v1/drop/drop-123/file", {
+                method: "POST",
+                body: JSON.stringify({
+                    encrypted_name: "test",
+                    iv: "1234567890123456",
+                    mime_type: "text/plain",
+                    chunk_count: 1,
+                    ...declared,
+                }),
+            }),
+            { params: Promise.resolve({ id: "drop-123" }) },
+        )
+
+        expect(response.status).toBe(400)
+        const { details } = (await response.json()).error
+        expect(details.map((detail: { field: string }) => detail.field)).toEqual([field])
+        expect(DropService.addFile).not.toHaveBeenCalled()
+    })
+
     it("validates CSRF for session-authenticated file mutations", async () => {
         const { POST } = await import("@/app/api/v1/drop/[id]/file/route")
         ;(getSession as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "user-123" } })

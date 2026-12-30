@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
     getOrgAdminEmails: vi.fn(),
     sendSubscriptionCanceledEmail: vi.fn(),
     audit: vi.fn(),
+    auditCreate: vi.fn(),
 }))
 
 vi.mock("@/lib/prisma", () => ({
@@ -27,6 +28,7 @@ vi.mock("@/lib/prisma", () => ({
         subscription: { findMany: mocks.subscriptionFindMany, updateMany: mocks.subscriptionUpdateMany },
         drop: { updateMany: mocks.dropUpdateMany },
         organization: { updateMany: mocks.organizationUpdateMany, findUnique: mocks.organizationFindUnique },
+        auditLog: { create: mocks.auditCreate },
         $executeRaw: mocks.executeRaw,
     },
 }))
@@ -174,10 +176,56 @@ describe("org subscription loss and recovery", () => {
         expect(mocks.audit).toHaveBeenCalledTimes(1)
     })
 
+    it("gives Form responses a fresh fourteen-day deadline and announces it, whatever date was stored before", async () => {
+        const dropExpiry = new Date("2026-10-13T00:00:00Z")
+
+        await handleOrgSubscriptionLoss("org_1", dropExpiry, { notify: true })
+
+        // No filter on the stored deadline: one left from an earlier failed
+        // payment is already in the past.
+        expect(mocks.organizationUpdateMany).toHaveBeenCalledWith({
+            where: { id: "org_1" },
+            data: { formRetentionGraceUntil: expect.any(Date) },
+        })
+        const deadline = mocks.organizationUpdateMany.mock.calls[0]![0].data.formRetentionGraceUntil as Date
+        expect((deadline.getTime() - Date.now()) / 86_400_000).toBeCloseTo(14, 2)
+        expect(mocks.sendSubscriptionCanceledEmail).toHaveBeenCalledWith("owner@example.com", {
+            stampedDrops: 1,
+            dropExpiry,
+            formRetentionDate: deadline,
+            href: "/dashboard/team",
+        })
+    })
+
+    it("records that the Form deletion was announced only when an email went out", async () => {
+        mocks.sendSubscriptionCanceledEmail.mockResolvedValue({ success: false, error: new Error("resend down") })
+        await handleOrgSubscriptionLoss("org_1", new Date())
+        expect(mocks.auditCreate).not.toHaveBeenCalled()
+
+        mocks.sendSubscriptionCanceledEmail.mockResolvedValueOnce({ success: true })
+        await handleOrgSubscriptionLoss("org_1", new Date())
+
+        const deadline = mocks.organizationUpdateMany.mock.calls.at(-1)![0].data.formRetentionGraceUntil as Date
+        expect(mocks.auditCreate).toHaveBeenCalledExactlyOnceWith({
+            data: {
+                action: "form.retention_notice",
+                actorId: "system",
+                targetId: "org_1",
+                organizationId: "org_1",
+                metadata: JSON.stringify({ retentionDays: 30, deleteFrom: deadline }),
+            },
+        })
+    })
+
     it("still applies the grace but skips emails on a repeated loss signal", async () => {
         await handleOrgSubscriptionLoss("org_1", new Date(), { notify: false })
 
         expect(mocks.dropUpdateMany).toHaveBeenCalled()
+        // The announced Form deadline is not pushed back.
+        expect(mocks.organizationUpdateMany).toHaveBeenCalledWith({
+            where: { id: "org_1", formRetentionGraceUntil: null },
+            data: { formRetentionGraceUntil: expect.any(Date) },
+        })
         expect(mocks.getOrgAdminEmails).not.toHaveBeenCalled()
         expect(mocks.sendSubscriptionCanceledEmail).not.toHaveBeenCalled()
         expect(mocks.audit).not.toHaveBeenCalled()

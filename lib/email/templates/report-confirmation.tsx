@@ -1,5 +1,6 @@
 import { EmailLayout } from "./layout"
-import { EmailHeader, ContentRow, emailColors } from "./primitives"
+import { EmailHeader, EmailCTA, ContentRow, emailColors } from "./primitives"
+import { emailUrl } from "./styles"
 
 interface ReportConfirmationEmailProps {
     trackingToken: string
@@ -14,10 +15,10 @@ export function ReportConfirmationEmail({ trackingToken }: ReportConfirmationEma
                 title="Report Received"
                 subtitle="Thank you for helping keep anon.li safe. We've received your report."
             />
-            <ContentRow padding="0 48px 48px">
+            <ContentRow padding="0 48px 24px">
                 <p style={{ margin: "0 0 16px", fontSize: "14px", color: emailColors.textLight, lineHeight: 1.6 }}>
-                    Our team will review your report and take appropriate action. You can check the status of your
-                    report at any time using your tracking token:
+                    Our team will review your report and take appropriate action. You can check its status at any time
+                    by entering this tracking token on our report page:
                 </p>
                 <table role="presentation" width="100%" cellSpacing="0" cellPadding="0">
                     <tbody>
@@ -44,6 +45,9 @@ export function ReportConfirmationEmail({ trackingToken }: ReportConfirmationEma
                     We&apos;ll notify you when the status of your report changes.
                 </p>
             </ContentRow>
+            <EmailCTA href={emailUrl("/report")} variant="secondary">
+                Check Report Status
+            </EmailCTA>
         </EmailLayout>
     )
 }

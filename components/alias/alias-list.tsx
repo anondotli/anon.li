@@ -19,7 +19,7 @@ interface Alias {
     recipient?: {
         id: string
         email: string
-        pgpPublicKey: string | null
+        pgpFingerprint: string | null
     } | null
     active: boolean
     legacyLabel?: string | null
@@ -36,7 +36,7 @@ interface Alias {
     takenDownAt?: Date | null
     aliasRecipients?: {
         isPrimary: boolean
-        recipient: { id: string; email: string; pgpPublicKey: string | null }
+        recipient: { id: string; email: string; pgpFingerprint: string | null }
     }[]
 }
 
@@ -45,7 +45,7 @@ interface Recipient {
     email: string
     verified: boolean
     isDefault: boolean
-    pgpPublicKey: string | null
+    pgpFingerprint: string | null
 }
 
 interface AliasListProps {
@@ -287,6 +287,7 @@ export function AliasList({ aliases, recipients = [], canManage = true }: AliasL
                     <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                         placeholder="Search aliases, labels, notes..."
+                        aria-label="Search aliases, labels and notes"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="pl-9"
@@ -307,7 +308,7 @@ export function AliasList({ aliases, recipients = [], canManage = true }: AliasL
                 {/* Filters - responsive grid */}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     <Select value={filterStatus} onValueChange={(v) => setFilterStatus(v as FilterStatus)}>
-                        <SelectTrigger className="w-full">
+                        <SelectTrigger className="w-full" aria-label="Status">
                             <SelectValue placeholder="Status" />
                         </SelectTrigger>
                         <SelectContent>
@@ -318,7 +319,7 @@ export function AliasList({ aliases, recipients = [], canManage = true }: AliasL
                     </Select>
 
                     <Select value={filterDomain} onValueChange={setFilterDomain}>
-                        <SelectTrigger className="w-full">
+                        <SelectTrigger className="w-full" aria-label="Domain">
                             <SelectValue placeholder="Domain" />
                         </SelectTrigger>
                         <SelectContent>
@@ -332,7 +333,7 @@ export function AliasList({ aliases, recipients = [], canManage = true }: AliasL
                     </Select>
 
                     <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortBy)}>
-                        <SelectTrigger className="col-span-2 w-full sm:col-span-1">
+                        <SelectTrigger className="col-span-2 w-full sm:col-span-1" aria-label="Sort by">
                             <SelectValue placeholder="Sort by" />
                         </SelectTrigger>
                         <SelectContent>

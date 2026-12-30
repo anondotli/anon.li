@@ -7,7 +7,7 @@ import * as React from "react"
 import { FileDropContext } from "@/hooks/use-file-drop"
 import { extractFilesFromDataTransfer } from "@/lib/drop/file-selection"
 
-export function FileDropProvider({ children, isRefreshing }: { children: React.ReactNode; isRefreshing?: boolean }) {
+export function FileDropProvider({ children }: { children: React.ReactNode }) {
     const [droppedFiles, setDroppedFiles] = React.useState<File[] | null>(null)
     const [isDragging, setIsDragging] = React.useState(false)
     const router = useRouter()
@@ -87,7 +87,7 @@ export function FileDropProvider({ children, isRefreshing }: { children: React.R
     }, [handleDragOver, handleDragLeave, handleDrop])
 
     return (
-        <FileDropContext.Provider value={{ droppedFiles, setDroppedFiles, isDragging: isDragging, isRefreshing }}>
+        <FileDropContext.Provider value={{ droppedFiles, setDroppedFiles }}>
             {children}
             {/* Global Drag Overlay */}
             {isDragging && (

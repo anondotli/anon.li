@@ -17,7 +17,7 @@ vi.mock("@/app/(dashboard)/dashboard/billing/manage-button", () => ({
 }))
 
 vi.mock("@/components/billing", () => ({
-    PaymentMethodDialog: () => null,
+    PaymentMethodDialog: ({ cryptoPlan }: { cryptoPlan?: string }) => <div data-testid="dialog">{cryptoPlan}</div>,
 }))
 
 afterEach(() => {
@@ -51,5 +51,7 @@ describe("SubscriptionSummary", () => {
 
         expect(screen.getByRole("button", { name: "Renew Subscription" })).toBeTruthy()
         expect(screen.queryByRole("link", { name: "Upgrade Plan" })).toBeNull()
+        // Card checkout is refused while the crypto plan runs, so the dialog must not offer it.
+        expect(screen.getByTestId("dialog").textContent).toBe("renew")
     })
 })

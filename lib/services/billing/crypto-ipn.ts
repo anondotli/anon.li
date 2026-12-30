@@ -3,7 +3,7 @@ import "server-only"
 import { Prisma } from "@prisma/client"
 
 import { trackServerEvent } from "@/lib/analytics/posthog.server"
-import type { NowPaymentsPaymentStatus } from "@/lib/billing/crypto-payment-status"
+import { CRYPTO_NEEDS_REVIEW_STATUS, type NowPaymentsPaymentStatus } from "@/lib/billing/crypto-payment-status"
 import { isValidCryptoProduct, isValidCryptoTier } from "@/lib/billing/crypto-prices"
 import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { getUserBillingState } from "@/lib/data/user"
@@ -87,8 +87,35 @@ export async function handleNowPaymentsIpn(ipn: NowPaymentsIpn): Promise<"proces
     // it after `finished`, and it must revoke an entitlement that was already
     // granted. Every other event remains unable to overwrite a terminal state,
     // so delayed success notifications cannot restore a refunded purchase.
+    // The exception is an invoice we gave up on that was paid after all: its
+    // status comes from one payment, and the customer can pay it with another.
     const isRefund = paymentStatus === "refunded"
-    if (TERMINAL_STATUSES.has(payment.status) && !isRefund) {
+    const isLatePayment = paymentStatus === "finished" && (payment.status === "expired" || payment.status === "failed")
+
+    // The invoice is paid (and activated, or held for review). Another payment
+    // on it must not change its status, or a held one is never activated, and
+    // refunding it must not cancel the plan the first payment bought.
+    const isPaid =
+        payment.periodEnd !== null || ["finished", "refunded", CRYPTO_NEEDS_REVIEW_STATUS].includes(payment.status)
+    if (isPaid && paymentId !== payment.nowPaymentId) {
+        const details = {
+            orderId,
+            paymentId,
+            paidWithPaymentId: payment.nowPaymentId,
+            currentStatus: payment.status,
+            newStatus: paymentStatus,
+        }
+        if (isRefund) {
+            logger.error("Refund of a payment that did not buy the plan: subscription not changed", undefined, details)
+        } else if (SUCCESS_STATUSES.has(paymentStatus)) {
+            // Real money that buys nothing on its own: support decides.
+            logger.error("Another payment arrived on a crypto invoice that is already paid", undefined, details)
+        } else {
+            logger.info("Skipping IPN of another payment on a paid invoice", details)
+        }
+        return "processed"
+    }
+    if (TERMINAL_STATUSES.has(payment.status) && !isRefund && !isLatePayment) {
         logger.info("Skipping IPN for terminal status", {
             orderId,
             currentStatus: payment.status,
@@ -101,6 +128,8 @@ export async function handleNowPaymentsIpn(ipn: NowPaymentsIpn): Promise<"proces
     const shouldActivate =
         SUCCESS_STATUSES.has(paymentStatus) &&
         !SUCCESS_STATUSES.has(previousStatus) &&
+        // Set by the activation, which happens once per invoice.
+        !payment.periodEnd &&
         validateCryptoProductTier(payment.product, payment.tier, payment.id)
 
     if (isRefund) {
@@ -139,6 +168,39 @@ export async function handleNowPaymentsIpn(ipn: NowPaymentsIpn): Promise<"proces
                             cancelAtPeriodEnd: false,
                         },
                     })
+                    // The refunded payment may have replaced an earlier paid
+                    // period. If that one has not run out, the customer gets it
+                    // back. A row that is `expired` before its end was replaced;
+                    // one that ran out has its end in the past. Only the period
+                    // right before counts: the remaining time of older ones was
+                    // already moved into it.
+                    const refunded = await tx.subscription.findUnique({
+                        where: { providerSubscriptionId: syntheticSubId },
+                        select: { createdAt: true },
+                    })
+                    const previous = refunded
+                        ? await tx.subscription.findFirst({
+                              where: {
+                                  userId: payment.userId,
+                                  organizationId: null,
+                                  provider: "crypto",
+                                  status: { not: "canceled" },
+                                  createdAt: { lt: refunded.createdAt },
+                              },
+                              orderBy: { createdAt: "desc" },
+                              select: { id: true, status: true, currentPeriodEnd: true },
+                          })
+                        : null
+                    if (
+                        previous?.status === "expired" &&
+                        previous.currentPeriodEnd &&
+                        previous.currentPeriodEnd > refundedAt
+                    ) {
+                        await tx.subscription.updateMany({
+                            where: { id: previous.id, status: "expired" },
+                            data: { status: "active" },
+                        })
+                    }
                 } else {
                     // Nothing entitling to revoke (already expired/superseded):
                     // no loss to apply. A row already canceled by an earlier
@@ -282,11 +344,13 @@ export async function handleNowPaymentsIpn(ipn: NowPaymentsIpn): Promise<"proces
     } else if (!isRefund) {
         // Non-activation status update
         // The terminal-state predicate makes this write safe against a refund
-        // that commits after the initial lookup but before this update.
+        // that commits after the initial lookup but before this update. A held
+        // payment was already received in full: a delayed event of it must not
+        // end the review, or it is never activated.
         await prisma.cryptoPayment.updateMany({
             where: {
                 id: payment.id,
-                status: { notIn: [...TERMINAL_STATUSES] },
+                status: { notIn: [...TERMINAL_STATUSES, CRYPTO_NEEDS_REVIEW_STATUS] },
             },
             data: {
                 nowPaymentId: paymentId,

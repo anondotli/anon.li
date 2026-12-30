@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { useVisibleFormFields } from "@/components/form/use-visible-form-fields"
-import { isFormAnswerEmpty, validateFormFieldAnswer } from "@/lib/form/answer-validation"
-import type { FormField, FormSchemaDoc } from "@/lib/form/schema"
+import { validateFormFieldAnswer } from "@/lib/form/answer-validation"
+import { isEmptyAnswer, type FormField, type FormSchemaDoc } from "@/lib/form/schema"
 
 import { getFieldBehavior, letterToIndex } from "./fields"
 import { ProgressRail } from "./progress-rail"
@@ -90,7 +90,7 @@ export function OneQuestionFlow({
         if (wasAutoAdvanced.current.has(current.id)) return
         if (!interactedStepsRef.current.has(current.id)) return
         const value = answers[current.id]
-        if (isFormAnswerEmpty(value)) return
+        if (isEmptyAnswer(value)) return
         wasAutoAdvanced.current.add(current.id)
         const id = window.setTimeout(() => {
             void goForward()
@@ -105,16 +105,19 @@ export function OneQuestionFlow({
 
         const onKey = (e: KeyboardEvent) => {
             const target = e.target as HTMLElement | null
-            const isInInput = Boolean(target?.closest(
-                "button, input, textarea, select, a[href], [contenteditable='true']",
-            ))
+            const isInInput = Boolean(
+                target?.closest("button, input, textarea, select, a[href], [contenteditable='true']"),
+            )
 
             if (e.key === "Escape") {
                 // Let open dropdowns/popovers and text inputs consume Escape
                 // (e.g. closing a select) without also leaving the question.
-                if (e.defaultPrevented || target?.closest(
-                    "input, textarea, select, [contenteditable='true'], [role='listbox'], [role='combobox'], [role='menu'], [role='dialog'], [data-radix-popper-content-wrapper]",
-                )) {
+                if (
+                    e.defaultPrevented ||
+                    target?.closest(
+                        "input, textarea, select, [contenteditable='true'], [role='listbox'], [role='combobox'], [role='menu'], [role='dialog'], [data-radix-popper-content-wrapper]",
+                    )
+                ) {
                     return
                 }
                 e.preventDefault()
@@ -131,7 +134,14 @@ export function OneQuestionFlow({
             }
 
             // Letter keys → select option (single/multi). Skip when typing in a real input.
-            if (behavior.acceptsLetterKeys && !isInInput && /^[a-zA-Z]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+            if (
+                behavior.acceptsLetterKeys &&
+                !isInInput &&
+                /^[a-zA-Z]$/.test(e.key) &&
+                !e.metaKey &&
+                !e.ctrlKey &&
+                !e.altKey
+            ) {
                 const idx = letterToIndex(e.key)
                 if (idx === null) return
                 if (current.type === "single_select") {
@@ -186,26 +196,24 @@ export function OneQuestionFlow({
     if (!current) {
         return (
             <div className="flex min-h-svh flex-col items-center justify-center px-6 py-16 text-center">
-                <p className="font-serif text-2xl text-muted-foreground">No visible questions for the current answers.</p>
+                <p className="font-serif text-2xl text-muted-foreground">
+                    No visible questions for the current answers.
+                </p>
             </div>
         )
     }
 
     return (
         <>
-            <div className="flex min-h-svh flex-col justify-center pb-24 pt-24 sm:pt-28">
+            <div className="flex min-h-svh flex-col justify-center pt-24 pb-24 sm:pt-28">
                 <div className="mx-auto w-full max-w-3xl">
-                    <div
-                        key={current.id}
-                        className="animate-in fade-in slide-in-from-bottom-6 duration-500"
-                    >
+                    <div key={current.id} className="duration-500 animate-in fade-in slide-in-from-bottom-6">
                         <QuestionFrame
                             ref={frameRef}
                             field={current}
                             value={answers[current.id]}
                             onChange={(v) => setAnswer(current.id, v)}
                             onAdvance={() => void goForward()}
-                            presentation="spotlight"
                             disabled={disabled || submitting}
                             error={error}
                             index={clampedStep + 1}
@@ -213,9 +221,7 @@ export function OneQuestionFlow({
                             isLast={isLast}
                             submitLabel={isLast ? submitButtonText : undefined}
                         />
-                        {bottomSlot ? (
-                            <div className="mt-10">{bottomSlot({ field: current, isLast })}</div>
-                        ) : null}
+                        {bottomSlot ? <div className="mt-10">{bottomSlot({ field: current, isLast })}</div> : null}
                     </div>
                 </div>
             </div>
@@ -224,7 +230,7 @@ export function OneQuestionFlow({
                 index={clampedStep + 1}
                 total={visibleFields.length}
                 canBack={clampedStep > 0}
-                canForward={!current.required || !isFormAnswerEmpty(answers[current.id])}
+                canForward={!current.required || !isEmptyAnswer(answers[current.id])}
                 onBack={goBack}
                 onForward={() => void goForward()}
                 disabled={disabled || submitting}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 
-import { normalizeDropKeyInput, parseDropShareFragment } from "@/lib/drop/link"
+import { parseDropKeyInput, parseDropShareFragment } from "@/lib/drop/link"
 import { buildDropShareUrl, buildRecipientShareUrl } from "@/lib/drop/share-url"
 
 const origin = "https://anon.li"
@@ -38,7 +38,7 @@ describe("buildRecipientShareUrl", () => {
             key,
             recipientToken: token,
         })
-        expect(normalizeDropKeyInput(url)).toBe(key)
+        expect(parseDropKeyInput(url)).toEqual({ key, recipientToken: token })
     })
 
     it("keeps password-drop recipient tokens in a keyless fragment", () => {

@@ -5,12 +5,14 @@ import {
     MAX_CHUNKS_PER_FILE,
     MAX_DROP_ENCRYPTED_FILE_SIZE,
     MAX_DROP_PLAINTEXT_FILE_SIZE,
+    MAX_MULTIPART_PART_SIZE,
     MIN_MULTIPART_PART_SIZE,
 } from "@/lib/constants"
+import { BLOCKED_MIME_TYPE_PATTERN, MIME_TYPE_PATTERN } from "@/lib/drop/mime"
 import { plaintextSizeFromEncrypted } from "@/lib/drop/size"
 import { aesGcmIvSchema } from "@/lib/validations/encoding"
 import { addProblems, type FieldProblem } from "@/lib/validations/problems"
-import { vaultGenerationSchema, vaultIdSchema, wrappedDropKeySchema } from "@/lib/vault/validation"
+import { orgKeyFields, vaultGenerationSchema, vaultIdSchema, wrappedDropKeySchema } from "@/lib/vault/validation"
 
 /**
  * Drop request validation shared by the server actions (camelCase, below)
@@ -30,14 +32,8 @@ export const dropFileFields = {
         .string()
         .min(1)
         .max(200)
-        .regex(/^[\w\-]+\/[\w\-+.]+$/, "Invalid MIME type format")
-        .refine(
-            (v) =>
-                !/^(text\/html|application\/javascript|application\/x-javascript|text\/javascript|application\/xhtml\+xml)$/i.test(
-                    v,
-                ),
-            "This MIME type is not allowed",
-        ),
+        .regex(MIME_TYPE_PATTERN, "Invalid MIME type format")
+        .refine((type) => !BLOCKED_MIME_TYPE_PATTERN.test(type), "This MIME type is not allowed"),
     chunkCount: z.number().int().positive().max(MAX_CHUNKS_PER_FILE),
     chunkSize: z.number().int().positive(),
 }
@@ -49,19 +45,17 @@ export function dropFileProblems(file: {
     chunkSize: number
 }): FieldProblem<"size" | "chunkSize">[] {
     const problems: FieldProblem<"size" | "chunkSize">[] = []
-    if (file.chunkCount > 1) {
-        if (file.chunkSize < MIN_MULTIPART_PART_SIZE) {
-            problems.push({ field: "chunkSize", message: "Chunk size must be at least 5MB for multi-part uploads" })
-        }
-        const encryptedChunkSize = file.chunkSize + AUTH_TAG_SIZE
-        const min = (file.chunkCount - 1) * encryptedChunkSize + (AUTH_TAG_SIZE + 1)
-        const max = file.chunkCount * encryptedChunkSize
-        if (file.size < min || file.size > max) {
-            problems.push({
-                field: "size",
-                message: "Declared size is inconsistent with the chunk count and chunk size",
-            })
-        }
+    const encryptedChunkSize = file.chunkSize + AUTH_TAG_SIZE
+    if (file.chunkCount > 1 && file.chunkSize < MIN_MULTIPART_PART_SIZE) {
+        problems.push({ field: "chunkSize", message: "Chunk size must be at least 5MB for multi-part uploads" })
+    }
+    if (encryptedChunkSize > MAX_MULTIPART_PART_SIZE) {
+        problems.push({ field: "chunkSize", message: "Chunk size must be below 5GB" })
+    }
+    const min = (file.chunkCount - 1) * encryptedChunkSize + (AUTH_TAG_SIZE + 1)
+    const max = file.chunkCount * encryptedChunkSize
+    if (file.size < min || file.size > max) {
+        problems.push({ field: "size", message: "Declared size is inconsistent with the chunk count and chunk size" })
     }
     const plaintextSize = plaintextSizeFromEncrypted(file.size, file.chunkCount)
     if (plaintextSize <= 0 || plaintextSize > MAX_DROP_PLAINTEXT_FILE_SIZE) {
@@ -141,24 +135,25 @@ export function customKeyProblems(drop: {
         : []
 }
 
-/** A drop key wrapped to the creator's vault (or, with orgKeyGeneration, the team's). */
+/** A drop key wrapped to the creator's vault, or to the team key at `orgKeyGeneration`. */
 export const dropOwnerKeyFields = {
     wrappedKey: wrappedDropKeySchema,
     vaultId: vaultIdSchema,
     vaultGeneration: vaultGenerationSchema,
+    orgKeyGeneration: vaultGenerationSchema.optional(),
 }
 
 /**
  * Create a drop from the dashboard. The owner key is always present: the drop
- * key is wrapped to the creator's vault, or to the org vault key at
- * `orgKeyGeneration` for org-context drops. The trusted scope (not
- * `orgKeyGeneration`) decides org ownership.
+ * key is wrapped to the creator's vault, or to the team key that `orgKeyFields`
+ * name for org-context drops. The trusted scope (not these fields) decides org
+ * ownership.
  */
 export const createDropActionSchema = z
     .object({
         ...dropMetadataFields,
         ...dropOwnerKeyFields,
-        orgKeyGeneration: z.number().int().positive().optional(),
+        ...orgKeyFields,
     })
     .superRefine((drop, ctx) => addProblems(ctx, customKeyProblems(drop)))
 

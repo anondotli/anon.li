@@ -18,6 +18,7 @@ model User {
 
   // Resource Ownership
   aliases            Alias[]
+  deletedAliases     DeletedAlias[]
   domains            Domain[]
   apiKeys            ApiKey[]
   recipients         Recipient[]
@@ -103,7 +104,7 @@ model UserSecurity {
   kdfVersion                Int      @default(1) @map("kdf_version")
   vaultGeneration           Int      @default(1) @map("vault_generation")
   passwordSetAt             DateTime @default(now()) @map("password_set_at")
-  // Org shared-E2EE identity keypair (see lib/vault/ORG-E2EE-DESIGN.md §3a):
+  // Org shared-E2EE identity keypair (see docs/architecture/org-e2ee.md):
   // public key plaintext; private key wrapped to the vault key; generation = the
   // vaultGeneration at wrap time, so a stale wrap after rotation is detectable.
   identityPublicKey         String?  @map("identity_public_key")
@@ -128,7 +129,7 @@ model DropOwnerKey {
   vaultGeneration  Int      @map("vault_generation")
   // Org shared-E2EE: when organizationId is set, wrappedKey is wrapped to the org
   // vault key (not one user's vault key); orgKeyGeneration tracks the org key
-  // generation to detect stale wraps after rotation (ORG-E2EE-DESIGN.md §4).
+  // generation to detect stale wraps after rotation (docs/architecture/org-e2ee.md).
   organizationId   String?  @map("organization_id")
   orgKeyGeneration Int?     @map("org_key_generation")
   createdAt        DateTime @default(now())
@@ -187,9 +188,7 @@ model Alias {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([userId])
   @@index([userId, active])
-  @@index([userId, legacyLabel], map: "aliases_userId_label_idx")
   @@index([recipientId])
   @@index([scheduledForRemovalAt])
   @@index([organizationId])
@@ -239,11 +238,9 @@ model Recipient {
   // recipients (organizationId = null) and org recipients are separate spaces,
   // so the same user can forward to the same address both personally and in an
   // org. NULLS DISTINCT means personal dupes aren't DB-enforced here — that
-  // invariant is upheld at the app layer (serializable scope check in
-  // RecipientService.addRecipient).
+  // invariant is upheld at the app layer (serializable scope checks in
+  // RecipientService).
   @@unique([userId, organizationId, email])
-  @@index([userId])
-  @@index([verificationToken])
   @@index([scheduledForRemovalAt])
   @@index([organizationId])
   @@map("recipients")
@@ -263,7 +260,6 @@ model AliasRecipient {
   updatedAt DateTime @updatedAt
 
   @@unique([aliasId, recipientId])
-  @@index([aliasId])
   @@index([recipientId])
   @@map("alias_recipients")
 }
@@ -502,7 +498,6 @@ model Drop {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([userId])
   @@index([userId, deletedAt, createdAt])
   @@index([expiresAt])
   @@index([deletedAt])
@@ -532,7 +527,6 @@ model UploadToken {
 
   @@unique([tokenHash])
   @@index([dropId])
-  @@index([formId])
   @@index([formId, expiresAt])
   @@index([expiresAt])
   @@map("upload_tokens")
@@ -576,7 +570,6 @@ model DropRecipient {
   accessEvents DropAccessEvent[]
 
   @@index([dropId])
-  @@index([tokenHash])
   @@map("drop_recipients")
 }
 
@@ -598,7 +591,7 @@ model DropAccessEvent {
   // log survives single-file removal.
   fileId String?
 
-  // "download" | "zip_all" | "view"
+  // "download" | "zip_all"
   eventType String
 
   // Peppered SHA-256 of the client IP (not reversible). Stored for dedup/abuse
@@ -627,7 +620,6 @@ model UploadChunk {
   updatedAt DateTime @updatedAt
 
   @@unique([fileId, chunkIndex])
-  @@index([fileId])
   @@map("upload_chunks")
 }
 
@@ -692,7 +684,6 @@ model Form {
   ownerKey     FormOwnerKey?
   uploadTokens UploadToken[]
 
-  @@index([userId])
   @@index([userId, deletedAt, createdAt])
   @@index([closesAt])
   @@index([notifyAliasId])
@@ -714,7 +705,7 @@ model FormOwnerKey {
   vaultGeneration  Int      @map("vault_generation")
   // Org shared-E2EE: when organizationId is set, wrappedKey is wrapped to the org
   // vault key (not one user's vault key); orgKeyGeneration tracks the org key
-  // generation to detect stale wraps after rotation (ORG-E2EE-DESIGN.md §4).
+  // generation to detect stale wraps after rotation (docs/architecture/org-e2ee.md).
   organizationId   String?  @map("organization_id")
   orgKeyGeneration Int?     @map("org_key_generation")
   createdAt        DateTime @default(now())
@@ -926,6 +917,24 @@ model ReservedAlias {
   @@map("reserved_aliases")
 }
 
+// Addresses that were deleted on anon.li's shared domains. Services the previous
+// owner signed up for keep mailing them, so the address must never go to anyone
+// else. Only a keyed hash is kept (lib/services/deleted-alias.ts), and only the
+// former owner may create the address again: with neither column set (account or
+// team deleted, or the alias was taken down for abuse), nobody can.
+model DeletedAlias {
+  addressHash          String        @id @map("address_hash")
+  formerUserId         String?       @map("former_user_id")
+  formerUser           User?         @relation(fields: [formerUserId], references: [id], onDelete: SetNull)
+  formerOrganizationId String?       @map("former_organization_id")
+  formerOrganization   Organization? @relation(fields: [formerOrganizationId], references: [id], onDelete: SetNull)
+  deletedAt            DateTime      @default(now()) @map("deleted_at")
+
+  @@index([formerUserId])
+  @@index([formerOrganizationId])
+  @@map("deleted_aliases")
+}
+
 model OrphanedFile {
   id         String   @id @default(cuid())
   storageKey String
@@ -956,7 +965,7 @@ model AuditLog {
 }
 
 // ─── Organizations (B2B multi-tenancy) ──────────────────────────────────────
-// Managed by better-auth's organization plugin (v1.6.14). Field names/types
+// Managed by better-auth's organization plugin. Field names/types
 // match the plugin's expected schema; columns stay camelCase like the other
 // better-auth tables (sessions/accounts). Org-owned resources carry a nullable
 // organizationId — a null organizationId means the resource is personal.
@@ -969,16 +978,16 @@ model Organization {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Org-wide security policy (enforced via lib/access-policy.ts)
+  // Org-wide security policy (enforced via lib/auth/access-policy.ts)
   enforce2FA Boolean @default(false)
 
   // Staff moderation: when suspendedAt is set the org is frozen — org-scoped
-  // writes are rejected in lib/safe-action.ts (runScopedAction) and a banner is
+  // writes are rejected in lib/api/safe-action.ts (runScopedAction) and a banner is
   // shown. Set/cleared only by the admin panel (AdminService.suspendOrganization).
   suspendedAt     DateTime? @map("suspended_at")
   suspendedReason String?   @map("suspended_reason")
 
-  // Shared-team E2EE coordination (ORG-E2EE-DESIGN.md). `orgKeyGeneration` is the
+  // Shared-team E2EE coordination (docs/architecture/org-e2ee.md). `orgKeyGeneration` is the
   // authoritative org vault key generation: 0 = unseeded, bumped to 1 on seed and
   // +1 on each rotation. Seed/rotate use a conditional update on this column as a
   // single-winner lock; "stale member key" = OrganizationMemberKey.orgKeyGeneration
@@ -998,19 +1007,20 @@ model Organization {
   memberKeys  OrganizationMemberKey[]
 
   // Org-owned resources
-  aliases       Alias[]
-  recipients    Recipient[]
-  domains       Domain[]
-  drops         Drop[]
-  forms         Form[]
-  apiKeys       ApiKey[]
-  subscriptions Subscription[]
+  aliases        Alias[]
+  deletedAliases DeletedAlias[]
+  recipients     Recipient[]
+  domains        Domain[]
+  drops          Drop[]
+  forms          Form[]
+  apiKeys        ApiKey[]
+  subscriptions  Subscription[]
 
   @@map("organizations")
 }
 
 /// Org shared-E2EE: the org vault key, wrapped to each member's identity public
-/// key (ORG-E2EE-DESIGN.md §3b). One row per (org, member); never stores the
+/// key (docs/architecture/org-e2ee.md). One row per (org, member); never stores the
 /// plaintext org vault key. Cascades on org or user deletion.
 model OrganizationMemberKey {
   id                 String       @id @default(cuid())
@@ -1024,7 +1034,6 @@ model OrganizationMemberKey {
   updatedAt          DateTime     @updatedAt
 
   @@unique([organizationId, userId])
-  @@index([organizationId])
   @@index([userId])
   @@map("organization_member_keys")
 }
@@ -1035,11 +1044,10 @@ model Member {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   userId         String
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role           String       @default("member") // owner | admin | member (see lib/auth-permissions.ts)
+  role           String       @default("member") // owner | admin | member (see lib/auth/permissions.ts)
   createdAt      DateTime     @default(now())
 
   @@unique([organizationId, userId])
-  @@index([organizationId])
   @@index([userId])
   @@map("members")
 }
@@ -1058,6 +1066,7 @@ model Invitation {
 
   @@index([organizationId])
   @@index([email])
+  @@index([inviterId])
   @@map("invitations")
 }
 

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent } from "@/components/ui/card"
 import { PasswordSettings } from "@/components/vault/password-settings"
+import { orgRequiresTwoFactorSetup } from "@/lib/auth/access-policy"
 import { requireDashboardSession } from "@/lib/auth/page-guard"
 import { auth as betterAuth } from "@/lib/auth/server"
 import { getActiveSessions } from "@/lib/data/auth"
@@ -71,6 +72,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                         <AlertTitle>Two-factor authentication required for admin access</AlertTitle>
                         <AlertDescription>
                             Enable two-factor authentication below, then return to the admin panel.
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                {/* requireWorkspaceSession sends members here from the team's pages. */}
+                {orgRequiresTwoFactorSetup(session) && (
+                    <Alert>
+                        <ShieldAlert className="h-4 w-4" />
+                        <AlertTitle>Your team requires two-factor authentication</AlertTitle>
+                        <AlertDescription>
+                            Enable it under Security below to open this team&apos;s pages, or switch to another
+                            workspace at the top of the page.
                         </AlertDescription>
                     </Alert>
                 )}

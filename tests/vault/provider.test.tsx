@@ -23,6 +23,8 @@ const unwrapVaultKey = vi.fn()
 const unwrapVaultManagedKey = vi.fn()
 const wrapVaultManagedKey = vi.fn()
 const clearOrgVaultKeyCache = vi.fn()
+const ensureIdentityKeypair = vi.fn()
+const getOrgVaultKey = vi.fn()
 const useSession = vi.fn<() => { data: { session: { expiresAt: Date } } | null }>(() => ({ data: null }))
 let syncCallback: ((message: unknown) => void) | null = null
 
@@ -51,7 +53,8 @@ vi.mock("@/lib/vault/trusted-browser", () => ({
     readCapsule: () => readCapsule(),
 }))
 
-vi.mock("@/lib/vault/api.client", () => ({
+vi.mock("@/lib/vault/api.client", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/lib/vault/api.client")>()),
     persistTrustedBrowser: (vaultKey: CryptoKey, vaultGeneration: number, vaultId: string) =>
         persistTrustedBrowser(vaultKey, vaultGeneration, vaultId),
     readVaultApiData: (input: string, init?: RequestInit) => readVaultApiData(input, init),
@@ -67,12 +70,17 @@ vi.mock("@/lib/auth/client", () => ({
     authClient: { useSession: () => useSession() },
 }))
 
+vi.mock("@/lib/vault/identity-keys.client", () => ({
+    ensureIdentityKeypair: (vaultKey: CryptoKey, vaultGeneration: number, vaultId: string) =>
+        ensureIdentityKeypair(vaultKey, vaultGeneration, vaultId),
+}))
+
 vi.mock("@/lib/vault/org-vault.client", () => ({
     clearOrgVaultKeyCache: (organizationId?: string) => clearOrgVaultKeyCache(organizationId),
     ORG_KEY_REGRANT_REQUIRED_MESSAGE: "Your team key needs to be re-shared by an admin.",
     ORG_KEY_UNRECOVERABLE_MESSAGE: "Contact support.",
     getOrgKeyAccessState: vi.fn(),
-    getOrgVaultKey: vi.fn(),
+    getOrgVaultKey: (organizationId: string) => getOrgVaultKey(organizationId),
 }))
 
 vi.mock("@/lib/vault/crypto", () => ({
@@ -109,6 +117,8 @@ describe("VaultProvider", () => {
         unwrapVaultManagedKey.mockReset()
         wrapVaultManagedKey.mockReset()
         clearOrgVaultKeyCache.mockReset()
+        ensureIdentityKeypair.mockReset()
+        ensureIdentityKeypair.mockResolvedValue("public-key")
         useSession.mockReset()
         useSession.mockImplementation(farFutureSession)
 
@@ -152,6 +162,37 @@ describe("VaultProvider", () => {
 
         expect(screen.getByText("unlocked")).toBeTruthy()
         expect(getDeviceKey).not.toHaveBeenCalled()
+        // This is how a new account arrives from the setup page: nobody can share
+        // a team key with it before its identity key is published.
+        expect(ensureIdentityKeypair).toHaveBeenCalledExactlyOnceWith(expect.anything(), 3, "vault-123")
+    })
+
+    it("names the team whose key it wrapped a drop key to", async () => {
+        getVaultRuntime.mockReturnValue({ key: {} as CryptoKey, vaultGeneration: 3, vaultId: "vault-123" })
+        getOrgVaultKey.mockResolvedValue({ key: {} as CryptoKey, generation: 2 })
+        wrapVaultManagedKey.mockResolvedValue("wrapped")
+
+        const { VaultProvider, useVault } = await import("@/components/vault/vault-provider")
+        let vault: ReturnType<typeof useVault> | undefined
+        function Probe() {
+            const context = useVault()
+            React.useEffect(() => {
+                vault = context
+            })
+            return null
+        }
+        render(
+            <VaultProvider>
+                <Probe />
+            </VaultProvider>,
+        )
+
+        // The server compares it with the active team, which another tab may have switched.
+        await expect(vault!.wrapDropKeyForOrg(new ArrayBuffer(32), "org-1")).resolves.toEqual({
+            wrappedKey: "wrapped",
+            orgKeyGeneration: 2,
+            orgKeyOrganizationId: "org-1",
+        })
     })
 
     it("unlocks with matching password materials", async () => {
@@ -329,6 +370,35 @@ describe("VaultProvider", () => {
         expect(screen.getByText("error:Incorrect password")).toBeTruthy()
         expect(clearVaultRuntime).toHaveBeenCalled()
         expect(setVaultRuntime).not.toHaveBeenCalled()
+    })
+
+    it("says how long to wait when unlocking is rate limited", async () => {
+        const { VaultApiError } = await import("@/lib/vault/api.client")
+        const message = "Too many attempts. Please try again in 12 minutes."
+        getVaultRuntime.mockReturnValue({ key: null, vaultGeneration: null, vaultId: null })
+        readCapsule.mockReturnValue(null)
+        readVaultApiData.mockRejectedValue(new VaultApiError(message, "RATE_LIMITED"))
+
+        const { VaultProvider, useVault } = await import("@/components/vault/vault-provider")
+        function Probe() {
+            const context = useVault()
+            return (
+                <button type="button" onClick={() => void context.unlockWithPassword("password").catch(() => {})}>
+                    {`${context.status}:${context.error ?? "none"}`}
+                </button>
+            )
+        }
+        render(
+            <VaultProvider>
+                <Probe />
+            </VaultProvider>,
+        )
+        await act(flushPromises)
+
+        fireEvent.click(screen.getByRole("button"))
+        await act(flushPromises)
+
+        expect(screen.getByRole("button").textContent).toBe(`error:${message}`)
     })
 
     it("falls back to locked if trusted-browser bootstrap hangs", async () => {
@@ -582,8 +652,13 @@ describe("VaultProvider", () => {
         async function renderProvider() {
             const { VaultProvider, useVault } = await import("@/components/vault/vault-provider")
             function Probe() {
-                const { status } = useVault()
-                return <div>{status}</div>
+                const { status, error } = useVault()
+                return (
+                    <>
+                        <div>{status}</div>
+                        {error && <p role="alert">{error}</p>}
+                    </>
+                )
             }
             render(
                 <VaultProvider>
@@ -609,6 +684,65 @@ describe("VaultProvider", () => {
 
             expect(screen.getByText("locked")).toBeTruthy()
             expect(clearTrustedBrowserState).not.toHaveBeenCalled()
+        })
+
+        describe("when the automatic check is rate limited", () => {
+            const answer = async (unlock: () => unknown) => {
+                const { VaultApiError } = await import("@/lib/vault/api.client")
+                readVaultApiData.mockImplementation(async (input: string) => {
+                    if (input === "/api/vault/unlock") return unlock()
+                    throw new VaultApiError("Too many attempts.", "RATE_LIMITED")
+                })
+            }
+
+            beforeEach(() => {
+                unwrapVaultKey.mockResolvedValue({} as CryptoKey)
+            })
+
+            it("still opens the vault the unlock route names", async () => {
+                await answer(() => ({ vaultId: "vault-123", vaultGeneration: 4 }))
+
+                await renderProvider()
+
+                expect(screen.getByText("unlocked")).toBeTruthy()
+                expect(setVaultRuntime).toHaveBeenCalledWith(expect.anything(), 4, "vault-123")
+            })
+
+            it("never opens another vault with this browser's key", async () => {
+                await answer(() => ({ vaultId: "vault-of-someone-else", vaultGeneration: 4 }))
+
+                await renderProvider()
+
+                expect(screen.getByText("locked")).toBeTruthy()
+                expect(setVaultRuntime).not.toHaveBeenCalled()
+                expect(clearTrustedBrowserState).toHaveBeenCalled()
+            })
+
+            it("says how long to wait when the unlock route refuses too, and keeps the trust", async () => {
+                const { VaultApiError } = await import("@/lib/vault/api.client")
+                await answer(() => {
+                    throw new VaultApiError("Too many attempts. Please try again in 44 minutes.", "RATE_LIMITED")
+                })
+
+                await renderProvider()
+
+                expect(screen.getByText("locked")).toBeTruthy()
+                expect(screen.getByRole("alert").textContent).toContain("in 44 minutes")
+                expect(clearTrustedBrowserState).not.toHaveBeenCalled()
+            })
+
+            it("doesn't lock a vault that was opened meanwhile", async () => {
+                await answer(() => {
+                    // As when another tab's unlock started a second attempt that got through first.
+                    getVaultRuntime.mockReturnValue({ key: {}, vaultGeneration: 4, vaultId: "vault-123" })
+                    throw new Error("Request failed")
+                })
+
+                await renderProvider()
+
+                expect(screen.getByText("unlocked")).toBeTruthy()
+                expect(clearVaultRuntime).not.toHaveBeenCalled()
+            })
         })
 
         it("clears local trust when the server vault no longer matches the capsule", async () => {

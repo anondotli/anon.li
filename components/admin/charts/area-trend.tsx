@@ -2,6 +2,8 @@
 
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts"
 
+import { formatContentDate } from "@/lib/format"
+
 interface AreaSeries {
     key: string
     label: string
@@ -16,10 +18,14 @@ interface AreaTrendProps {
     height?: number
 }
 
+/** `value` is a UTC day, YYYY-MM-DD. */
 function formatDay(value: string) {
-    // value is YYYY-MM-DD
-    const d = new Date(value)
-    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+    return formatContentDate(value, { month: "short", day: "numeric" })
+}
+
+/** The lighter series colors are too faint for text; the marker keeps the color. */
+function legendLabel(label: string) {
+    return <span className="text-foreground">{label}</span>
 }
 
 const tooltipStyle = {
@@ -58,7 +64,7 @@ export function AreaTrend({ data, xKey, series, height = 280 }: AreaTrendProps) 
                     width={36}
                 />
                 <Tooltip contentStyle={tooltipStyle} labelFormatter={(label) => formatDay(String(label))} />
-                {series.length > 1 && <Legend wrapperStyle={{ fontSize: "0.75rem" }} />}
+                {series.length > 1 && <Legend wrapperStyle={{ fontSize: "0.75rem" }} formatter={legendLabel} />}
                 {series.map((s) => (
                     <Area
                         key={s.key}

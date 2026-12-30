@@ -10,6 +10,7 @@ import { UpgradeRequiredDialog } from "@/components/upgrade/upgrade-required-dia
 import { useDropUpload } from "@/hooks/use-drop-upload"
 import { useFileDrop } from "@/hooks/use-file-drop"
 import { DROP_PASSWORD_MIN_LENGTH } from "@/lib/constants"
+import { getUploadFilePath } from "@/lib/drop/file-selection"
 import type { UpgradeRequiredDetails } from "@/lib/errors"
 import { formatBytes } from "@/lib/format"
 import { publicEnv } from "@/lib/public-env"
@@ -22,6 +23,8 @@ import { UploadProgress } from "./upload/upload-progress"
 
 interface FileUploaderProps {
     onUploadComplete?: (fileId: string, shareUrl: string) => void
+    onDropStarted?: (dropId: string) => void
+    onDropDiscarded?: (dropId: string) => void
     userTier?: string | null
     maxStorage?: bigint
     usedStorage?: bigint
@@ -32,6 +35,8 @@ const turnstileSiteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
 export function FileUploader({
     onUploadComplete,
+    onDropStarted,
+    onDropDiscarded,
     userTier,
     maxStorage,
     usedStorage,
@@ -84,6 +89,8 @@ export function FileUploader({
         remainingStorage: remainingBandwidth,
         guest,
         onComplete: onUploadComplete,
+        onDropStarted,
+        onDropDiscarded,
         onUpgradeRequired: setUpgradeDetails,
     })
 
@@ -99,6 +106,7 @@ export function FileUploader({
     const addFiles = useCallback(
         (newFiles: File[]) => {
             const valid: File[] = []
+            const empty: File[] = []
             // Plan limits are plaintext limits. The server still reserves the exact
             // ciphertext bytes, with only the bounded per-part auth-tag allowance.
             let currentTotal = totalSize
@@ -106,6 +114,12 @@ export function FileUploader({
             let rejectedForCapacity = false
 
             for (const f of newFiles) {
+                // Neither storage nor the download page accepts a zero-byte file.
+                if (f.size === 0) {
+                    empty.push(f)
+                    continue
+                }
+
                 if (currentCount >= maxFiles) {
                     toast.error(`A drop can contain up to ${maxFiles} files`)
                     break
@@ -119,6 +133,13 @@ export function FileUploader({
                 valid.push(f)
                 currentTotal += f.size
                 currentCount++
+            }
+
+            if (empty.length > 0) {
+                const names = empty.slice(0, 3).map(getUploadFilePath).join(", ")
+                toast.warning(
+                    `Skipped ${empty.length} empty file${empty.length === 1 ? "" : "s"}: ${names}${empty.length > 3 ? "…" : ""}`,
+                )
             }
 
             if (rejectedForCapacity) {
@@ -141,11 +162,19 @@ export function FileUploader({
 
     // Handle global drop
     useEffect(() => {
-        if (droppedFiles && droppedFiles.length > 0) {
+        if (!droppedFiles || droppedFiles.length === 0) return
+        setDroppedFiles(null)
+
+        // The running or finished upload holds its own copy of the file list, so
+        // a file added now would be shown with the drop but never sent.
+        if (shareUrl) {
+            toast.error("This drop is already finished. Select New drop, then add your files.")
+        } else if (isUploading) {
+            toast.error("Finish or cancel this drop before adding more files")
+        } else {
             addFiles(droppedFiles)
-            setDroppedFiles(null)
         }
-    }, [droppedFiles, setDroppedFiles, addFiles])
+    }, [droppedFiles, setDroppedFiles, addFiles, isUploading, shareUrl])
 
     // A reload or tab close destroys the in-memory encryption key and selected
     // File objects. Warn while work is active so a long transfer is not lost by
@@ -318,7 +347,7 @@ export function FileUploader({
                                 setTurnstileRequested(false)
                                 startUpload(token)
                             }}
-                            onError={resetTurnstile}
+                            onError={() => setTurnstileToken(null)}
                             onExpire={() => setTurnstileToken(null)}
                         />
                     )}

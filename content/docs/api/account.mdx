@@ -23,7 +23,7 @@ Your plan, per-product limits and current usage.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/me</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/me</code>
 </div>
 
 **Response**
@@ -42,7 +42,7 @@ Your plan, per-product limits and current usage.
       "custom": { "used": 3, "limit": 10 }
     },
     "domains": { "used": 1, "limit": 3 },
-    "recipients": { "used": 2, "limit": 3 },
+    "recipients": { "used": 2, "limit": 5 },
     "drops": { "used": 4 },
     "forms": {
       "used": 2,
@@ -53,13 +53,13 @@ Your plan, per-product limits and current usage.
     "limits": {
       "max_file_size": 53687091200,
       "max_expiry_days": 7,
-      "api_requests_per_month": { "alias": 25000, "drop": 25000, "form": 500 }
+      "api_requests_per_month": { "alias": 25000, "drop": 25000, "form": 25000 }
     },
     "features": {
       "custom_key": true,
       "download_limits": true,
-      "no_branding": true,
-      "download_notifications": true,
+      "no_branding": false,
+      "download_notifications": false,
       "file_preview": true,
       "recipient_controls": true,
       "access_logs": false
@@ -79,8 +79,8 @@ Your plan, per-product limits and current usage.
 Create a Stripe checkout session for a personal plan and get its URL.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/checkout</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/checkout</code>
 </div>
 
 | Field | Type | Required | Description |
@@ -106,8 +106,8 @@ An account that already has an active personal subscription gets `409`.
 Prove the vault password and get the password-wrapped vault key, so an API client can wrap Drop owner keys locally. The password and the unwrapped vault key never leave the client.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/vault/unlock</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/vault/unlock</code>
 </div>
 
 | Field | Type | Required | Description |
@@ -135,24 +135,25 @@ Vault-wrapped Drop keys, so a drop created from the API can be opened from the d
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/vault/drop-keys</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/vault/drop-keys</code>
 </div>
 
 Lists every stored key, or with `?drop_id=` returns one: `{ drop_id, wrapped_key, vault_generation }`, plus `organization_id` and `org_key_generation` for a team drop's key.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/vault/drop-keys</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/vault/drop-keys</code>
 </div>
 
 | Field | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
 | `drop_id` | string | Yes | The drop the key opens |
-| `wrapped_key` | string | Yes | The drop key, AES-KW wrapped to your vault key |
-| `vault_id` | string | Yes | The vault the key is wrapped to |
+| `wrapped_key` | string | Yes | The drop key, AES-KW wrapped to your vault key, or to the team key for a team drop |
+| `vault_id` | string | Yes | Your vault |
 | `vault_generation` | integer | Yes | That vault's current generation |
+| `org_key_generation` | integer | Team drops | The generation of the team key you wrapped the key with |
 
-Answers `201` with `{ drop_id, vault_generation }`. A key wrapped to a stale vault generation gets `409`.
+Answers `201` with `{ drop_id, vault_generation }`, plus `organization_id` and `org_key_generation` for a team drop. A key wrapped to a stale vault generation gets `409`, and one wrapped to an outdated team key gets `409 ORG_KEY_GENERATION_MISMATCH`. Replacing the stored key of a team drop that someone else created gets `403`.
 
 ---
 

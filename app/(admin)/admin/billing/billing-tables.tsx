@@ -2,11 +2,12 @@
 
 import { DataTable, type Column } from "@/components/admin/data-table"
 import { EntityLink, UserLink } from "@/components/admin/entity-link"
+import { RelativeTime } from "@/components/admin/relative-time"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { CRYPTO_NEEDS_REVIEW_STATUS } from "@/lib/billing/crypto-payment-status"
-import { formatDateTime, formatRelativeTime } from "@/lib/format"
+import { formatDateTime } from "@/lib/format"
 
 import { HeldCryptoPaymentAction } from "./held-crypto-payment-action"
 
@@ -25,7 +26,7 @@ interface SubscriptionRow {
     currentPeriodEnd: Date | null
     cancelAtPeriodEnd: boolean
     createdAt: Date
-    user: { id: string; email: string; name: string | null; paymentMethod: string } | null
+    user: { id: string; email: string; name: string | null } | null
     organization: { id: string; name: string; slug: string } | null
 }
 
@@ -129,7 +130,7 @@ export function BillingTables({
         },
         {
             header: "Created",
-            accessor: (row) => formatRelativeTime(row.createdAt),
+            accessor: (row) => <RelativeTime date={row.createdAt} />,
         },
     ]
 
@@ -198,7 +199,9 @@ export function BillingTables({
                                     <TableCell>
                                         <Badge variant={statusVariant(payment.status)}>{payment.status}</Badge>
                                     </TableCell>
-                                    <TableCell>{formatRelativeTime(payment.createdAt)}</TableCell>
+                                    <TableCell>
+                                        <RelativeTime date={payment.createdAt} />
+                                    </TableCell>
                                     <TableCell>
                                         {payment.status === CRYPTO_NEEDS_REVIEW_STATUS && (
                                             <HeldCryptoPaymentAction paymentId={payment.id} />

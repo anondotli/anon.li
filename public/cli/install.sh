@@ -10,8 +10,7 @@ set -eu
 # ── Constants ──────────────────────────────────────────────────────────────
 
 REGISTRY_URL="https://registry.npmjs.org/anonli/latest"
-CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/anonli"
-TMPFILES=()
+CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/anonli.json"
 
 LOGO='
    __ _ _ __   ___  _ __   | (_)
@@ -40,13 +39,6 @@ success() { printf "${GREEN}✔${RESET} %s\n" "$*"; }
 warn()    { printf "${YELLOW}⚠${RESET} %s\n" "$*"; }
 error()   { printf "${RED}✖${RESET} %s\n" "$*" >&2; }
 
-cleanup() {
-  for f in "${TMPFILES[@]}"; do
-    rm -f "$f" 2>/dev/null || true
-  done
-}
-trap cleanup EXIT
-
 confirm() {
   if [ "$AUTO_YES" = true ]; then
     return 0
@@ -73,11 +65,11 @@ Options:
   -h, --help        Show this help message
   -u, --uninstall   Remove anon.li and optionally its config
   -y, --yes         Skip confirmation prompts
-  -V, --version     Install a specific version (e.g. --version 0.2.0)
+  -V, --version     Install a specific version (e.g. --version 1.1.0)
 
 Examples:
   bash install.sh                  # Install or update
-  bash install.sh --version 0.2.0  # Install specific version
+  bash install.sh --version 1.1.0  # Install specific version
   bash install.sh --uninstall      # Remove CLI
   curl -fsSL https://anon.li/cli/install.sh | bash -s -- --yes
 EOF
@@ -123,34 +115,14 @@ get_installed_version() {
 
 # Fetch latest version from the npm registry.
 get_latest_version() {
-  local tmpfile
-  tmpfile="$(mktemp)"
-  TMPFILES+=("$tmpfile")
-
-  if command -v curl >/dev/null 2>&1; then
-    curl -fsSL --max-time 10 "$REGISTRY_URL" -o "$tmpfile" 2>/dev/null || { echo ""; return; }
-  elif command -v wget >/dev/null 2>&1; then
-    wget -qO "$tmpfile" --timeout=10 "$REGISTRY_URL" 2>/dev/null || { echo ""; return; }
-  else
-    echo ""
-    return
-  fi
-
   # Extract version from JSON without requiring jq
-  sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$tmpfile" | head -1
-}
-
-# Compare two semver strings. Returns 0 if $1 >= $2, 1 otherwise.
-version_gte() {
-  local IFS=.
-  local i a=($1) b=($2)
-  for ((i = 0; i < 3; i++)); do
-    local va="${a[i]:-0}"
-    local vb="${b[i]:-0}"
-    if ((va > vb)); then return 0; fi
-    if ((va < vb)); then return 1; fi
-  done
-  return 0
+  {
+    if command -v curl >/dev/null 2>&1; then
+      curl -fsSL --max-time 10 "$REGISTRY_URL" 2>/dev/null
+    elif command -v wget >/dev/null 2>&1; then
+      wget -qO- --timeout=10 "$REGISTRY_URL" 2>/dev/null
+    fi
+  } | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1
 }
 
 # Check Node.js is installed and >= 18
@@ -195,7 +167,7 @@ while [ $# -gt 0 ]; do
       ;;
     -V|--version)
       if [ -z "${2:-}" ]; then
-        error "--version requires a value (e.g. --version 0.2.0)"
+        error "--version requires a value (e.g. --version 1.1.0)"
         exit 1
       fi
       TARGET_VERSION="$2"
@@ -213,7 +185,7 @@ done
 # ── Header ────────────────────────────────────────────────────────────────
 
 printf "${CYAN}%s${RESET}\n" "$LOGO"
-printf "  ${DIM}Encrypted drops & private aliases${RESET}\n\n"
+printf "  ${DIM}Encrypted drops, forms & anonymous aliases${RESET}\n\n"
 
 # ── Uninstall mode ────────────────────────────────────────────────────────
 
@@ -249,12 +221,12 @@ if [ "$MODE" = "uninstall" ]; then
   fi
   success "Removed anon.li."
 
-  if [ -d "$CONFIG_DIR" ]; then
-    if confirm "Also remove config directory (${CONFIG_DIR})?"; then
-      rm -rf "$CONFIG_DIR"
-      success "Removed ${CONFIG_DIR}."
+  if [ -f "$CONFIG_FILE" ]; then
+    if confirm "Also remove the CLI config (${CONFIG_FILE})?"; then
+      rm -f -- "$CONFIG_FILE"
+      success "Removed ${CONFIG_FILE}."
     else
-      info "Kept ${CONFIG_DIR}."
+      info "Kept ${CONFIG_FILE}."
     fi
   fi
 
@@ -272,7 +244,12 @@ success "Node.js ${node_version}"
 
 # Pre-flight: package manager
 info "Detecting package manager..."
-PM="$(detect_pm)"
+# Update with the manager that owns the installed copy; the other one would add a
+# second copy next to it.
+PM="$(detect_installed_pm)"
+if [ -z "$PM" ] || ! command -v "$PM" >/dev/null 2>&1; then
+  PM="$(detect_pm)"
+fi
 if [ -z "$PM" ]; then
   error "No supported package manager found."
   echo "  Install one of:"
@@ -361,18 +338,14 @@ if ! command -v "anonli" >/dev/null 2>&1; then
   warn "anonli was installed but is not in your PATH."
   echo ""
   if [ "$PM" = "npm" ]; then
-    npm_bin="$(npm bin -g 2>/dev/null || echo "")"
-    if [ -n "$npm_bin" ]; then
-      echo "  Add this to your shell profile (~/.bashrc, ~/.zshrc, etc.):"
-      echo ""
-      echo "    export PATH=\"${npm_bin}:\$PATH\""
-      echo ""
-    fi
-  elif [ "$PM" = "bun" ]; then
-    echo "  Run: bun setup"
-    echo "  Then restart your shell."
-    echo ""
+    global_bin="$(npm prefix -g 2>/dev/null || true)/bin"
+  else
+    global_bin="${BUN_INSTALL:-$HOME/.bun}/bin"
   fi
+  echo "  Add this to your shell profile (~/.bashrc, ~/.zshrc, etc.):"
+  echo ""
+  echo "    export PATH=\"${global_bin}:\$PATH\""
+  echo ""
 fi
 
 # ── Getting started ───────────────────────────────────────────────────────

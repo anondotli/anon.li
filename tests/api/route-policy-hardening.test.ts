@@ -201,7 +201,7 @@ describe("withPolicy — every response is finalized", () => {
         const response = await withPolicy(
             { auth: "session", requireCsrf: true },
             handler,
-        )(new Request("https://x/api/billing/sync", { method: "POST", headers: { origin: "https://evil.test" } }))
+        )(new Request("https://x/api/example", { method: "POST", headers: { origin: "https://evil.test" } }))
 
         expect(response.status).toBe(403)
         expect(handler).not.toHaveBeenCalled()

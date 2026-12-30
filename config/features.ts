@@ -20,7 +20,7 @@ export const DROP_PRO_LIMIT_LABELS = {
     maxFileSize: `Up to ${formatGb(PLAN_ENTITLEMENTS.drop.pro.maxFileSize)} files`,
     /** Just the size, e.g. "250GB" — for headlines and inline copy. */
     maxFileSizeValue: formatGb(PLAN_ENTITLEMENTS.drop.pro.maxFileSize),
-    bandwidth: `Up to ${formatGb(PLAN_ENTITLEMENTS.drop.pro.bandwidth)}/mo`,
+    bandwidth: `Up to ${formatGb(PLAN_ENTITLEMENTS.drop.pro.bandwidth)} of live drops`,
     expiry: `Up to ${PLAN_ENTITLEMENTS.drop.pro.maxExpiryDays}-day expiry`,
 } as const
 
@@ -43,15 +43,6 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
         description: "Reply to forwarded messages through your alias without exposing your real address.",
         href: "/alias#how-it-works",
         claimIds: ["alias_anonymous_replies"],
-    },
-    {
-        id: "alias_pause_block",
-        product: "alias",
-        priority: "primary",
-        title: "Instant Spam Control",
-        shortTitle: "Pause spam",
-        description: "Pause or delete an alias the moment it starts receiving unwanted mail.",
-        href: "/alias#features",
     },
     {
         id: "alias_tracker_removal",
@@ -103,15 +94,6 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
         href: "/docs/security#magic-links-and-password-protected-vault-access",
     },
     {
-        id: "alias_usage_stats",
-        product: "alias",
-        priority: "secondary",
-        title: "Usage and Activity Stats",
-        shortTitle: "Usage stats",
-        description: "See alias counts, blocked mail, last activity, and plan usage from the dashboard.",
-        href: "/dashboard/usage",
-    },
-    {
         id: "drop_browser_encryption",
         product: "drop",
         priority: "primary",
@@ -139,16 +121,6 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
         shortTitle: "Recipient-friendly",
         description: "Recipients open the link and decrypt in their browser without creating an account.",
         href: "/drop#how-it-works",
-    },
-    {
-        id: "drop_large_uploads",
-        product: "drop",
-        priority: "primary",
-        title: "Large Multi-File Uploads",
-        shortTitle: "Large uploads",
-        description: `${DROP_PRO_LIMIT_LABELS.maxFileSize} with chunked uploads and multi-file drops.`,
-        href: "/pricing?drop",
-        claimIds: ["drop_max_file_size"],
     },
     {
         id: "drop_password_protection",
@@ -187,33 +159,6 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
         shortTitle: "QR sharing",
         description: "Share encrypted links as QR codes when copying a URL is inconvenient.",
         href: "/dashboard/drop",
-    },
-    {
-        id: "drop_vault_recovery",
-        product: "drop",
-        priority: "secondary",
-        title: "Vault-Backed Owner Keys",
-        shortTitle: "Key recovery",
-        description: "Store wrapped owner keys in your vault so dashboard links can be recovered after upload.",
-        href: "/docs/api/drop#vault-unlock-for-api-clients",
-    },
-    {
-        id: "drop_download_notifications",
-        product: "drop",
-        priority: "secondary",
-        title: "Download Notifications",
-        shortTitle: "Notifications",
-        description: "Get notified when someone downloads a Pro drop.",
-        href: "/pricing?drop",
-    },
-    {
-        id: "drop_no_branding",
-        product: "drop",
-        priority: "secondary",
-        title: "Remove Branding",
-        shortTitle: "No branding",
-        description: "Remove anon.li branding from download pages on Pro.",
-        href: "/pricing?drop",
     },
     {
         id: "form_e2e_encrypted",
@@ -293,16 +238,6 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
         claimIds: ["open_source"],
     },
     {
-        id: "trust_claim_transparency",
-        product: "trust",
-        priority: "primary",
-        title: "Claim Transparency",
-        shortTitle: "Claim checks",
-        description:
-            "Security claims are classified by whether they are source-verifiable or infrastructure-dependent.",
-        href: "/security#claim-transparency",
-    },
-    {
         id: "trust_no_logs",
         product: "trust",
         priority: "primary",
@@ -333,21 +268,12 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
         claimIds: ["totp_2fa"],
     },
     {
-        id: "trust_data_control",
-        product: "trust",
-        priority: "secondary",
-        title: "Export and Delete",
-        shortTitle: "Data control",
-        description: "Export your data and delete your account from dashboard settings.",
-        href: "/dashboard/settings",
-    },
-    {
         id: "developer_rest_api",
         product: "developer",
         priority: "tertiary",
         title: "REST API",
         shortTitle: "API",
-        description: "Automate aliases, recipients, domains, and encrypted drops with API keys.",
+        description: "Automate aliases, recipients, domains, encrypted drops, and forms with API keys.",
         href: "/docs/api",
     },
     {
@@ -374,7 +300,7 @@ export const FEATURE_CATALOG: readonly FeaturePresentation[] = [
         priority: "tertiary",
         title: "MCP Server",
         shortTitle: "MCP",
-        description: "Connect AI tools through OAuth so they can manage aliases, recipients, and drop metadata safely.",
+        description: "Connect AI tools through OAuth so they can manage aliases, recipients, drops, and forms safely.",
         href: "/mcp",
     },
 ] as const

@@ -6,6 +6,7 @@ import { z } from "zod"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import { cn } from "@/lib/utils"
 
 interface QuotaData {
     used: number
@@ -18,6 +19,7 @@ interface QuotaData {
 interface ApiUsageResponse {
     alias: QuotaData
     drop: QuotaData
+    form: QuotaData
 }
 
 const QuotaDataSchema = z
@@ -34,6 +36,7 @@ const ApiUsageResponseSchema = z
     .object({
         alias: QuotaDataSchema,
         drop: QuotaDataSchema,
+        form: QuotaDataSchema,
     })
     .strict()
 
@@ -42,9 +45,13 @@ interface ApiUsageCardProps {
     variant?: "compact" | "grid"
     /** Span both columns (for Pro users on usage page) */
     wide?: boolean
+    /** Show the active team's quota, which its keys share, instead of the user's own. */
+    scope?: "active"
 }
 
-function QuotaSection({ label, quota }: { label: string; quota: QuotaData }) {
+const LOAD_ERROR = "Could not load API usage"
+
+function QuotaSection({ label, quota, limitMessage }: { label: string; quota: QuotaData; limitMessage: string }) {
     const percent = !quota.unlimited && quota.limit > 0 ? Math.min((quota.used / quota.limit) * 100, 100) : 0
 
     const formatResetDate = (dateStr: string | null) => {
@@ -63,7 +70,7 @@ function QuotaSection({ label, quota }: { label: string; quota: QuotaData }) {
                 <p className="text-xs font-medium text-muted-foreground">{label}</p>
                 <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground">Status</span>
-                    <span className="font-medium text-green-600">Unlimited</span>
+                    <span className="font-medium text-success">Unlimited</span>
                 </div>
             </div>
         )
@@ -84,12 +91,10 @@ function QuotaSection({ label, quota }: { label: string; quota: QuotaData }) {
                     className={`rounded-lg px-3 py-2 text-sm ${
                         percent >= 100
                             ? "border border-destructive/20 bg-destructive/10 text-destructive"
-                            : "border border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                            : "border border-amber-500/20 bg-amber-500/10 text-warning"
                     }`}
                 >
-                    {percent >= 100
-                        ? "You've reached your API limit. Upgrade for more requests."
-                        : `You're using ${Math.round(percent)}% of your monthly API quota.`}
+                    {percent >= 100 ? limitMessage : `You're using ${Math.round(percent)}% of your monthly API quota.`}
                 </div>
             )}
             {quota.resetAt && (
@@ -99,25 +104,34 @@ function QuotaSection({ label, quota }: { label: string; quota: QuotaData }) {
     )
 }
 
-export function ApiUsageCard({ variant = "grid", wide = false }: ApiUsageCardProps) {
+export function ApiUsageCard({ variant = "grid", wide = false, scope }: ApiUsageCardProps) {
     const [usage, setUsage] = useState<ApiUsageResponse | null>(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
+    // Teams have a single plan, so there is nothing for a member to upgrade to.
+    const limitMessage = scope
+        ? "Your team has used all of its API requests for this month."
+        : "You've reached your API limit. Upgrade for more requests."
 
     useEffect(() => {
         const controller = new AbortController()
         async function fetchUsage() {
             try {
-                const res = await fetch("/api/user/usage", { signal: controller.signal })
-                if (!res.ok) {
-                    throw new Error("Failed to fetch usage")
-                }
+                const res = await fetch(scope ? `/api/user/usage?scope=${scope}` : "/api/user/usage", {
+                    signal: controller.signal,
+                })
                 const body: unknown = await res.json().catch(() => null)
+                // 403 carries a reason the member can act on, such as the team's 2FA rule.
+                if (res.status === 403 && body && typeof body === "object" && "error" in body) {
+                    setError(typeof body.error === "string" ? body.error : LOAD_ERROR)
+                    return
+                }
+                if (!res.ok) throw new Error("Failed to fetch usage")
                 const parsed = ApiUsageResponseSchema.safeParse(body)
                 if (!parsed.success) throw new Error("Invalid usage response")
                 setUsage(parsed.data)
             } catch {
-                if (!controller.signal.aborted) setError("Could not load API usage")
+                if (!controller.signal.aborted) setError(LOAD_ERROR)
             } finally {
                 if (!controller.signal.aborted) setLoading(false)
             }
@@ -125,10 +139,10 @@ export function ApiUsageCard({ variant = "grid", wide = false }: ApiUsageCardPro
 
         void fetchUsage()
         return () => controller.abort()
-    }, [])
+    }, [scope])
 
     return (
-        <Card className={`rounded-3xl border-border/40 shadow-sm${wide ? "md:col-span-2" : ""}`}>
+        <Card className={cn("rounded-3xl border-border/40 shadow-sm", wide && "md:col-span-2")}>
             <CardHeader className="p-6 pb-3">
                 <div className="flex items-center gap-3">
                     <div className="rounded-xl bg-green-500/10 p-2">
@@ -155,9 +169,10 @@ export function ApiUsageCard({ variant = "grid", wide = false }: ApiUsageCardPro
                         {error}
                     </p>
                 ) : usage ? (
-                    <div className={wide ? "grid gap-6 md:grid-cols-2" : "space-y-4"}>
-                        <QuotaSection label="Alias API" quota={usage.alias} />
-                        <QuotaSection label="Drop API" quota={usage.drop} />
+                    <div className={wide ? "grid gap-6 md:grid-cols-3" : "space-y-4"}>
+                        <QuotaSection label="Alias API" quota={usage.alias} limitMessage={limitMessage} />
+                        <QuotaSection label="Drop API" quota={usage.drop} limitMessage={limitMessage} />
+                        <QuotaSection label="Form API" quota={usage.form} limitMessage={limitMessage} />
                     </div>
                 ) : null}
             </CardContent>

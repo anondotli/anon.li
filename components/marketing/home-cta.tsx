@@ -6,20 +6,22 @@ import * as React from "react"
 
 import { AuthDialog } from "@/components/auth"
 import { Button, type ButtonProps } from "@/components/ui/button"
-import type { AppSession } from "@/lib/auth/session"
+import { authClient } from "@/lib/auth/client"
 
 interface HomeCTAProps {
-    user: AppSession["user"] | null | undefined
+    /** Label for signed-out visitors. */
     children?: React.ReactNode
     variant?: ButtonProps["variant"]
     size?: ButtonProps["size"]
     className?: string
 }
 
-export function HomeCTA({ user, children, variant = "default", size = "default", className }: HomeCTAProps) {
+// Reads the session in the browser so the pages that use it can be prerendered.
+export function HomeCTA({ children, variant = "default", size = "default", className }: HomeCTAProps) {
+    const { data: session } = authClient.useSession()
     const [open, setOpen] = React.useState(false)
 
-    if (user) {
+    if (session?.user) {
         return (
             <Button asChild variant={variant} size={size} className={className}>
                 <Link href="/dashboard/alias">

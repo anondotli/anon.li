@@ -2,10 +2,10 @@
 
 import { DataTable, type Column } from "@/components/admin/data-table"
 import { EntityLink } from "@/components/admin/entity-link"
+import { RelativeTime } from "@/components/admin/relative-time"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { formatRelativeTime } from "@/lib/format"
 
 interface OrganizationRow {
     id: string
@@ -66,7 +66,7 @@ export function OrganizationsTable({ organizations, total, page, totalPages, sea
         },
         {
             header: "Created",
-            accessor: (row) => formatRelativeTime(row.createdAt),
+            accessor: (row) => <RelativeTime date={row.createdAt} />,
         },
     ]
 

@@ -151,8 +151,9 @@ export default function FAQPage() {
                     </FAQItem>
                     <FAQItem value="need-account" question="Do I need an account to share files?">
                         No. You can upload without an account as a guest: up to 5 files and 100 MB per drop, kept for up
-                        to 3 days. A free account raises those limits and lets you manage, disable, and delete your
-                        drops later. Recipients download with only the shared link and never need an account.
+                        to 3 days. A free account raises the file-size limit to 5 GB and lets you manage, disable, and
+                        delete your drops later. Recipients download with only the shared link and never need an
+                        account.
                     </FAQItem>
                     <FAQItem value="file-expiry" question="How long do files stay available?">
                         It depends on your plan. Free accounts get up to 3 days, Plus gets 7 days, and Pro gets 30 days.
@@ -262,9 +263,9 @@ export default function FAQPage() {
                         share files with a QR code without leaving the current tab.
                     </FAQItem>
                     <FAQItem value="api-access" question="Do you offer an API?">
-                        There&apos;s a REST API for aliases, recipients, domains, and drops. API-key requests count
-                        against monthly quotas: Free gets 500 requests/month, Plus 25,000, and Pro 100,000. Generate and
-                        revoke keys from your dashboard with your signed-in session.
+                        There&apos;s a REST API for aliases, recipients, domains, drops, and forms. API-key requests
+                        count against monthly quotas: Free gets 500 requests/month, Plus 25,000, and Pro 100,000.
+                        Generate and revoke keys from your dashboard with your signed-in session.
                     </FAQItem>
                 </Accordion>
             </section>
@@ -290,9 +291,9 @@ export default function FAQPage() {
                         public key. Our architecture limits what data exists at rest.
                     </FAQItem>
                     <FAQItem value="trust-verification" question="How can I verify your security claims?">
-                        Start with our public source code and security documentation. We label which claims are backed
-                        by published source across the web app and mail stack, and which ones still depend on runtime
-                        infrastructure like log retention or the hosted build matching the published source.
+                        Start with our public source code and security documentation. We label which claims you can
+                        check in the web app&apos;s published source, and which ones depend on running infrastructure,
+                        like the mail server, log retention, or the hosted build matching the published source.
                     </FAQItem>
                     <FAQItem value="two-factor-auth" question="Do you support two-factor authentication (2FA)?">
                         You can enable TOTP-based two-factor authentication from your account settings. Use any
@@ -303,7 +304,8 @@ export default function FAQPage() {
                         Yes. Dashboard settings provides a machine-readable summary of your personal-workspace profile
                         and product metadata. Credential secrets, encrypted form responses, file contents, and
                         team-owned resources are excluded; contact privacy@anon.li for a formal access request. We also
-                        support full account deletion, which immediately removes your live personal account data.
+                        support full account deletion, which immediately removes your live personal account data. We
+                        keep a keyed hash of each deleted anon.li address so nobody else can take it.
                     </FAQItem>
                     <FAQItem value="anonymous-payments" question="Can I pay anonymously?">
                         We support cryptocurrency checkout through NOWPayments for both monthly and yearly plans. The

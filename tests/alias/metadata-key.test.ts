@@ -9,13 +9,13 @@ import { describe, expect, it, vi } from "vitest"
 
 import {
     AliasMetadataKeyError,
-    TEAM_KEY_NOT_GRANTED_MESSAGE,
     decryptAliasMetadata,
     getAliasMetadataReadKeys,
     getAliasMetadataWriteKey,
     rekeyAliasMetadata,
 } from "@/components/alias/alias-metadata-key"
 import { encryptVaultText, generateVaultKey } from "@/lib/vault/crypto"
+import { TEAM_KEY_MISSING_MESSAGE } from "@/lib/vault/messages"
 
 const context = { aliasId: "alias-1", field: "label" as const }
 
@@ -57,7 +57,7 @@ describe("alias metadata key selection", () => {
     it("refuses to fall back to the personal key when the team key isn't granted", async () => {
         const { vault } = await makeVault({ orgKey: null })
 
-        await expect(getAliasMetadataWriteKey(vault, "org-1")).rejects.toThrow(TEAM_KEY_NOT_GRANTED_MESSAGE)
+        await expect(getAliasMetadataWriteKey(vault, "org-1")).rejects.toThrow(TEAM_KEY_MISSING_MESSAGE)
         await expect(getAliasMetadataWriteKey(vault, "org-1")).rejects.toBeInstanceOf(AliasMetadataKeyError)
     })
 

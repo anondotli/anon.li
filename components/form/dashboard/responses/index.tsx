@@ -170,7 +170,17 @@ export function FormResponsesClient({
         [visibleRows],
     )
 
-    const searchPending = query.trim().length > 0 && pendingCount > 0
+    // A failed load leaves its rows pending until the owner tries again.
+    const decrypting = pendingCount > 0 && !keyError
+    const searchPending = query.trim().length > 0 && decrypting
+
+    // The counts cover every response, the filtered rows only the loaded ones.
+    const filterCounts: Record<FilterKey, number> = {
+        all: stats.total,
+        unread: stats.unread,
+        files: stats.withAttachments,
+    }
+    const moreMayMatch = hasMore && filterCounts[filter] > 0
 
     const onToggle = () =>
         startTransition(async () => {
@@ -313,7 +323,12 @@ export function FormResponsesClient({
                 {keyError ? (
                     <Alert variant="warning">
                         <AlertTriangle className="h-4 w-4" />
-                        <AlertDescription>{keyError}</AlertDescription>
+                        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                            <span>{keyError}</span>
+                            <Button variant="outline" size="sm" onClick={loadMore}>
+                                Try again
+                            </Button>
+                        </AlertDescription>
                     </Alert>
                 ) : null}
 
@@ -326,7 +341,7 @@ export function FormResponsesClient({
                             </TabsList>
                         </Tabs>
                         <div className="flex items-center gap-2">
-                            {pendingCount > 0 ? (
+                            {decrypting ? (
                                 <span
                                     className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
                                     aria-live="polite"
@@ -374,9 +389,9 @@ export function FormResponsesClient({
                                     value={filter}
                                     onChange={setFilter}
                                     items={[
-                                        { value: "all", label: "All", count: stats.total },
-                                        { value: "unread", label: "Unread", count: stats.unread },
-                                        { value: "files", label: "Files", count: stats.withAttachments },
+                                        { value: "all", label: "All", count: filterCounts.all },
+                                        { value: "unread", label: "Unread", count: filterCounts.unread },
+                                        { value: "files", label: "Files", count: filterCounts.files },
                                     ]}
                                 />
                             </div>
@@ -391,8 +406,14 @@ export function FormResponsesClient({
                                 <EmptyState
                                     variant="panel"
                                     icon={Search}
-                                    title="No matching responses"
-                                    description="Adjust the search or clear the active filter."
+                                    title={
+                                        moreMayMatch ? "No matches in the loaded responses" : "No matching responses"
+                                    }
+                                    description={
+                                        moreMayMatch
+                                            ? "Load more responses to keep looking."
+                                            : "Adjust the search or clear the active filter."
+                                    }
                                     className="py-12"
                                 />
                             ) : tab === "table" ? (
@@ -435,13 +456,17 @@ export function FormResponsesClient({
                             key={selectedMeta.id}
                             fields={form.fields}
                             meta={selectedMeta}
-                            decoded={decoded[selectedMeta.id]}
+                            // A row left pending by a failed load shows that error instead of a spinner.
+                            decoded={
+                                decoded[selectedMeta.id] ??
+                                (keyError ? { status: "error", error: keyError } : undefined)
+                            }
                             position={{ index: navIndex < 0 ? 0 : navIndex, count: liveNav.length || 1 }}
                             hasPrev={navIndex > 0}
                             hasNext={navIndex >= 0 && navIndex < liveNav.length - 1}
                             onPrev={() => goTo(navIndex - 1)}
                             onNext={() => goTo(navIndex + 1)}
-                            onRetry={() => retry(selectedMeta.id)}
+                            onRetry={() => (decoded[selectedMeta.id] ? retry(selectedMeta.id) : loadMore())}
                             onDelete={handleDeleteSubmission}
                         />
                     ) : null}

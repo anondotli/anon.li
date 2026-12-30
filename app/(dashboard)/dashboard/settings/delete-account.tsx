@@ -19,13 +19,17 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { clearVaultForSignOut } from "@/lib/vault/api.client"
+import { authClient } from "@/lib/auth/client"
+import { clearVaultForSignOut, signOutWithVaultCleanup } from "@/lib/vault/api.client"
 import { clearOrgVaultKeyCache } from "@/lib/vault/org-vault.client"
 import { clearVaultRuntime } from "@/lib/vault/runtime"
+import { isVaultSessionFresh, SESSION_NOT_FRESH_ERROR_CODE } from "@/lib/vault/session-freshness"
 
 export function DeleteAccountSection() {
+    const { data: session } = authClient.useSession()
     const [loading, setLoading] = useState(false)
     const [open, setOpen] = useState(false)
+    const [needsReauth, setNeedsReauth] = useState(false)
     const [confirmText, setConfirmText] = useState("")
 
     const isConfirmed = confirmText === "DELETE"
@@ -36,6 +40,10 @@ export function DeleteAccountSection() {
         setLoading(true)
         try {
             const res = await deleteAccountAction()
+            if (res?.code === SESSION_NOT_FRESH_ERROR_CODE) {
+                setNeedsReauth(true)
+                return
+            }
             if (res?.error) {
                 toast.error(res.error)
             } else {
@@ -49,17 +57,23 @@ export function DeleteAccountSection() {
                 await clearVaultForSignOut("delete-account")
                 window.location.replace("/")
             }
+            setOpen(false)
         } catch {
             toast.error("Failed to delete account")
+            setOpen(false)
         } finally {
             setLoading(false)
-            setOpen(false)
         }
     }
 
     const handleOpenChange = (isOpen: boolean) => {
         setOpen(isOpen)
-        if (!isOpen) {
+        if (isOpen) {
+            // The server is authoritative on freshness; this only spares the
+            // user a confirmation it would reject.
+            const createdAt = session?.session?.createdAt
+            setNeedsReauth(createdAt != null && !isVaultSessionFresh(createdAt))
+        } else {
             setConfirmText("")
         }
     }
@@ -92,38 +106,71 @@ export function DeleteAccountSection() {
                             </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle className="flex items-center gap-2">
-                                    <AlertTriangle className="h-5 w-5 text-destructive" />
-                                    Are you absolutely sure?
-                                </AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    This action cannot be undone. Your aliases, domains, files, drops, API keys, sign-in
-                                    credentials, and encrypted vault access are revoked immediately. Any saved local
-                                    browser trust stops working once this account is deleted. The account record is
-                                    removed from live systems immediately if deletion succeeds.
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <div className="space-y-2 py-4">
-                                <Label htmlFor="confirm" className="text-sm font-medium">
-                                    Type <span className="font-mono font-bold text-destructive">DELETE</span> to confirm
-                                </Label>
-                                <Input
-                                    id="confirm"
-                                    value={confirmText}
-                                    onChange={(e) => setConfirmText(e.target.value)}
-                                    placeholder="Type DELETE here"
-                                    className="font-mono"
-                                    autoComplete="off"
-                                />
-                            </div>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel disabled={loading}>Cancel</AlertDialogCancel>
-                                <Button onClick={handleDelete} variant="destructive" disabled={loading || !isConfirmed}>
-                                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    {loading ? "Deleting..." : "Delete Account"}
-                                </Button>
-                            </AlertDialogFooter>
+                            {needsReauth ? (
+                                <>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Sign in again to continue</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            For your security, deleting your account requires a recent sign-in. Sign in
+                                            again, then come back here to delete it.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <Button
+                                            onClick={() =>
+                                                signOutWithVaultCleanup(
+                                                    "delete-account-reauth",
+                                                    `/login?callbackUrl=${encodeURIComponent("/dashboard/settings")}`,
+                                                )
+                                            }
+                                        >
+                                            Sign in again
+                                        </Button>
+                                    </AlertDialogFooter>
+                                </>
+                            ) : (
+                                <>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle className="flex items-center gap-2">
+                                            <AlertTriangle className="h-5 w-5 text-destructive" />
+                                            Are you absolutely sure?
+                                        </AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            This action cannot be undone. Your aliases, domains, files, drops, API keys,
+                                            sign-in credentials, and encrypted vault access are revoked immediately. Any
+                                            saved local browser trust stops working once this account is deleted. The
+                                            account record is removed from live systems immediately if deletion
+                                            succeeds.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <div className="space-y-2 py-4">
+                                        <Label htmlFor="confirm" className="text-sm font-medium">
+                                            Type <span className="font-mono font-bold text-destructive">DELETE</span> to
+                                            confirm
+                                        </Label>
+                                        <Input
+                                            id="confirm"
+                                            value={confirmText}
+                                            onChange={(e) => setConfirmText(e.target.value)}
+                                            placeholder="Type DELETE here"
+                                            className="font-mono"
+                                            autoComplete="off"
+                                        />
+                                    </div>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel disabled={loading}>Cancel</AlertDialogCancel>
+                                        <Button
+                                            onClick={handleDelete}
+                                            variant="destructive"
+                                            disabled={loading || !isConfirmed}
+                                        >
+                                            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            {loading ? "Deleting..." : "Delete Account"}
+                                        </Button>
+                                    </AlertDialogFooter>
+                                </>
+                            )}
                         </AlertDialogContent>
                     </AlertDialog>
                 </div>

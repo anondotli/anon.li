@@ -95,6 +95,7 @@ const payment = {
     payAmount: 0.001,
     actuallyPaid: 0,
     status: "waiting",
+    periodEnd: null,
 }
 
 async function deliver(body: Record<string, unknown>) {

@@ -13,8 +13,9 @@ import { expireCryptoInvoice } from "@/lib/services/billing/crypto-invoice"
 const logger = createLogger("CronCryptoRecovery")
 
 // Crypto payments that are going to happen usually happen within the first
-// couple of hours; a same-day reminder recovers invoices while the intent is
-// still fresh. (Plan WS2: remind on `waiting` > 2 h; the cron runs hourly.)
+// couple of hours, so younger invoices are left alone. The job runs once a day
+// (01:00 UTC): the reminder goes out on the first run at least this long after
+// checkout, which can be about a day later.
 const REMINDER_THRESHOLD_HOURS = 2
 const EXPIRY_THRESHOLD_DAYS = 7
 const MAX_PER_RUN = 100

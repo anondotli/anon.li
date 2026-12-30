@@ -21,7 +21,7 @@ export default function LandingPage() {
                         "@context": "https://schema.org",
                         "@type": "SoftwareApplication",
                         name: "anon.li",
-                        applicationCategory: "PrivacySecurityApplication",
+                        applicationCategory: "SecurityApplication",
                         operatingSystem: "Web",
                         offers: {
                             "@type": "Offer",

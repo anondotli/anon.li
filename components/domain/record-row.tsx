@@ -36,7 +36,7 @@ export function RecordRow({
                     className={cn(
                         "rounded-md border p-1.5",
                         verified
-                            ? "border-green-500/20 bg-green-500/10 text-green-600"
+                            ? "border-green-500/20 bg-green-500/10 text-success"
                             : "border-border bg-muted text-muted-foreground",
                     )}
                 >
@@ -83,7 +83,7 @@ export function RecordRow({
 
             <div className="flex-shrink-0">
                 {verified ? (
-                    <div className="flex items-center gap-1.5 rounded bg-green-500/5 px-2 py-1 text-xs font-medium text-green-600">
+                    <div className="flex items-center gap-1.5 rounded bg-green-500/5 px-2 py-1 text-xs font-medium text-success">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                     </div>
                 ) : (

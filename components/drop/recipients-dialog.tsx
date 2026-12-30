@@ -33,6 +33,8 @@ export interface ManagedDrop {
     id: string
     customKey: boolean
     keyString: string | null
+    /** Why the key could not be loaded, if there is more to say than that. */
+    keyError?: string
     restrictToRecipients: boolean
 }
 
@@ -48,6 +50,7 @@ interface RecipientsDialogProps {
 }
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+const CONNECTION_ERROR = "Couldn't reach the server. Please try again."
 
 export function RecipientsDialog({ drop, origin, canManage, canViewLogs, onClose, onChange }: RecipientsDialogProps) {
     // The dialog is keyed by drop id in the parent, so these initializers run
@@ -58,22 +61,28 @@ export function RecipientsDialog({ drop, origin, canManage, canViewLogs, onClose
     const [notify, setNotify] = useState(false)
     const [submitting, setSubmitting] = useState(false)
     const [newLinks, setNewLinks] = useState<{ email: string; url: string }[]>([])
+    const [notEmailed, setNotEmailed] = useState<string[]>([])
     const { value: copied, setTransientValue: showCopied } = useTransientState<string | null>(null)
 
     const [events, setEvents] = useState<AccessEventItem[] | null>(null)
     const [logLocked, setLogLocked] = useState(false)
+    const [logFailed, setLogFailed] = useState(false)
 
     // The key is required to assemble random-key recipient links; password drops
     // (customKey) don't put a key in the URL, so they're fine without it.
     const keyReady = drop ? drop.customKey || !!drop.keyString : false
 
     const loadRecipients = useCallback(async (dropId: string) => {
-        const res = await listDropRecipientsAction(dropId)
-        if (res.error) {
-            toast.error(res.error)
-            return
+        try {
+            const res = await listDropRecipientsAction(dropId)
+            if (res.error) {
+                toast.error(res.error)
+                return
+            }
+            setRecipients(res.data?.recipients ?? [])
+        } catch {
+            toast.error(CONNECTION_ERROR)
         }
-        setRecipients(res.data?.recipients ?? [])
     }, [])
 
     useEffect(() => {
@@ -90,14 +99,19 @@ export function RecipientsDialog({ drop, origin, canManage, canViewLogs, onClose
 
     const handleToggleRestrict = async (value: boolean) => {
         setRestrict(value)
-        const res = await addDropRecipientsAction({ dropId: activeDrop.id, recipients: [], restrict: value })
-        if (res.error) {
+        try {
+            const res = await addDropRecipientsAction({ dropId: activeDrop.id, recipients: [], restrict: value })
+            if (res.error) {
+                setRestrict(!value)
+                toast.error(res.code === "UPGRADE_REQUIRED" ? "Upgrade to Plus to control recipients." : res.error)
+                return
+            }
+            toast.success(value ? "Only named recipients can download" : "Anyone with the link can download")
+            onChange?.()
+        } catch {
             setRestrict(!value)
-            toast.error(res.code === "UPGRADE_REQUIRED" ? "Upgrade to Plus to control recipients." : res.error)
-            return
+            toast.error(CONNECTION_ERROR)
         }
-        toast.success(value ? "Only named recipients can download" : "Anyone with the link can download")
-        onChange?.()
     }
 
     const handleAdd = async () => {
@@ -113,10 +127,6 @@ export function RecipientsDialog({ drop, origin, canManage, canViewLogs, onClose
         }
         if (invalid.length > 0) {
             toast.error(`Skipping invalid: ${invalid.slice(0, 3).join(", ")}${invalid.length > 3 ? "…" : ""}`)
-        }
-        if (notify && !activeDrop.customKey && !activeDrop.keyString) {
-            toast.error("Email notification needs the decryption key; copy links instead.")
-            return
         }
 
         setSubmitting(true)
@@ -143,24 +153,37 @@ export function RecipientsDialog({ drop, origin, canManage, canViewLogs, onClose
                     ),
                 })),
             )
+            const unsent = notify ? created.filter((r) => !r.notified).map((r) => r.email) : []
+            setNotEmailed(unsent)
             setEmails("")
-            toast.success(`Added ${created.length} recipient${created.length === 1 ? "" : "s"}`)
+            const added = `Added ${created.length} recipient${created.length === 1 ? "" : "s"}`
+            if (unsent.length > 0) {
+                toast.warning(`${added}, but ${unsent.length} email${unsent.length === 1 ? "" : "s"} couldn't be sent`)
+            } else {
+                toast.success(added)
+            }
             await loadRecipients(activeDrop.id)
             onChange?.()
+        } catch {
+            toast.error(CONNECTION_ERROR)
         } finally {
             setSubmitting(false)
         }
     }
 
     const handleRevoke = async (recipientId: string) => {
-        const res = await revokeDropRecipientAction(activeDrop.id, recipientId)
-        if (res.error) {
-            toast.error(res.error)
-            return
+        try {
+            const res = await revokeDropRecipientAction(activeDrop.id, recipientId)
+            if (res.error) {
+                toast.error(res.error)
+                return
+            }
+            toast.success("Recipient access revoked")
+            await loadRecipients(activeDrop.id)
+            onChange?.()
+        } catch {
+            toast.error(CONNECTION_ERROR)
         }
-        toast.success("Recipient access revoked")
-        await loadRecipients(activeDrop.id)
-        onChange?.()
     }
 
     const copy = async (url: string, id: string) => {
@@ -173,17 +196,24 @@ export function RecipientsDialog({ drop, origin, canManage, canViewLogs, onClose
     }
 
     const loadEvents = async () => {
-        const res = await listDropAccessEventsAction(activeDrop.id)
-        if (res.error) {
-            // Pro-gated: show an upsell panel rather than an error toast.
-            if (res.code === "UPGRADE_REQUIRED") {
-                setLogLocked(true)
+        setLogFailed(false)
+        try {
+            const res = await listDropAccessEventsAction(activeDrop.id)
+            if (res.error) {
+                // Pro-gated: show an upsell panel rather than an error toast.
+                if (res.code === "UPGRADE_REQUIRED") {
+                    setLogLocked(true)
+                    return
+                }
+                setLogFailed(true)
+                toast.error(res.error)
                 return
             }
-            toast.error(res.error)
-            return
+            setEvents(res.data?.events ?? [])
+        } catch {
+            setLogFailed(true)
+            toast.error(CONNECTION_ERROR)
         }
-        setEvents(res.data?.events ?? [])
     }
 
     return (
@@ -263,8 +293,9 @@ export function RecipientsDialog({ drop, origin, canManage, canViewLogs, onClose
                                     </Button>
                                 </div>
                                 {!keyReady && (
-                                    <p className="text-xs text-amber-600 dark:text-amber-400">
-                                        Decryption key unavailable — unlock your vault to add recipients.
+                                    <p className="text-xs text-warning">
+                                        {drop?.keyError ??
+                                            "This Drop's key isn't available, so you can't add recipients."}
                                     </p>
                                 )}
                             </div>
@@ -274,6 +305,12 @@ export function RecipientsDialog({ drop, origin, canManage, canViewLogs, onClose
                                     <p className="text-xs font-medium">
                                         Share these links (each is unique &amp; revocable):
                                     </p>
+                                    {notEmailed.length > 0 && (
+                                        <p className="text-xs break-words text-warning">
+                                            No email was sent to {notEmailed.join(", ")}. Copy each link below and send
+                                            it yourself.
+                                        </p>
+                                    )}
                                     <div className="space-y-2">
                                         {newLinks.map((l) => (
                                             <div key={l.url} className="flex items-start gap-2">
@@ -354,6 +391,13 @@ export function RecipientsDialog({ drop, origin, canManage, canViewLogs, onClose
                                 <div className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
                                     The per-download access log (who opened this drop, and when) is a{" "}
                                     <span className="font-medium text-foreground">Pro</span> feature.
+                                </div>
+                            ) : logFailed ? (
+                                <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                                    <p>The access log couldn&apos;t be loaded.</p>
+                                    <Button variant="outline" size="sm" onClick={() => void loadEvents()}>
+                                        Try again
+                                    </Button>
                                 </div>
                             ) : events === null ? (
                                 <p className="text-sm text-muted-foreground">Loading…</p>

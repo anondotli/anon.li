@@ -61,6 +61,14 @@ describe("TwoFactorVerifyForm", () => {
         expect(screen.getByText("Success! Redirecting...")).toBeTruthy()
     })
 
+    it("names both code fields", () => {
+        render(<TwoFactorVerifyForm />)
+        expect(screen.getByRole("textbox", { name: "6-digit authentication code" })).toBeTruthy()
+
+        fireEvent.click(screen.getByRole("button", { name: "Use backup code instead" }))
+        expect(screen.getByRole("textbox", { name: "Backup code" })).toBeTruthy()
+    })
+
     it("shows the error the action returns", async () => {
         mocks.verifyTwoFactorLogin.mockResolvedValueOnce({ error: "Invalid backup code" })
 

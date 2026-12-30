@@ -5,7 +5,7 @@ import Stripe from "stripe"
 import { trackServerEvent } from "@/lib/analytics/posthog.server"
 import { stripe } from "@/lib/billing/stripe"
 import { getPlanFromPriceId } from "@/lib/billing/stripe-prices"
-import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
+import { ENTITLING_SUBSCRIPTION_STATUSES, isEntitlingStatus } from "@/lib/billing/subscription-entitlement"
 import { CHECKOUT_RECOVERY_THROTTLE_DAYS } from "@/lib/constants"
 import { getOrgAdminEmails } from "@/lib/data/organization"
 import { getUserIdByEmail, getUserIdByStripeCustomerId } from "@/lib/data/user"
@@ -90,11 +90,15 @@ type CanonicalSubscriptionContext = {
  * Sync an already-linked Stripe subscription and retain its canonical owner
  * context. Organization subscriptions survive deletion of the original buyer,
  * so their user relation can legitimately be null while the org link remains.
+ * `priorStatus` is the status that was stored before this sync.
  */
-async function syncCanonicalSubscription(subscription: Stripe.Subscription): Promise<CanonicalSubscriptionContext> {
+async function syncCanonicalSubscription(
+    subscription: Stripe.Subscription,
+): Promise<CanonicalSubscriptionContext & { priorStatus: string }> {
     const local = await prisma.subscription.findUnique({
         where: { providerSubscriptionId: subscription.id },
         select: {
+            status: true,
             userId: true,
             organizationId: true,
             product: true,
@@ -112,7 +116,7 @@ async function syncCanonicalSubscription(subscription: Stripe.Subscription): Pro
 
     await upsertConfiguredSubscription(local.userId, subscription)
 
-    if (local.organizationId && (subscription.status === "active" || subscription.status === "trialing")) {
+    if (local.organizationId && isEntitlingStatus(subscription.status)) {
         await prisma.organization.update({
             where: { id: local.organizationId },
             data: { formRetentionGraceUntil: null },
@@ -121,7 +125,8 @@ async function syncCanonicalSubscription(subscription: Stripe.Subscription): Pro
         await restoreOrgDropGrace(local.organizationId)
     }
 
-    return local
+    const { status: priorStatus, ...owner } = local
+    return { priorStatus, ...owner }
 }
 
 /**
@@ -246,8 +251,9 @@ async function handleCheckoutSessionCompleted(event: Stripe.Event): Promise<void
 
     // An org checkout belongs to the organization, not to the purchaser's
     // personal account. Do not clear an unrelated personal downgrade merely
-    // because that user paid on behalf of their team.
-    if (!subscriptionWithOwnership.metadata?.organizationId) {
+    // because that user paid on behalf of their team. A late retry can also
+    // find the subscription already ended.
+    if (!subscriptionWithOwnership.metadata?.organizationId && isEntitlingStatus(subscriptionWithOwnership.status)) {
         await BillingDowngradeService.cancelDowngrade(userId)
     }
 
@@ -419,7 +425,10 @@ async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
     // Write to the canonical row even if an org subscription's original buyer
     // has since been deleted. Personal downgrade state still requires a user.
     const context = await syncCanonicalSubscription(subscription)
-    if (!context.organizationId && context.user) {
+    // An old invoice can be paid after its subscription was canceled. That
+    // brings no plan back, so the running downgrade (and the grace period it
+    // gives Form responses) must stay.
+    if (!context.organizationId && context.user && isEntitlingStatus(subscription.status)) {
         await BillingDowngradeService.cancelDowngrade(context.user.id)
     }
 }
@@ -526,11 +535,17 @@ async function handleCustomerSubscriptionUpdated(eventSubscription: Stripe.Subsc
         throw new Error(`Stripe subscription ${subscription.id} has no price ID`)
     }
 
-    const isActive = subscription.status === "active" || subscription.status === "trialing"
-
     const context = await syncCanonicalSubscription(subscription)
 
-    if (isActive) return
+    if (isEntitlingStatus(subscription.status)) {
+        // Recovered without a payment event, e.g. an invoice marked as paid by
+        // hand. Only on that transition: a downgrade can also belong to another
+        // plan the user lost, and an unrelated update must not cancel it.
+        if (!isEntitlingStatus(context.priorStatus) && !context.organizationId && context.user) {
+            await BillingDowngradeService.cancelDowngrade(context.user.id)
+        }
+        return
+    }
 
     // Still in dunning (past_due/incomplete): access is suspended by the status
     // sync, but the resource-deletion clock only starts on a terminal loss.
@@ -669,7 +684,7 @@ async function handleCustomerSubscriptionResumed(subscription: Stripe.Subscripti
     // Always restore canonical org status/seats, even if its buyer was deleted.
     // Personal downgrade state still requires a live user.
     const context = await syncCanonicalSubscription(subscription)
-    if (!context.organizationId && context.user) {
+    if (!context.organizationId && context.user && isEntitlingStatus(subscription.status)) {
         await BillingDowngradeService.cancelDowngrade(context.user.id)
     }
 }

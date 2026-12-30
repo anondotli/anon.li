@@ -54,7 +54,7 @@ export function MemberActions({
                     if (role !== member.role) setPendingRole(role as Role)
                 }}
             >
-                <SelectTrigger className="h-8 w-28">
+                <SelectTrigger className="h-8 w-28" aria-label={`Role of ${member.email}`}>
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -70,6 +70,7 @@ export function MemberActions({
                 className="text-destructive hover:text-destructive"
                 disabled={loading}
                 onClick={() => setShowRemove(true)}
+                aria-label={`Remove ${member.email}`}
             >
                 <Trash2 className="h-4 w-4" />
             </Button>
@@ -118,6 +119,7 @@ export function InvitationCancel({ invitationId, email }: { invitationId: string
                 className="text-destructive hover:text-destructive"
                 disabled={loading}
                 onClick={() => setShowCancel(true)}
+                aria-label={`Cancel invitation to ${email}`}
             >
                 <Trash2 className="h-4 w-4" />
             </Button>

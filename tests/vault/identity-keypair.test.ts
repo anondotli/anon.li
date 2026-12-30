@@ -1,10 +1,9 @@
 /**
  * @vitest-environment jsdom
  *
- * Proves the full Track E member-grant crypto path end-to-end with the REAL
- * primitives — the user identity keypair (private key wrapped to the user's
- * vault key) + the P-256 sealed box — so the design in ORG-E2EE-DESIGN.md is
- * demonstrably sound before any schema / endpoint / UI is built. No DB, no mocks.
+ * Proves the member-grant crypto path (docs/architecture/org-e2ee.md) end-to-end
+ * with the REAL primitives — the user identity keypair (private key wrapped to
+ * the user's vault key) + the P-256 sealed box. No DB, no mocks.
  */
 import { describe, expect, it } from "vitest"
 

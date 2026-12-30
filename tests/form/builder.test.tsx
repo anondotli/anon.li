@@ -1,6 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import type { ComponentProps } from "react"
+import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { FormBuilderPage as FormBuilderPageType } from "@/components/form/dashboard/builder-page"
 import type { FormSchemaDoc } from "@/lib/form/schema"
 
 const actionMocks = vi.hoisted(() => ({
@@ -89,6 +92,25 @@ const schema: FormSchemaDoc = {
             required: true,
         },
     ],
+}
+
+const editProps: ComponentProps<typeof FormBuilderPageType> = {
+    mode: "edit",
+    limits: { removeBranding: true, customKey: true, maxSubmissionFileSize: 10_000_000 },
+    initialForm: {
+        id: "abc123def456",
+        title: "Original form",
+        description: null,
+        schema,
+        allowFileUploads: false,
+        maxSubmissions: null,
+        closesAt: null,
+        hideBranding: false,
+        submissionsCount: 0,
+        notifyOnSubmission: true,
+        customKey: false,
+        disabledByUser: false,
+    },
 }
 
 beforeEach(() => {
@@ -502,5 +524,128 @@ describe("FormBuilderPage", () => {
                 }),
             )
         })
+    })
+
+    it("saves a new form from the JSON tab before its title was typed anywhere else", async () => {
+        const { FormBuilderPage } = await import("@/components/form/dashboard/builder-page")
+        render(<FormBuilderPage mode="create" />)
+        const save = () => screen.getByRole<HTMLButtonElement>("button", { name: "Create form" })
+        expect(save().disabled).toBe(true)
+
+        fireEvent.mouseDown(screen.getByRole("tab", { name: /json/i }), { button: 0 })
+        const json = await screen.findByLabelText("Schema JSON")
+        fireEvent.click(save())
+        expect(toast.error).toHaveBeenLastCalledWith("Please add a title")
+
+        fireEvent.change(json, { target: { value: JSON.stringify(schema) } })
+        fireEvent.click(save())
+        // The title was accepted: the locked vault is the next thing to report.
+        await waitFor(() => expect(toast.error).toHaveBeenLastCalledWith("Please unlock your vault first"))
+    })
+
+    it("names every switch in the settings panel", async () => {
+        const { FormBuilderPage } = await import("@/components/form/dashboard/builder-page")
+        render(<FormBuilderPage {...editProps} />)
+
+        for (const section of [/^Submission/, /^Access/, /^Branding/, /^Status/]) {
+            fireEvent.click(screen.getByRole("button", { name: section }))
+        }
+
+        for (const name of ["Submission alerts", "Password protection", "Hide anon.li", "Form is active"]) {
+            expect(screen.getByRole("switch", { name })).toBeTruthy()
+        }
+        expect(screen.getAllByRole("switch")).toHaveLength(4)
+    })
+})
+
+describe("leaving the builder with unsaved changes", () => {
+    const confirm = vi.fn()
+    const onNavigate = vi.fn((event: MouseEvent) => event.preventDefault())
+
+    beforeEach(() => vi.stubGlobal("confirm", confirm))
+    afterEach(() => vi.unstubAllGlobals())
+
+    /** The builder next to links outside it, like the dashboard sidebar. */
+    async function renderWithSidebar() {
+        const { FormBuilderPage } = await import("@/components/form/dashboard/builder-page")
+        render(
+            <>
+                <a href="/dashboard/alias" onClick={(event) => onNavigate(event.nativeEvent)}>
+                    Aliases
+                </a>
+                <a href="/docs" target="_blank" onClick={(event) => onNavigate(event.nativeEvent)}>
+                    Docs
+                </a>
+                <a href="#main-content" onClick={(event) => onNavigate(event.nativeEvent)}>
+                    Skip to content
+                </a>
+                <FormBuilderPage {...editProps} />
+            </>,
+        )
+    }
+
+    function edit() {
+        fireEvent.change(screen.getByLabelText("Form title"), { target: { value: "Edited form" } })
+    }
+
+    it("stays on the page when the owner declines", async () => {
+        confirm.mockReturnValue(false)
+        await renderWithSidebar()
+        edit()
+
+        // fireEvent returns false when the click's default action was prevented.
+        expect(fireEvent.click(screen.getByRole("link", { name: "Aliases" }))).toBe(false)
+        expect(onNavigate).not.toHaveBeenCalled()
+        expect(confirm).toHaveBeenCalledTimes(1)
+
+        expect(fireEvent.click(screen.getByRole("link", { name: "All forms" }))).toBe(false)
+        expect(confirm).toHaveBeenCalledTimes(2)
+    })
+
+    it("follows the link when the owner accepts", async () => {
+        confirm.mockReturnValue(true)
+        await renderWithSidebar()
+        edit()
+
+        fireEvent.click(screen.getByRole("link", { name: "Aliases" }))
+        expect(confirm).toHaveBeenCalledTimes(1)
+        expect(onNavigate).toHaveBeenCalledTimes(1)
+    })
+
+    it("asks before the browser's Back button leaves", async () => {
+        const navigation = new EventTarget()
+        vi.stubGlobal("navigation", navigation)
+        const goBack = (navigationType = "traverse") => {
+            const event = Object.assign(new Event("navigate", { cancelable: true }), { navigationType })
+            return navigation.dispatchEvent(event)
+        }
+        confirm.mockReturnValue(false)
+        await renderWithSidebar()
+
+        expect(goBack()).toBe(true)
+        expect(confirm).not.toHaveBeenCalled()
+
+        edit()
+        expect(goBack()).toBe(false)
+        expect(confirm).toHaveBeenCalledTimes(1)
+        // The app's own navigation, such as after saving, is not held up.
+        expect(goBack("push")).toBe(true)
+
+        confirm.mockReturnValue(true)
+        expect(goBack()).toBe(true)
+        expect(confirm).toHaveBeenCalledTimes(2)
+    })
+
+    it("does not ask without changes, or for links that keep the page open", async () => {
+        await renderWithSidebar()
+        fireEvent.click(screen.getByRole("link", { name: "Aliases" }))
+
+        edit()
+        fireEvent.click(screen.getByRole("link", { name: "Docs" }))
+        fireEvent.click(screen.getByRole("link", { name: "Skip to content" }))
+        fireEvent.click(screen.getByRole("link", { name: "Aliases" }), { ctrlKey: true })
+
+        expect(confirm).not.toHaveBeenCalled()
+        expect(onNavigate).toHaveBeenCalledTimes(4)
     })
 })

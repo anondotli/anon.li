@@ -5,7 +5,7 @@ import { TeamWorkspaceLocked } from "@/components/dashboard/team/team-workspace-
 import { FormListClient } from "@/components/form/dashboard/list-client"
 import { Button } from "@/components/ui/button"
 import { UsageMeter } from "@/components/ui/usage-meter"
-import { requireDashboardSession } from "@/lib/auth/page-guard"
+import { requireWorkspaceSession } from "@/lib/auth/page-guard"
 import { scopeFromSession } from "@/lib/auth/session"
 import { getFormOwnerEntitlements } from "@/lib/services/form/entitlements"
 import { FormService } from "@/lib/services/form/service"
@@ -16,7 +16,7 @@ export const metadata = {
 }
 
 export default async function FormDashboardPage() {
-    const session = await requireDashboardSession()
+    const session = await requireWorkspaceSession()
 
     // Purchase-first Teams: an unsubscribed team is a zero-capacity workspace.
     const scope = scopeFromSession(session)
@@ -74,7 +74,8 @@ export default async function FormDashboardPage() {
                 />
             </div>
 
-            <FormListClient forms={serialize(list.forms)} />
+            {/* The list keeps its own copy of the forms; switching workspace must start a new one. */}
+            <FormListClient key={scope.organizationId ?? "personal"} forms={serialize(list.forms)} />
         </div>
     )
 }

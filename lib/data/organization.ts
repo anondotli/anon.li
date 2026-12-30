@@ -1,6 +1,7 @@
 import "server-only"
 import { activeTeamSubscriptionWhere } from "@/lib/billing/subscription-entitlement"
 import { prisma } from "@/lib/prisma"
+import { recentDunningWhere } from "@/lib/services/billing/dunning"
 
 /**
  * Emails of an organization's owners + admins — the people who should receive
@@ -30,21 +31,28 @@ export async function getOrganizationName(organizationId: string): Promise<strin
 
 /**
  * The Team page's plan facts (the entitling subscription with the most seats)
- * and the org's key-rotation / 2FA settings, fetched in parallel.
+ * and the org's key-rotation / 2FA settings, fetched in parallel. `pastDue` is
+ * a subscription whose failed payment Stripe is still retrying: it grants
+ * nothing, but the owner has to fix it in the billing portal.
  */
 export async function getTeamOverview(organizationId: string) {
-    const [subscription, organization] = await Promise.all([
+    const [subscription, pastDue, organization] = await Promise.all([
         prisma.subscription.findFirst({
             where: activeTeamSubscriptionWhere(organizationId),
             orderBy: { seats: "desc" },
             select: { seats: true, status: true, currentPeriodEnd: true, cancelAtPeriodEnd: true },
+        }),
+        prisma.subscription.findFirst({
+            where: { organizationId, ...recentDunningWhere() },
+            orderBy: { updatedAt: "desc" },
+            select: { seats: true, currentPeriodEnd: true },
         }),
         prisma.organization.findUnique({
             where: { id: organizationId },
             select: { keyRotationRecommendedAt: true, enforce2FA: true, orgKeyGeneration: true },
         }),
     ])
-    return { subscription, organization }
+    return { subscription, pastDue, organization }
 }
 
 /** Number of members currently in the organization. */

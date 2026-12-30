@@ -3,7 +3,7 @@ title: "Developer API"
 summary: "Integrate anon.li directly into your applications using our secure REST APIs."
 ---
 
-anon.li provides developer-friendly REST APIs for both email aliasing and encrypted file sharing. Build privacy-first applications with secure email forwarding and zero-knowledge file encryption.
+anon.li provides developer-friendly REST APIs for email aliasing, encrypted file sharing, and encrypted forms. Build privacy-first applications with secure email forwarding and zero-knowledge file encryption.
 
 ## Getting Started
 
@@ -115,7 +115,7 @@ Paginated lists take `limit` (1–100, default 50) and `offset` (default 0). An 
 | `409` | The request conflicts with the resource's current state |
 | `410` | The resource is permanently unavailable |
 | `429` | Rate limited; retry after `Retry-After` seconds |
-| `503` | A dependency is unavailable; retry after `Retry-After` seconds |
+| `503` | A dependency is unavailable; retry shortly, or after `Retry-After` seconds if the header is present |
 
 ### Errors
 
@@ -167,13 +167,13 @@ When a plan limit refuses a request, `details.upgrade` says which limit and what
 | `DROP_NOT_READY` | 409 | The drop is still uploading |
 | `DROP_DISABLED` | 403 | The drop's owner disabled it |
 | `DROP_EXPIRED` | 410 | The drop expired |
-| `DOWNLOAD_LIMIT_REACHED` | 410 | The drop (or recipient) has no downloads left |
+| `DOWNLOAD_LIMIT_REACHED` | 410 | The drop has no downloads left |
 | `TAKEN_DOWN` | 410 | Removed for a policy violation |
 | `RATE_LIMITED` | 429 | Too many requests |
 | `INTERNAL_ERROR` | 500 | Something went wrong on our side |
 | `SERVICE_UNAVAILABLE` | 503 | A dependency is unavailable |
 
-A few endpoints add codes of their own, such as `DNS_LOOKUP_FAILED` (503) when domain verification can't reach DNS; their pages list them.
+A few endpoints add codes of their own, such as `DNS_LOOKUP_FAILED` (503) when domain verification can't reach DNS, or `ORG_KEY_GENERATION_MISMATCH` (409) when a key was wrapped with an outdated team key; their pages list them.
 
 ## Security Features
 

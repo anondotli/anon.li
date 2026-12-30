@@ -44,6 +44,9 @@ describe("feature presentation catalog", () => {
     it("derives Drop upgrade expiry wording from plan entitlements", () => {
         expect(DROP_PRO_LIMIT_LABELS.expiry).toBe(`Up to ${PLAN_ENTITLEMENTS.drop.pro.maxExpiryDays}-day expiry`)
 
+        // The limit is the size of all live drops; nothing resets monthly.
+        expect(DROP_PRO_LIMIT_LABELS.bandwidth).not.toMatch(/\/mo|month/i)
+
         const serialized = JSON.stringify(FEATURE_CATALOG)
         expect(serialized).not.toMatch(/keep files forever/i)
         expect(serialized).not.toMatch(/no expiry/i)

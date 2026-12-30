@@ -87,21 +87,15 @@ const serverEnvSchema = z
         // Rate Limiting (Upstash Redis)
         UPSTASH_REDIS_REST_URL: originUrl("UPSTASH_REDIS_REST_URL"),
         UPSTASH_REDIS_REST_TOKEN: requiredString("UPSTASH_REDIS_REST_TOKEN"),
-        // Vercel is detected automatically. Set this only for a self-hosted origin
-        // whose network/firewall accepts requests exclusively from Cloudflare.
-        TRUSTED_PROXY_PROVIDER: z.preprocess(
-            (value) => (value === "" ? undefined : value),
-            z.enum(["vercel", "cloudflare"]).optional(),
-        ),
+        // Set this only for an origin whose network/firewall accepts requests
+        // exclusively from Cloudflare.
+        TRUSTED_PROXY_PROVIDER: z.preprocess(emptyToUndefined, z.enum(["cloudflare"]).optional()),
 
         // Cron Protection
         CRON_SECRET: secret("CRON_SECRET"),
-        // Set automatically by Vercel (production hostname, no scheme). The daily
-        // cron aggregator falls back to it when NEXT_PUBLIC_APP_URL is unset.
-        VERCEL_PROJECT_PRODUCTION_URL: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(255).optional()),
-        // Vercel "Protection Bypass for Automation" secret. Lets /api/mcp fetch its
-        // own JWKS on previews behind Deployment Protection.
-        VERCEL_AUTOMATION_BYPASS_SECRET: optionalString,
+        // Where the daily aggregator sends its sub-jobs (default: NEXT_PUBLIC_APP_URL).
+        // A loopback origin keeps them off the public proxy and its time limit.
+        CRON_DISPATCH_ORIGIN: z.preprocess(emptyToUndefined, originUrl("CRON_DISPATCH_ORIGIN").optional()),
 
         // Abuse Reporting
         IP_HASH_PEPPER: secret("IP_HASH_PEPPER"),
@@ -225,6 +219,17 @@ export function validateServerEnv(): ServerEnv {
     }
 
     return result.data
+}
+
+/**
+ * Unset settings that each switch a feature off without failing validation.
+ * Names only, so they are safe to log.
+ */
+export function unsetFeatureSettings(): string[] {
+    const priceIds = Object.keys(serverEnvSchema.shape).filter((name) => name.endsWith("_PRICE_ID"))
+    return ["NEXT_PUBLIC_POSTHOG_KEY", "NOWPAYMENTS_API_KEY", "AUTH_GITHUB_ID", "AUTH_GOOGLE_ID", ...priceIds].filter(
+        (name) => !process.env[name],
+    )
 }
 
 /**

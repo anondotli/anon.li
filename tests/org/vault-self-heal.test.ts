@@ -11,7 +11,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
     readVaultApiData: vi.fn(),
     recoverIdentityPrivateKey: vi.fn(),
+    provisionIdentityKeypair: vi.fn(),
     unwrapOrgVaultKeyForMember: vi.fn(),
+    wrapOrgVaultKeyForMember: vi.fn(),
 }))
 
 vi.mock("@/lib/vault/api.client", () => ({
@@ -25,11 +27,14 @@ vi.mock("@/lib/vault/api.client", () => ({
         }
     },
 }))
-vi.mock("@/lib/vault/identity-keypair", () => ({ recoverIdentityPrivateKey: mocks.recoverIdentityPrivateKey }))
+vi.mock("@/lib/vault/identity-keypair", () => ({
+    recoverIdentityPrivateKey: mocks.recoverIdentityPrivateKey,
+    provisionIdentityKeypair: mocks.provisionIdentityKeypair,
+}))
 vi.mock("@/lib/vault/org-vault-key", () => ({
     generateOrgVaultKey: vi.fn(),
     unwrapOrgVaultKeyForMember: mocks.unwrapOrgVaultKeyForMember,
-    wrapOrgVaultKeyForMember: vi.fn(),
+    wrapOrgVaultKeyForMember: mocks.wrapOrgVaultKeyForMember,
 }))
 vi.mock("@/lib/vault/sync", () => ({ broadcastVaultMessage: vi.fn() }))
 vi.mock("@/components/alias/alias-metadata-key", () => ({ rekeyAliasMetadata: vi.fn() }))
@@ -42,8 +47,10 @@ import {
     getOrgKeyAccessState,
     getOrgVaultKey,
     observeOrgKeyGeneration,
+    seedOrgVaultKey,
     withOrgKeyGenerationRetry,
 } from "@/lib/vault/org-vault.client"
+import { clearVaultRuntime, setVaultRuntime } from "@/lib/vault/runtime"
 
 const vaultKey = {} as CryptoKey
 const sealed = JSON.stringify({
@@ -173,6 +180,94 @@ describe("org vault grant self-heal", () => {
 
         expect(await getOrgVaultKey("org-h", vaultKey)).toEqual({ key: orgKey, generation: 1 })
         expect(releaseCalls()).toHaveLength(0)
+    })
+})
+
+describe("one lookup per team", () => {
+    const lookups = () =>
+        mocks.readVaultApiData.mock.calls.filter(([input]) => String(input).startsWith("/api/vault/org-keys?"))
+
+    it("is shared by everything on the page that needs the key at once", async () => {
+        const orgKey = {} as CryptoKey
+        mocks.unwrapOrgVaultKeyForMember.mockResolvedValue(orgKey)
+
+        const handles = await Promise.all(Array.from({ length: 20 }, () => getOrgVaultKey("org-l", vaultKey)))
+
+        expect(handles.every((handle) => handle?.key === orgKey)).toBe(true)
+        expect(lookups()).toHaveLength(1)
+    })
+
+    it("is not shared with callers that come after the cache was cleared", async () => {
+        const stale = getOrgVaultKey("org-m", vaultKey)
+        clearOrgVaultKeyCache("org-m")
+        await Promise.all([stale, getOrgVaultKey("org-m", vaultKey)])
+
+        expect(lookups()).toHaveLength(2)
+    })
+})
+
+describe("creating a team on the first visit", () => {
+    let published: string | null
+
+    beforeEach(() => {
+        published = null
+        memberKeyRow = null
+        currentGeneration = 0
+        mocks.provisionIdentityKeypair.mockResolvedValue({
+            identityPublicKey: "NEW_PUB",
+            wrappedIdentityPrivateKey: "WRAPPED",
+        })
+        mocks.wrapOrgVaultKeyForMember.mockResolvedValue({ sealed: true })
+        const routed = mocks.readVaultApiData.getMockImplementation()!
+        mocks.readVaultApiData.mockImplementation(async (input: string, init?: RequestInit) => {
+            if (input === "/api/vault/identity") {
+                if (init?.method === "POST") published = JSON.parse(String(init.body)).identityPublicKey
+                return { identityPublicKey: published, wrappedIdentityPrivateKey: null, identityKeyGeneration: null }
+            }
+            if (input === "/api/vault/org-keys/seed") return { organizationId: "org-n", orgKeyGeneration: 1 }
+            return routed(input, init)
+        })
+    })
+
+    it("publishes the creator's identity key and seals the team key to it", async () => {
+        setVaultRuntime(vaultKey, 1, "vault-1")
+
+        await seedOrgVaultKey("org-n")
+
+        expect(published).toBe("NEW_PUB")
+        expect(mocks.wrapOrgVaultKeyForMember).toHaveBeenCalledExactlyOnceWith(undefined, "NEW_PUB")
+    })
+
+    it("needs an unlocked vault", async () => {
+        clearVaultRuntime()
+
+        await expect(seedOrgVaultKey("org-n")).rejects.toThrow("Vault is locked")
+        expect(published).toBeNull()
+    })
+})
+
+describe("seeding a team key nobody holds", () => {
+    it("caches the new key at the generation the server returned (org-v)", async () => {
+        memberKeyRow = null
+        currentGeneration = 3
+        setVaultRuntime(vaultKey, 1, "vault-1")
+        const routed = mocks.readVaultApiData.getMockImplementation()!
+        mocks.readVaultApiData.mockImplementation(async (input: string, init?: RequestInit) => {
+            if (input.startsWith("/api/vault/org-keys/pending")) {
+                return { pending: [], seeded: currentGeneration > 3, currentGeneration }
+            }
+            if (input === "/api/vault/org-keys/seed") {
+                currentGeneration = 4
+                return { organizationId: "org-v", orgKeyGeneration: 4 }
+            }
+            return routed(input, init)
+        })
+
+        expect(await bootstrapOrgVault({ orgId: "org-v", vaultKey, canManage: true })).toEqual({
+            status: "seeded",
+            grantedCount: 0,
+        })
+        expect((await getOrgVaultKey("org-v", vaultKey))?.generation).toBe(4)
     })
 })
 

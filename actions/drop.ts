@@ -5,11 +5,9 @@ import { headers } from "next/headers"
 import type { z } from "zod"
 
 import { type ActionState, runScopedAction } from "@/lib/api/safe-action"
-import type { DropMetadata } from "@/lib/drop/api.client"
 import { DROP_UNAVAILABLE_MESSAGES } from "@/lib/drop/availability"
-import { getPublicDropMetadata } from "@/lib/drop/metadata"
-import { ApiError, type UpgradeRequiredDetails } from "@/lib/errors"
-import { rateLimit, getClientIp } from "@/lib/infra/rate-limit"
+import type { UpgradeRequiredDetails } from "@/lib/errors"
+import { getClientIp, isRateLimitOutage, rateLimit } from "@/lib/infra/rate-limit"
 import { buildMultipartUploadParts, getChunkPresignedUrls } from "@/lib/infra/storage"
 import { createLogger } from "@/lib/logger"
 import { createOwnedDrop } from "@/lib/services/drop/create"
@@ -21,6 +19,7 @@ import {
     type RecipientListItem,
     type AccessEventItem,
 } from "@/lib/services/drop/service"
+import { assertWrappedForScope } from "@/lib/services/vault/owner-keys"
 import {
     addFileActionSchema,
     addRecipientsSchema,
@@ -50,26 +49,17 @@ export interface DropData {
     maxDownloads: number | null
     expiresAt: string | null
     customKey: boolean
-    hideBranding: boolean
     disabled: boolean
     takenDown: boolean
     takedownReason: string | null
-    uploadComplete: boolean
     restrictToRecipients: boolean
-    createdAt: string
     files: DropFileData[]
-    fileCount: number
-    totalSize: string
 }
 
 export interface StorageData {
     used: string
     limit: string
 }
-
-// ============================================================================
-// Schemas
-// ============================================================================
 
 // ============================================================================
 // Response Types
@@ -109,11 +99,16 @@ export async function createDropAction(input: z.infer<typeof createDropActionSch
     const result = await runScopedAction(
         { schema: createDropActionSchema, data: input, rateLimitKey: "dropCreate" },
         async (validated, scope): Promise<CreateDropActionResult> => {
-            // A client-sent orgKeyGeneration is ignored: the server scope decides
-            // team ownership and resolves the team key generation itself.
-            const { wrappedKey, vaultId, vaultGeneration, orgKeyGeneration: _ignoredOrgGen, ...dropInput } = validated
+            const { wrappedKey, vaultId, vaultGeneration, orgKeyGeneration, orgKeyOrganizationId, ...dropInput } =
+                validated
+            assertWrappedForScope(scope, orgKeyOrganizationId)
 
-            const result = await createOwnedDrop(scope, dropInput, { wrappedKey, vaultId, vaultGeneration })
+            const result = await createOwnedDrop(scope, dropInput, {
+                wrappedKey,
+                vaultId,
+                vaultGeneration,
+                orgKeyGeneration,
+            })
 
             return {
                 dropId: result.dropId,
@@ -202,6 +197,14 @@ export async function deleteDropAction(dropId: string): Promise<ActionState> {
     })
 }
 
+/** Deletes an upload that was started but not finished. A finished drop is left alone. */
+export async function deleteUnfinishedUploadAction(dropId: string): Promise<ActionState> {
+    return runScopedAction({ rateLimitKey: "dropOps" }, async (_, scope) => {
+        await DropService.deleteDrop(dropId, scope, { unfinishedOnly: true })
+        revalidatePath("/dashboard/drop")
+    })
+}
+
 // ============================================================================
 // Server Actions for Recipients & Access Log
 // ============================================================================
@@ -224,6 +227,17 @@ export async function addDropRecipientsAction(
     const result = await runScopedAction(
         { schema: addRecipientsSchema, data: input, rateLimitKey: "dropOps" },
         async (validated, scope): Promise<AddRecipientsActionResult> => {
+            if (validated.notify && validated.recipients.length > 0) {
+                const limited = await rateLimit("dropShareEmail", scope.userId)
+                if (limited) {
+                    return {
+                        error: isRateLimitOutage(limited)
+                            ? "Emailing recipients is temporarily unavailable. Please try again shortly."
+                            : "Too many share emails. Try again later, or add recipients without emailing them.",
+                    }
+                }
+            }
+
             const recipients = await DropService.addRecipients(
                 scope,
                 validated.dropId,
@@ -271,51 +285,12 @@ export async function listDropAccessEventsAction(dropId: string): Promise<Action
 }
 
 // ============================================================================
-// Server Actions for Download Flow
+// Server Action for Download Flow
 // ============================================================================
-
-export type GetDropActionResult = {
-    error?: string
-    drop?: DropMetadata
-}
 
 export type RecordDownloadActionResult = {
     error?: string
     downloadUrls?: Record<string, string>
-}
-
-/**
- * Get drop metadata for the public download page.
- * No auth required - rate-limited by IP.
- */
-export async function getDropAction(dropId: string): Promise<GetDropActionResult> {
-    try {
-        // Rate limiting by IP
-        const clientIp = await getClientIp()
-        const rateLimited = await rateLimit("dropMetadata", clientIp)
-        if (rateLimited) {
-            return { error: "Too many requests. Please try again later." }
-        }
-
-        if (!dropId || typeof dropId !== "string" || dropId.length < 1) {
-            return { error: "Invalid drop ID" }
-        }
-
-        const drop = await getPublicDropMetadata(dropId)
-        if (!drop) {
-            return { error: "Drop not found" }
-        }
-
-        return { drop }
-    } catch (error) {
-        // Unavailable drops (taken down, disabled, still uploading, expired)
-        // throw typed errors whose messages are written for the visitor.
-        if (error instanceof ApiError && error.statusCode < 500) {
-            return { error: error.message }
-        }
-        logger.error("getDropAction error", error)
-        return { error: "Failed to load drop" }
-    }
 }
 
 /**

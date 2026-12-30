@@ -243,7 +243,7 @@ export function FormBlocksEditor({ schema, onChange, disabled, maxFileSizeLimit 
                 description="Pick a question type to begin. You can reorder, duplicate, and add logic later."
                 action={
                     <div className="w-full max-w-md">
-                        <FieldTypePalette layout="grid" onAdd={(type) => insertField(type)} disabled={disabled} />
+                        <FieldTypePalette onAdd={(type) => insertField(type)} disabled={disabled} />
                     </div>
                 }
                 className="p-8 sm:p-10"
@@ -452,23 +452,11 @@ function AddQuestionMenu({ onAdd, disabled }: { onAdd: (type: FormFieldType) => 
 interface FieldTypePaletteProps {
     onAdd: (type: FormFieldType) => void
     disabled?: boolean
-    className?: string
-    /** "list" = vertical full-width buttons (sidebar); "grid" = 2-column tiles (popovers). */
-    layout?: "list" | "grid"
 }
 
-function FieldTypePalette({ onAdd, disabled, className, layout = "list" }: FieldTypePaletteProps) {
-    if (layout === "grid") {
-        return (
-            <div className={cn("grid grid-cols-2 gap-1.5", className)}>
-                {FIELD_TYPES.map((type) => (
-                    <FieldTypeButton key={type.value} info={type} onAdd={onAdd} disabled={disabled} compact />
-                ))}
-            </div>
-        )
-    }
+function FieldTypePalette({ onAdd, disabled }: FieldTypePaletteProps) {
     return (
-        <div className={cn("space-y-1", className)}>
+        <div className="grid grid-cols-2 gap-1.5">
             {FIELD_TYPES.map((type) => (
                 <FieldTypeButton key={type.value} info={type} onAdd={onAdd} disabled={disabled} />
             ))}
@@ -480,12 +468,10 @@ function FieldTypeButton({
     info,
     onAdd,
     disabled,
-    compact,
 }: {
     info: FieldTypeInfo
     onAdd: (type: FormFieldType) => void
     disabled?: boolean
-    compact?: boolean
 }) {
     const Icon = info.icon
     return (
@@ -495,10 +481,9 @@ function FieldTypeButton({
             disabled={disabled}
             title={info.description}
             className={cn(
-                "group flex w-full items-center gap-2.5 rounded-md border border-border/50 bg-background px-2.5 text-left text-sm transition-colors",
+                "group flex w-full items-center gap-2.5 rounded-md border border-border/50 bg-background px-2.5 py-2 text-left text-sm transition-colors",
                 "hover:border-foreground/30 hover:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 "disabled:cursor-not-allowed disabled:opacity-60",
-                compact ? "py-2" : "py-2.5",
             )}
         >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-secondary/60 text-muted-foreground">
@@ -588,10 +573,8 @@ function FieldRow({
                     <span aria-hidden className="text-muted-foreground/40">
                         ·
                     </span>
-                    <span className="text-[10px] tracking-wider text-muted-foreground/70 uppercase">
-                        {typeInfo.label}
-                    </span>
-                    {field.required ? <span className="text-[10px] text-destructive/80">Required</span> : null}
+                    <span className="text-[10px] tracking-wider text-muted-foreground uppercase">{typeInfo.label}</span>
+                    {field.required ? <span className="text-[10px] text-destructive">Required</span> : null}
                     {field.visibleWhen ? <span className="text-[10px] text-muted-foreground">· Logic</span> : null}
                 </div>
                 <Input
@@ -774,17 +757,18 @@ function FieldEditor({
     onPatch: (patch: Partial<FormField>) => void
     onTypeChange: (type: FormFieldType) => void
 }) {
+    const typeId = useId()
     return (
         <div className="space-y-5">
             <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-1.5">
-                    <Label>Type</Label>
+                    <Label htmlFor={typeId}>Type</Label>
                     <Select
                         value={field.type}
                         onValueChange={(type) => onTypeChange(type as FormFieldType)}
                         disabled={disabled}
                     >
-                        <SelectTrigger>
+                        <SelectTrigger id={typeId}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -861,6 +845,7 @@ function VisibleWhenEditor({
     onChange: (rule: FormFieldVisibility | undefined) => void
     disabled?: boolean
 }) {
+    const id = useId()
     const eligible = allFields.slice(0, fieldIndex)
     const ruleEnabled = value !== undefined
     const targetField = value ? allFields.find((f) => f.id === value.fieldId) : undefined
@@ -898,13 +883,15 @@ function VisibleWhenEditor({
             {ruleEnabled && value ? (
                 <div className="grid gap-3 sm:grid-cols-3">
                     <div className="space-y-1">
-                        <Label className="text-xs">When field</Label>
+                        <Label htmlFor={`${id}-field`} className="text-xs">
+                            When field
+                        </Label>
                         <Select
                             value={value.fieldId}
                             onValueChange={(fieldId) => onChange({ ...value, fieldId })}
                             disabled={disabled}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger id={`${id}-field`}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -920,7 +907,9 @@ function VisibleWhenEditor({
                     </div>
 
                     <div className="space-y-1">
-                        <Label className="text-xs">Condition</Label>
+                        <Label htmlFor={`${id}-condition`} className="text-xs">
+                            Condition
+                        </Label>
                         <Select
                             value={value.op}
                             onValueChange={(op) => {
@@ -932,7 +921,7 @@ function VisibleWhenEditor({
                             }}
                             disabled={disabled}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger id={`${id}-condition`}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -947,8 +936,11 @@ function VisibleWhenEditor({
 
                     {opInfo?.needsValue ? (
                         <div className="space-y-1">
-                            <Label className="text-xs">Value</Label>
+                            <Label htmlFor={`${id}-value`} className="text-xs">
+                                Value
+                            </Label>
                             <VisibilityValueInput
+                                id={`${id}-value`}
                                 targetField={targetField}
                                 op={value.op}
                                 value={value.value}
@@ -970,12 +962,14 @@ function VisibleWhenEditor({
 }
 
 function VisibilityValueInput({
+    id,
     targetField,
     op,
     value,
     onChange,
     disabled,
 }: {
+    id: string
     targetField: FormField | undefined
     op: FormFieldVisibilityOp
     value: string | number | null | undefined
@@ -996,7 +990,7 @@ function VisibilityValueInput({
                 onValueChange={(v) => onChange(v)}
                 disabled={disabled}
             >
-                <SelectTrigger>
+                <SelectTrigger id={id}>
                     <SelectValue placeholder="Choose…" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1013,8 +1007,10 @@ function VisibilityValueInput({
     if (isNumericOp || isNumericField) {
         return (
             <Input
+                id={id}
                 type="number"
-                value={value === null || value === undefined ? "" : String(value)}
+                // Not String(value): that would rewrite a half-typed "1.0" to "1".
+                value={value ?? ""}
                 onChange={(event) => {
                     const raw = event.target.value
                     if (raw === "") {
@@ -1031,6 +1027,7 @@ function VisibilityValueInput({
 
     return (
         <Input
+            id={id}
             value={typeof value === "string" ? value : value != null ? String(value) : ""}
             onChange={(event) => onChange(event.target.value)}
             disabled={disabled}
@@ -1167,20 +1164,11 @@ function TypeSpecificOptions({
                         }
                         disabled={disabled}
                     />
-                    <TextInputSetting
-                        label="Accepted types"
-                        hint="Comma-separated MIME types."
-                        value={field.acceptedMimeTypes?.join(", ") ?? ""}
-                        onChange={(value) => {
-                            const acceptedMimeTypes = value
-                                .split(",")
-                                .map((part) => part.trim())
-                                .filter(Boolean)
-                            onChange({
-                                acceptedMimeTypes: acceptedMimeTypes.length > 0 ? acceptedMimeTypes : undefined,
-                            } as Partial<FormField>)
-                        }}
-                        placeholder="image/*, application/pdf"
+                    <AcceptedTypesSetting
+                        // Blocks are keyed by position, so a moved question must not inherit this text.
+                        key={field.id}
+                        value={field.acceptedMimeTypes}
+                        onChange={(acceptedMimeTypes) => onChange({ acceptedMimeTypes } as Partial<FormField>)}
                         disabled={disabled}
                     />
                 </div>
@@ -1347,7 +1335,7 @@ function OptionEditor({
                 <Label>Choices</Label>
                 <span className="text-xs text-muted-foreground tabular-nums">
                     {options.length}
-                    <span className="text-muted-foreground/60"> / {limit}</span>
+                    <span className="text-muted-foreground"> / {limit}</span>
                 </span>
             </div>
             <div className="overflow-hidden rounded-lg border border-border/50 bg-background">
@@ -1378,7 +1366,7 @@ function OptionEditor({
                             placeholder={`Option ${index + 1}`}
                             disabled={disabled}
                             aria-label={`Option ${index + 1}`}
-                            className="h-8 flex-1 border-0 bg-transparent px-1 text-sm shadow-none placeholder:text-muted-foreground/40 focus-visible:ring-0"
+                            className="h-8 flex-1 border-0 bg-transparent px-1 text-sm shadow-none placeholder:text-muted-foreground focus-visible:ring-0"
                         />
                         <Button
                             variant="ghost"
@@ -1400,9 +1388,9 @@ function OptionEditor({
                 >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Add option</span>
-                    <span className="ml-auto hidden items-center gap-1 text-[10px] text-muted-foreground/60 sm:inline-flex">
+                    <span className="ml-auto hidden items-center gap-1 text-[10px] text-muted-foreground sm:inline-flex">
                         Press
-                        <kbd className="rounded border border-border/60 bg-muted/40 px-1 py-px font-mono text-[10px] text-muted-foreground/80">
+                        <kbd className="rounded border border-border/60 bg-muted/40 px-1 py-px font-mono text-[10px] text-muted-foreground">
                             Enter
                         </kbd>
                     </span>
@@ -1432,7 +1420,7 @@ function AddressPartsEditor({
                 <Label>Address fields</Label>
                 <span className="text-xs text-muted-foreground tabular-nums">
                     {enabledCount}
-                    <span className="text-muted-foreground/60"> / {ADDRESS_PARTS.length}</span> collected
+                    <span className="text-muted-foreground"> / {ADDRESS_PARTS.length}</span> collected
                 </span>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -1472,7 +1460,7 @@ function AddressPartsEditor({
                             <span
                                 className={cn(
                                     "min-w-0 flex-1 truncate text-sm",
-                                    !cfg.enabled && "text-muted-foreground/60",
+                                    !cfg.enabled && "text-muted-foreground",
                                 )}
                             >
                                 {label}
@@ -1546,6 +1534,36 @@ function TextInputSetting({
     )
 }
 
+/** Keeps the text as typed: rebuilding it from the parsed list would drop each comma as it is entered. */
+function AcceptedTypesSetting({
+    value,
+    onChange,
+    disabled,
+}: {
+    value?: string[]
+    onChange: (value: string[] | undefined) => void
+    disabled?: boolean
+}) {
+    const [text, setText] = useState(() => value?.join(", ") ?? "")
+    return (
+        <TextInputSetting
+            label="Accepted types"
+            hint="Comma-separated MIME types, not file extensions."
+            value={text}
+            onChange={(next) => {
+                setText(next)
+                const types = next
+                    .split(",")
+                    .map((part) => part.trim())
+                    .filter(Boolean)
+                onChange(types.length > 0 ? types : undefined)
+            }}
+            placeholder="image/*, application/pdf"
+            disabled={disabled}
+        />
+    )
+}
+
 function NumberSetting({
     label,
     hint,
@@ -1566,6 +1584,9 @@ function NumberSetting({
     placeholder?: string
 }) {
     const id = useId()
+    // The text while editing. Some settings replace an empty value with a
+    // default, so an emptied field is reported only once the user leaves it.
+    const [draft, setDraft] = useState<string | null>(null)
     return (
         <div className="space-y-1.5">
             <Label htmlFor={id}>{label}</Label>
@@ -1575,15 +1596,17 @@ function NumberSetting({
                 min={min}
                 max={max}
                 placeholder={placeholder}
-                value={value ?? ""}
+                value={draft ?? value ?? ""}
                 onChange={(event) => {
                     const raw = event.target.value
-                    if (raw === "") {
-                        onChange(undefined)
-                        return
-                    }
+                    setDraft(raw)
+                    if (raw === "") return
                     const parsed = Number(raw)
                     if (Number.isFinite(parsed)) onChange(parsed)
+                }}
+                onBlur={() => {
+                    if (draft === "") onChange(undefined)
+                    setDraft(null)
                 }}
                 disabled={disabled}
             />

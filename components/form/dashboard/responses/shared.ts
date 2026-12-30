@@ -1,9 +1,10 @@
 import { z } from "zod"
 
-import { type FormFieldType, type AddressValue, formatAddress, isBlankObject } from "@/lib/form/schema"
+import { type FormFieldType, type AddressValue, formatAddress, isEmptyAnswer } from "@/lib/form/schema"
 
 // Canonical byte formatter — single source of truth in lib/format.
 export { formatBytes } from "@/lib/format"
+export { isEmptyAnswer }
 
 /**
  * Client-visible metadata for a single form field. Carries enough of the schema
@@ -192,15 +193,6 @@ export function isChoiceField(type: FormFieldType): boolean {
     return type === "single_select" || type === "multi_select" || type === "dropdown"
 }
 
-/** True when the answer carries no value (empty string, empty list, nullish). */
-export function isEmptyAnswer(value: unknown): boolean {
-    if (value === null || value === undefined) return true
-    if (Array.isArray(value)) return value.length === 0
-    if (typeof value === "string") return value.trim() === ""
-    if (typeof value === "object") return isBlankObject(value as Record<string, unknown>)
-    return false
-}
-
 /**
  * Plain-text rendering of an answer value — used for the detail view, search,
  * and as a fallback. Rich rendering (chips, stars) lives in answer-display.tsx.
@@ -225,6 +217,7 @@ export function buildSearchHaystack(answers: Record<string, unknown>): string {
 
 export function buildCsv(fields: FormFieldMeta[], rows: DecryptedSubmission[]): string {
     const labels = fieldLabelMap(fields)
+    const types = new Map(fields.map((field) => [field.id, field.type]))
     const orderedIds = orderedAnswerIds(
         fields,
         rows.map((row) => row.answers),
@@ -232,10 +225,17 @@ export function buildCsv(fields: FormFieldMeta[], rows: DecryptedSubmission[]): 
     const header = ["submission_id", "created_at", ...orderedIds.map((id) => labels[id] ?? id), "attachments"]
     const lines = [header.map(csvEscape).join(",")]
     for (const row of rows) {
-        const attachmentNames = row.attachments?.files.map((f) => f.name).join("; ") ?? ""
+        const files = row.attachments?.files ?? []
         const cells: string[] = [row.id, row.createdAt]
-        for (const id of orderedIds) cells.push(serializeAnswerForCsv(row.answers[id]))
-        cells.push(attachmentNames)
+        for (const id of orderedIds) {
+            const type = types.get(id)
+            const names = files.filter((file) => file.fieldId === id).map((file) => file.name)
+            // The answer to a file question is a list of internal file ids. A
+            // removed question has no type left, only its files.
+            const isFileQuestion = type === "file" || (type === undefined && names.length > 0)
+            cells.push(serializeAnswerForCsv(isFileQuestion ? names : row.answers[id]))
+        }
+        cells.push(serializeAnswerForCsv(files.map((file) => file.name)))
         lines.push(cells.map(csvEscape).join(","))
     }
     return lines.join("\r\n")

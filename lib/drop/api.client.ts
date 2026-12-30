@@ -15,7 +15,6 @@ interface DropFile {
     iv: string
     chunkSize: number | null
     chunkCount: number | null
-    downloadUrl?: string
 }
 
 /**
@@ -124,23 +123,8 @@ function delay(ms: number, signal?: AbortSignal | null): Promise<void> {
  * Upload a chunk directly to S3
  */
 export async function uploadChunk(presignedUrl: string, chunk: ArrayBuffer, signal?: AbortSignal): Promise<string> {
-    let url = presignedUrl
-    const headers: Record<string, string> = {}
-
-    // OPTIMIZATION: If this is our relay, move query params to header to shorten URL
-    // This keeps logs clean and makes the network tab more readable
-    if (url.includes("/relay/") && url.includes("?")) {
-        const splitIndex = url.indexOf("?")
-        const baseUrl = url.slice(0, splitIndex)
-        const query = url.slice(splitIndex + 1)
-
-        url = baseUrl
-        headers["X-Relay-Query"] = query
-    }
-
-    const res = await fetchWithRetry(url, {
+    const res = await fetchWithRetry(presignedUrl, {
         method: "PUT",
-        headers,
         body: chunk,
         signal,
         credentials: "omit", // Never send cookies to S3

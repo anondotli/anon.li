@@ -255,6 +255,23 @@ describe("Better Auth endpoint rate limiting", () => {
         expect(target).not.toContain("invitee@example.com")
     })
 
+    it("limits team creation per account, without exposing the account id", async () => {
+        harness.getSessionFromCtx.mockResolvedValue({ user: { id: "creator-user-id" } })
+        harness.rateLimit.mockImplementation(async (type) =>
+            type === "orgCreate" ? new Response(null, { status: 429 }) : null,
+        )
+
+        await expect(
+            beforeHook()(hookContext("/organization/create", { name: "Acme", slug: "acme" })),
+        ).rejects.toMatchObject({
+            statusCode: 429,
+            body: { code: "ORG_CREATE_RATE_LIMITED" },
+        })
+
+        expect(harness.rateLimit).toHaveBeenCalledOnce()
+        expect(identifierWithPrefix("orgCreate", "actor:")).not.toContain("creator-user-id")
+    })
+
     it("registers nextCookies() as the last plugin and the MCP provider with CIMD", () => {
         const options = harness.authOptions as { plugins: Array<{ id: string }> }
         const ids = options.plugins.map((plugin) => plugin.id)

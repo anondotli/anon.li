@@ -16,6 +16,7 @@ import {
     Users,
     X,
 } from "lucide-react"
+import { isRedirectError } from "next/dist/client/components/redirect-error"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
@@ -62,6 +63,11 @@ type Role = "owner" | "admin" | "member"
 // Yearly per-seat savings vs. paying monthly — fully static, so compute once.
 const YEARLY_SAVINGS_PCT = Math.round((1 - BUSINESS_SEAT_PRICE.yearly / 12 / BUSINESS_SEAT_PRICE.monthly) * 100)
 
+const CONNECTION_ERROR = "Couldn't reach the server. Please try again."
+
+const TEAM_KEY_REPLACED_MESSAGE =
+    "No member held the team key any more, so a new one was created. Drops, Forms and alias labels encrypted with the previous key stay unreadable, including new responses to those Forms."
+
 interface TeamPlan {
     seats: number
     status: string
@@ -71,8 +77,12 @@ interface TeamPlan {
 
 interface TeamManagementProps {
     currentUserId: string
+    /** The team the server-resolved props below describe, or null in Personal. */
+    organizationId: string | null
     /** The active org's Business subscription, or null (server-resolved). */
     plan: TeamPlan | null
+    /** A subscription whose payment failed and is being retried. It grants nothing, and blocks a new one. */
+    pastDue: { seats: number } | null
     /** Paid seats, or the free-team allowance when unsubscribed. */
     seatLimit: number
     /** Server-persisted "a member was removed, rotate the team key" marker. */
@@ -93,7 +103,9 @@ function initials(name?: string | null, email?: string | null): string {
 
 export function TeamManagement({
     currentUserId,
+    organizationId,
     plan,
+    pastDue,
     seatLimit,
     keyRotationRecommended,
     enforce2FA,
@@ -101,7 +113,7 @@ export function TeamManagement({
 }: TeamManagementProps) {
     const router = useRouter()
     const vault = useOptionalVault()
-    const { data: hookOrg, isPending } = authClient.useActiveOrganization()
+    const { data: hookOrg, isPending, refetch } = authClient.useActiveOrganization()
     // After a mutation we refetch explicitly and override the hook's cached value.
     const [override, setOverride] = useState<typeof hookOrg | null>(null)
     const [email, setEmail] = useState("")
@@ -129,6 +141,13 @@ export function TeamManagement({
 
     const org = override ?? hookOrg
 
+    // The hook keeps what this tab fetched first, and an invited person may have
+    // joined since then. On a full page load it is still fetching by itself.
+    const wasCachedRef = useRef(Boolean(hookOrg))
+    useEffect(() => {
+        if (wasCachedRef.current) void refetch()
+    }, [refetch])
+
     // Bootstrap the team's shared E2EE on load: seed the org vault key if needed
     // (owner/admin, unseeded org) and grant it to any members awaiting access.
     // Fire-and-forget + fail-open — never blocks the page.
@@ -145,7 +164,9 @@ export function TeamManagement({
     })
     const bootstrappedRef = useRef<string | null>(null)
     useEffect(() => {
-        if (!orgId || vaultStatus !== "unlocked") return
+        // Right after a team switch the hook can be ahead of the server props;
+        // the page remounts this component once they describe the same team.
+        if (!orgId || orgId !== organizationId || vaultStatus !== "unlocked") return
         // Run once per org per unlock (guards StrictMode double-invoke + re-mounts).
         const runKey = `${orgId}:${vaultStatus}`
         if (bootstrappedRef.current === runKey) return
@@ -161,6 +182,10 @@ export function TeamManagement({
                 if (!cancelled && res.status === "key-unrecoverable") {
                     toast.error(ORG_KEY_UNRECOVERABLE_MESSAGE, { duration: Infinity })
                 }
+                // This happens only once, so it is said even if the page was left meanwhile.
+                if (res.status === "seeded" && keyGeneration > 0) {
+                    toast.warning(TEAM_KEY_REPLACED_MESSAGE, { duration: Infinity })
+                }
                 if (!cancelled && res.grantedCount > 0) {
                     toast.success(
                         `Shared the team key with ${res.grantedCount} member${res.grantedCount === 1 ? "" : "s"}`,
@@ -174,10 +199,11 @@ export function TeamManagement({
         return () => {
             cancelled = true
         }
-    }, [orgId, vaultStatus, canManageForBootstrap])
+    }, [orgId, organizationId, vaultStatus, canManageForBootstrap, keyGeneration])
 
+    // Best effort: the change it follows has already been made and confirmed.
     const refresh = async () => {
-        const { data } = await authClient.organization.getFullOrganization()
+        const { data } = await authClient.organization.getFullOrganization().catch(() => ({ data: null }))
         if (data) setOverride(data)
         router.refresh()
     }
@@ -187,6 +213,10 @@ export function TeamManagement({
         try {
             const res = await createTeamCheckoutSession({ frequency, seats: seatCount })
             if (res?.error) toast.error(res.error)
+        } catch (error) {
+            // Success redirects, which Next.js reports by rejecting this call.
+            if (isRedirectError(error)) return
+            toast.error(CONNECTION_ERROR)
         } finally {
             setBilling(false)
         }
@@ -196,8 +226,11 @@ export function TeamManagement({
         setBilling(true)
         try {
             const res = await createOrgPortalSession()
-            // Success redirects; only an error returns here.
             if (res?.error) toast.error(res.error)
+        } catch (error) {
+            // Success redirects, which Next.js reports by rejecting this call.
+            if (isRedirectError(error)) return
+            toast.error(CONNECTION_ERROR)
         } finally {
             setBilling(false)
         }
@@ -213,6 +246,8 @@ export function TeamManagement({
                 toast.success(`Seats updated to ${seats}`)
                 router.refresh()
             }
+        } catch {
+            toast.error(CONNECTION_ERROR)
         } finally {
             setBilling(false)
         }
@@ -262,22 +297,28 @@ export function TeamManagement({
             toast.success(`Invitation sent to ${email.trim()}`)
             setEmail("")
             await refresh()
+        } catch {
+            toast.error(CONNECTION_ERROR)
         } finally {
             setBusy(false)
         }
     }
 
     const removeMember = async (memberId: string) => {
-        const { error } = await authClient.organization.removeMember({ memberIdOrEmail: memberId })
-        if (error) {
-            toast.error(error.message || "Failed to remove member")
-            return
+        try {
+            const { error } = await authClient.organization.removeMember({ memberIdOrEmail: memberId })
+            if (error) {
+                toast.error(error.message || "Failed to remove member")
+                return
+            }
+            toast.success("Member removed")
+            setRotationDone(false)
+            // The afterRemoveMember hook persists the "rotation recommended" marker
+            // server-side; refresh re-reads it so the banner survives reloads.
+            await refresh()
+        } catch {
+            toast.error(CONNECTION_ERROR)
         }
-        toast.success("Member removed")
-        setRotationDone(false)
-        // The afterRemoveMember hook persists the "rotation recommended" marker
-        // server-side; refresh re-reads it so the banner survives reloads.
-        await refresh()
     }
 
     const rotateKeys = async () => {
@@ -292,25 +333,35 @@ export function TeamManagement({
             toast.success(
                 `Team key rotated. Re-shared with ${res.members} member${res.members === 1 ? "" : "s"} and re-encrypted ${res.rekeyed} resource${res.rekeyed === 1 ? "" : "s"}.`,
             )
+            if (res.unreadable > 0) {
+                const one = res.unreadable === 1
+                toast.warning(
+                    `${res.unreadable} Drop or Form key${one ? "" : "s"} could not be re-encrypted, because ${one ? "it doesn't" : "they don't"} open with the team key.`,
+                )
+            }
             // Rotation cleared keyRotationRecommendedAt server-side; hide the
             // banner now and refresh so the server value re-syncs.
             setRotationDone(true)
             router.refresh()
         } catch (err) {
-            toast.error(err instanceof Error ? err.message : "Failed to rotate team key")
+            toast.error((err instanceof Error && err.message) || "Failed to rotate team key")
         } finally {
             setRotating(false)
         }
     }
 
     const changeRole = async (memberId: string, newRole: Role) => {
-        const { error } = await authClient.organization.updateMemberRole({ memberId, role: newRole })
-        if (error) {
-            toast.error(error.message || "Failed to update role")
-            return
+        try {
+            const { error } = await authClient.organization.updateMemberRole({ memberId, role: newRole })
+            if (error) {
+                toast.error(error.message || "Failed to update role")
+                return
+            }
+            toast.success("Role updated")
+            await refresh()
+        } catch {
+            toast.error(CONNECTION_ERROR)
         }
-        toast.success("Role updated")
-        await refresh()
     }
 
     // better-auth's `resend: true` refreshes a live invite's expiry and re-sends
@@ -334,20 +385,26 @@ export function TeamManagement({
             toast.success(`Invitation re-sent to ${invitation.email}`)
             await refresh()
         } catch {
-            toast.error("Failed to resend invitation")
+            toast.error(CONNECTION_ERROR)
         } finally {
             setResendingInviteId(null)
         }
     }
 
     const cancelInvite = async (invitationId: string) => {
-        const { error } = await authClient.organization.cancelInvitation({ invitationId })
-        if (error) {
-            toast.error(error.message || "Failed to cancel invitation")
-            return
+        try {
+            const { error } = await authClient.organization.cancelInvitation({ invitationId })
+            if (error) {
+                toast.error(error.message || "Failed to cancel invitation")
+                // Most likely it was answered meanwhile, so the list is out of date.
+                await refresh()
+                return
+            }
+            toast.success("Invitation canceled")
+            await refresh()
+        } catch {
+            toast.error(CONNECTION_ERROR)
         }
-        toast.success("Invitation canceled")
-        await refresh()
     }
 
     return (
@@ -359,7 +416,8 @@ export function TeamManagement({
                         <h1 className="font-serif text-3xl font-medium tracking-tight">{org.name}</h1>
                         <p className="text-sm font-light text-muted-foreground">
                             {seatsUsed} {seatsUsed === 1 ? "member" : "members"} ·{" "}
-                            {plan ? "Business plan" : "Free team"} · {seatLimit} {seatLimit === 1 ? "seat" : "seats"}
+                            {plan ? "Business plan" : pastDue ? "Business plan paused" : "Free team"} · {seatLimit}{" "}
+                            {seatLimit === 1 ? "seat" : "seats"}
                         </p>
                     </div>
                 </div>
@@ -463,6 +521,47 @@ export function TeamManagement({
                 </Card>
             )}
 
+            {/* Checkout refuses a new plan in this state: the failed payment has to be fixed first. */}
+            {!plan && pastDue && (
+                <Card>
+                    <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-start gap-3">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                                <CreditCard className="h-5 w-5" />
+                            </div>
+                            <div className="space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <p className="font-medium">Business plan</p>
+                                    <Badge
+                                        variant="outline"
+                                        className="border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                                    >
+                                        Payment failed
+                                    </Badge>
+                                </div>
+                                <p className="text-sm text-muted-foreground">
+                                    The last payment for {pastDue.seats} {pastDue.seats === 1 ? "seat" : "seats"}{" "}
+                                    failed, so the team&apos;s paid features are paused.{" "}
+                                    {isOwner
+                                        ? "Update the payment method to restore them."
+                                        : "Ask a team owner to update the payment method."}
+                                </p>
+                            </div>
+                        </div>
+                        {isOwner && (
+                            <Button size="sm" className="shrink-0" onClick={manageBilling} disabled={billing}>
+                                {billing ? (
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                ) : (
+                                    <CreditCard className="mr-2 h-4 w-4" />
+                                )}
+                                Update payment method
+                            </Button>
+                        )}
+                    </CardContent>
+                </Card>
+            )}
+
             {/* ── Members ─────────────────────────────────────────────────── */}
             <Card>
                 <CardHeader>
@@ -477,6 +576,7 @@ export function TeamManagement({
                             <form onSubmit={invite} className="flex flex-col gap-3 sm:flex-row">
                                 <Input
                                     type="email"
+                                    aria-label="Email address to invite"
                                     placeholder="teammate@company.com"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
@@ -485,7 +585,11 @@ export function TeamManagement({
                                     className="flex-1"
                                 />
                                 <Select value={role} onValueChange={(v) => setRole(v as Role)}>
-                                    <SelectTrigger className="sm:w-[140px]" disabled={seatsFull}>
+                                    <SelectTrigger
+                                        className="sm:w-[140px]"
+                                        disabled={seatsFull}
+                                        aria-label="Role of the new member"
+                                    >
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -506,9 +610,11 @@ export function TeamManagement({
                                 <p className="text-xs text-muted-foreground">
                                     {plan
                                         ? `All ${seatLimit} seats are in use. Add seats from billing to invite more members.`
-                                        : isOwner
-                                          ? "Subscribe to Business and buy seats below to invite teammates."
-                                          : "Ask the team owner to subscribe and add seats."}
+                                        : pastDue
+                                          ? "You can invite teammates again once the failed payment is fixed."
+                                          : isOwner
+                                            ? "Subscribe to Business and buy seats below to invite teammates."
+                                            : "Ask the team owner to subscribe and add seats."}
                                 </p>
                             )}
                         </div>
@@ -544,7 +650,10 @@ export function TeamManagement({
                                     <div className="flex shrink-0 items-center gap-2">
                                         {editable ? (
                                             <Select value={m.role} onValueChange={(v) => changeRole(m.id, v as Role)}>
-                                                <SelectTrigger className="h-8 w-[110px] text-xs">
+                                                <SelectTrigger
+                                                    className="h-8 w-[110px] text-xs"
+                                                    aria-label={`Role of ${m.user?.name || m.user?.email || "this member"}`}
+                                                >
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent>
@@ -638,7 +747,7 @@ export function TeamManagement({
             )}
 
             {/* ── Plans (shown below the team until it subscribes) ─────────── */}
-            {!plan && isOwner && (
+            {!plan && !pastDue && isOwner && (
                 <div className="grid items-start gap-6 md:grid-cols-2">
                     {/* Business — self-serve, per seat */}
                     <div className="relative flex flex-col gap-6 overflow-hidden rounded-[2rem] border border-primary/20 bg-card p-8">
@@ -789,7 +898,9 @@ export function TeamManagement({
                 </div>
             )}
 
+            {/* Keyed: its name and 2FA drafts must not carry over to another team. */}
             <TeamSettingsDialog
+                key={org.id}
                 open={settingsOpen}
                 onOpenChange={setSettingsOpen}
                 organizationId={org.id}

@@ -10,67 +10,26 @@ import "server-only"
 import type { Prisma } from "@prisma/client"
 
 import { DAY_MS } from "@/lib/constants"
-import { deleteObject, deleteObjects, abortMultipartUpload } from "@/lib/infra/storage"
+import { deleteObject, deleteObjects } from "@/lib/infra/storage"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 
 import {
+    deleteClaimedStorage,
     deleteDropFileAndReleaseQuota,
     deleteDropFilesAndReleaseQuota,
     deleteStaleUploadFilesAndReleaseQuota,
+    staleUploadCondition,
     type ClaimedDropFile,
 } from "./storage"
 
 const logger = createLogger("DropCleanupService")
 
-async function deleteClaimedStorage(files: ClaimedDropFile[]): Promise<string[]> {
-    if (files.length === 0) return []
-
-    for (const file of files) {
-        if (!file.s3UploadId) continue
-        try {
-            await abortMultipartUpload(file.storageKey, file.s3UploadId)
-        } catch {
-            // It may already be completed/aborted. DeleteObject handles the
-            // completed-object case; abandoned multipart parts expire in R2.
-        }
-    }
-
-    const keys = files.map((file) => file.storageKey)
-    try {
-        return await deleteObjects(keys)
-    } catch (error) {
-        logger.error("Batch storage deletion failed; falling back to individual objects", error)
-        const failedKeys: string[] = []
-        for (const file of files) {
-            try {
-                await deleteObject(file.storageKey)
-            } catch (fileError) {
-                logger.error("Failed to delete claimed storage object", fileError, {
-                    storageKey: file.storageKey,
-                })
-                failedKeys.push(file.storageKey)
-            }
-        }
-        return failedKeys
-    }
-}
-
-async function recordOrphanedStorageKeys(keys: Iterable<string>): Promise<void> {
-    for (const storageKey of new Set(keys)) {
-        try {
-            await prisma.orphanedFile.create({ data: { storageKey } })
-        } catch (error) {
-            logger.error("Failed to record orphaned file", error, { storageKey })
-        }
-    }
-}
-
 export class DropCleanupService {
     /**
      * Clean up expired drops (12h grace period)
      */
-    static async cleanupExpiredDrops(dryRun = false): Promise<{
+    static async cleanupExpiredDrops(): Promise<{
         found: number
         deleted: number
         errors: string[]
@@ -88,11 +47,6 @@ export class DropCleanupService {
             // current plan, so a stale drop expiry must never reap them.
             formSubmission: null,
         } satisfies Prisma.DropWhereInput
-
-        if (dryRun) {
-            const found = await prisma.drop.count({ where: expiredWhere })
-            return { found, deleted: 0, errors: [] }
-        }
 
         while (true) {
             const expiredDrops = await prisma.drop.findMany({
@@ -119,8 +73,7 @@ export class DropCleanupService {
                 }
             }
 
-            const failedKeys = await deleteClaimedStorage(claimedFiles)
-            await recordOrphanedStorageKeys(failedKeys)
+            await deleteClaimedStorage(claimedFiles)
 
             if (dropIds.length > 0) {
                 try {
@@ -142,58 +95,26 @@ export class DropCleanupService {
     }
 
     /**
-     * Clean up incomplete uploads (older than 6h)
+     * Clean up abandoned uploads (see staleUploadCondition)
      */
-    static async cleanupIncompleteUploads(dryRun = false): Promise<{
+    static async cleanupIncompleteUploads(): Promise<{
         found: number
         deleted: number
         errors: string[]
     }> {
         const BATCH_SIZE = 100
         const now = new Date()
-        const sixHoursAgo = new Date(now.getTime() - 6 * 60 * 60 * 1000)
-        const staleWhere = {
-            deletedAt: null,
-            OR: [
-                { uploadComplete: false, createdAt: { lt: sixHoursAgo } },
-                {
-                    // Completed Form uploads remain private staging until their
-                    // token is consumed by a submission. Reap abandoned staging
-                    // as soon as its shorter Form token expires; formStagingId
-                    // remains even if Form deletion cascades the token.
-                    formStagingId: { not: null },
-                    formSubmission: null,
-                    OR: [
-                        { createdAt: { lt: sixHoursAgo } },
-                        {
-                            uploadTokens: {
-                                none: {
-                                    formId: { not: null },
-                                    expiresAt: { gt: now },
-                                },
-                            },
-                        },
-                    ],
-                },
-            ],
-        } satisfies Prisma.DropWhereInput
         let totalFound = 0
         let totalDeleted = 0
         const allErrors: string[] = []
 
-        if (dryRun) {
-            const found = await prisma.drop.count({
-                where: staleWhere,
-            })
-            return { found, deleted: 0, errors: [] }
-        }
-
         while (true) {
-            const incompleteDrops = await prisma.drop.findMany({
-                where: staleWhere,
-                select: { id: true },
-                take: BATCH_SIZE,
-            })
+            const incompleteDrops = await prisma.$queryRaw<Array<{ id: string }>>`
+                SELECT target."id"
+                FROM "drops" AS target
+                WHERE ${staleUploadCondition(now)}
+                LIMIT ${BATCH_SIZE}
+            `
 
             if (incompleteDrops.length === 0) break
             totalFound += incompleteDrops.length
@@ -203,7 +124,7 @@ export class DropCleanupService {
             let batchHadDatabaseError = false
             for (const drop of incompleteDrops) {
                 try {
-                    const claim = await deleteStaleUploadFilesAndReleaseQuota(drop.id, sixHoursAgo, now)
+                    const claim = await deleteStaleUploadFilesAndReleaseQuota(drop.id, now)
                     if (!claim) continue
                     deletableDropIds.push(drop.id)
                     claimedFiles.push(...claim.files)
@@ -214,8 +135,7 @@ export class DropCleanupService {
                 }
             }
 
-            const failedKeys = await deleteClaimedStorage(claimedFiles)
-            await recordOrphanedStorageKeys(failedKeys)
+            await deleteClaimedStorage(claimedFiles)
 
             // Batch delete drops from database
             if (deletableDropIds.length > 0) {
@@ -256,7 +176,7 @@ export class DropCleanupService {
      * Atomically releases the owning user's storage reservation in this single
      * hard-delete pipeline (both user-deleted and limit-reached drops flow here).
      */
-    static async cleanupSoftDeletedDrops(dryRun = false): Promise<{
+    static async cleanupSoftDeletedDrops(): Promise<{
         found: number
         deleted: number
         errors: string[]
@@ -268,27 +188,6 @@ export class DropCleanupService {
         let totalFound = 0
         let totalDeleted = 0
         const allErrors: string[] = []
-
-        if (dryRun) {
-            const rows = await prisma.$queryRaw<Array<{ count: bigint }>>`
-                SELECT COUNT(*)::bigint AS "count"
-                FROM "drops"
-                WHERE "deletedAt" IS NOT NULL
-                  AND (
-                    "deletedAt" < ${oneDayAgo}
-                    OR (
-                        "deletedAt" < ${twoHoursAgo}
-                        AND "maxDownloads" IS NOT NULL
-                        AND "downloads" >= "maxDownloads"
-                    )
-                  )
-            `
-            return {
-                found: Number(rows[0]?.count ?? BigInt(0)),
-                deleted: 0,
-                errors: [],
-            }
-        }
 
         while (true) {
             // Compare the two columns in SQL. The previous broad Prisma query
@@ -338,8 +237,7 @@ export class DropCleanupService {
                 }
             }
 
-            const failedKeys = await deleteClaimedStorage(claimedFiles)
-            await recordOrphanedStorageKeys(failedKeys)
+            await deleteClaimedStorage(claimedFiles)
 
             try {
                 if (deletableDropIds.length > 0) {
@@ -370,7 +268,7 @@ export class DropCleanupService {
      * NOT delete storage here, because doing so would race with the single
      * deletion pipeline and risk double-decrementing quota.
      */
-    static async cleanupDownloadLimitExceededDrops(dryRun = false): Promise<{
+    static async cleanupDownloadLimitExceededDrops(): Promise<{
         found: number
         deleted: number
         errors: string[]
@@ -379,21 +277,6 @@ export class DropCleanupService {
         let totalFound = 0
         let totalDeleted = 0
         const allErrors: string[] = []
-
-        if (dryRun) {
-            const rows = await prisma.$queryRaw<Array<{ count: bigint }>>`
-                SELECT COUNT(*)::bigint AS "count"
-                FROM "drops"
-                WHERE "maxDownloads" IS NOT NULL
-                  AND "downloads" >= "maxDownloads"
-                  AND "deletedAt" IS NULL
-            `
-            return {
-                found: Number(rows[0]?.count ?? BigInt(0)),
-                deleted: 0,
-                errors: [],
-            }
-        }
 
         while (true) {
             const exceededDrops = await prisma.$queryRaw<
@@ -444,7 +327,7 @@ export class DropCleanupService {
     /**
      * Clean up orphaned files (files that were hard-deleted but remain in storage)
      */
-    static async cleanupOrphanedFiles(dryRun = false): Promise<{
+    static async cleanupOrphanedFiles(): Promise<{
         found: number
         deleted: number
         errors: string[]
@@ -453,11 +336,6 @@ export class DropCleanupService {
         let totalFound = 0
         let totalDeleted = 0
         const allErrors: string[] = []
-
-        if (dryRun) {
-            const found = await prisma.orphanedFile.count()
-            return { found, deleted: 0, errors: [] }
-        }
 
         while (true) {
             const orphanedFiles = await prisma.orphanedFile.findMany({
@@ -468,7 +346,8 @@ export class DropCleanupService {
             if (orphanedFiles.length === 0) break
             totalFound += orphanedFiles.length
 
-            const storageKeys = orphanedFiles.map((f) => f.storageKey)
+            // storageKey is not unique in this table; ask storage about each key once.
+            const storageKeys = [...new Set(orphanedFiles.map((f) => f.storageKey))]
             let batchHadStorageError = false
 
             try {
@@ -519,7 +398,7 @@ export class DropCleanupService {
      * These are files where addFile() reserved quota but the upload was never
      * completed or aborted, while the parent drop itself was finalized.
      */
-    static async cleanupIncompleteFiles(dryRun = false): Promise<{
+    static async cleanupIncompleteFiles(): Promise<{
         found: number
         deleted: number
         errors: string[]
@@ -535,11 +414,6 @@ export class DropCleanupService {
             createdAt: { lt: sixHoursAgo },
             drop: { uploadComplete: true },
         } as const
-
-        if (dryRun) {
-            const found = await prisma.dropFile.count({ where: incompleteWhere })
-            return { found, deleted: 0, errors: [] }
-        }
 
         while (true) {
             const incompleteFiles = await prisma.dropFile.findMany({
@@ -568,8 +442,7 @@ export class DropCleanupService {
                     const claimed = await deleteDropFileAndReleaseQuota(file.id)
                     if (!claimed) continue
 
-                    const failedKeys = await deleteClaimedStorage([claimed])
-                    await recordOrphanedStorageKeys(failedKeys)
+                    await deleteClaimedStorage([claimed])
                     totalDeleted++
                 } catch (err) {
                     logger.error("Failed to clean up incomplete file", err, { fileId: file.id })

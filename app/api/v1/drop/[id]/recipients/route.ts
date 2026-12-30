@@ -5,9 +5,11 @@
  *
  * POST returns each new recipient's access token once, so the caller can build
  * the share link with the decryption key in the fragment; the server never
- * sees the key. Listing never returns tokens.
+ * sees the key. With `notify`, `notified` tells whether the share email was
+ * sent. Listing never returns tokens.
  */
 
+import { enforceRateLimit } from "@/lib/api/rate-limit"
 import { parseJsonBody } from "@/lib/api/request"
 import { apiCreated, apiFullList, apiSuccess } from "@/lib/api/response"
 import { scopeFromContext, withPolicy } from "@/lib/api/route-policy"
@@ -43,9 +45,15 @@ export const POST = withPolicy<RouteParams>(
     async (ctx, routeContext) => {
         const { id: dropId } = await routeContext.params
         const { recipients, restrict, notify } = await parseJsonBody(ctx.request, addDropRecipientsSchema)
+        const scope = scopeFromContext(ctx)
+
+        if (notify && recipients.length > 0) {
+            const limited = await enforceRateLimit(ctx, "dropShareEmail", scope.userId)
+            if (limited) return limited
+        }
 
         const created = await DropService.addRecipients(
-            scopeFromContext(ctx),
+            scope,
             dropId,
             recipients.map((recipient) => ({
                 email: recipient.email,

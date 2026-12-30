@@ -1,6 +1,6 @@
 "use client"
 
-import { Search, ChevronLeft, ChevronRight } from "lucide-react"
+import { Search } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState, type ReactNode } from "react"
 
@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
+
+import { AdminPagination, PagePastEnd } from "./pagination"
 
 export interface Column<T> {
     header: string
@@ -33,14 +35,11 @@ interface DataTableProps<T> {
     filterOptions?: FilterOption[]
     filterKey?: string
     getRowHref?: (row: T) => string
-    onRowClick?: (row: T) => void
     searchPlaceholder?: string
     emptyMessage?: string
     rowKey: (row: T) => string
     /** Optional trailing actions cell rendered per row (stops row-click propagation). */
     rowActions?: (row: T) => ReactNode
-    /** Optional content rendered to the right of the search/filter bar. */
-    toolbar?: ReactNode
 }
 
 export function DataTable<T>({
@@ -55,12 +54,10 @@ export function DataTable<T>({
     filterOptions,
     filterKey = "filter",
     getRowHref,
-    onRowClick,
     searchPlaceholder = "Search...",
     emptyMessage = "No results found",
     rowKey,
     rowActions,
-    toolbar,
 }: DataTableProps<T>) {
     const router = useRouter()
     const searchParams = useSearchParams()
@@ -79,20 +76,20 @@ export function DataTable<T>({
         router.push(`${basePath}?${params.toString()}`)
     }
 
+    const goToPage = (nextPage: number) => updateParams("page", String(nextPage))
+
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault()
         updateParams("search", searchValue)
     }
 
     const handleRowClick = (row: T) => {
-        if (onRowClick) {
-            onRowClick(row)
-        } else if (getRowHref) {
+        if (getRowHref) {
             router.push(getRowHref(row))
         }
     }
 
-    const isClickable = !!(onRowClick || getRowHref)
+    const isClickable = !!getRowHref
 
     const renderCell = (row: T, column: Column<T>) => {
         if (typeof column.accessor === "function") {
@@ -124,7 +121,7 @@ export function DataTable<T>({
 
                 {filterOptions && (
                     <Select value={filter || "all"} onValueChange={(v) => updateParams(filterKey, v)}>
-                        <SelectTrigger className="w-40">
+                        <SelectTrigger className="w-40" aria-label="Filter">
                             <SelectValue placeholder="Filter" />
                         </SelectTrigger>
                         <SelectContent>
@@ -136,8 +133,6 @@ export function DataTable<T>({
                         </SelectContent>
                     </Select>
                 )}
-
-                {toolbar}
             </div>
 
             <div className="text-sm text-muted-foreground">
@@ -187,7 +182,11 @@ export function DataTable<T>({
                                     colSpan={columns.length + (rowActions ? 1 : 0)}
                                     className="py-8 text-center text-muted-foreground"
                                 >
-                                    {emptyMessage}
+                                    {total > 0 ? (
+                                        <PagePastEnd totalPages={totalPages} onPageChange={goToPage} />
+                                    ) : (
+                                        emptyMessage
+                                    )}
                                 </TableCell>
                             </TableRow>
                         )}
@@ -195,33 +194,7 @@ export function DataTable<T>({
                 </Table>
             </div>
 
-            {totalPages > 1 && (
-                <div className="flex items-center justify-between">
-                    <div className="text-sm text-muted-foreground">
-                        Page {page} of {totalPages}
-                    </div>
-                    <div className="flex gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={page <= 1}
-                            onClick={() => updateParams("page", String(page - 1))}
-                        >
-                            <ChevronLeft className="h-4 w-4" />
-                            Previous
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={page >= totalPages}
-                            onClick={() => updateParams("page", String(page + 1))}
-                        >
-                            Next
-                            <ChevronRight className="h-4 w-4" />
-                        </Button>
-                    </div>
-                </div>
-            )}
+            <AdminPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
         </div>
     )
 }

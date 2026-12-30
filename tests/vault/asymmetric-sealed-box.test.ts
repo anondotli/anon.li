@@ -3,7 +3,7 @@
  *
  * Locks the reusable P-256 sealed-box primitive (lib/crypto/asymmetric.ts) that
  * both Form submissions and the org shared-E2EE grant path build on
- * (see lib/vault/ORG-E2EE-DESIGN.md §10.1). Covers the security-critical
+ * (docs/architecture/org-e2ee.md). Covers the security-critical
  * properties: only the private-key holder can open, HKDF `info` domain
  * separation, AES-GCM tamper detection, and that the Form wrappers remain
  * byte/wire-faithful over the generalized primitive.

@@ -42,7 +42,6 @@ interface UserDetailClientProps {
         tosViolations: number
         emailVerified: boolean
         twoFactorEnabled: boolean
-        paymentMethod: string
         downgradedAt: Date | null
         storageUsed: string
         storageLimit: string
@@ -230,12 +229,12 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                         {user.twoFactorEnabled && <Badge variant="outline">2FA enabled</Badge>}
                         {user.banned && <Badge variant="destructive">Banned</Badge>}
                         {user.banAliasCreation && (
-                            <Badge variant="outline" className="text-orange-500">
+                            <Badge variant="outline" className="text-warning">
                                 Alias Ban
                             </Badge>
                         )}
                         {user.banFileUpload && (
-                            <Badge variant="outline" className="text-orange-500">
+                            <Badge variant="outline" className="text-warning">
                                 Upload Ban
                             </Badge>
                         )}
@@ -243,7 +242,7 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                             <Badge variant="destructive">Deletion {user.deletionRequest.status}</Badge>
                         )}
                         {user.tosViolations > 0 && (
-                            <Badge variant="outline" className="text-orange-500">
+                            <Badge variant="outline" className="text-warning">
                                 {user.tosViolations} strike{user.tosViolations !== 1 ? "s" : ""}
                             </Badge>
                         )}
@@ -315,7 +314,7 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                     <CardContent>
                         <div className="text-2xl font-bold">{planLabel}</div>
                         <p className="text-xs text-muted-foreground capitalize">
-                            {user.primarySubscription?.provider ?? user.paymentMethod}
+                            {user.primarySubscription?.provider ?? "none"}
                             {user.primarySubscription?.status ? ` · ${user.primarySubscription.status}` : ""}
                         </p>
                         {user.subscriptions[0]?.providerCustomerId && (
@@ -435,7 +434,7 @@ export function UserDetailClient({ user }: UserDetailClientProps) {
                     </div>
                     <div>
                         <Label className="text-muted-foreground">Payment Method</Label>
-                        <p className="capitalize">{user.paymentMethod}</p>
+                        <p className="capitalize">{user.primarySubscription?.provider ?? "none"}</p>
                     </div>
                     {user.downgradedAt && (
                         <div>

@@ -15,6 +15,7 @@ const {
     sendDropAccessedEmail,
     sendDownloadLimitReachedEmail,
     sendDropSharedEmail,
+    after,
 } = vi.hoisted(() => ({
     txn: vi.fn(),
     executeRaw: vi.fn(),
@@ -25,6 +26,12 @@ const {
     sendDropAccessedEmail: vi.fn(),
     sendDownloadLimitReachedEmail: vi.fn(),
     sendDropSharedEmail: vi.fn(),
+    after: vi.fn(),
+}))
+
+vi.mock("next/server", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("next/server")>()),
+    after,
 }))
 
 vi.mock("@/lib/prisma", () => ({
@@ -54,14 +61,17 @@ function committedDrop(overrides: Record<string, unknown> = {}) {
         notificationsSent: 0,
         downloads: 1,
         maxDownloads: null,
-        user: { id: "user-1", email: "owner@example.com", name: null },
-        files: [],
+        user: { email: "owner@example.com" },
         ...overrides,
     }
 }
 
 beforeEach(() => {
     vi.clearAllMocks()
+    // Outside a request, after() throws and the emails are sent right away.
+    after.mockImplementation(() => {
+        throw new Error("`after` was called outside a request scope")
+    })
     // Interactive transaction: the global counter UPDATE succeeds.
     txn.mockImplementation(async (arg: unknown) => {
         if (typeof arg === "function") {
@@ -97,6 +107,27 @@ describe("download notification", () => {
 
         expect(sendDropAccessedEmail).toHaveBeenCalledTimes(1)
         expect(dropUpdate).not.toHaveBeenCalled()
+    })
+})
+
+describe("during a download request", () => {
+    it("answers before the emails are sent, with the limit already enforced", async () => {
+        const scheduled: (() => Promise<void>)[] = []
+        after.mockImplementation((task: () => Promise<void>) => scheduled.push(task))
+        dropFindUnique.mockResolvedValue(committedDrop({ downloads: 3, maxDownloads: 3 }))
+        executeRaw.mockResolvedValue(1)
+
+        await expect(DropService.consumeDownload("drop-1")).resolves.toBe(true)
+
+        expect(executeRaw).toHaveBeenCalledTimes(1)
+        expect(sendDropAccessedEmail).not.toHaveBeenCalled()
+        expect(sendDownloadLimitReachedEmail).not.toHaveBeenCalled()
+
+        expect(scheduled).toHaveLength(1)
+        await scheduled[0]!()
+        expect(sendDropAccessedEmail).toHaveBeenCalledExactlyOnceWith("owner@example.com", 3)
+        expect(sendDownloadLimitReachedEmail).toHaveBeenCalledExactlyOnceWith("owner@example.com", 3)
+        expect(dropUpdate).toHaveBeenCalledTimes(1)
     })
 })
 
@@ -138,6 +169,8 @@ describe("recipient shared email sender name", () => {
             organizationId: null,
             customKey: false,
             restrictToRecipients: false,
+            uploadComplete: true,
+            uploadTokens: [],
         })
         recipientCreate.mockImplementation(async ({ data }: { data: { email: string } }) => ({
             id: `rec-${data.email}`,

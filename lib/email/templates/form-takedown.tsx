@@ -1,3 +1,5 @@
+import { AUTO_BAN_STRIKES } from "@/lib/constants"
+
 import { EmailLayout } from "./layout"
 import { EmailHeader, InfoBox, FileInfoCard, AccentCard, EmailCTA, ContentRow, emailColors } from "./primitives"
 import { emailUrl } from "./styles"
@@ -11,7 +13,7 @@ interface FormTakedownEmailProps {
 }
 
 export function FormTakedownEmail({ formId, formTitle, reason, strikeCount, isBanned }: FormTakedownEmailProps) {
-    const strikesRemaining = 3 - strikeCount
+    const strikesRemaining = AUTO_BAN_STRIKES - strikeCount
 
     return (
         <EmailLayout
@@ -31,7 +33,7 @@ export function FormTakedownEmail({ formId, formTitle, reason, strikeCount, isBa
                     </p>
                 ) : (
                     <p style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: emailColors.warning }}>
-                        &#9888;&#65039; Strike {strikeCount} of 3 -{" "}
+                        &#9888;&#65039; Strike {strikeCount} of {AUTO_BAN_STRIKES} -{" "}
                         {strikesRemaining === 1 ? "1 more violation" : `${strikesRemaining} more violations`} will
                         result in a permanent ban.
                     </p>

@@ -1,19 +1,17 @@
 /**
  * Upload-token unit tests. These cover the security primitive guest drops
- * hinge on: token rotation per drop, mismatched-drop rejection, expiry, and
- * revocation on drop completion.
+ * hinge on: token rotation per drop, mismatched-drop rejection and expiry.
  */
 
 import crypto from "crypto"
 
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-import { issueUploadToken, getValidUploadTokenForRequest, revokeUploadTokens } from "@/lib/services/drop/upload-token"
+import { issueUploadToken, getValidUploadTokenForRequest } from "@/lib/services/drop/upload-token"
 
-const { uploadTokenCreate, uploadTokenFindUnique, uploadTokenDeleteMany } = vi.hoisted(() => ({
+const { uploadTokenCreate, uploadTokenFindUnique } = vi.hoisted(() => ({
     uploadTokenCreate: vi.fn(),
     uploadTokenFindUnique: vi.fn(),
-    uploadTokenDeleteMany: vi.fn(),
 }))
 
 vi.mock("@/lib/prisma", () => ({
@@ -21,7 +19,6 @@ vi.mock("@/lib/prisma", () => ({
         uploadToken: {
             create: uploadTokenCreate,
             findUnique: uploadTokenFindUnique,
-            deleteMany: uploadTokenDeleteMany,
         },
     },
 }))
@@ -118,14 +115,6 @@ describe("upload-token service", () => {
                 formId: true,
                 expiresAt: true,
             },
-        })
-    })
-
-    it("revokeUploadTokens deletes all tokens for the drop", async () => {
-        uploadTokenDeleteMany.mockResolvedValue({ count: 1 })
-        await revokeUploadTokens("drop-xyz")
-        expect(uploadTokenDeleteMany).toHaveBeenCalledWith({
-            where: { dropId: "drop-xyz" },
         })
     })
 })

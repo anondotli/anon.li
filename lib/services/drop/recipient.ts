@@ -30,13 +30,6 @@ export function generateRecipientToken(): { raw: string; tokenHash: string } {
     return { raw, tokenHash: hashRecipientToken(raw) }
 }
 
-export type ValidRecipient = {
-    id: string
-    dropId: string
-    email: string
-    requireVerification: boolean
-}
-
 /**
  * Validate a raw recipient access token against a drop. Returns the recipient
  * when the token exists, belongs to this drop, is not revoked, not expired, and
@@ -45,7 +38,7 @@ export type ValidRecipient = {
  * This only checks eligibility; the cap is consumed atomically in
  * DropService.consumeDownload so concurrent downloads can't exceed it.
  */
-export async function validateRecipientAccess(dropId: string, rawToken: string): Promise<ValidRecipient | null> {
+export async function validateRecipientAccess(dropId: string, rawToken: string): Promise<{ id: string } | null> {
     if (!/^[A-Za-z0-9_-]{43}$/.test(rawToken)) return null
 
     const tokenHash = hashRecipientToken(rawToken)
@@ -54,8 +47,6 @@ export async function validateRecipientAccess(dropId: string, rawToken: string):
         select: {
             id: true,
             dropId: true,
-            email: true,
-            requireVerification: true,
             revokedAt: true,
             expiresAt: true,
             maxDownloads: true,
@@ -69,7 +60,7 @@ export async function validateRecipientAccess(dropId: string, rawToken: string):
     if (r.expiresAt && r.expiresAt.getTime() <= Date.now()) return null
     if (r.maxDownloads !== null && r.downloads >= r.maxDownloads) return null
 
-    return { id: r.id, dropId: r.dropId, email: r.email, requireVerification: r.requireVerification }
+    return { id: r.id }
 }
 
 /**
@@ -102,7 +93,7 @@ export interface AccessEventInput {
     dropId: string
     recipientId?: string | null
     fileId?: string | null
-    eventType: "download" | "zip_all" | "view"
+    eventType: "download" | "zip_all"
     ip?: string | null
     userAgent?: string | null
 }

@@ -4,7 +4,7 @@ import { ApiUsageCard } from "@/components/dashboard"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { EmptyState } from "@/components/ui/empty-state"
 import { isOrgScope } from "@/lib/auth/ownership"
-import { requireDashboardSession } from "@/lib/auth/page-guard"
+import { requireWorkspaceSession } from "@/lib/auth/page-guard"
 import { scopeFromSession } from "@/lib/auth/session"
 import { getApiKeys } from "@/lib/data/api-key"
 import { isOrgSubscribed } from "@/lib/data/auth"
@@ -14,7 +14,7 @@ import { ApiKeyList } from "./api-key-list"
 import { CreateApiKeyForm } from "./create-api-key-form"
 
 export default async function ApiKeysPage() {
-    const session = await requireDashboardSession()
+    const session = await requireWorkspaceSession()
 
     // List the keys of the ACTIVE scope — the same scope the create/delete
     // actions (runScopedAction) operate in — so a key created while a team is
@@ -39,7 +39,12 @@ export default async function ApiKeysPage() {
             </div>
 
             <div className="grid gap-8">
-                <ApiUsageCard variant="compact" />
+                {/* Keyed so that switching teams loads the new team's usage. */}
+                <ApiUsageCard
+                    key={scope.organizationId ?? "personal"}
+                    variant="compact"
+                    scope={teamScope ? "active" : undefined}
+                />
 
                 <Card className="rounded-3xl border-border/40 shadow-sm">
                     <CardHeader className="p-8 pb-4">
@@ -54,7 +59,8 @@ export default async function ApiKeysPage() {
                     </CardHeader>
                     <CardContent className="grid gap-6 p-8 pt-4">
                         {teamSubscribed ? (
-                            <CreateApiKeyForm />
+                            // Keyed so that a new key is not shown under another workspace's name.
+                            <CreateApiKeyForm key={scope.organizationId ?? "personal"} />
                         ) : (
                             <p className="text-sm text-muted-foreground">
                                 Team API keys require an active Business subscription. Subscribe from the Team page, or

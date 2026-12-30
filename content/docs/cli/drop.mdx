@@ -31,15 +31,15 @@ anonli drop upload [path] [options]
 | `-n, --max-downloads <n>` | Limit number of downloads |
 | `-p, --password <pass>` | Password-protect the drop (requires Plus or Pro) |
 | `--name <name>` | File name when reading from stdin (required for stdin uploads) |
-| `--notify` | Send email notification on download |
-| `--hide-branding` | Remove anon.li branding from the download page |
+| `--notify` | Send email notification on download (Pro only; ignored on other plans) |
+| `--hide-branding` | Remove anon.li branding from the download page (Pro only; ignored on other plans) |
 | `--no-vault` | Do not store the owner key in your account vault |
 
 **Examples**
 
 ```bash
-# Upload a file with 7-day expiry
-anonli drop upload ./report.pdf --expiry 7
+# Upload a file that expires after one day
+anonli drop upload ./report.pdf --expiry 1
 
 # Upload from stdin with a custom name
 cat backup.sql | anonli drop upload --name backup.sql

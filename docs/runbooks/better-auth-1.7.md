@@ -1,5 +1,7 @@
 # Runbook: better-auth 1.6 → 1.7 (MCP OAuth provider)
 
+> This migration is done. It was carried out while the app was still hosted on Vercel, and the runbook is kept as a record: the deployment and preview steps below describe that setup, not the current [VPS deployment](vps-deployment.md). The code no longer contains `getMcpJwksUrl()` or reads `VERCEL_*` variables.
+
 This release moves MCP authorization from better-auth 1.6's in-core `mcp` plugin to `@better-auth/mcp` on top of `@better-auth/oauth-provider` (+ `@better-auth/cimd`, `jwt()`), and the MCP transport to `@modelcontextprotocol/server` v2. It ships one schema migration, `prisma/migrations/20261010001000_better_auth_1_7`, which **drops** the 1.6 OAuth tables after copying their data. Take the backup in step 2 before migrating.
 
 ## What changes for users

@@ -4,6 +4,7 @@ import { readApiData } from "@/lib/api/client"
 import { pMapLimit } from "@/lib/async-utils"
 import { CryptoConfig, calculateEncryptedSize, cryptoService } from "@/lib/crypto/service.client"
 import { uploadChunk } from "@/lib/drop/api.client"
+import { safeUploadMimeType } from "@/lib/drop/mime"
 import {
     finishDropBody,
     parseProvisionedFileResponse,
@@ -84,7 +85,7 @@ export async function uploadFormAttachments({
             files: files.map(({ fieldId, file }) => ({
                 field_id: fieldId,
                 size: file.size,
-                mime_type: file.type || "application/octet-stream",
+                mime_type: safeUploadMimeType(file),
             })),
             ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
             ...(customKeyProof ? { custom_key_proof: customKeyProof } : {}),
@@ -113,7 +114,7 @@ export async function uploadFormAttachments({
             const fileIvString = cryptoService.generateFileIv()
             const fileIv = new Uint8Array(cryptoService.base64UrlToArrayBuffer(fileIvString))
             const encryptedName = await cryptoService.encryptFilename(file.name, key, fileIv)
-            const mimeType = file.type || "application/octet-stream"
+            const mimeType = safeUploadMimeType(file)
 
             onProgress?.({
                 phase: "encrypting",

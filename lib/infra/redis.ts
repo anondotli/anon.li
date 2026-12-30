@@ -15,6 +15,10 @@ export function getRedis(): Redis {
     client ??= new Redis({
         url: env.UPSTASH_REDIS_REST_URL,
         token: env.UPSTASH_REDIS_REST_TOKEN,
+        // Per request, retries included, so an unanswered call fails instead of
+        // hanging. Only the function form makes an aborted call throw; a plain
+        // signal resolves it as an empty result.
+        signal: () => AbortSignal.timeout(5_000),
     })
     return client
 }

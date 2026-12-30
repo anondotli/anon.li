@@ -49,7 +49,7 @@ export default async function BillingPage() {
 
     return (
         <>
-            <BillingToast />
+            <BillingToast subscribed={subscriptionPlan.isPaid && !isExpired} />
             <BillingContent
                 currentTier={currentTier}
                 subscriptionStatus={subscriptionStatus}

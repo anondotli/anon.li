@@ -2,8 +2,8 @@
 
 import { DataTable, type Column } from "@/components/admin/data-table"
 import { UserLink } from "@/components/admin/entity-link"
+import { RelativeTime } from "@/components/admin/relative-time"
 import { VerificationBadge, DomainVerificationStatus } from "@/components/admin/verification-badge"
-import { formatRelativeTime } from "@/lib/format"
 
 interface DomainWithUser {
     id: string
@@ -63,7 +63,7 @@ export function DomainsTable({ domains, total, page, totalPages, search, filter 
         },
         {
             header: "Created",
-            accessor: (row) => formatRelativeTime(row.createdAt),
+            accessor: (row) => <RelativeTime date={row.createdAt} />,
         },
     ]
 

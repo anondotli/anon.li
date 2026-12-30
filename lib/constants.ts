@@ -22,6 +22,9 @@ export const MIN_CHUNK_SIZE = 50 * MB
 /** S3/R2 requires every non-final multipart part to be at least 5 MiB. */
 export const MIN_MULTIPART_PART_SIZE = 5 * MB
 
+/** Largest single multipart part S3/R2 accepts (5 GiB). */
+export const MAX_MULTIPART_PART_SIZE = 5 * GB
+
 /** AES-GCM authentication tag size in bytes. */
 export const AUTH_TAG_SIZE = 16
 
@@ -40,6 +43,9 @@ export const ARGON2_MEMORY = 65536 // 64 MiB
 export const ARGON2_TIME = 3 // iterations
 export const ARGON2_PARALLELISM = 1
 export const ARGON2_HASH_LENGTH = 32 // bytes (AES-256 key)
+
+/** Terms-of-service strikes at which an account is automatically banned */
+export const AUTO_BAN_STRIKES = 3
 
 /** Durations in milliseconds */
 const MINUTE_MS = 60_000

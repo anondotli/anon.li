@@ -3,7 +3,7 @@ import "server-only"
 import { PLAN_ENTITLEMENTS, type FormEntitlements } from "@/config/plans"
 import { getEffectiveTiers } from "@/lib/billing/entitlements"
 import { getEffectiveTier } from "@/lib/billing/limits"
-import { DAY_MS } from "@/lib/constants"
+import { isEntitlingSubscription } from "@/lib/billing/subscription-entitlement"
 import { getOrgLimitContext } from "@/lib/data/auth"
 
 /**
@@ -49,10 +49,7 @@ export async function getFormOwnerEntitlements(
         )
         // Org plans (Business) grant a single tier across all products.
         const tier = getEffectiveTier({ ...orgCtx, subscriptions: formSubscriptions }) as FormTier
-        const now = Date.now()
-        const subscribed = formSubscriptions.some(
-            (subscription) => !subscription.currentPeriodEnd || subscription.currentPeriodEnd.getTime() + DAY_MS > now,
-        )
+        const subscribed = formSubscriptions.some((subscription) => isEntitlingSubscription(subscription))
         return {
             limits: PLAN_ENTITLEMENTS.form[tier],
             tiers: { form: tier, drop: tier },

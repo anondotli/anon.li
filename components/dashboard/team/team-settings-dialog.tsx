@@ -95,6 +95,8 @@ export function TeamSettingsDialog({
             setTwoFa(next)
             toast.success(next ? "Two-factor is now required for the team" : "Two-factor requirement removed")
             await onSaved()
+        } catch {
+            toast.error("Couldn't reach the server. Please try again.")
         } finally {
             setTwoFaSaving(false)
         }
@@ -121,13 +123,16 @@ export function TeamSettingsDialog({
             }
             toast.success("Team renamed")
             await onSaved()
+        } catch {
+            toast.error("Couldn't reach the server. Please try again.")
         } finally {
             setSaving(false)
         }
     }
 
     const switchToPersonalAndExit = async (message: string) => {
-        await authClient.organization.setActive({ organizationId: null })
+        // The server already cleared the active team; this updates the client.
+        await authClient.organization.setActive({ organizationId: null }).catch(() => undefined)
         toast.success(message)
         onOpenChange(false)
         router.push("/dashboard")
@@ -143,6 +148,8 @@ export function TeamSettingsDialog({
                 return
             }
             await switchToPersonalAndExit("You've left the team")
+        } catch {
+            toast.error("Couldn't reach the server. Please try again.")
         } finally {
             setBusy(false)
         }
@@ -158,6 +165,8 @@ export function TeamSettingsDialog({
                 return
             }
             await switchToPersonalAndExit("Team deleted")
+        } catch {
+            toast.error("Couldn't reach the server. Please try again.")
         } finally {
             setBusy(false)
         }

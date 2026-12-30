@@ -72,7 +72,7 @@ bun run db:migrate --name concise_migration_name
 - Review the generated SQL; do not treat generated migrations as automatically safe.
 - Make migrations compatible with existing production data and call out backfills, table rewrites, or long locks in the pull request.
 - Do not use `bun run db:push` for setup. It skips objects that exist only in migration SQL (for example the partial unique index `domains_domain_verified_key`) and writes no migration history, so `db:migrate:deploy` can no longer be applied to that database. Keep it for throwaway prototyping on a database you will drop. Setup and production both use `bun run db:migrate:deploy`.
-- CI applies every migration to a fresh PostgreSQL 17 and fails if the result differs from `prisma/schema.prisma`, if the schema is invalid or unformatted (`bunx prisma format`), or if a committed migration was edited, renamed, or deleted.
+- CI applies every migration to a fresh PostgreSQL 18 and fails if the result differs from `prisma/schema.prisma`, if the schema is invalid or unformatted (`bunx prisma format`), or if a committed migration was edited, renamed, or deleted.
 - Never edit or reorder a committed migration; ship a new one instead.
 
 ## Security and privacy invariants

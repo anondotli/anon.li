@@ -33,12 +33,14 @@ vi.mock("@/lib/prisma", () => {
         },
         subscription: {
             count: vi.fn().mockResolvedValue(0),
+            findUnique: vi.fn().mockResolvedValue({ createdAt: new Date("2026-06-01T00:00:00.000Z") }),
             findFirst: vi.fn().mockResolvedValue(null),
             findMany: vi.fn().mockResolvedValue([]),
             create: vi.fn().mockResolvedValue({}),
             updateMany: vi.fn().mockResolvedValue({ count: 0 }),
             upsert: vi.fn().mockResolvedValue({}),
         },
+        auditLog: { create: vi.fn().mockResolvedValue({}) },
         $transaction: vi.fn(async (arg: unknown) => {
             if (Array.isArray(arg)) return Promise.all(arg)
             if (typeof arg === "function") return (arg as (tx: typeof mockPrisma) => unknown)(mockPrisma)
@@ -48,11 +50,13 @@ vi.mock("@/lib/prisma", () => {
     return { prisma: mockPrisma }
 })
 
+const mockRedisGet = vi.hoisted(() => vi.fn())
 const mockRedisSet = vi.hoisted(() => vi.fn())
 const mockRedisDel = vi.hoisted(() => vi.fn())
 
 vi.mock("@upstash/redis", () => ({
     Redis: class MockRedis {
+        get = mockRedisGet
         set = mockRedisSet
         del = mockRedisDel
     },
@@ -78,6 +82,12 @@ vi.mock("@/lib/services/billing/downgrade", () => ({
 }))
 
 const mockSendCryptoConfirmation = vi.hoisted(() => vi.fn().mockResolvedValue({ success: true }))
+const mockSendCryptoReview = vi.hoisted(() => vi.fn().mockResolvedValue({ success: true }))
+const mockLogError = vi.hoisted(() => vi.fn())
+
+vi.mock("@/lib/logger", () => ({
+    createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: mockLogError }),
+}))
 
 vi.mock("@/lib/email/send", () => ({
     getResendClient: vi.fn(),
@@ -96,13 +106,16 @@ vi.mock("@/lib/email/send", () => ({
     sendResourcesScheduledForRemovalEmail: vi.fn().mockResolvedValue({ success: true }),
     sendResourcesDeletedEmail: vi.fn().mockResolvedValue({ success: true }),
     sendCryptoPaymentConfirmationEmail: mockSendCryptoConfirmation,
+    sendCryptoPaymentReviewEmail: mockSendCryptoReview,
     sendCryptoRenewalReminderEmail: vi.fn().mockResolvedValue({ success: true }),
 }))
 
 vi.mock("@/lib/billing/crypto-prices", () => ({
-    getCryptoPrice: vi
-        .fn()
-        .mockReturnValue({ usdAmount: 39.49, stripePriceId: "price_test_yearly", label: "Bundle Plus (Yearly)" }),
+    getCryptoPrice: vi.fn((product: string, tier: string, interval: string) => {
+        const prices: Record<string, number> = { alias_plus_yearly: 24, bundle_pro_monthly: 10, bundle_pro_yearly: 90 }
+        const usdAmount = prices[`${product}_${tier}_${interval}`]
+        return usdAmount ? { usdAmount } : null
+    }),
     isValidCryptoProduct: vi.fn().mockReturnValue(true),
     isValidCryptoTier: vi.fn().mockReturnValue(true),
     getCryptoIntervalForStripePriceId: vi.fn((priceId: string) =>
@@ -141,8 +154,10 @@ function sortObjectForMock(obj: Record<string, unknown>): Record<string, unknown
 // Must import after mocks
 import { POST } from "@/app/api/webhooks/nowpayments/route"
 import { prisma } from "@/lib/prisma"
+import { getCryptoPeriodEnd } from "@/lib/services/billing/crypto-subscription"
 import { createCryptoSubscription } from "@/lib/services/billing/subscription-sync"
 
+const DAY_MS = 24 * 60 * 60 * 1000
 const IPN_SECRET = "test-ipn-secret"
 const originalEnv = process.env
 
@@ -219,7 +234,9 @@ describe("NOWPayments IPN Webhook", () => {
             UPSTASH_REDIS_REST_URL: "https://fake-redis.upstash.io",
             UPSTASH_REDIS_REST_TOKEN: "fake-token",
         }
-        // Default: SET NX succeeds (claim acquired), DEL succeeds
+        // Default: SET NX succeeds (claim acquired), DEL succeeds; an event
+        // that is already claimed was processed.
+        mockRedisGet.mockResolvedValue("done")
         mockRedisSet.mockResolvedValue("OK")
         mockRedisDel.mockResolvedValue(1)
         mockFindConflictingStripeSubscription.mockResolvedValue(null)
@@ -516,9 +533,9 @@ describe("NOWPayments IPN Webhook", () => {
         // The refunded order's subscription was still entitling, so its loss
         // side effects are pending after the transaction.
         ;(prisma.subscription.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(1)
-        ;(prisma.subscription.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-            id: "sub_row_refund",
-        })
+        ;(prisma.subscription.findFirst as unknown as ReturnType<typeof vi.fn>)
+            .mockResolvedValueOnce(null) // no earlier period was replaced
+            .mockResolvedValueOnce({ id: "sub_row_refund" })
         ;(prisma.user.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
             id: "user_test",
             email: "refund@example.com",
@@ -566,9 +583,9 @@ describe("NOWPayments IPN Webhook", () => {
             }),
         )
         ;(prisma.subscription.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(1)
-        ;(prisma.subscription.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-            id: "sub_row_retry",
-        })
+        ;(prisma.subscription.findFirst as unknown as ReturnType<typeof vi.fn>)
+            .mockResolvedValueOnce(null) // no earlier period was replaced
+            .mockResolvedValueOnce({ id: "sub_row_retry" })
         mockHandlePersonalSubscriptionLoss.mockRejectedValueOnce(new Error("db down"))
 
         const res = await POST(
@@ -740,6 +757,21 @@ describe("NOWPayments IPN Webhook", () => {
         expect(prisma.cryptoPayment.findUnique).not.toHaveBeenCalled()
     })
 
+    it("asks for a retry while another delivery of the same event is still being handled", async () => {
+        mockRedisSet.mockResolvedValueOnce(null)
+        mockRedisGet.mockResolvedValueOnce("processing")
+
+        const res = await POST(
+            makeRequest({ payment_id: "112", payment_status: "finished", order_id: "crypto_in_progress" }),
+        )
+
+        expect(res.status).toBe(503)
+        expect(Number(res.headers.get("Retry-After"))).toBeGreaterThan(0)
+        expect(prisma.cryptoPayment.findUnique).not.toHaveBeenCalled()
+        // The claim belongs to the other delivery.
+        expect(mockRedisDel).not.toHaveBeenCalled()
+    })
+
     it("does not downgrade on a refund of a payment that granted no live entitlement", async () => {
         const orderId = "crypto_refund_inactive"
         ;(prisma.cryptoPayment.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
@@ -775,6 +807,9 @@ describe("NOWPayments IPN Webhook", () => {
             }),
         )
         ;(prisma.subscription.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(1)
+        ;(prisma.subscription.findFirst as unknown as ReturnType<typeof vi.fn>)
+            .mockResolvedValueOnce(null) // no earlier period was replaced
+            .mockResolvedValueOnce({ id: "sub_row_retained" })
         mockHasActivePersonalSubscription.mockResolvedValueOnce(true)
 
         const res = await POST(
@@ -802,8 +837,14 @@ describe("NOWPayments IPN Webhook", () => {
                 status: "confirming",
             }),
         )
+        // Same plan, bought for another interval.
         ;(prisma.subscription.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+            id: "row_running",
+            status: "active",
             currentPeriodEnd: runningEnd,
+            product: "bundle",
+            tier: "plus",
+            providerPriceId: "price_test_yearly",
         })
 
         const res = await POST(
@@ -832,6 +873,244 @@ describe("NOWPayments IPN Webhook", () => {
         const daysPastRunningEnd = (periodEnd.getTime() - runningEnd.getTime()) / (24 * 60 * 60 * 1000)
         expect(daysPastRunningEnd).toBeGreaterThanOrEqual(28)
         expect(daysPastRunningEnd).toBeLessThanOrEqual(31)
+    })
+
+    describe("changing to another crypto plan while one is running", () => {
+        const findFirst = prisma.subscription.findFirst as unknown as ReturnType<typeof vi.fn>
+        const remaining = 300 * DAY_MS
+
+        function payFor(payment: Partial<CryptoPayment>, running: { product: string; tier: string; price: string }) {
+            const order = { orderId: "crypto_change", nowPaymentId: "payment_change", status: "confirming" }
+            ;(prisma.cryptoPayment.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
+                makeCryptoPayment({ ...order, ...payment }),
+            )
+            findFirst.mockResolvedValueOnce({
+                id: "row_running",
+                status: "active",
+                currentPeriodEnd: new Date(Date.now() + remaining),
+                product: running.product,
+                tier: running.tier,
+                providerPriceId: running.price,
+            })
+            return POST(
+                makeRequest({ payment_id: "payment_change", payment_status: "finished", order_id: "crypto_change" }),
+            )
+        }
+
+        /** Days the activation granted beyond the purchased period. */
+        function carriedOverDays(purchased: "monthly" | "yearly") {
+            const [, , , , start, end] = (
+                createCryptoSubscription as unknown as ReturnType<typeof vi.fn>
+            ).mock.calls.at(-1)! as [unknown, unknown, unknown, unknown, Date, Date]
+            return (end.getTime() - getCryptoPeriodEnd(start, purchased).getTime()) / DAY_MS
+        }
+
+        it("carries less time over to a more expensive plan, by the yearly price of both", async () => {
+            // Alias Plus at 24 a year to Bundle Pro at 90 a year, whatever interval is bought.
+            const res = await payFor(
+                { product: "bundle", tier: "pro", planPriceId: "price_test_monthly" },
+                { product: "alias", tier: "plus", price: "price_test_yearly" },
+            )
+
+            expect(res.status).toBe(200)
+            expect(carriedOverDays("monthly")).toBeCloseTo((300 * 24) / 90, 2)
+        })
+
+        it("values the remaining time the same after a monthly renewal of a yearly plan", async () => {
+            // The last renewal was monthly, but most of the time was paid at the yearly price.
+            await payFor(
+                { product: "alias", tier: "plus", planPriceId: "price_test_yearly" },
+                { product: "bundle", tier: "pro", price: "price_test_monthly" },
+            )
+
+            expect(carriedOverDays("yearly")).toBeCloseTo((300 * 90) / 24, 2)
+        })
+
+        it("carries more time over to a cheaper plan", async () => {
+            const res = await payFor(
+                { product: "alias", tier: "plus", planPriceId: "price_test_yearly" },
+                { product: "bundle", tier: "pro", price: "price_test_yearly" },
+            )
+
+            expect(res.status).toBe(200)
+            expect(carriedOverDays("yearly")).toBeCloseTo((300 * 90) / 24, 2)
+        })
+
+        it("holds the payment when the running plan's price is unknown", async () => {
+            const res = await payFor(
+                { product: "bundle", tier: "pro", planPriceId: "price_test_monthly" },
+                { product: "alias", tier: "plus", price: "price_retired" },
+            )
+
+            expect(res.status).toBe(200)
+            expect(createCryptoSubscription).not.toHaveBeenCalled()
+            expect(prisma.cryptoPayment.updateMany).toHaveBeenCalledWith(
+                expect.objectContaining({ data: expect.objectContaining({ status: "needs_review" }) }),
+            )
+            expect(mockLogError).toHaveBeenCalledWith(
+                "Crypto payment held for manual review",
+                undefined,
+                expect.objectContaining({ reason: "plan_change_unpriced" }),
+            )
+        })
+    })
+
+    describe("several payments on one invoice", () => {
+        const updateMany = prisma.cryptoPayment.updateMany as unknown as ReturnType<typeof vi.fn>
+
+        function deliver(payment: Partial<CryptoPayment>, paymentId: string, status: string) {
+            ;(prisma.cryptoPayment.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
+                makeCryptoPayment({ orderId: "crypto_multi", nowPaymentId: "payment_first", ...payment }),
+            )
+            return POST(makeRequest({ payment_id: paymentId, payment_status: status, order_id: "crypto_multi" }))
+        }
+
+        it.each(["expired", "failed"])("activates an invoice that was paid after it was marked %s", async (status) => {
+            const res = await deliver({ status }, "payment_second", "finished")
+
+            expect(res.status).toBe(200)
+            expect(createCryptoSubscription).toHaveBeenCalledTimes(1)
+            expect(updateMany).toHaveBeenCalledWith({
+                where: { id: "cp_test", status: { notIn: ["finished", "refunded"] }, periodEnd: null },
+                data: expect.objectContaining({ status: "finished", nowPaymentId: "payment_second" }),
+            })
+        })
+
+        it.each(["confirmed", "sending"])("does not activate a failed invoice on a delayed %s", async (status) => {
+            const res = await deliver({ status: "failed" }, "payment_first", status)
+
+            expect(res.status).toBe(200)
+            expect(createCryptoSubscription).not.toHaveBeenCalled()
+            expect(updateMany).not.toHaveBeenCalled()
+        })
+
+        it.each([
+            ["finished", new Date()],
+            ["confirmed", new Date()],
+            ["refunded", new Date()],
+        ])("reports a further payment on a %s invoice instead of activating it again", async (status, periodEnd) => {
+            const res = await deliver({ status, periodEnd }, "payment_second", "finished")
+
+            expect(res.status).toBe(200)
+            expect(createCryptoSubscription).not.toHaveBeenCalled()
+            expect(updateMany).not.toHaveBeenCalled()
+            expect(mockLogError).toHaveBeenCalledWith(
+                expect.stringContaining("already paid"),
+                undefined,
+                expect.objectContaining({ orderId: "crypto_multi", paymentId: "payment_second" }),
+            )
+        })
+
+        it.each([
+            ["expired", 0.001],
+            ["finished", 0.0001],
+        ])("keeps a payment held for review when another one ends %s", async (status, actuallyPaid) => {
+            ;(prisma.cryptoPayment.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
+                makeCryptoPayment({ nowPaymentId: "payment_first", status: "needs_review" }),
+            )
+
+            const res = await POST(
+                makeRequest({
+                    payment_id: "payment_second",
+                    payment_status: status,
+                    order_id: "crypto_test",
+                    actually_paid: actuallyPaid,
+                }),
+            )
+
+            expect(res.status).toBe(200)
+            expect(updateMany).not.toHaveBeenCalled()
+        })
+
+        it("keeps a held payment in review on a delayed event of the same payment", async () => {
+            await deliver({ status: "needs_review" }, "payment_first", "confirming")
+
+            expect(updateMany).toHaveBeenCalledTimes(1)
+            expect(updateMany.mock.calls[0]![0].where.status.notIn).toContain("needs_review")
+        })
+
+        it.each(["finished", "confirmed", "needs_review"])(
+            "only reports the refund of a further payment on a %s invoice",
+            async (status) => {
+                const periodEnd = status === "needs_review" ? null : new Date()
+
+                const res = await deliver({ status, periodEnd }, "payment_second", "refunded")
+
+                expect(res.status).toBe(200)
+                expect(prisma.cryptoPayment.update).not.toHaveBeenCalled()
+                expect(prisma.subscription.updateMany).not.toHaveBeenCalled()
+                expect(mockHandlePersonalSubscriptionLoss).not.toHaveBeenCalled()
+                expect(mockLogError).toHaveBeenCalledWith(
+                    expect.stringContaining("Refund of a payment that did not buy the plan"),
+                    undefined,
+                    expect.objectContaining({ paymentId: "payment_second", paidWithPaymentId: "payment_first" }),
+                )
+            },
+        )
+    })
+
+    it("gives back the earlier period when the renewal that replaced it is refunded", async () => {
+        const orderId = "crypto_refund_renewal"
+        ;(prisma.cryptoPayment.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
+            makeCryptoPayment({ nowPaymentId: "payment_refund_renewal", orderId, status: "finished" }),
+        )
+        ;(prisma.subscription.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(1)
+        ;(prisma.subscription.findFirst as unknown as ReturnType<typeof vi.fn>)
+            .mockResolvedValueOnce({
+                id: "row_first_year",
+                status: "expired",
+                currentPeriodEnd: new Date(Date.now() + 200 * DAY_MS),
+            })
+            .mockResolvedValueOnce({ id: "row_renewal" })
+        mockHasActivePersonalSubscription.mockResolvedValueOnce(true)
+
+        const res = await POST(
+            makeRequest({ payment_id: "payment_refund_renewal", payment_status: "refunded", order_id: orderId }),
+        )
+
+        expect(res.status).toBe(200)
+        expect(prisma.subscription.findFirst).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: {
+                    userId: "user_test",
+                    organizationId: null,
+                    provider: "crypto",
+                    status: { not: "canceled" },
+                    createdAt: { lt: new Date("2026-06-01T00:00:00.000Z") },
+                },
+                orderBy: { createdAt: "desc" },
+            }),
+        )
+        expect(prisma.subscription.updateMany).toHaveBeenCalledWith({
+            where: { id: "row_first_year", status: "expired" },
+            data: { status: "active" },
+        })
+        expect(mockHandlePersonalSubscriptionLoss).not.toHaveBeenCalled()
+    })
+
+    it("does not give back an older plan when the one right before the refund has run out", async () => {
+        const orderId = "crypto_refund_after_gap"
+        ;(prisma.cryptoPayment.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
+            makeCryptoPayment({ nowPaymentId: "payment_refund_gap", orderId, status: "finished" }),
+        )
+        ;(prisma.subscription.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(1)
+        ;(prisma.subscription.findFirst as unknown as ReturnType<typeof vi.fn>)
+            .mockResolvedValueOnce({
+                id: "row_ran_out",
+                status: "expired",
+                currentPeriodEnd: new Date(Date.now() - 30 * DAY_MS),
+            })
+            .mockResolvedValueOnce({ id: "row_refunded" })
+
+        const res = await POST(
+            makeRequest({ payment_id: "payment_refund_gap", payment_status: "refunded", order_id: orderId }),
+        )
+
+        expect(res.status).toBe(200)
+        expect(prisma.subscription.updateMany).not.toHaveBeenCalledWith(
+            expect.objectContaining({ data: { status: "active" } }),
+        )
+        expect(mockHandlePersonalSubscriptionLoss).toHaveBeenCalledTimes(1)
     })
 
     it("holds a paid invoice for review instead of superseding a live Stripe subscription", async () => {

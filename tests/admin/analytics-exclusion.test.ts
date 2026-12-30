@@ -100,6 +100,16 @@ describe("getAdminDashboardStats admin exclusion", () => {
         expect(result.totalStorage).toBe(BigInt(4096))
     })
 
+    it("counts only orphaned files that a daily cleanup has already missed", async () => {
+        const { getAdminDashboardStats } = await import("@/lib/data/admin/overview")
+        await getAdminDashboardStats()
+
+        const [where] = whereArgs("orphanedFile") as Array<{ createdAt: { lt: Date } }>
+        const ageHours = (Date.now() - where!.createdAt.lt.getTime()) / 3_600_000
+        expect(ageHours).toBeGreaterThan(24)
+        expect(ageHours).toBeLessThan(48)
+    })
+
     it("excludes manual grants from MRR without hiding active entitlements", async () => {
         const subscription = (
             prisma as unknown as {

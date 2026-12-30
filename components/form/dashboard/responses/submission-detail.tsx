@@ -96,7 +96,8 @@ export function SubmissionDetail({
     return (
         <>
             <div className="flex h-full flex-col">
-                <header className="flex items-center justify-between gap-3 border-b border-border/40 px-6 py-4">
+                {/* pr-12 leaves room for the sheet's own Close button. */}
+                <header className="flex items-center justify-between gap-3 border-b border-border/40 py-4 pr-12 pl-6">
                     <div className="min-w-0">
                         <p className="text-[11px] tracking-wider text-muted-foreground uppercase">
                             Response {position.index + 1} of {position.count}

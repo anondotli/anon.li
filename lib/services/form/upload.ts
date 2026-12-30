@@ -2,8 +2,10 @@ import "server-only"
 
 import { PLAN_ENTITLEMENTS } from "@/config/plans"
 import { orgScope, personalScope, type OwnerScope } from "@/lib/auth/ownership"
+import { effectiveStorageLimit } from "@/lib/billing/limits"
 import { plaintextSizeFromEncrypted } from "@/lib/drop/size"
 import { UpgradeRequiredError, ValidationError, suggestedTierFor } from "@/lib/errors"
+import { mimeAllowed } from "@/lib/form/file-types"
 import { FormSchemaDoc, type FormField } from "@/lib/form/schema"
 import { prisma } from "@/lib/prisma"
 import { DropService } from "@/lib/services/drop/service"
@@ -42,19 +44,6 @@ function assertSubscribedFormOwner(organizationId: string | null, subscribed: bo
         scope: "form_file_uploads",
         currentTier: "free",
         suggestedTier: "pro",
-    })
-}
-
-function mimeAllowed(mimeType: string, accepted?: string[]): boolean {
-    if (!accepted || accepted.length === 0) return true
-    return accepted.some((pattern) => {
-        const normalized = pattern.trim().toLowerCase()
-        const mime = mimeType.toLowerCase()
-        if (!normalized) return false
-        if (normalized.endsWith("/*")) {
-            return mime.startsWith(`${normalized.slice(0, -1)}`)
-        }
-        return mime === normalized
     })
 }
 
@@ -270,7 +259,12 @@ export async function validateFormDropFile(formId: string, input: FileUploadInpu
 export async function getFormUploadQuotaOverride(formId: string): Promise<FormUploadQuotaOverride> {
     const form = await prisma.form.findUnique({
         where: { id: formId },
-        select: { userId: true, organizationId: true, maxFileSizeOverride: true },
+        select: {
+            userId: true,
+            organizationId: true,
+            maxFileSizeOverride: true,
+            user: { select: { storageLimit: true } },
+        },
     })
     if (!form) throw new ValidationError("Form not found")
 
@@ -288,7 +282,11 @@ export async function getFormUploadQuotaOverride(formId: string): Promise<FormUp
         })
     }
 
-    const dropStorageLimit = PLAN_ENTITLEMENTS.drop[tiers.drop].bandwidth
+    const planStorageLimit = PLAN_ENTITLEMENTS.drop[tiers.drop].bandwidth
+    // Staff storage grants belong to a person, so they never raise a team's limit.
+    const dropStorageLimit = form.organizationId
+        ? planStorageLimit
+        : effectiveStorageLimit(planStorageLimit, form.user?.storageLimit)
     return {
         maxFileSize: cap,
         storageLimit: BigInt(Math.max(dropStorageLimit, cap)),
@@ -380,7 +378,7 @@ export async function revokeFormStagingUpload(formId: string, rawToken: string):
             formSubmission: { select: { id: true } },
         },
     })
-    // Anything unexpected is left to the hourly staging cleanup, which reaps
+    // Anything unexpected is left to the daily staging cleanup, which reaps
     // drops still marked with formStagingId once no live token covers them.
     if (!drop || drop.deletedAt || drop.formSubmission || drop.formStagingId !== formId || !drop.userId) {
         return token.dropId

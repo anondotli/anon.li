@@ -29,6 +29,7 @@ import { env } from "@/lib/env"
 import { isRateLimitOutage, rateLimit } from "@/lib/infra/rate-limit"
 import { MCP_OAUTH_SCOPES, getMcpIssuer, getMcpResource } from "@/lib/mcp/oauth-metadata"
 import {
+    assertInvitationPending,
     assertInvitationSeatAvailable,
     prepareOrganizationDeletion,
     revokeRemovedMemberAccess,
@@ -66,8 +67,8 @@ function normalizeAuthEmail(value: unknown): string | null {
 
 /**
  * Build a stable, opaque limiter key from sensitive auth input. The normalized
- * email or actor id must influence the bucket, but must never appear in Redis
- * errors or logs (rate-limit.ts logs identifiers when Upstash is unavailable).
+ * email or actor id must influence the bucket, but must never appear in a Redis
+ * key or in an error that quotes one.
  */
 function authRateLimitIdentifier(kind: "actor" | "target", value: string): string {
     const secret = env.AUTH_SECRET
@@ -318,10 +319,19 @@ export const auth = betterAuth({
                         team_id: organization.id,
                     })
                 },
+                // Runs for the creator of a new team, not for an accepted invitation.
                 afterAddMember: async ({ member, organization }) => {
                     const actorId = (await resolveActorId()) ?? member.userId
                     recordMemberAdded({
                         actorId,
+                        targetUserId: member.userId,
+                        organizationId: organization.id,
+                        role: member.role,
+                    })
+                },
+                afterAcceptInvitation: async ({ member, organization }) => {
+                    recordMemberAdded({
+                        actorId: member.userId,
                         targetUserId: member.userId,
                         organizationId: organization.id,
                         role: member.role,
@@ -372,6 +382,9 @@ export const auth = betterAuth({
                         email: invitation.email,
                         role: invitation.role,
                     })
+                },
+                beforeCancelInvitation: async ({ invitation }) => {
+                    assertInvitationPending(invitation)
                 },
                 beforeDeleteOrganization: async ({ organization }) => {
                     // Cancel the team's Stripe subscription first (the delete fails
@@ -428,8 +441,18 @@ export const auth = betterAuth({
         },
         session: {
             create: {
-                before: async (session) => {
+                before: async (session, context) => {
                     if (await hasDeletionRequest(session.userId)) {
+                        // This endpoint is opened from an email and doesn't turn
+                        // hook errors into a redirect, so it would show raw JSON.
+                        if (context?.path === "/magic-link/verify") {
+                            throw context.redirect(
+                                new URL(
+                                    "/login?error=ACCOUNT_DELETION_PENDING",
+                                    publicEnv.NEXT_PUBLIC_APP_URL,
+                                ).toString(),
+                            )
+                        }
                         throw APIError.from("FORBIDDEN", {
                             message: ACCOUNT_DELETION_PENDING_MESSAGE,
                             code: "ACCOUNT_DELETION_PENDING",
@@ -608,6 +631,19 @@ export const auth = betterAuth({
                 if (actor) attempts.push(["orgInvite", actor])
                 if (target) attempts.push(["orgInvite", target])
                 await enforce(attempts, "ORG_INVITE_RATE_LIMITED")
+                return
+            }
+
+            // Keyed by account only: colleagues behind one office IP must not
+            // share the budget.
+            if (ctx.path === "/organization/create") {
+                const session = await resolveSession()
+                if (session?.user.id) {
+                    await enforce(
+                        [["orgCreate", authRateLimitIdentifier("actor", session.user.id)]],
+                        "ORG_CREATE_RATE_LIMITED",
+                    )
+                }
                 return
             }
 

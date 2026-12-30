@@ -6,6 +6,124 @@ Dates are UTC.
 
 ## Unreleased
 
+### Changed: owner keys of team Drops need `org_key_generation`
+
+- For a team drop, `owner_key` in `POST /drop`, and `POST /vault/drop-keys`, now require
+  `org_key_generation`: the generation of the team key the Drop key is wrapped to. Without it the
+  request answers `400 VALIDATION_ERROR` and stores nothing. Such keys used to be accepted even when
+  they were wrapped to a personal vault, and then nobody in the team could open the drop. A team
+  drop without an `owner_key` can still be created.
+- If it isn't the team's current generation, or the team key changes during the request, the answer
+  is `409 ORG_KEY_GENERATION_MISMATCH`. Sending the field for a personal drop is `409 CONFLICT`.
+
+### Changed: who can replace a team Drop's stored key
+
+- `POST /vault/drop-keys` with a team API key answers `403 FORBIDDEN` for a drop that already has a
+  key, unless the API key's creator also created the drop.
+
+### Changed: outdated team keys in `POST /form`
+
+- A team form whose `org_key_generation` is no longer current now gets `409 ORG_KEY_GENERATION_MISMATCH`
+  instead of `400 VALIDATION_ERROR`, like Drops and aliases. Wrap the key again and retry.
+
+### Changed: aliases a previous owner left on a custom domain
+
+- `POST /alias` on a custom domain you have verified replaces an alias that a previous owner of the
+  domain left behind. It used to answer `409 CONFLICT`. An alias taken down for abuse is not replaced.
+
+### Fixed: drops that reached their download limit
+
+- `GET /drop/:id`, `POST /drop/:id/download` and `GET /drop/:id/file/:fileId` answer
+  `410 DOWNLOAD_LIMIT_REACHED`, as documented, once a drop has no downloads left. They used to answer
+  `404 NOT_FOUND`. The drop is deleted within two days, and then the answer is `404`.
+
+### Added: `notified` for new Drop recipients
+
+- `POST /drop/:id/recipients` returns `notified` for each added recipient: whether the share email was
+  sent. It is `false` when `notify` wasn't set.
+
+### Changed: limits on emailing Drop recipients
+
+- With `notify`, `POST /drop/:id/recipients` is refused, and adds nobody, when the drop can't be
+  downloaded: `404 NOT_FOUND`, `409 DROP_NOT_READY`, `403 DROP_DISABLED`, `410 DROP_EXPIRED`,
+  `410 DOWNLOAD_LIMIT_REACHED` or `410 TAKEN_DOWN`. Requests that send email are also limited to 20
+  per hour per account (`429 RATE_LIMITED`).
+
+### Changed: deleted `anon.li` addresses stay reserved
+
+- An address on `anon.li` that was deleted can only be created again by the account or team that
+  deleted it. For anyone else, `POST /alias` answers `409 CONFLICT`. Addresses deleted before this
+  change are not covered.
+
+### Changed: aliases disabled for abuse can't be deleted
+
+- `DELETE /alias/:id` and the MCP tool `delete_alias` answer `403 FORBIDDEN` for an alias that an
+  administrator took down.
+
+### Changed: `alias_count` includes secondary recipients
+
+- A recipient's `alias_count` counts every alias that forwards to it, not only those where it is the
+  primary recipient. `DELETE /recipient/:id` answers `400 VALIDATION_ERROR` while any alias still
+  forwards to it, as documented.
+
+### Changed: undelivered verification emails are a 503
+
+- Adding a recipient, or resending its verification email, answers `503 SERVICE_UNAVAILABLE` instead
+  of `400 VALIDATION_ERROR` when the email can't be sent.
+
+### Changed: deleting a form closes it immediately
+
+- `DELETE /form/:id` closes the form before removing its attachments, so no submission can arrive
+  while it is being deleted. `include_deleted=true` on `GET /form` returns a deleted form only while
+  its deletion is still finishing.
+
+### Changed: MCP describes disabled aliases correctly
+
+- `toggle_alias` now says that `active: false` rejects incoming mail and that senders get a bounce. It
+  used to say the mail was silently discarded. The behavior is unchanged.
+
+### Fixed: creating an alias before the first dashboard visit
+
+- `POST /alias` and `create_alias` without a recipient forward to the account's own verified address
+  when the account has no default recipient yet. They used to answer `400 VALIDATION_ERROR` until the
+  dashboard had been opened once.
+- An unverified default recipient is no longer used for a new alias. Mail to that alias would have
+  been rejected.
+
+### Fixed: a failed DNS lookup no longer un-verifies a domain
+
+- `POST /domain/:id/verify` answers `503 DNS_LOOKUP_FAILED` and changes nothing when a DNS lookup
+  times out or the resolver fails. Missing records still un-verify the domain, and its owner now gets
+  an email about it.
+
+### Fixed: simultaneous requests no longer fail with 500
+
+- Creating aliases, domains or recipients at the same time is retried on the server. If the conflict
+  persists, the answer is `503 SERVICE_UNAVAILABLE`. When two requests create the same address, the
+  second gets `409 CONFLICT`.
+
+### Fixed: cancelled uploads no longer block new ones
+
+- `POST /drop/:id/file` no longer counts unfinished drops without files toward the limit of 10
+  unfinished drops (`429 RATE_LIMITED`). A cancelled upload leaves such a drop behind, and a team API
+  key cannot delete it.
+
+### Fixed: file declarations with one chunk
+
+- `POST /drop/:id/file` answers `400 VALIDATION_ERROR` instead of `500` when `size` doesn't fit
+  `chunk_size` for a single-chunk file, or when a part would be larger than 5 GiB.
+
+### Fixed: form attachment uploads can't be blocked by unverified requests
+
+- `POST /form/:id/upload-token` counts a request against the form's shared hourly limit only after its
+  body is valid and the Turnstile challenge has passed. A form accepts up to 50 uploads in progress at
+  once (previously 10).
+
+### Fixed: rate limits during a Redis timeout
+
+- Rate limits that refuse requests while the limiter is unavailable also answer `503` when it doesn't
+  respond in time. Such requests used to be let through.
+
 ### Added: encrypted subjects for PGP recipients
 
 - Recipients have a new `pgp_encrypt_subject` field (default `false`), returned by every recipient
@@ -31,7 +149,7 @@ Dates are UTC.
 
 The v1 API now follows one contract, documented under
 [Conventions](https://anon.li/docs/api#conventions). Clients built against the earlier shapes,
-including older releases of the anon.li CLI and browser extension, need updating.
+including the anon.li CLI up to 1.1.0 and the browser extension up to 2.0.0, need updating.
 
 **Every endpoint**
 

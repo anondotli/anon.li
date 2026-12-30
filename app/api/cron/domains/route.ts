@@ -2,7 +2,6 @@ import { cronRoute } from "@/lib/infra/cron-route"
 import { handleDomainsCron } from "@/lib/services/cron/domains"
 
 export const dynamic = "force-dynamic"
-export const maxDuration = 300
 
 const handler = cronRoute({
     scope: "domains",

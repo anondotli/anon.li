@@ -26,13 +26,12 @@ import {
     withMcpAuthChallenge,
     withMcpCors,
 } from "@/lib/mcp/http"
-import { MCP_OAUTH_SCOPES, getMcpIssuer, getMcpJwksUrl, getMcpResource } from "@/lib/mcp/oauth-metadata"
+import { MCP_OAUTH_SCOPES, getMcpIssuer, getMcpResource } from "@/lib/mcp/oauth-metadata"
 import { registerAllTools } from "@/lib/mcp/register"
 import { MCP_SERVER_CAPABILITIES, MCP_SERVER_INFO, MCP_SERVER_INSTRUCTIONS } from "@/lib/mcp/server-card"
 import type { McpSession } from "@/lib/mcp/types"
 
 export const dynamic = "force-dynamic"
-export const maxDuration = 60
 
 const logger = createLogger("MCP")
 
@@ -168,7 +167,6 @@ const handler = requireMcpAuth(
         // Tokens must be audience-bound to this endpoint and issued by our origin.
         resource: getMcpResource(),
         issuer: getMcpIssuer(),
-        jwksUrl: getMcpJwksUrl(),
         challengeScopes: [...MCP_OAUTH_SCOPES],
     },
 )

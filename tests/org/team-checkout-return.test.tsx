@@ -16,11 +16,8 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/analytics/events", () => ({ analytics: { checkoutCompleted: mocks.checkoutCompleted } }))
 vi.mock("sonner", () => ({ toast: mocks.toast }))
 
-import {
-    TEAM_CHECKOUT_MAX_POLLS,
-    TEAM_CHECKOUT_POLL_INTERVAL_MS,
-    TeamCheckoutReturn,
-} from "@/components/dashboard/team/team-checkout-return"
+import { TeamCheckoutReturn } from "@/components/dashboard/team/team-checkout-return"
+import { CHECKOUT_MAX_POLLS, CHECKOUT_POLL_INTERVAL_MS } from "@/hooks/use-checkout-return"
 
 describe("TeamCheckoutReturn", () => {
     beforeEach(() => {
@@ -61,7 +58,7 @@ describe("TeamCheckoutReturn", () => {
         expect(mocks.toast.success).not.toHaveBeenCalled()
 
         act(() => {
-            vi.advanceTimersByTime(TEAM_CHECKOUT_POLL_INTERVAL_MS * 2)
+            vi.advanceTimersByTime(CHECKOUT_POLL_INTERVAL_MS * 2)
         })
         expect(mocks.refresh).toHaveBeenCalledTimes(2)
 
@@ -70,7 +67,7 @@ describe("TeamCheckoutReturn", () => {
         expect(mocks.toast.success).toHaveBeenCalledOnce()
 
         act(() => {
-            vi.advanceTimersByTime(TEAM_CHECKOUT_POLL_INTERVAL_MS * 3)
+            vi.advanceTimersByTime(CHECKOUT_POLL_INTERVAL_MS * 3)
         })
         expect(mocks.refresh).toHaveBeenCalledTimes(2)
     })
@@ -80,10 +77,10 @@ describe("TeamCheckoutReturn", () => {
         render(<TeamCheckoutReturn subscribed={false} />)
 
         act(() => {
-            vi.advanceTimersByTime(TEAM_CHECKOUT_POLL_INTERVAL_MS * (TEAM_CHECKOUT_MAX_POLLS + 1))
+            vi.advanceTimersByTime(CHECKOUT_POLL_INTERVAL_MS * (CHECKOUT_MAX_POLLS + 1))
         })
 
-        expect(mocks.refresh).toHaveBeenCalledTimes(TEAM_CHECKOUT_MAX_POLLS)
+        expect(mocks.refresh).toHaveBeenCalledTimes(CHECKOUT_MAX_POLLS)
         expect(mocks.toast.info).toHaveBeenCalledOnce()
         expect(screen.queryByRole("status")).toBeNull()
     })

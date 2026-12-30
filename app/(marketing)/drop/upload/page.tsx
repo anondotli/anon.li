@@ -157,7 +157,7 @@ const FAQ = [
     },
     {
         q: "Do you log IP addresses or track uploads?",
-        a: "We apply ephemeral per-IP rate limits (short-TTL Redis windows) to prevent abuse, but we do not associate IPs with uploaded drops or keep persistent upload logs. Guest drops have no user record at all.",
+        a: "We don't store the uploader's IP address, and guest drops have no user record at all. Rate limits use your IP address for a short time to prevent abuse. Each download is logged with the time, the browser, and a one-way hash of the visitor's IP address, never the address itself. That log is deleted with the drop.",
     },
 ]
 
@@ -241,12 +241,12 @@ export default async function UploadCompatibilityPage() {
                             <GuestUploader />
                         </div>
 
-                        <p className="pt-2 text-xs text-muted-foreground/80">
-                            Need more than {FILE_SIZE_LABEL} or longer retention?{" "}
+                        <p className="pt-2 text-xs text-muted-foreground">
+                            Need more than {FILE_SIZE_LABEL}?{" "}
                             <Link href="/register" className="font-medium text-primary hover:underline">
                                 Create a free account
                             </Link>{" "}
-                            for 5 GB files and {PLAN_ENTITLEMENTS.drop.free.maxExpiryDays}-day expiry.
+                            for files up to 5 GB and a dashboard of your drops.
                         </p>
 
                         <div className="pt-10">
@@ -351,7 +351,7 @@ export default async function UploadCompatibilityPage() {
 
             {/* CTA */}
             <CtaBanner
-                title="Want larger files and longer retention?"
+                title="Want larger files and a dashboard?"
                 description={
                     <>
                         Free accounts get 5 GB uploads, {PLAN_ENTITLEMENTS.drop.free.maxExpiryDays}-day expiry, email

@@ -47,23 +47,23 @@ export function ApiKeyList({ apiKeys }: ApiKeyListProps) {
             {apiKeys.map((key) => (
                 <div
                     key={key.id}
-                    className="flex items-center justify-between rounded-xl border border-border/50 bg-secondary/10 p-4"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-border/50 bg-secondary/10 p-4"
                 >
-                    <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                            <p className="font-medium">{key.label || "Untitled Key"}</p>
+                    <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-medium wrap-anywhere">{key.label || "Untitled Key"}</p>
                             {key.expiresAt && new Date(key.expiresAt) < new Date() && (
                                 <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-xs font-medium text-destructive">
                                     Expired
                                 </span>
                             )}
                             {key.expiresAt && new Date(key.expiresAt) >= new Date() && (
-                                <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                                <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-xs font-medium text-warning">
                                     Expires {formatRelativeTime(key.expiresAt)}
                                 </span>
                             )}
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                             <span>Created {formatRelativeTime(key.createdAt)}</span>
                             <span>•</span>
                             <span className="font-mono">{key.keyPrefix}...</span>
@@ -79,7 +79,7 @@ export function ApiKeyList({ apiKeys }: ApiKeyListProps) {
                         variant="ghost"
                         size="icon"
                         aria-label="Delete API key"
-                        className="text-muted-foreground hover:text-destructive"
+                        className="shrink-0 text-muted-foreground hover:text-destructive"
                         onClick={() => handleDelete(key.id)}
                         disabled={deletingId === key.id}
                     >

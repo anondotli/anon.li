@@ -45,7 +45,7 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
                         <p
                             style={{
                                 fontSize: "0.75rem",
-                                color: "#71717a",
+                                color: "#a1a1aa",
                                 fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
                                 marginBottom: "1.5rem",
                             }}

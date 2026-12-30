@@ -109,6 +109,55 @@ describe("storage configuration", () => {
         expect(() => buildMultipartUploadParts(100, 50 * 1024 * 1024, 2)).toThrow("Invalid multipart upload shape")
     })
 
+    it("fails a request that R2 does not answer in time", async () => {
+        const handlerOptions = vi.fn()
+        vi.doMock("@smithy/node-http-handler", async (importOriginal) => {
+            const original = await importOriginal<typeof import("@smithy/node-http-handler")>()
+            return {
+                ...original,
+                NodeHttpHandler: class extends original.NodeHttpHandler {
+                    constructor(options: ConstructorParameters<typeof original.NodeHttpHandler>[0]) {
+                        super(options)
+                        handlerOptions(options)
+                    }
+                },
+            }
+        })
+        try {
+            const { S3Client } = await import("@aws-sdk/client-s3")
+            vi.spyOn(S3Client.prototype, "send").mockResolvedValue({ $metadata: {} } as never)
+            const { deleteObject } = await import("@/lib/infra/storage")
+            await deleteObject("drop/file-123")
+        } finally {
+            vi.doUnmock("@smithy/node-http-handler")
+        }
+
+        // Without throwOnRequestTimeout the SDK only logs a warning.
+        expect(handlerOptions).toHaveBeenCalledWith(
+            expect.objectContaining({ requestTimeout: 30_000, throwOnRequestTimeout: true }),
+        )
+    })
+
+    it("keeps finishing an upload within its database transaction, without cutting off a slow success", async () => {
+        const { S3Client } = await import("@aws-sdk/client-s3")
+        const send = vi
+            .spyOn(S3Client.prototype, "send")
+            .mockResolvedValue({ $metadata: {}, ContentLength: 1 } as never)
+        const timeout = vi.spyOn(AbortSignal, "timeout")
+        const { completeMultipartUpload, getObjectMetadata } = await import("@/lib/infra/storage")
+
+        await completeMultipartUpload("drop/file-123", "upload-123", [{ PartNumber: 1, ETag: "etag-1" }])
+        await getObjectMetadata("drop/file-123")
+
+        const [completeLimit, metadataLimit] = timeout.mock.calls.map(([ms]) => ms)
+        // One attempt may use the whole limit, so the SDK does not give up at 30s and ask again.
+        expect(send.mock.calls[0]?.[1]).toEqual({ requestTimeout: completeLimit, abortSignal: expect.any(AbortSignal) })
+        expect(send.mock.calls[1]?.[1]).toEqual({ abortSignal: expect.any(AbortSignal) })
+        expect(completeLimit).toBeGreaterThan(30_000)
+        // The finalization transaction is rolled back after 120 seconds.
+        expect(completeLimit! + metadataLimit!).toBeLessThan(120_000)
+    })
+
     it("returns null only when R2 responds that the object was not found", async () => {
         const { S3Client } = await import("@aws-sdk/client-s3")
         const notFound = Object.assign(new Error("Not Found"), {

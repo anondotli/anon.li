@@ -68,13 +68,10 @@ function createDrop(overrides: Partial<DropData>): DropData {
         maxDownloads: null,
         expiresAt: null,
         customKey: false,
-        hideBranding: false,
         disabled: false,
         takenDown: false,
         takedownReason: null,
-        uploadComplete: true,
         restrictToRecipients: false,
-        createdAt: "2026-04-15T00:00:00.000Z",
         files: [
             {
                 id: "file-default",
@@ -84,8 +81,6 @@ function createDrop(overrides: Partial<DropData>): DropData {
                 iv: "ponmlkjihgfedcba",
             },
         ],
-        fileCount: 1,
-        totalSize: "128",
         ...overrides,
     }
 }
@@ -147,7 +142,6 @@ describe("DropList", () => {
                     iv: "ponmlkjihgfedcba",
                 },
             ],
-            totalSize: "256",
         })
 
         const { DropList } = await import("@/components/drop/drop-list")
@@ -224,6 +218,56 @@ describe("DropList", () => {
         expect(await screen.findByText("good.txt")).toBeTruthy()
     })
 
+    it("says the details failed to load when the key request fails", async () => {
+        fetchWrappedDropKeys.mockRejectedValueOnce(new Error("Too many attempts"))
+        const { toast } = await import("sonner")
+
+        const { DropList } = await import("@/components/drop/drop-list")
+        render(<DropList initialDrops={[createDrop({ id: "drop-link" })]} storage={storage} />)
+
+        await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Failed to load some drop details"))
+    })
+
+    it("offers another try when the key request fails", async () => {
+        fetchWrappedDropKeys.mockRejectedValueOnce(new Error("Too many attempts")).mockResolvedValue([])
+
+        const { DropList } = await import("@/components/drop/drop-list")
+        render(<DropList initialDrops={[createDrop({ id: "drop-link", customKey: true })]} storage={storage} />)
+
+        fireEvent.click(await screen.findByRole("button", { name: "Try again" }))
+
+        await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Try again" })).toBeNull())
+        expect(fetchWrappedDropKeys).toHaveBeenCalledTimes(2)
+    })
+
+    it("reports a link toggle that never reached the server", async () => {
+        fetchWrappedDropKeys.mockResolvedValue([])
+        const { toggleDropAction } = await import("@/actions/drop")
+        vi.mocked(toggleDropAction).mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        const { toast } = await import("sonner")
+
+        const { DropList } = await import("@/components/drop/drop-list")
+        render(<DropList initialDrops={[createDrop({})]} storage={storage} />)
+        fireEvent.click(await screen.findByLabelText("Disable Link"))
+
+        await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't reach the server. Please try again."))
+        expect(screen.getByLabelText("Disable Link")).toBeTruthy()
+    })
+
+    it("tells the owner why a drop was taken down", async () => {
+        fetchWrappedDropKeys.mockResolvedValue([])
+
+        const { DropList } = await import("@/components/drop/drop-list")
+        render(
+            <DropList
+                initialDrops={[createDrop({ takenDown: true, takedownReason: "Reported as malware" })]}
+                storage={storage}
+            />,
+        )
+
+        expect(await screen.findByText("Reason: Reported as malware")).toBeTruthy()
+    })
+
     it("keeps password-protected drops on the password flow and does not reveal the raw key", async () => {
         const origin = window.location.origin
         fetchWrappedDropKeys.mockResolvedValue([
@@ -243,7 +287,6 @@ describe("DropList", () => {
                     iv: "ponmlkjihgfedcba",
                 },
             ],
-            totalSize: "512",
         })
 
         const { DropList } = await import("@/components/drop/drop-list")
@@ -300,7 +343,6 @@ describe("DropList", () => {
                     iv: "ponmlkjihgfedcba",
                 },
             ],
-            totalSize: "64",
         })
 
         const { DropList } = await import("@/components/drop/drop-list")

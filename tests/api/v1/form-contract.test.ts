@@ -15,7 +15,9 @@ import {
     GET as GET_SUBMISSION,
     PATCH as MARK_READ,
 } from "@/app/api/v1/form/submission/[sid]/route"
-import { ForbiddenError, GoneError } from "@/lib/errors"
+import { requireTurnstile } from "@/lib/auth/turnstile"
+import { ForbiddenError, GoneError, ValidationError } from "@/lib/errors"
+import { rateLimit } from "@/lib/infra/rate-limit"
 import { apiRequest, expectData, expectError, expectList, expectSnakeCase, params } from "@/tests/helpers/api"
 
 const h = vi.hoisted(() => ({
@@ -340,6 +342,27 @@ describe("password and attachment flows", () => {
             iv: "I".repeat(16),
             files: [{ fieldId: "q1", size: 10, mimeType: "text/plain" }],
         })
+    })
+
+    it("charges the form's shared upload budget only for requests that passed the challenge", async () => {
+        const open = (body: unknown) =>
+            OPEN_UPLOAD(apiRequest("POST", `/api/v1/form/${FORM_ID}/upload-token`, body), params(form))
+        const upload = {
+            iv: "I".repeat(16),
+            files: [{ field_id: "q1", size: 10, mime_type: "text/plain" }],
+            turnstile_token: "captcha",
+        }
+        const chargedLimits = () => vi.mocked(rateLimit).mock.calls.map(([key]) => key)
+        vi.mocked(rateLimit).mockClear()
+
+        await expectError(await open({}), 400, { code: "VALIDATION_ERROR" })
+        vi.mocked(requireTurnstile).mockRejectedValueOnce(new ValidationError("Bot verification failed"))
+        await expectError(await open(upload), 400, { code: "VALIDATION_ERROR" })
+        expect(chargedLimits()).toEqual(["formSubmit", "formSubmit"])
+
+        h.stageFormUpload.mockResolvedValue({ dropId: "drop-1", uploadToken: "T".repeat(43), expiresAt: null })
+        await expectData(await open(upload), 201)
+        expect(chargedLimits()).toEqual(["formSubmit", "formSubmit", "formSubmit", "formUploadTarget"])
     })
 
     it("revokes an upload with its token, answering with the staging drop's id", async () => {

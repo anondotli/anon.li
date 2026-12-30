@@ -36,6 +36,7 @@ vi.mock("@/lib/auth/server", () => ({
 
 vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit,
+    isRateLimitOutage: (limited: Response) => limited.status === 503,
 }))
 
 vi.mock("next/headers", () => ({
@@ -93,7 +94,6 @@ function createCookieStore(cookieValue?: string) {
             }
             return undefined
         }),
-        delete: vi.fn(),
     }
 }
 
@@ -204,6 +204,21 @@ describe("verifyTwoFactorLogin", () => {
         })
     })
 
+    it("doesn't blame the user when the rate limiter itself is down", async () => {
+        getSession.mockResolvedValue({
+            session: { id: "session-1", token: "existing-session-token" },
+            user: { id: "user-1", twoFactorEnabled: true },
+        })
+        rateLimit.mockResolvedValue(new Response(null, { status: 503 }))
+
+        const { verifyTwoFactorLogin } = await import("@/actions/two-factor")
+
+        await expect(verifyTwoFactorLogin("123456", "totp")).resolves.toEqual({
+            error: "Verification is temporarily unavailable. Please try again shortly.",
+        })
+        expect(verifyTOTP).not.toHaveBeenCalled()
+    })
+
     it("rejects existing sessions when 2FA is no longer enabled", async () => {
         getSession.mockResolvedValue({
             session: { id: "session-1", token: "existing-session-token" },
@@ -280,6 +295,20 @@ describe("2FA management actions", () => {
         expect(twoFactorInitiateSetup).not.toHaveBeenCalled()
         expect(twoFactorDisable).not.toHaveBeenCalled()
         expect(twoFactorRegenerate).not.toHaveBeenCalled()
+    })
+
+    it.each([
+        [429, "Too many verification attempts. Please wait 15 minutes and try again."],
+        [503, "Verification is temporarily unavailable. Please try again shortly."],
+    ])("explains a %i from the rate limiter and checks no code", async (status, error) => {
+        rateLimit.mockResolvedValue(new Response(null, { status }))
+        const actions = await import("@/actions/two-factor")
+
+        await expect(actions.verifyAndEnableTwoFactor("123456")).resolves.toEqual({ error })
+        await expect(actions.disableTwoFactor("123456")).resolves.toEqual({ error })
+        await expect(actions.regenerateBackupCodes("123456")).resolves.toEqual({ error })
+        expect(rateLimit).toHaveBeenCalledWith("twoFactorVerify", "user_1")
+        expect(verifyTOTP).not.toHaveBeenCalled()
     })
 
     it("disables 2FA with a backup code when the input isn't a 6-digit TOTP", async () => {

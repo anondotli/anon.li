@@ -28,8 +28,8 @@ export default async function AcceptInvitationPage({ params }: PageProps) {
     }
 
     return (
-        <div className="container flex min-h-screen items-center justify-center py-12">
+        <main id="main-content" className="container flex min-h-screen items-center justify-center py-12">
             <AcceptInvitationClient invitationId={id} />
-        </div>
+        </main>
     )
 }

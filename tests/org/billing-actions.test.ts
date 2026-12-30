@@ -79,6 +79,18 @@ describe("updateOrgSeats", () => {
         )
     })
 
+    it("does not change seats while a payment is outstanding", async () => {
+        setSession("owner")
+        prisma.member.count.mockResolvedValue(1)
+        prisma.subscription.findFirst.mockResolvedValue(null)
+
+        const result = await updateOrgSeats({ seats: 5 })
+
+        expect(result.error).toBeTruthy()
+        expect(prisma.subscription.findFirst.mock.calls[0]![0].where.status).toEqual({ in: ["active", "trialing"] })
+        expect(stripe.subscriptions.update).not.toHaveBeenCalled()
+    })
+
     it("rejects reducing seats below the current member count", async () => {
         setSession("owner")
         prisma.member.count.mockResolvedValue(5)
@@ -133,6 +145,33 @@ describe("createOrgPortalSession", () => {
 
         expect(stripe.billingPortal.sessions.create).toHaveBeenCalledWith(expect.objectContaining({ customer: "cus1" }))
         expect(redirect).toHaveBeenCalledWith("https://portal.example/x")
+    })
+
+    it("also opens the portal for a team whose last payment failed", async () => {
+        setSession("owner")
+        prisma.subscription.findFirst.mockResolvedValue({ providerCustomerId: "cus1" })
+        stripe.billingPortal.sessions.create.mockResolvedValue({ url: "https://portal.example/x" })
+
+        await createOrgPortalSession()
+
+        expect(prisma.subscription.findFirst).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: {
+                    organizationId: "org1",
+                    provider: "stripe",
+                    providerCustomerId: { not: null },
+                    OR: [
+                        { status: { in: ["active", "trialing"] } },
+                        {
+                            provider: "stripe",
+                            status: "past_due",
+                            lossNotifiedAt: null,
+                            updatedAt: { gt: expect.any(Date) },
+                        },
+                    ],
+                },
+            }),
+        )
     })
 
     it("errors (no redirect) when the org has no active subscription", async () => {

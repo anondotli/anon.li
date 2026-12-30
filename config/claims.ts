@@ -14,7 +14,7 @@
 
 export type ClaimClass = "verified_in_repo" | "depends_on_external_infra" | "marketing_only"
 
-export type ClaimCategory = "cryptography" | "email" | "infrastructure" | "access_control" | "positioning"
+type ClaimCategory = "cryptography" | "email" | "infrastructure" | "access_control" | "positioning"
 
 export interface Claim {
     id: string
@@ -107,11 +107,11 @@ export const CLAIMS: Claim[] = [
     },
     {
         id: "drop_webcrypto",
-        statement: "Web Crypto API for all browser-side cryptography",
+        statement: "Web Crypto API for AES-256-GCM encryption",
         class: "verified_in_repo",
         category: "cryptography",
         verificationPath: "lib/crypto/service.client.ts",
-        lastVerified: "2026-04-05",
+        lastVerified: "2026-12-26",
         appliesTo: ["drop"],
     },
 
@@ -170,8 +170,8 @@ export const CLAIMS: Claim[] = [
         shortLabel: "Tracking Removal",
         class: "depends_on_external_infra",
         category: "email",
-        lastVerified: "2026-04-04",
-        sourceUrl: "https://github.com/anondotli/mx/blob/main/plugins/data.tracking_remove.js",
+        lastVerified: "2026-12-26",
+        sourceUrl: "https://github.com/anondotli/mx/blob/main/lib/tracking-remove.js",
         caveats: [
             "Targets known tracking domains, 1x1 pixels, and common URL parameters",
             "Not a guarantee against every possible tracker or remote-image technique",
@@ -203,8 +203,8 @@ export const CLAIMS: Claim[] = [
         class: "depends_on_external_infra",
         category: "infrastructure",
         lastVerified: "2026-04-05",
-        sourceUrl: "https://github.com/anondotli/anon.li/blob/main/content/docs/security.mdx",
-        caveats: ["Log retention is configured at the infrastructure level, not in this codebase"],
+        sourceUrl: "https://github.com/anondotli/anon.li/blob/main/deploy/vps/journald-retention.conf",
+        caveats: ["Enforced by the server's log settings, which must also cover the mail server's logs"],
         appliesTo: ["both"],
     },
 
@@ -283,23 +283,12 @@ export function getClaimsByClass(cls: ClaimClass): Claim[] {
     return CLAIMS.filter((c) => c.class === cls)
 }
 
-export function getClaimsByCategory(category: ClaimCategory): Claim[] {
-    return CLAIMS.filter((c) => c.category === category)
-}
-
 export function getClaimById(id: string): Claim | undefined {
     return CLAIMS.find((c) => c.id === id)
 }
 
 export function getClaimsByIds(ids: readonly string[]): Claim[] {
     return ids.map((id) => getClaimById(id)).filter((claim): claim is Claim => Boolean(claim))
-}
-
-export function getVerificationSummary() {
-    const verified = CLAIMS.filter((c) => c.class === "verified_in_repo").length
-    const external = CLAIMS.filter((c) => c.class === "depends_on_external_infra").length
-    const marketing = CLAIMS.filter((c) => c.class === "marketing_only").length
-    return { verified, external, marketing, total: CLAIMS.length }
 }
 
 /**

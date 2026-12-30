@@ -50,7 +50,7 @@ export default function ExtensionPage() {
                     subtitle="Manage aliases and drops directly from any website. One-click alias generation, drop management, and more."
                 >
                     <BrowserBadges />
-                    <div className="flex flex-wrap justify-center gap-x-12 gap-y-6 pt-12 text-xs font-medium tracking-widest text-muted-foreground/80 uppercase">
+                    <div className="flex flex-wrap justify-center gap-x-12 gap-y-6 pt-12 text-xs font-medium tracking-widest text-muted-foreground uppercase">
                         <div className="flex items-center gap-3">
                             <CheckCircle2 className="h-4 w-4 text-primary" />
                             <span>Firefox + Chrome install</span>

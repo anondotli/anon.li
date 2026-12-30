@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils"
 
 import type { FieldAccessibilityProps, FieldPresentation } from "./types"
 
-
 interface RatingHandle {
     focus: () => void
 }
@@ -48,10 +47,7 @@ export const RatingField = forwardRef<RatingHandle, Props>(function RatingField(
     return (
         <div ref={containerRef} tabIndex={-1} className="space-y-3 outline-none">
             <div
-                className={cn(
-                    "flex flex-wrap gap-2",
-                    spotlight && "gap-2.5",
-                )}
+                className={cn("flex flex-wrap gap-2", spotlight && "gap-2.5")}
                 role="radiogroup"
                 aria-label={field.label}
                 aria-invalid={invalid || undefined}
@@ -69,7 +65,7 @@ export const RatingField = forwardRef<RatingHandle, Props>(function RatingField(
                             disabled={disabled}
                             onClick={() => pick(n)}
                             className={cn(
-                                "rounded-lg p-1.5 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40 disabled:opacity-50",
+                                "rounded-lg p-1.5 transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-foreground/40 focus-visible:outline-none disabled:opacity-50",
                             )}
                         >
                             <Star

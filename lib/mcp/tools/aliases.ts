@@ -226,11 +226,11 @@ export function registerAliasTools(server: McpServer, session: McpSession) {
         {
             title: "Set alias active state",
             description:
-                "Set whether an alias forwards mail: `active: true` forwards, `active: false` silently discards incoming mail. Sets the given state (it does not flip), so repeating a call is safe. Returns the resulting state. Accepts either the alias ID or the full email address. Re-activating an alias an administrator took down fails with FORBIDDEN.",
+                "Set whether an alias forwards mail: `active: true` forwards, `active: false` rejects incoming mail (senders get a bounce). Sets the given state (it does not flip), so repeating a call is safe. Returns the resulting state. Accepts either the alias ID or the full email address. Re-activating an alias an administrator took down fails with FORBIDDEN.",
             annotations: {
                 title: "Set alias active state",
                 readOnlyHint: false,
-                // Disabling an alias drops its incoming mail.
+                // A disabled alias rejects its incoming mail.
                 destructiveHint: true,
                 idempotentHint: true,
                 openWorldHint: false,
@@ -239,7 +239,9 @@ export function registerAliasTools(server: McpServer, session: McpSession) {
                 id: aliasIdentifier,
                 active: z
                     .boolean()
-                    .describe("Target state: true to forward mail, false to stop forwarding (mail is discarded)"),
+                    .describe(
+                        "Target state: true to forward mail, false to reject incoming mail (senders get a bounce)",
+                    ),
             }),
             outputSchema: z.object({
                 id: z.string(),
@@ -271,7 +273,7 @@ export function registerAliasTools(server: McpServer, session: McpSession) {
         {
             title: "Delete alias",
             description:
-                "Permanently delete an alias. This cannot be undone — future mail to the address is rejected. Accepts either the alias ID or the full email address. This tool is flagged destructive (annotations.destructiveHint): MCP clients request user approval before executing it, and fail the call with 'No approval received' — without contacting this server — if approval is denied or unavailable (e.g. headless sessions). Nothing is deleted in that case; approve the client's permission prompt, or allowlist this tool in the client's permissions for unattended use.",
+                "Permanently delete an alias. This cannot be undone — future mail to the address is rejected. Accepts either the alias ID or the full email address. Deleting an alias an administrator took down fails with FORBIDDEN. This tool is flagged destructive (annotations.destructiveHint): MCP clients request user approval before executing it, and fail the call with 'No approval received' — without contacting this server — if approval is denied or unavailable (e.g. headless sessions). Nothing is deleted in that case; approve the client's permission prompt, or allowlist this tool in the client's permissions for unattended use.",
             annotations: {
                 title: "Delete alias",
                 readOnlyHint: false,

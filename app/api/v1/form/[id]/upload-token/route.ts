@@ -33,12 +33,14 @@ export const POST = withPolicy<RouteParams>(
         const id = parsePathParam((await routeContext.params).id, FormId, "id")
         const perIp = await enforceRateLimit(ctx, "formSubmit", await getClientIp())
         if (perIp) return perIp
-        const perForm = await enforceRateLimit(ctx, "formUploadTarget", id)
-        if (perForm) return perForm
 
         const { turnstileToken, ...request } = await parseJsonBody(ctx.request, uploadTokenSchema)
         await assertFormOpenForUploads(id)
         await requireTurnstile(turnstileToken)
+        // Counted only after the challenge, so bots can't use up the budget
+        // every respondent of this form shares.
+        const perForm = await enforceRateLimit(ctx, "formUploadTarget", id)
+        if (perForm) return perForm
 
         const staged = await stageFormUpload(id, request)
         return apiCreated(

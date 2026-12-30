@@ -15,6 +15,14 @@ interface Alias {
     active: boolean
     /** Set when the alias was disabled by an abuse takedown. */
     takenDown: boolean
+    /** On anon.li itself, where a deleted address stays reserved. */
+    sharedDomain: boolean
+}
+
+function afterDeletion(alias: Alias): string {
+    if (!alias.sharedDomain) return "Whoever controls its domain can create the address again."
+    if (alias.takenDown) return "The address stays reserved, and nobody can create it again."
+    return "The address stays reserved, and only its former owner can create it again."
 }
 
 export function AliasActions({ alias }: { alias: Alias }) {
@@ -100,7 +108,7 @@ export function AliasActions({ alias }: { alias: Alias }) {
                 open={showDeleteDialog}
                 onOpenChange={setShowDeleteDialog}
                 title="Delete Alias"
-                description={`Are you sure you want to delete ${alias.email}? This action cannot be undone and the alias will become available for others to claim.`}
+                description={`Are you sure you want to delete ${alias.email}? This action cannot be undone. ${afterDeletion(alias)}`}
                 confirmLabel="Delete Alias"
                 onConfirm={handleDelete}
                 loading={loading}

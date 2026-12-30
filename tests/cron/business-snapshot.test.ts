@@ -86,6 +86,24 @@ describe("business_snapshot cron", () => {
         expect(postHog.flush).toHaveBeenCalled()
     })
 
+    it("counts manual grants as subscriptions without revenue and leaves admins out", async () => {
+        subscriptionFindMany.mockResolvedValue([
+            { provider: "manual", product: "bundle", tier: "pro", seats: 1, providerPriceId: null },
+            {
+                provider: "stripe",
+                product: "bundle",
+                tier: "plus",
+                seats: 1,
+                providerPriceId: process.env.STRIPE_BUNDLE_PLUS_MONTHLY_PRICE_ID,
+            },
+        ])
+
+        const result = await handleBusinessSnapshotCron()
+
+        expect(result).toMatchObject({ mrrUsd: 6.99, activeSubscriptions: 2 })
+        expect(subscriptionFindMany.mock.calls[0]![0].where).toMatchObject({ NOT: { user: { isAdmin: true } } })
+    })
+
     it("falls back to the monthly list price for unrecognized price ids", async () => {
         subscriptionFindMany.mockResolvedValue([
             // legacy price id not in config → monthly list price (9.99)

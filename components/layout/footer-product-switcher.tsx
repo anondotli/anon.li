@@ -16,6 +16,7 @@ export function FooterProductSwitcher() {
     const config = siteConfig[product]
     const [open, setOpen] = useState(false)
     const dropdownRef = useRef<HTMLDivElement>(null)
+    const triggerRef = useRef<HTMLButtonElement>(null)
 
     useEffect(() => {
         if (!open) return
@@ -24,14 +25,25 @@ export function FooterProductSwitcher() {
                 setOpen(false)
             }
         }
+        function handleKeyDown(e: KeyboardEvent) {
+            if (e.key !== "Escape") return
+            setOpen(false)
+            triggerRef.current?.focus()
+        }
         document.addEventListener("mousedown", handleClick)
-        return () => document.removeEventListener("mousedown", handleClick)
+        document.addEventListener("keydown", handleKeyDown)
+        return () => {
+            document.removeEventListener("mousedown", handleClick)
+            document.removeEventListener("keydown", handleKeyDown)
+        }
     }, [open])
 
     return (
         <div className="relative" ref={dropdownRef}>
             <button
+                ref={triggerRef}
                 type="button"
+                aria-expanded={open}
                 onClick={() => setOpen((v) => !v)}
                 className="inline-flex h-auto cursor-pointer items-center gap-2 bg-transparent p-0 hover:bg-transparent focus:bg-transparent"
             >

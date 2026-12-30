@@ -23,7 +23,6 @@ vi.mock("@/lib/drop/download.client", () => ({
 }))
 
 vi.mock("@/lib/drop/actions.client", () => ({
-    getDrop: vi.fn(),
     recordDownload: vi.fn(),
 }))
 
@@ -116,6 +115,84 @@ describe("useDropDownload", () => {
         expect(window.location.hash).toBe(`#${urlKey}`)
     })
 
+    it("asks for a key only after the fragment turned out to have none", async () => {
+        window.history.replaceState({}, "", "/d/drop-1")
+        const { result } = renderHook(() => useDropDownload({ dropId: "drop-1", initialDrop }))
+
+        expect(result.current.needsKey).toBe(false)
+        await waitFor(() => expect(result.current.needsKey).toBe(true))
+    })
+
+    it("never asks for a key that the link contains", async () => {
+        const needsKey: boolean[] = []
+        const { result } = renderHook(() => {
+            const state = useDropDownload({ dropId: "drop-1", initialDrop })
+            needsKey.push(state.needsKey)
+            return state
+        })
+
+        await waitFor(() => expect(result.current.drop).not.toBeNull())
+        expect(needsKey).not.toContain(true)
+    })
+
+    it("reads a key that is added to the address bar after the page has loaded", async () => {
+        window.history.replaceState({}, "", "/d/drop-1")
+        const { result } = renderHook(() => useDropDownload({ dropId: "drop-1", initialDrop }))
+        await waitFor(() => expect(result.current.needsKey).toBe(true))
+
+        window.history.replaceState({}, "", `/d/drop-1#k=${urlKey}&r=${recipientToken}`)
+        act(() => void window.dispatchEvent(new HashChangeEvent("hashchange")))
+
+        await waitFor(() => expect(result.current.drop?.files[0]?.decryptedName).toBe("report.bin"))
+        expect(result.current.keyString).toBe(urlKey)
+        expect(result.current.recipientToken).toBe(recipientToken)
+    })
+
+    it.each([
+        ["a personal recipient link", `https://anon.li/d/drop-1#k=${urlKey}&r=${recipientToken}`],
+        ["the part of one after the #", `k=${urlKey}&r=${recipientToken}`],
+    ])("takes the key and the access token from %s pasted into the prompt", async (_name, pasted) => {
+        window.history.replaceState({}, "", "/d/drop-1")
+        const { result } = renderHook(() => useDropDownload({ dropId: "drop-1", initialDrop }))
+        await waitFor(() => expect(result.current.needsKey).toBe(true))
+
+        act(() => result.current.setManualKeyInput(pasted))
+        await act(() => result.current.submitManualKey())
+
+        expect(result.current.manualKeyError).toBeNull()
+        expect(result.current.keyString).toBe(urlKey)
+        expect(result.current.recipientToken).toBe(recipientToken)
+    })
+
+    it("keeps the access token the page was opened with when only a key is pasted", async () => {
+        window.history.replaceState({}, "", `/d/drop-1#r=${recipientToken}`)
+        const { result } = renderHook(() => useDropDownload({ dropId: "drop-1", initialDrop }))
+        await waitFor(() => expect(result.current.needsKey).toBe(true))
+
+        act(() => result.current.setManualKeyInput(urlKey))
+        await act(() => result.current.submitManualKey())
+
+        expect(result.current.keyString).toBe(urlKey)
+        expect(result.current.recipientToken).toBe(recipientToken)
+    })
+
+    it("explains a malformed key also after a wrong one", async () => {
+        window.history.replaceState({}, "", "/d/drop-1")
+        mocks.decryptFilename.mockRejectedValue(new Error("wrong key"))
+        const { result } = renderHook(() => useDropDownload({ dropId: "drop-1", initialDrop }))
+        await waitFor(() => expect(result.current.needsKey).toBe(true))
+
+        act(() => result.current.setManualKeyInput(urlKey))
+        await act(() => result.current.submitManualKey())
+        await waitFor(() => expect(result.current.decryptionFailed).toBe(true))
+
+        act(() => result.current.setManualKeyInput("abc"))
+        await act(() => result.current.submitManualKey())
+
+        expect(result.current.decryptionFailed).toBe(false)
+        expect(result.current.manualKeyError).toMatch(/43-character key/)
+    })
+
     it("prepares the destination before requesting download authorization", async () => {
         const calls: string[] = []
         mocks.prepareDestination.mockImplementation(async () => {
@@ -150,7 +227,6 @@ describe("useDropDownload", () => {
             await result.current.downloadFile("file-1")
         })
         expect(mocks.fetchAuthorizedFile).not.toHaveBeenCalled()
-        expect(result.current.error).toBeNull()
 
         mocks.prepareDestination.mockResolvedValueOnce({
             kind: "memory",
@@ -164,7 +240,6 @@ describe("useDropDownload", () => {
             await result.current.downloadFile("file-1")
         })
 
-        expect(result.current.error).toBeNull()
         expect(result.current.downloadError).toBe("Temporary network failure")
         expect(result.current.drop).not.toBeNull()
         expect(mocks.destinationAbort).toHaveBeenCalledOnce()

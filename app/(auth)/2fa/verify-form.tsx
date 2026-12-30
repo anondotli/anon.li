@@ -169,6 +169,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                             onChange={handleCodeChange}
                             disabled={isDisabled}
                             autoFocus
+                            aria-label="6-digit authentication code"
                             className={cn(status === "error" && "animate-shake")}
                         >
                             <InputOTPGroup>
@@ -177,7 +178,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                                     className={cn(
                                         "transition-colors duration-200",
                                         status === "error" && "border-destructive text-destructive",
-                                        status === "success" && "border-green-500 text-green-500",
+                                        status === "success" && "border-success text-success",
                                     )}
                                 />
                                 <InputOTPSlot
@@ -185,7 +186,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                                     className={cn(
                                         "transition-colors duration-200",
                                         status === "error" && "border-destructive text-destructive",
-                                        status === "success" && "border-green-500 text-green-500",
+                                        status === "success" && "border-success text-success",
                                     )}
                                 />
                                 <InputOTPSlot
@@ -193,7 +194,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                                     className={cn(
                                         "transition-colors duration-200",
                                         status === "error" && "border-destructive text-destructive",
-                                        status === "success" && "border-green-500 text-green-500",
+                                        status === "success" && "border-success text-success",
                                     )}
                                 />
                             </InputOTPGroup>
@@ -204,7 +205,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                                     className={cn(
                                         "transition-colors duration-200",
                                         status === "error" && "border-destructive text-destructive",
-                                        status === "success" && "border-green-500 text-green-500",
+                                        status === "success" && "border-success text-success",
                                     )}
                                 />
                                 <InputOTPSlot
@@ -212,7 +213,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                                     className={cn(
                                         "transition-colors duration-200",
                                         status === "error" && "border-destructive text-destructive",
-                                        status === "success" && "border-green-500 text-green-500",
+                                        status === "success" && "border-success text-success",
                                     )}
                                 />
                                 <InputOTPSlot
@@ -220,7 +221,7 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                                     className={cn(
                                         "transition-colors duration-200",
                                         status === "error" && "border-destructive text-destructive",
-                                        status === "success" && "border-green-500 text-green-500",
+                                        status === "success" && "border-success text-success",
                                     )}
                                 />
                             </InputOTPGroup>
@@ -233,12 +234,13 @@ export function TwoFactorVerifyForm({ callbackUrl }: { callbackUrl?: string }) {
                             onChange={handleBackupCodeChange}
                             disabled={isDisabled}
                             placeholder="XXXXX-XXXXXXXXXXX"
+                            aria-label="Backup code"
                             maxLength={17}
                             autoFocus
                             className={cn(
                                 "max-w-[220px] text-center font-mono text-lg tracking-widest",
                                 status === "error" && "animate-shake border-destructive text-destructive",
-                                status === "success" && "border-green-500 text-green-500",
+                                status === "success" && "border-success text-success",
                             )}
                         />
                     )}

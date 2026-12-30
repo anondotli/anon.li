@@ -37,7 +37,7 @@ export function DomainOwnershipStep({ verified, verificationToken }: DomainOwner
                 <div
                     className={cn(
                         "mt-1 rounded-lg p-2",
-                        verified ? "bg-green-500/10 text-green-600" : "bg-amber-500/10 text-amber-600",
+                        verified ? "bg-green-500/10 text-success" : "bg-amber-500/10 text-warning",
                     )}
                 >
                     <ShieldCheck className="h-5 w-5" />
@@ -53,14 +53,14 @@ export function DomainOwnershipStep({ verified, verificationToken }: DomainOwner
                         {verified ? (
                             <Badge
                                 variant="outline"
-                                className="shrink-0 border-green-500/20 bg-green-500/5 text-green-600"
+                                className="shrink-0 border-green-500/20 bg-green-500/5 text-success"
                             >
                                 Verified
                             </Badge>
                         ) : (
                             <Badge
                                 variant="outline"
-                                className="shrink-0 border-amber-500/20 bg-amber-500/5 text-amber-600"
+                                className="shrink-0 border-amber-500/20 bg-amber-500/5 text-warning"
                             >
                                 Required
                             </Badge>

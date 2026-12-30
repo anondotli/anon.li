@@ -6,7 +6,7 @@ import { TeamWorkspaceLocked } from "@/components/dashboard/team/team-workspace-
 import { RecipientList, AddRecipientDialog } from "@/components/recipients"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { requireDashboardSession } from "@/lib/auth/page-guard"
+import { requireWorkspaceSession } from "@/lib/auth/page-guard"
 import { scopeFromSession } from "@/lib/auth/session"
 import { getRecipientLimit } from "@/lib/billing/limits"
 import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
@@ -15,7 +15,7 @@ import { getUserById } from "@/lib/data/user"
 import { RecipientService } from "@/lib/services/recipient"
 
 export default async function RecipientsPage() {
-    const session = await requireDashboardSession()
+    const session = await requireWorkspaceSession()
 
     const user = await getUserById(session.user.id)
 
@@ -118,7 +118,7 @@ export default async function RecipientsPage() {
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     <div>
                         <p className="font-medium">Your account has been downgraded to the free tier.</p>
-                        <p className="mt-1 text-destructive/80">
+                        <p className="mt-1">
                             Excess recipients will be scheduled for removal {DOWNGRADE_SCHEDULING_DELAY_DAYS} days after
                             downgrade and permanently deleted {DOWNGRADE_DELETION_DELAY_DAYS} days later.{" "}
                             <Link href="/dashboard/billing" className="font-medium text-destructive underline">

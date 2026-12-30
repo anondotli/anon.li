@@ -4,9 +4,6 @@
 import { Prisma } from "@prisma/client"
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest"
 
-const mockDeleteObject = vi.hoisted(() => vi.fn())
-const mockDeleteDropFilesAndReleaseQuota = vi.hoisted(() => vi.fn())
-
 // Mock dependencies
 vi.mock("@/lib/prisma", () => {
     const mockPrisma = {
@@ -37,6 +34,8 @@ vi.mock("@/lib/prisma", () => {
         drop: {
             findMany: vi.fn(),
             updateMany: vi.fn(),
+            delete: vi.fn(),
+            deleteMany: vi.fn(),
         },
         aliasRecipient: {
             findMany: vi.fn().mockResolvedValue([]),
@@ -46,9 +45,7 @@ vi.mock("@/lib/prisma", () => {
         subscription: {
             count: vi.fn().mockResolvedValue(0),
         },
-        orphanedFile: {
-            create: vi.fn(),
-        },
+        auditLog: { create: vi.fn() },
         $executeRaw: vi.fn().mockResolvedValue(0),
         // Batch transaction: execute all operations and return results
         $transaction: vi.fn(async (arg: unknown) => {
@@ -63,15 +60,6 @@ vi.mock("@/lib/prisma", () => {
     }
     return { prisma: mockPrisma }
 })
-
-vi.mock("@/lib/infra/storage", () => ({
-    abortMultipartUpload: vi.fn(),
-    deleteObject: mockDeleteObject,
-}))
-
-vi.mock("@/lib/services/drop/storage", () => ({
-    deleteDropFilesAndReleaseQuota: mockDeleteDropFilesAndReleaseQuota,
-}))
 
 vi.mock("@/lib/email/send", () => ({
     sendDowngradeWarningEmail: vi.fn().mockResolvedValue({ success: true }),
@@ -103,6 +91,7 @@ vi.mock("@/lib/billing/limits", () => ({
     getDropLimits: (...args: unknown[]) => mockGetDropLimitsImpl(...args),
 }))
 
+import { sendResourcesScheduledForRemovalEmail } from "@/lib/email/send"
 import { prisma } from "@/lib/prisma"
 import { BillingDowngradeService } from "@/lib/services/billing/downgrade"
 
@@ -122,8 +111,6 @@ const mockRecipientCount = prisma.recipient.count as Mock
 const mockRecipientFindMany = prisma.recipient.findMany as Mock
 const mockRecipientUpdateMany = prisma.recipient.updateMany as Mock
 const mockRecipientDeleteMany = prisma.recipient.deleteMany as Mock
-const mockDropFindMany = prisma.drop.findMany as Mock
-const mockOrphanedFileCreate = prisma.orphanedFile.create as Mock
 const mockTransaction = (prisma as unknown as { $transaction: Mock }).$transaction
 
 describe("BillingDowngradeService", () => {
@@ -308,13 +295,37 @@ describe("BillingDowngradeService", () => {
             await BillingDowngradeService.scheduleExcessForUser("user_1")
 
             // Should use interactive $transaction for atomic scheduling
-            expect(mockTransaction).toHaveBeenCalledWith(expect.any(Function))
+            expect(mockTransaction).toHaveBeenCalledWith(expect.any(Function), { timeout: 120_000, maxWait: 10_000 })
             // Should have scheduled aliases
             expect(mockAliasUpdateMany).toHaveBeenCalled()
             // Should have scheduled domains
             expect(mockDomainUpdateMany).toHaveBeenCalled()
             // Should have scheduled recipients
             expect(mockRecipientUpdateMany).toHaveBeenCalled()
+        })
+
+        it("schedules nothing when the user could not be told", async () => {
+            mockUserFindUnique.mockResolvedValue({
+                id: "user_1",
+                email: "test@example.com",
+                subscriptions: [],
+                downgradedAt: new Date(),
+            })
+            mockAliasCount.mockResolvedValueOnce(0)
+            mockDomainCount.mockResolvedValueOnce(0)
+            mockRecipientCount.mockResolvedValueOnce(0)
+            mockAliasFindMany
+                .mockResolvedValueOnce(Array.from({ length: 12 }, (_, i) => ({ id: `random_${i}` })))
+                .mockResolvedValueOnce([])
+                .mockResolvedValueOnce([])
+            mockDomainFindMany.mockResolvedValue([])
+            mockRecipientFindMany.mockResolvedValue([])
+            vi.mocked(sendResourcesScheduledForRemovalEmail).mockResolvedValueOnce({ success: false, error: "down" })
+
+            await expect(BillingDowngradeService.scheduleExcessForUser("user_1")).rejects.toThrow("could not be sent")
+
+            expect(mockTransaction).not.toHaveBeenCalled()
+            expect(mockAliasUpdateMany).not.toHaveBeenCalled()
         })
 
         it("should clear downgradedAt when user is within free limits", async () => {
@@ -374,6 +385,55 @@ describe("BillingDowngradeService", () => {
         })
     })
 
+    describe("excess aliases on a custom domain that is removed too", () => {
+        const onDomain = Array.from({ length: 12 }, (_, i) => ({ id: `own_${i}`, domain: "mine.com" }))
+        const shared = Array.from({ length: 10 }, (_, i) => ({ id: `shared_${i}`, domain: "anon.li" }))
+        const ids = (aliases: { id: string }[]) => aliases.map((a) => a.id).sort()
+
+        beforeEach(() => {
+            mockUserFindUnique.mockResolvedValue({
+                id: "user_1",
+                email: "test@example.com",
+                downgradedAt: new Date(Date.now() - 30 * 86400000),
+                referralPlusUntil: null,
+                subscriptions: [],
+            })
+            mockDomainFindMany.mockResolvedValue([{ id: "d1", domain: "mine.com" }])
+            mockDomainDeleteMany.mockResolvedValue({ count: 1 })
+            mockRecipientFindMany.mockResolvedValue([])
+        })
+
+        it("schedules them first, so the free allowance on anon.li stays", async () => {
+            mockAliasCount.mockResolvedValue(0)
+            mockDomainCount.mockResolvedValue(0)
+            mockRecipientCount.mockResolvedValue(0)
+            mockAliasFindMany
+                .mockResolvedValueOnce([...shared, ...onDomain]) // random
+                .mockResolvedValue([])
+
+            await BillingDowngradeService.scheduleExcessForUser("user_1")
+
+            expect(mockAliasUpdateMany.mock.calls[0]![0].where.id.in.sort()).toEqual(ids(onDomain))
+        })
+
+        it("deletes them first when fewer aliases are in excess than scheduled", async () => {
+            // 15 of 22 random aliases were scheduled; three of the others are gone.
+            const scheduled = [...shared.slice(0, 3), ...onDomain]
+            mockAliasCount.mockResolvedValueOnce(22).mockResolvedValueOnce(0)
+            mockDomainCount.mockResolvedValue(1)
+            mockAliasFindMany.mockResolvedValueOnce(scheduled).mockResolvedValue([])
+            mockAliasDeleteMany.mockResolvedValue({ count: 0 })
+
+            await BillingDowngradeService.deleteScheduledForUser("user_1")
+
+            expect(mockAliasDeleteMany.mock.calls[0]![0].where.id.in.sort()).toEqual(ids(onDomain))
+            expect(mockAliasUpdateMany).toHaveBeenCalledWith({
+                where: { id: { in: ["shared_0", "shared_1", "shared_2"] } },
+                data: { scheduledForRemovalAt: null },
+            })
+        })
+    })
+
     describe("processSchedulingBatch", () => {
         it("should find and process eligible users", async () => {
             mockUserFindMany.mockResolvedValue([{ id: "user_1" }])
@@ -411,31 +471,19 @@ describe("BillingDowngradeService", () => {
     })
 
     describe("deleteScheduledForUser", () => {
-        it("claims downgraded drop quota once and tracks failed R2 deletion as an orphan", async () => {
+        it("never deletes stored drops, however far the user is over the free storage limit", async () => {
             mockGetDropLimitsImpl.mockReturnValue({
                 maxStorage: 100,
                 maxExpiry: 7,
                 downloadLimits: false,
                 features: { downloadLimits: false },
             })
-            mockUserFindUnique
-                .mockResolvedValueOnce({ id: "user_1", email: "test@example.com", subscriptions: [] })
-                .mockResolvedValueOnce({ storageUsed: BigInt(200) })
-                .mockResolvedValueOnce({ storageUsed: BigInt(80) })
-            mockDropFindMany.mockResolvedValue([
-                {
-                    id: "drop_1",
-                    files: [{ id: "file_1", storageKey: "key_1", size: BigInt(120) }],
-                },
-            ])
-            mockDeleteObject.mockRejectedValueOnce(new Error("R2 unavailable"))
-            mockOrphanedFileCreate.mockResolvedValue({ id: "orphan_1" })
-            mockDeleteDropFilesAndReleaseQuota.mockResolvedValue({
-                files: [{ storageKey: "key_1", s3UploadId: null, size: BigInt(120) }],
-                deletedFiles: 1,
-                releasedBytes: BigInt(120),
+            mockUserFindUnique.mockResolvedValue({
+                id: "user_1",
+                email: "test@example.com",
+                subscriptions: [],
+                storageUsed: BigInt(200),
             })
-
             mockAliasCount.mockResolvedValue(0)
             mockAliasFindMany.mockResolvedValue([])
             mockDomainCount.mockResolvedValue(0)
@@ -445,14 +493,9 @@ describe("BillingDowngradeService", () => {
 
             await BillingDowngradeService.deleteScheduledForUser("user_1")
 
-            expect(mockDeleteDropFilesAndReleaseQuota).toHaveBeenCalledWith("drop_1")
-            expect(mockOrphanedFileCreate).toHaveBeenCalledWith({ data: { storageKey: "key_1" } })
-            expect(mockUserUpdate).toHaveBeenCalledTimes(1)
-            expect(mockUserUpdate).not.toHaveBeenCalledWith(
-                expect.objectContaining({
-                    data: expect.objectContaining({ storageUsed: expect.anything() }),
-                }),
-            )
+            expect(prisma.drop.findMany).not.toHaveBeenCalled()
+            expect(prisma.drop.delete).not.toHaveBeenCalled()
+            expect(prisma.drop.deleteMany).not.toHaveBeenCalled()
         })
 
         it("should delete excess and spare remaining", async () => {
@@ -461,8 +504,6 @@ describe("BillingDowngradeService", () => {
                 email: "test@example.com",
                 subscriptions: [], // still on free tier
             })
-            // Second findUnique call inside deleteScheduledForUser reads storageUsed
-            mockUserFindUnique.mockResolvedValueOnce({ storageUsed: BigInt(0) })
 
             // Free limits: 10 random, 1 custom, 0 domains, 1 recipient
             // Current totals: 12 random, 3 custom, 2 domains, 3 recipients
@@ -474,6 +515,9 @@ describe("BillingDowngradeService", () => {
             mockAliasFindMany
                 .mockResolvedValueOnce([{ id: "r_sched_1" }, { id: "r_sched_2" }]) // scheduled random
                 .mockResolvedValueOnce([{ id: "c_sched_1" }, { id: "c_sched_2" }]) // scheduled custom
+                .mockResolvedValueOnce([
+                    { email: "shop@anon.li", userId: "user_1", organizationId: null, takenDownAt: null },
+                ]) // their addresses, to reserve
 
             mockAliasDeleteMany.mockResolvedValue({ count: 4 })
             mockAliasUpdateMany.mockResolvedValue({ count: 0 })
@@ -494,10 +538,13 @@ describe("BillingDowngradeService", () => {
             await BillingDowngradeService.deleteScheduledForUser("user_1")
 
             // Should use interactive $transaction for atomic deletion
-            expect(mockTransaction).toHaveBeenCalledWith(expect.any(Function))
+            // whose limit leaves room for tens of thousands of aliases
+            expect(mockTransaction).toHaveBeenCalledWith(expect.any(Function), { timeout: 120_000, maxWait: 10_000 })
 
             // Should have deleted resources
             expect(mockAliasDeleteMany).toHaveBeenCalled()
+            // The deleted addresses stay reserved for this account.
+            expect(prisma.$executeRaw).toHaveBeenCalledWith(expect.anything(), [expect.any(String)], ["user_1"], [null])
             expect(mockDomainDeleteMany).toHaveBeenCalled()
             expect(mockRecipientDeleteMany).toHaveBeenCalled()
         })
@@ -526,8 +573,6 @@ describe("BillingDowngradeService", () => {
                     },
                 ],
             })
-            // Second findUnique call inside deleteScheduledForUser reads storageUsed
-            mockUserFindUnique.mockResolvedValueOnce({ storageUsed: BigInt(0) })
 
             // Pro limits: hidden 10k random cap, 100 custom, 10 domains, 10 recipients
             // Current totals are all under pro limits
@@ -583,7 +628,6 @@ describe("BillingDowngradeService", () => {
                 id: "user_1",
                 email: "test@example.com",
                 subscriptions: [],
-                storageUsed: BigInt(0),
             })
 
             // Simplified: no excess after deletion check
@@ -642,7 +686,46 @@ describe("BillingDowngradeService", () => {
             expect(resend.sendSubscriptionCanceledEmail).not.toHaveBeenCalled()
 
             await BillingDowngradeService.handlePersonalSubscriptionLoss("user_1", "u@example.com", { notify: true })
-            expect(resend.sendSubscriptionCanceledEmail).toHaveBeenCalledWith("u@example.com", expect.any(Date))
+            expect(resend.sendSubscriptionCanceledEmail).toHaveBeenCalledWith("u@example.com", {
+                stampedDrops: 0,
+                dropExpiry: expect.any(Date),
+                formRetentionDate: expect.any(Date),
+                href: "/dashboard/billing",
+            })
+        })
+
+        it("records that the Form deletion was announced only when the email went out", async () => {
+            const resend = await import("@/lib/email/send")
+            const auditCreate = prisma.auditLog.create as Mock
+            mockDropUpdateMany.mockResolvedValue({ count: 0 })
+            mockUserUpdateMany.mockResolvedValue({ count: 1 })
+            mockDomainCount.mockResolvedValue(0)
+            mockRecipientCount.mockResolvedValue(0)
+            const lose = () =>
+                BillingDowngradeService.handlePersonalSubscriptionLoss("user_1", "u@example.com", { notify: true })
+
+            mockAliasCount.mockResolvedValue(0)
+            vi.mocked(resend.sendSubscriptionCanceledEmail).mockResolvedValueOnce({ success: false, error: "down" })
+            await lose()
+            expect(auditCreate).not.toHaveBeenCalled()
+
+            await lose()
+            const announced = vi.mocked(resend.sendSubscriptionCanceledEmail).mock.calls.at(-1)![1].formRetentionDate
+            expect(auditCreate).toHaveBeenCalledExactlyOnceWith({
+                data: {
+                    action: "form.retention_notice",
+                    actorId: "system",
+                    targetId: "user_1",
+                    organizationId: null,
+                    metadata: JSON.stringify({ retentionDays: 30, deleteFrom: announced }),
+                },
+            })
+
+            // The other email announces the same date.
+            mockAliasCount.mockResolvedValue(500)
+            await lose()
+            expect(resend.sendDowngradeWarningEmail).toHaveBeenCalledTimes(1)
+            expect(auditCreate).toHaveBeenCalledTimes(2)
         })
 
         it("tells an over-limit user how many drops got the grace expiry and when", async () => {
@@ -806,14 +889,12 @@ describe("BillingDowngradeService", () => {
             .aliasRecipient.updateMany
 
         function setupFreeUser() {
-            mockUserFindUnique
-                .mockResolvedValueOnce({
-                    id: "user_1",
-                    email: "test@example.com",
-                    subscriptions: [],
-                    referralPlusUntil: null,
-                })
-                .mockResolvedValueOnce({ storageUsed: BigInt(0) })
+            mockUserFindUnique.mockResolvedValueOnce({
+                id: "user_1",
+                email: "test@example.com",
+                subscriptions: [],
+                referralPlusUntil: null,
+            })
             mockAliasCount.mockResolvedValue(0)
             mockAliasFindMany.mockResolvedValue([])
         }
@@ -1024,23 +1105,48 @@ describe("BillingDowngradeService", () => {
                 none: {
                     organization: {
                         subscriptions: {
-                            some: expect.objectContaining({ status: { in: ["active", "trialing"] } }),
+                            some: {
+                                OR: [
+                                    expect.objectContaining({ status: { in: ["active", "trialing"] } }),
+                                    // Stripe may still recover the team's payment.
+                                    expect.objectContaining({ status: "past_due", lossNotifiedAt: null }),
+                                ],
+                            },
                         },
                     },
                 },
             })
         })
 
+        it("does not schedule or delete a member's resources while the team's payment is being retried", async () => {
+            const mockSubscriptionCount = prisma.subscription.count as unknown as Mock
+            mockSubscriptionCount.mockImplementation(async ({ where }) => (where.organization ? 1 : 0))
+            mockUserFindUnique.mockResolvedValue({
+                id: "user_1",
+                email: "test@example.com",
+                downgradedAt: new Date(Date.now() - 30 * 86400000),
+                referralPlusUntil: null,
+                subscriptions: [],
+                memberships: [{ organization: { subscriptions: [] } }],
+            })
+
+            await BillingDowngradeService.scheduleExcessForUser("user_1")
+            await BillingDowngradeService.deleteScheduledForUser("user_1")
+            mockSubscriptionCount.mockReset().mockResolvedValue(0)
+
+            expect(mockAliasFindMany).not.toHaveBeenCalled()
+            expect(mockTransaction).not.toHaveBeenCalled()
+            expect(mockUserUpdate).not.toHaveBeenCalled()
+        })
+
         it("spares scheduled resources the team plan still covers at deletion time", async () => {
-            mockUserFindUnique
-                .mockResolvedValueOnce({
-                    id: "user_1",
-                    email: "test@example.com",
-                    referralPlusUntil: null,
-                    subscriptions: [],
-                    memberships: [{ organization: { subscriptions: [teamSub] } }],
-                })
-                .mockResolvedValueOnce({ storageUsed: BigInt(0) })
+            mockUserFindUnique.mockResolvedValueOnce({
+                id: "user_1",
+                email: "test@example.com",
+                referralPlusUntil: null,
+                subscriptions: [],
+                memberships: [{ organization: { subscriptions: [teamSub] } }],
+            })
             // Pro-like limits via the team: unlimited random aliases.
             mockGetPlanLimitsImpl.mockReturnValue({
                 random: -1,

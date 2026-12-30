@@ -63,6 +63,25 @@ describe("GET /api/vault/org-keys/pending", () => {
         expect(res.status).toBe(200)
         const json = await res.json()
         expect(json.data.pending).toEqual([{ userId: "u2", identityPublicKey: "PUBK2" }])
+        expect(json.data.seeded).toBe(true)
+    })
+
+    it.each([
+        ["no grant is left", 2, []],
+        ["only an older generation's grant is left", 2, [{ userId: "u2", orgKeyGeneration: 1 }]],
+        ["the team's generation lags behind its grants", 0, [{ userId: "u2", orgKeyGeneration: 1 }]],
+    ])("reports the team as not seeded when %s", async (_label, orgKeyGeneration, grants) => {
+        getVaultSession.mockResolvedValue({ user: { id: "u1" } })
+        prisma.member.findUnique.mockResolvedValue({ role: "owner" })
+        prisma.member.findMany.mockResolvedValue([])
+        prisma.organization.findUnique.mockResolvedValue({ orgKeyGeneration })
+        prisma.organizationMemberKey.findMany.mockResolvedValue(grants)
+
+        expect((await (await GET(getReq())).json()).data).toEqual({
+            pending: [],
+            seeded: false,
+            currentGeneration: orgKeyGeneration,
+        })
     })
 
     it("returns an empty list when everyone is already granted", async () => {

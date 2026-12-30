@@ -24,3 +24,10 @@ test("getAllFilesFrontMatter returns all frontmatter", async () => {
     expect(post).toBeDefined()
     expect(post?.title).toBeDefined() // Assuming it has title in frontmatter
 })
+
+test("every docs page has a title and a summary for its search result", async () => {
+    for (const page of await getAllFilesFrontMatter("docs")) {
+        expect(page.title, page.slug).toBeTruthy()
+        expect(page.summary, page.slug).toBeTruthy()
+    }
+})

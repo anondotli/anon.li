@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import type * as React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { Turnstile } from "@/components/ui/turnstile"
@@ -71,6 +72,30 @@ describe("Turnstile retry", () => {
         expect(screen.queryByText("Captcha failed to load")).toBeNull()
         expect(screen.queryByText("Loading captcha...")).toBeNull()
         expect(renderWidget).toHaveBeenCalledTimes(1)
+    })
+
+    it("renders the widget again when retrying after render() failed, without submitting the form", async () => {
+        const renderWidget = installTurnstile()
+        renderWidget.mockImplementationOnce(() => {
+            throw new Error("render failed")
+        })
+        const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault())
+        await act(async () => {
+            render(
+                <form onSubmit={onSubmit}>
+                    <Turnstile siteKey="site-key" onVerify={vi.fn()} />
+                </form>,
+            )
+        })
+        expect(screen.getByText("Captcha failed to load")).toBeTruthy()
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: /try again/i }))
+        })
+
+        expect(screen.queryByText("Captcha failed to load")).toBeNull()
+        expect(renderWidget).toHaveBeenCalledTimes(2)
+        expect(onSubmit).not.toHaveBeenCalled()
     })
 
     it("does not get stuck loading when retrying after turnstile became available", async () => {

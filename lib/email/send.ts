@@ -37,6 +37,9 @@ interface OutgoingEmail {
     idempotencyKey?: string
 }
 
+/** Sign-in and webhooks wait for the send, so it must end well before the proxy gives up. */
+const SEND_TIMEOUT_MS = 15_000
+
 let resendClient: Resend | null = null
 
 function getResendClient(): Resend {
@@ -59,7 +62,11 @@ async function deliver(label: string, email: OutgoingEmail): Promise<SendResult>
                 ...(email.text !== undefined && { text: email.text }),
                 ...(email.headers && { headers: email.headers }),
             },
-            email.idempotencyKey ? { idempotencyKey: email.idempotencyKey } : undefined,
+            {
+                // The email may still arrive after a timeout; retries rely on the key.
+                signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+                ...(email.idempotencyKey && { idempotencyKey: email.idempotencyKey }),
+            },
         )
         // Resend reports API failures in the result, not by throwing.
         if (error) {
@@ -412,13 +419,37 @@ export function sendResourcesDeletedEmail(
 
 // ─── Billing ───────────────────────────────────────────────────────────────
 
-export function sendSubscriptionCanceledEmail(email: string, expiryDate: Date) {
+export function sendSubscriptionCanceledEmail(
+    email: string,
+    details: { stampedDrops: number; dropExpiry: Date; formRetentionDate: Date; href: string },
+) {
     return deliver("subscription canceled", {
         to: email,
         subject: "Your anon.li subscription has ended",
         render: async () =>
             React.createElement((await import("./templates/subscription-canceled")).SubscriptionCanceledEmail, {
-                expiryDate: longDate(expiryDate),
+                stampedDrops: details.stampedDrops,
+                dropExpiryDate: longDate(details.dropExpiry),
+                formRetentionDate: longDate(details.formRetentionDate),
+                href: details.href,
+            }),
+    })
+}
+
+/** A shorter plan is about to delete Form responses the previous one had kept. */
+export function sendFormRetentionNoticeEmail(
+    email: string,
+    details: { responses: number; retentionDays: number; deleteFrom: Date; team: boolean },
+) {
+    return deliver("form retention notice", {
+        to: email,
+        subject: "anon.li: Form responses will be deleted",
+        render: async () =>
+            React.createElement((await import("./templates/form-retention-notice")).FormRetentionNoticeEmail, {
+                responses: details.responses,
+                retentionDays: details.retentionDays,
+                deletionDate: longDate(details.deleteFrom),
+                team: details.team,
             }),
     })
 }
@@ -456,12 +487,15 @@ export function sendCryptoPaymentConfirmationEmail(
 }
 
 /** A paid crypto invoice was held for review because a card subscription is still live. */
-export function sendCryptoPaymentReviewEmail(email: string, plan: { product: string; tier: string }) {
+export function sendCryptoPaymentReviewEmail(
+    email: string,
+    details: { product: string; tier: string; reason: "subscription_conflict" | "plan_change_unpriced" },
+) {
     return deliver("crypto payment review", {
         to: email,
         subject: "We received your crypto payment",
         render: async () =>
-            React.createElement((await import("./templates/crypto-payment-review")).CryptoPaymentReviewEmail, plan),
+            React.createElement((await import("./templates/crypto-payment-review")).CryptoPaymentReviewEmail, details),
     })
 }
 
@@ -675,6 +709,18 @@ export function sendFormTakedownEmail(
         to: email,
         subject: "Your anon.li form was removed",
         render: async () => React.createElement((await import("./templates/form-takedown")).FormTakedownEmail, details),
+    })
+}
+
+export function sendAliasTakedownEmail(
+    email: string,
+    details: { aliasEmail: string; reason: string; strikeCount: number; isBanned: boolean },
+) {
+    return deliver("alias takedown", {
+        to: email,
+        subject: "Your anon.li alias was disabled",
+        render: async () =>
+            React.createElement((await import("./templates/alias-takedown")).AliasTakedownEmail, details),
     })
 }
 

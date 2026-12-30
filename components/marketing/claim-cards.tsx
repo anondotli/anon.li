@@ -2,6 +2,7 @@ import { CheckCircle2, ExternalLink, Info, Megaphone } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { VERIFICATION_CLASS_META, type Claim } from "@/config/claims"
+import { formatContentDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 interface ClaimCardsProps {
@@ -12,7 +13,7 @@ interface ClaimCardsProps {
 const toneMap = {
     verified_in_repo: {
         icon: CheckCircle2,
-        badgeClass: "border-green-500/20 bg-green-500/10 text-green-700 dark:text-green-300",
+        badgeClass: "border-success/20 bg-success/10 text-success",
         iconClass: "text-green-600 dark:text-green-400",
         cardClass: "border-green-500/15 bg-green-500/5",
     },
@@ -24,7 +25,7 @@ const toneMap = {
     },
     marketing_only: {
         icon: Megaphone,
-        badgeClass: "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+        badgeClass: "border-warning/20 bg-warning/10 text-warning",
         iconClass: "text-amber-600 dark:text-amber-400",
         cardClass: "border-amber-500/15 bg-amber-500/5",
     },
@@ -66,7 +67,7 @@ export function ClaimCards({ claims, className }: ClaimCardsProps) {
                             {claim.lastVerified && (
                                 <p>
                                     Last verified:{" "}
-                                    <span className="text-foreground">{formatDate(claim.lastVerified)}</span>
+                                    <span className="text-foreground">{formatContentDate(claim.lastVerified)}</span>
                                 </p>
                             )}
 
@@ -110,12 +111,4 @@ export function ClaimCards({ claims, className }: ClaimCardsProps) {
             })}
         </div>
     )
-}
-
-function formatDate(value: string) {
-    return new Intl.DateTimeFormat("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-    }).format(new Date(`${value}T00:00:00Z`))
 }

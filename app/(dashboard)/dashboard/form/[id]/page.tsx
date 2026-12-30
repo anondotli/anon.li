@@ -1,18 +1,21 @@
 import { notFound } from "next/navigation"
 
 import { FormResponsesClient } from "@/components/form/dashboard/responses"
-import { requireDashboardSession } from "@/lib/auth/page-guard"
+import { requireWorkspaceSession } from "@/lib/auth/page-guard"
 import { scopeFromSession } from "@/lib/auth/session"
 import { NotFoundError, ForbiddenError } from "@/lib/errors"
 import { FormSchemaDoc } from "@/lib/form/schema"
+import { findFormWorkspace } from "@/lib/org/form-workspace"
 import { FormService } from "@/lib/services/form/service"
+
+import { SwitchWorkspace } from "./switch-workspace"
 
 interface PageProps {
     params: Promise<{ id: string }>
 }
 
 export default async function FormDetailPage({ params }: PageProps) {
-    const session = await requireDashboardSession()
+    const session = await requireWorkspaceSession()
 
     const { id } = await params
     const scope = scopeFromSession(session)
@@ -27,9 +30,10 @@ export default async function FormDetailPage({ params }: PageProps) {
             FormService.getSubmissionStats(id, scope),
         ])
     } catch (error) {
-        if (error instanceof NotFoundError) notFound()
-        if (error instanceof ForbiddenError) notFound()
-        throw error
+        if (!(error instanceof NotFoundError || error instanceof ForbiddenError)) throw error
+        const workspace = await findFormWorkspace(id, session.user.id)
+        if (!workspace) notFound()
+        return <SwitchWorkspace {...workspace} />
     }
 
     const schema = FormSchemaDoc.parse(JSON.parse(form.schemaJson))

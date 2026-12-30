@@ -1,5 +1,6 @@
 "use client"
 
+import { isRedirectError } from "next/dist/client/components/redirect-error"
 import { useTransition } from "react"
 import { toast } from "sonner"
 
@@ -31,8 +32,10 @@ export function ManageSubscriptionButton({
                     toast.error(result.message)
                 }
             } catch (error) {
-                logger.error("Unexpected error", error)
-                toast.error("An unexpected error occurred")
+                // The redirect to Stripe also arrives as a rejection.
+                if (isRedirectError(error)) return
+                logger.error("Failed to open the billing portal", error)
+                toast.error("Couldn't open the billing portal. Please try again.")
             }
         })
     }

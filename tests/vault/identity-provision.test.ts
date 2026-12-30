@@ -66,6 +66,50 @@ describe("ensureIdentityKeypair", () => {
         })
     })
 
+    it("shares one run between concurrent callers, so that only one pair is published", async () => {
+        const none = { identityPublicKey: null, wrappedIdentityPrivateKey: null, identityKeyGeneration: null }
+        readVaultApiData.mockImplementation(async (_input: string, init?: RequestInit) =>
+            init?.method === "POST" ? {} : none,
+        )
+        let pairs = 0
+        provisionIdentityKeypair.mockImplementation(async () => ({
+            identityPublicKey: `PUB_${++pairs}`,
+            wrappedIdentityPrivateKey: "WRAPPED",
+        }))
+
+        const keys = await Promise.all([
+            ensureIdentityKeypair(vaultKey, 1, "vault-1"),
+            ensureIdentityKeypair(vaultKey, 1, "vault-1"),
+        ])
+
+        expect(keys).toEqual(["PUB_1", "PUB_1"])
+        expect(readVaultApiData.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1)
+
+        // A finished run is not remembered: the next caller checks the server again.
+        readVaultApiData.mockClear()
+        await ensureIdentityKeypair(vaultKey, 1, "vault-1")
+        expect(readVaultApiData).toHaveBeenCalled()
+    })
+
+    it("uses the pair another tab published first", async () => {
+        readVaultApiData
+            .mockResolvedValueOnce({
+                identityPublicKey: null,
+                wrappedIdentityPrivateKey: null,
+                identityKeyGeneration: null,
+            })
+            .mockRejectedValueOnce(new Error("An identity key is already published"))
+            .mockResolvedValueOnce({
+                identityPublicKey: "OTHER_TAB",
+                wrappedIdentityPrivateKey: "w",
+                identityKeyGeneration: 1,
+            })
+        provisionIdentityKeypair.mockResolvedValue({ identityPublicKey: "MINE", wrappedIdentityPrivateKey: "w" })
+
+        await expect(ensureIdentityKeypair(vaultKey, 1, "vault-1")).resolves.toBe("OTHER_TAB")
+        expect(readVaultApiData).toHaveBeenCalledTimes(3)
+    })
+
     it("re-publishes the SAME keypair when only the generation moved (vault password change)", async () => {
         readVaultApiData
             .mockResolvedValueOnce({

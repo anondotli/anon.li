@@ -17,10 +17,12 @@ import "server-only"
 
 import { Prisma } from "@prisma/client"
 
+import { PLAN_ENTITLEMENTS } from "@/config/plans"
 import { getPlanLimits, getDropLimits, getRecipientLimit } from "@/lib/billing/limits"
 import {
     ENTITLING_SUBSCRIPTION_STATUSES,
     entitlingSubscriptionWhere,
+    hasActiveReferralPlus,
     isEntitlingSubscription,
 } from "@/lib/billing/subscription-entitlement"
 import {
@@ -35,13 +37,19 @@ import {
     sendResourcesScheduledForRemovalEmail,
     sendResourcesDeletedEmail,
 } from "@/lib/email/send"
-import { abortMultipartUpload, deleteObject } from "@/lib/infra/storage"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
+import { BULK_ALIAS_TRANSACTION, reserveDeletedAliases } from "@/lib/services/deleted-alias"
 import { restoreGraceStampedDrops } from "@/lib/services/drop/grace"
-import { deleteDropFilesAndReleaseQuota } from "@/lib/services/drop/storage"
+import { recordRetentionNotice } from "@/lib/services/form/retention-notice"
 
-import { dunningSubscriptionWhere, isWithinDunningWindow, MAX_DUNNING_DAYS } from "./dunning"
+import {
+    dunningSubscriptionWhere,
+    formRetentionDeadline,
+    isWithinDunningWindow,
+    MAX_DUNNING_DAYS,
+    recentDunningWhere,
+} from "./dunning"
 
 const logger = createLogger("BillingDowngrade")
 
@@ -114,24 +122,25 @@ function toLimitsContext(user: EntitlementRow | null) {
     }
 }
 
-function hasActiveReferralPlus(user: { referralPlusUntil: Date | null }): boolean {
-    return Boolean(user.referralPlusUntil && user.referralPlusUntil.getTime() > Date.now())
-}
-
 /** Excess over a limit, where -1 means unlimited. */
 function excessOver(count: number, limit: number): number {
     return limit === -1 ? 0 : Math.max(0, count - limit)
 }
 
 /**
- * Users who inherit an entitling subscription from a team they belong to.
- * Used to keep them out of the downgrade batches (they are not actionable while
- * the team plan lasts, exactly like referral Plus holders).
+ * Users who inherit no subscription from a team they belong to, not even one
+ * whose payment Stripe is still retrying. Used to keep the others out of the
+ * downgrade batches (they are not actionable while the team plan lasts, exactly
+ * like referral Plus holders).
  */
 function noTeamEntitlementWhere(): Prisma.UserWhereInput {
     return {
         memberships: {
-            none: { organization: { subscriptions: { some: entitlingSubscriptionWhere() } } },
+            none: {
+                organization: {
+                    subscriptions: { some: { OR: [entitlingSubscriptionWhere(), recentDunningWhere()] } },
+                },
+            },
         },
     }
 }
@@ -151,6 +160,22 @@ function shuffleAndTake<T>(arr: T[], count: number): T[] {
         }
     }
     return a.slice(0, count)
+}
+
+/**
+ * Take `count` aliases, first those on a domain that is removed too. They are
+ * lost either way, so taking others instead would cut into the free allowance.
+ */
+function takeExcessAliases<T extends { domain: string }>(
+    aliases: T[],
+    count: number,
+    removedDomains: { domain: string }[],
+): T[] {
+    const removed = new Set(removedDomains.map((d) => d.domain))
+    return [...aliases.filter((a) => removed.has(a.domain)), ...aliases.filter((a) => !removed.has(a.domain))].slice(
+        0,
+        count,
+    )
 }
 
 /**
@@ -292,6 +317,14 @@ export class BillingDowngradeService {
         return count > 0
     }
 
+    /** Whether Stripe is still retrying the payment of a team the user belongs to. */
+    static async isTeamInDunning(userId: string): Promise<boolean> {
+        const count = await prisma.subscription.count({
+            where: { organization: { members: { some: { userId } } }, ...recentDunningWhere() },
+        })
+        return count > 0
+    }
+
     /**
      * Whether the user holds an entitling PERSONAL subscription (any provider)
      * whose paid period has not lapsed past the one-day access grace.
@@ -344,7 +377,7 @@ export class BillingDowngradeService {
         })
 
         if (opts.notify) {
-            // First terminal signal for this loss: (re)start the 7+7-day clock
+            // First terminal signal for this loss: (re)start the downgrade clock
             // now. A marker set earlier (e.g. Form retention grace during
             // dunning) must not shorten the warning window promised below.
             await prisma.user.updateMany({
@@ -362,18 +395,32 @@ export class BillingDowngradeService {
             const hasExcess =
                 excess.excessRandom + excess.excessCustom + excess.excessDomains + excess.excessRecipients > 0
 
+            // Excess resources and Form responses beyond Free retention are
+            // deleted from the same day.
+            const deletionDate = formRetentionDeadline()
+
+            let sent
             if (hasExcess) {
                 const schedulingDate = new Date(Date.now() + DOWNGRADE_SCHEDULING_DELAY_DAYS * DAY_MS)
-                const deletionDate = new Date(
-                    Date.now() + (DOWNGRADE_SCHEDULING_DELAY_DAYS + DOWNGRADE_DELETION_DELAY_DAYS) * DAY_MS,
-                )
 
-                await sendDowngradeWarningEmail(email, excess, schedulingDate, deletionDate, {
+                sent = await sendDowngradeWarningEmail(email, excess, schedulingDate, deletionDate, {
                     count: stampedDrops?.count ?? 0,
                     expiresAt: dropExpiryDate,
                 })
             } else {
-                await sendSubscriptionCanceledEmail(email, dropExpiryDate)
+                sent = await sendSubscriptionCanceledEmail(email, {
+                    stampedDrops: stampedDrops?.count ?? 0,
+                    dropExpiry: dropExpiryDate,
+                    formRetentionDate: deletionDate,
+                    href: "/dashboard/billing",
+                })
+            }
+            if (sent.success) {
+                await recordRetentionNotice(
+                    { userId, organizationId: null },
+                    PLAN_ENTITLEMENTS.form.free.retentionDays,
+                    deletionDate,
+                )
             }
         } catch (error) {
             logger.error("Failed to send downgrade notification email", error, { userId })
@@ -480,7 +527,8 @@ export class BillingDowngradeService {
 
     /**
      * Schedule excess resources for a single user.
-     * Called by processSchedulingBatch at day 30+.
+     * Called by processSchedulingBatch, DOWNGRADE_SCHEDULING_DELAY_DAYS after
+     * the downgrade.
      */
     static async scheduleExcessForUser(userId: string): Promise<void> {
         // Re-verify user is still on free tier
@@ -504,7 +552,7 @@ export class BillingDowngradeService {
 
         // Stripe is still retrying a failed payment: the user may recover, so
         // keep the marker and do not schedule anything yet.
-        if (await this.isInDunning(userId, user.downgradedAt)) {
+        if ((await this.isInDunning(userId, user.downgradedAt)) || (await this.isTeamInDunning(userId))) {
             logger.info("Skipping scheduling — subscription payment is still being retried", { userId })
             return
         }
@@ -544,19 +592,12 @@ export class BillingDowngradeService {
         // --- Read phase (outside transaction) ---
         const randomAliases = await prisma.alias.findMany({
             where: { userId, organizationId: null, format: "RANDOM" },
-            select: { id: true },
+            select: { id: true, domain: true },
         })
         const customAliases = await prisma.alias.findMany({
             where: { userId, organizationId: null, format: "CUSTOM" },
-            select: { id: true },
+            select: { id: true, domain: true },
         })
-
-        const excessRandomCount = excessOver(randomAliases.length, limits.random)
-        const excessCustomCount = excessOver(customAliases.length, limits.custom)
-
-        const randomToSchedule = shuffleAndTake(randomAliases, excessRandomCount)
-        const customToSchedule = shuffleAndTake(customAliases, excessCustomCount)
-        const aliasIdsToSchedule = [...randomToSchedule.map((a) => a.id), ...customToSchedule.map((a) => a.id)]
 
         const personalDomains = await prisma.domain.findMany({
             where: { userId, organizationId: null },
@@ -565,6 +606,21 @@ export class BillingDowngradeService {
         // Only the domains beyond the retained plan's allowance (all of them on
         // free, whose allowance is 0).
         const domainsToSchedule = shuffleAndTake(personalDomains, excessOver(personalDomains.length, limits.domains))
+
+        const excessRandomCount = excessOver(randomAliases.length, limits.random)
+        const excessCustomCount = excessOver(customAliases.length, limits.custom)
+
+        const randomToSchedule = takeExcessAliases(
+            shuffleAndTake(randomAliases, randomAliases.length),
+            excessRandomCount,
+            domainsToSchedule,
+        )
+        const customToSchedule = takeExcessAliases(
+            shuffleAndTake(customAliases, customAliases.length),
+            excessCustomCount,
+            domainsToSchedule,
+        )
+        const aliasIdsToSchedule = [...randomToSchedule.map((a) => a.id), ...customToSchedule.map((a) => a.id)]
 
         const freeRecipientLimit = limits.recipients
         const recipients = await prisma.recipient.findMany({
@@ -590,8 +646,7 @@ export class BillingDowngradeService {
         const totalScheduled = aliasIdsToSchedule.length + domainsToSchedule.length + recipientIdsToSchedule.length
 
         if (totalScheduled === 0) {
-            const formGraceMs = (DOWNGRADE_SCHEDULING_DELAY_DAYS + DOWNGRADE_DELETION_DELAY_DAYS) * DAY_MS
-            if (user.downgradedAt && user.downgradedAt.getTime() + formGraceMs > now.getTime()) {
+            if (user.downgradedAt && formRetentionDeadline(user.downgradedAt.getTime()) > now) {
                 logger.info("User within free resource limits — retaining Form downgrade grace", { userId })
                 return
             }
@@ -602,6 +657,29 @@ export class BillingDowngradeService {
             logger.info("User within free limits — cleared downgrade", { userId })
             return
         }
+
+        // Tell the user first. Nothing is scheduled unless the email could be
+        // sent, so the next daily run tries again and nothing is deleted unannounced.
+        const scheduledAliasDetails =
+            aliasIdsToSchedule.length > 0
+                ? await prisma.alias.findMany({
+                      where: { id: { in: aliasIdsToSchedule } },
+                      select: { email: true, format: true },
+                  })
+                : []
+        const deletionDate = new Date(now)
+        deletionDate.setDate(deletionDate.getDate() + DOWNGRADE_DELETION_DELAY_DAYS)
+
+        const sent = await sendResourcesScheduledForRemovalEmail(
+            user.email,
+            {
+                aliases: scheduledAliasDetails,
+                domains: domainsToSchedule.map((d) => d.domain),
+                recipients: recipients.filter((r) => recipientIdsToSchedule.includes(r.id)).map((r) => r.email),
+            },
+            deletionDate,
+        )
+        if (!sent.success) throw new Error("Removal notice could not be sent")
 
         // --- Write phase (atomic transaction) ---
         await prisma.$transaction(async (tx) => {
@@ -625,42 +703,7 @@ export class BillingDowngradeService {
                     data: { scheduledForRemovalAt: now },
                 })
             }
-        })
-
-        // Send scheduling email
-        try {
-            // Fetch scheduled alias details for the email
-            const scheduledAliasDetails =
-                aliasIdsToSchedule.length > 0
-                    ? await prisma.alias.findMany({
-                          where: { id: { in: aliasIdsToSchedule } },
-                          select: { email: true, format: true },
-                      })
-                    : []
-
-            const deletionDate = new Date(now)
-            deletionDate.setDate(deletionDate.getDate() + DOWNGRADE_DELETION_DELAY_DAYS)
-
-            await sendResourcesScheduledForRemovalEmail(
-                user.email,
-                {
-                    aliases: scheduledAliasDetails.map((a) => ({ email: a.email, format: a.format })),
-                    domains: domainsToSchedule.map((d) => d.domain),
-                    recipients:
-                        recipientIdsToSchedule.length > 0
-                            ? (
-                                  await prisma.recipient.findMany({
-                                      where: { id: { in: recipientIdsToSchedule } },
-                                      select: { email: true },
-                                  })
-                              ).map((r) => r.email)
-                            : [],
-                },
-                deletionDate,
-            )
-        } catch (error) {
-            logger.error("Failed to send scheduling email", error, { userId })
-        }
+        }, BULK_ALIAS_TRANSACTION)
 
         logger.info("Scheduled excess resources for removal", {
             userId,
@@ -671,14 +714,15 @@ export class BillingDowngradeService {
     }
 
     /**
-     * Process a batch of users who need scheduling (day 30+).
+     * Process a batch of users downgraded at least
+     * DOWNGRADE_SCHEDULING_DELAY_DAYS ago.
      */
     static async processSchedulingBatch(): Promise<{ processed: number; errors: number }> {
         const schedulingCutoff = new Date()
         schedulingCutoff.setDate(schedulingCutoff.getDate() - DOWNGRADE_SCHEDULING_DELAY_DAYS)
 
-        // Find users who: have downgradedAt set, are past 30 days, still on free tier,
-        // and have no resources with scheduledForRemovalAt set
+        // Find users who: have downgradedAt set, are past the scheduling delay,
+        // still on free tier, and have no resources with scheduledForRemovalAt set
         const users = await prisma.user.findMany({
             where: {
                 downgradedAt: { not: null, lte: schedulingCutoff },
@@ -748,73 +792,16 @@ export class BillingDowngradeService {
 
         if (!user) return
 
+        // Scheduled before the user joined the team, whose plan covers these
+        // resources again if the payment goes through.
+        if (await this.isTeamInDunning(userId)) {
+            logger.info("Skipping deletion — team subscription payment is still being retried", { userId })
+            return
+        }
+
         const limitsContext = toLimitsContext(user)
         const planLimits = getPlanLimits(limitsContext)
-        const dropLimits = getDropLimits(limitsContext)
         const recipientLimit = getRecipientLimit(limitsContext)
-
-        // --- Drop cleanup: delete excess storage (oldest first) ---
-        const userRecord = await prisma.user.findUnique({
-            where: { id: userId },
-            select: { storageUsed: true },
-        })
-
-        const maxStorage = BigInt(dropLimits.maxStorage)
-        const storageUsed = userRecord?.storageUsed ?? BigInt(0)
-
-        if (storageUsed > maxStorage) {
-            // Find drops ordered oldest first, delete until under quota
-            const drops = await prisma.drop.findMany({
-                where: { userId, organizationId: null, deletedAt: null },
-                select: { id: true },
-                orderBy: { createdAt: "asc" },
-            })
-
-            let currentStorage = storageUsed
-            for (const drop of drops) {
-                if (currentStorage <= maxStorage) break
-
-                // Mark and claim first. A concurrent loser receives no files and
-                // therefore cannot delete storage created by a pending completion.
-                const claim = await deleteDropFilesAndReleaseQuota(drop.id)
-
-                // Delete files from S3
-                for (const file of claim.files) {
-                    if (file.s3UploadId) {
-                        await abortMultipartUpload(file.storageKey, file.s3UploadId).catch(() => undefined)
-                    }
-                    try {
-                        await deleteObject(file.storageKey)
-                    } catch (e) {
-                        logger.error("Failed to delete drop file from storage during downgrade", e, {
-                            storageKey: file.storageKey,
-                        })
-                        // The user should not remain charged for a logically
-                        // deleted drop because R2 cleanup was transiently
-                        // unavailable. Track the physical orphan for cron.
-                        try {
-                            await prisma.orphanedFile.create({ data: { storageKey: file.storageKey } })
-                        } catch (orphanError) {
-                            logger.error("Failed to record downgrade storage orphan", orphanError, {
-                                storageKey: file.storageKey,
-                            })
-                        }
-                    }
-                }
-
-                // Atomically mark the drop deleted, claim its file rows, and
-                // release their quota. Later cleanup sees no file rows, so it
-                // cannot subtract these bytes a second time.
-                // Re-read the counter instead of subtracting the stale selected
-                // size: uploads and other cleanup jobs may be running at the
-                // same time, and the atomic claim above is the source of truth.
-                const refreshedUser = await prisma.user.findUnique({
-                    where: { id: userId },
-                    select: { storageUsed: true },
-                })
-                currentStorage = refreshedUser?.storageUsed ?? BigInt(0)
-            }
-        }
 
         // --- Read phase (outside transaction) ---
         const allRandomAliases = await prisma.alias.count({ where: { userId, organizationId: null, format: "RANDOM" } })
@@ -825,20 +812,12 @@ export class BillingDowngradeService {
 
         const scheduledRandomAliases = await prisma.alias.findMany({
             where: { userId, organizationId: null, format: "RANDOM", scheduledForRemovalAt: { not: null } },
-            select: { id: true },
+            select: { id: true, domain: true },
         })
         const scheduledCustomAliases = await prisma.alias.findMany({
             where: { userId, organizationId: null, format: "CUSTOM", scheduledForRemovalAt: { not: null } },
-            select: { id: true },
+            select: { id: true, domain: true },
         })
-
-        const randomToDelete = scheduledRandomAliases.slice(0, currentRandomExcess)
-        const customToDelete = scheduledCustomAliases.slice(0, currentCustomExcess)
-
-        const aliasSparedIds = [
-            ...scheduledRandomAliases.slice(randomToDelete.length).map((a) => a.id),
-            ...scheduledCustomAliases.slice(customToDelete.length).map((a) => a.id),
-        ]
 
         const domainLimit = planLimits.domains
         const allDomains = await prisma.domain.count({ where: { userId, organizationId: null } })
@@ -851,6 +830,14 @@ export class BillingDowngradeService {
 
         const domainsToDelete = scheduledDomains.slice(0, currentDomainExcess)
         const domainSparedIds = scheduledDomains.slice(domainsToDelete.length).map((d) => d.id)
+
+        const randomToDelete = takeExcessAliases(scheduledRandomAliases, currentRandomExcess, domainsToDelete)
+        const customToDelete = takeExcessAliases(scheduledCustomAliases, currentCustomExcess, domainsToDelete)
+        const aliasIdsToDelete = [...randomToDelete, ...customToDelete].map((a) => a.id)
+        const deletedAliasIds = new Set(aliasIdsToDelete)
+        const aliasSparedIds = [...scheduledRandomAliases, ...scheduledCustomAliases]
+            .map((a) => a.id)
+            .filter((id) => !deletedAliasIds.has(id))
 
         const allRecipients = await prisma.recipient.findMany({
             where: { userId, organizationId: null },
@@ -878,6 +865,9 @@ export class BillingDowngradeService {
 
         // --- Write phase (atomic transaction) ---
         await prisma.$transaction(async (tx) => {
+            if (aliasIdsToDelete.length > 0) {
+                await reserveDeletedAliases(tx, { id: { in: aliasIdsToDelete } })
+            }
             if (randomToDelete.length > 0) {
                 await tx.alias.deleteMany({
                     where: { id: { in: randomToDelete.map((a) => a.id) } },
@@ -936,7 +926,7 @@ export class BillingDowngradeService {
                 where: { id: userId },
                 data: { downgradedAt: null },
             })
-        })
+        }, BULK_ALIAS_TRANSACTION)
 
         // --- Post-transaction: send confirmation email ---
         const aliasesDeleted = randomToDelete.length + customToDelete.length + domainAliasesDeleted
@@ -968,7 +958,8 @@ export class BillingDowngradeService {
     }
 
     /**
-     * Process a batch of users who have resources past the 14-day deletion window.
+     * Process a batch of users who have resources that were scheduled at least
+     * DOWNGRADE_DELETION_DELAY_DAYS ago.
      */
     static async processDeletionBatch(): Promise<{ processed: number; errors: number }> {
         const deletionCutoff = new Date()
@@ -998,7 +989,7 @@ export class BillingDowngradeService {
         })
 
         // Deduplicate user IDs (null userId = org-owned row whose creator was
-        // deleted — no personal user to notify/reclaim against, so skip).
+        // deleted — no personal user to notify, so skip).
         const userIdSet = new Set<string>()
         for (const r of usersWithScheduledAliases) if (r.userId) userIdSet.add(r.userId)
         for (const r of usersWithScheduledDomains) if (r.userId) userIdSet.add(r.userId)

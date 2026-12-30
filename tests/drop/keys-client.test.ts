@@ -3,29 +3,54 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const readVaultApiData = vi.fn()
+const mocks = vi.hoisted(() => ({ readVaultApiData: vi.fn(), observeOrgKeyGeneration: vi.fn() }))
 
-vi.mock("@/lib/vault/api.client", () => ({
-    readVaultApiData: (input: string, init?: RequestInit) =>
-        init === undefined ? readVaultApiData(input) : readVaultApiData(input, init),
-}))
+vi.mock("@/lib/vault/api.client", () => ({ readVaultApiData: mocks.readVaultApiData }))
+vi.mock("@/lib/vault/org-vault.client", () => ({ observeOrgKeyGeneration: mocks.observeOrgKeyGeneration }))
 
-describe("drop-keys client cache", () => {
-    beforeEach(async () => {
+import { fetchWrappedDropKeys } from "@/lib/vault/drop-keys.client"
+
+const record = (dropId: string) => ({ dropId, wrappedKey: `wrapped-${dropId}`, vaultGeneration: 1 })
+
+describe("fetchWrappedDropKeys", () => {
+    beforeEach(() => {
         vi.clearAllMocks()
-        vi.resetModules()
     })
 
-    it("reuses the cached key list instead of refetching immediately", async () => {
-        readVaultApiData.mockResolvedValue([{ dropId: "drop-1", wrappedKey: "wrapped-1", vaultGeneration: 1 }])
+    it("asks the server again on every call, so a new or rotated key is never missing", async () => {
+        mocks.readVaultApiData
+            .mockResolvedValueOnce([record("drop-1")])
+            .mockResolvedValueOnce([record("drop-2"), record("drop-1")])
 
-        const { fetchWrappedDropKeys } = await import("@/lib/vault/drop-keys.client")
+        await expect(fetchWrappedDropKeys()).resolves.toHaveLength(1)
+        await expect(fetchWrappedDropKeys()).resolves.toHaveLength(2)
+        expect(mocks.readVaultApiData).toHaveBeenCalledTimes(2)
+    })
 
-        const first = await fetchWrappedDropKeys()
-        const second = await fetchWrappedDropKeys()
+    it("shares one request between concurrent callers", async () => {
+        mocks.readVaultApiData.mockResolvedValue([record("drop-1")])
+
+        const [first, second] = await Promise.all([fetchWrappedDropKeys(), fetchWrappedDropKeys()])
 
         expect(first).toEqual(second)
-        expect(readVaultApiData).toHaveBeenCalledTimes(1)
-        expect(readVaultApiData).toHaveBeenCalledWith("/api/vault/drop-keys")
+        expect(mocks.readVaultApiData).toHaveBeenCalledTimes(1)
+    })
+
+    it("rejects when the request fails, and recovers on the next call", async () => {
+        mocks.readVaultApiData.mockRejectedValueOnce(new Error("Too many attempts"))
+        await expect(fetchWrappedDropKeys()).rejects.toThrow("Too many attempts")
+
+        mocks.readVaultApiData.mockResolvedValueOnce([record("drop-1")])
+        await expect(fetchWrappedDropKeys()).resolves.toEqual([record("drop-1")])
+    })
+
+    it("reports the team key generation of every record", async () => {
+        mocks.readVaultApiData.mockResolvedValue([
+            { ...record("drop-1"), organizationId: "org-1", orgKeyGeneration: 2 },
+        ])
+
+        await fetchWrappedDropKeys()
+
+        expect(mocks.observeOrgKeyGeneration).toHaveBeenCalledWith("org-1", 2)
     })
 })

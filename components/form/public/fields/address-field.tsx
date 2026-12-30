@@ -88,7 +88,7 @@ export const AddressField = forwardRef<AddressHandle, Props>(function AddressFie
                 {value === "" ? (
                     <span
                         className={cn(
-                            "pointer-events-none absolute inset-y-0 left-3 right-3 flex items-center text-base text-muted-foreground md:text-sm",
+                            "pointer-events-none absolute inset-y-0 right-3 left-3 flex items-center text-base text-muted-foreground md:text-sm",
                             disabled && "opacity-50",
                         )}
                     >

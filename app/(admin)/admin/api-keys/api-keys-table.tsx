@@ -2,7 +2,7 @@
 
 import { DataTable, type Column } from "@/components/admin/data-table"
 import { UserLink } from "@/components/admin/entity-link"
-import { formatRelativeTime } from "@/lib/format"
+import { RelativeTime } from "@/components/admin/relative-time"
 
 import { ApiKeyActions } from "./api-key-actions"
 
@@ -41,13 +41,13 @@ export function ApiKeysTable({ apiKeys, total, page, totalPages, search, filter 
         },
         {
             header: "Created",
-            accessor: (row) => formatRelativeTime(row.createdAt),
+            accessor: (row) => <RelativeTime date={row.createdAt} />,
         },
         {
             header: "Last Used",
             accessor: (row) =>
                 row.lastUsedAt ? (
-                    formatRelativeTime(row.lastUsedAt)
+                    <RelativeTime date={row.lastUsedAt} />
                 ) : (
                     <span className="text-muted-foreground">Never</span>
                 ),
@@ -56,7 +56,7 @@ export function ApiKeysTable({ apiKeys, total, page, totalPages, search, filter 
             header: "Expires",
             accessor: (row) =>
                 row.expiresAt ? (
-                    formatRelativeTime(row.expiresAt)
+                    <RelativeTime date={row.expiresAt} />
                 ) : (
                     <span className="text-muted-foreground">Never</span>
                 ),

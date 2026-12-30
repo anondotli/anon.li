@@ -10,7 +10,7 @@ import {
 } from "@/lib/vault/validation"
 
 /**
- * User identity keypair for org shared-E2EE (ORG-E2EE-DESIGN.md §3a).
+ * User identity keypair for org shared-E2EE (docs/architecture/org-e2ee.md).
  *
  * POST publishes the caller's own identity keypair (public key plaintext +
  * private key wrapped to their vault key), bound to the current vault identity.
@@ -30,7 +30,9 @@ const publishIdentitySchema = z
     })
     .strict()
 
-export const GET = vaultRoute({ name: "vault-identity" }, ({ session }) => getIdentityKeys(session.user.id))
+export const GET = vaultRoute({ name: "vault-identity", rateLimitKey: "vaultAutoRead" }, ({ session }) =>
+    getIdentityKeys(session.user.id),
+)
 
 export const POST = vaultRoute(
     { name: "vault-identity", csrf: true, body: publishIdentitySchema },

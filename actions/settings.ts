@@ -1,8 +1,10 @@
 "use server"
 
 import { runSecureAction, type ActionState } from "@/lib/api/safe-action"
-import { ConflictError } from "@/lib/errors"
+import { ConflictError, UnauthorizedError } from "@/lib/errors"
 import { DeletionService } from "@/lib/services/deletion"
+import { getVaultSession } from "@/lib/vault/server"
+import { SESSION_NOT_FRESH_ERROR_CODE } from "@/lib/vault/session-freshness"
 
 /**
  * Delete an account immediately from live systems.
@@ -13,6 +15,14 @@ import { DeletionService } from "@/lib/services/deletion"
  */
 export async function deleteAccountAction(): Promise<ActionState> {
     return runSecureAction({ rateLimitKey: "auth" }, async (_data, userId) => {
+        // An old, still-valid session must not be enough to erase everything.
+        if (!(await getVaultSession({ fresh: true }))) {
+            throw new UnauthorizedError(
+                "For your security, sign in again before deleting your account.",
+                SESSION_NOT_FRESH_ERROR_CODE,
+            )
+        }
+
         // Surface a clear, actionable message when the user is the sole
         // owner of a team (the deletion service also hard-blocks this).
         const soleOwnerOrgs = await DeletionService.findSoleOwnerOrganizations(userId)

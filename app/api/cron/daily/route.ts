@@ -8,26 +8,21 @@ import { publicEnv } from "@/lib/public-env"
 const logger = createLogger("CronDaily")
 
 export const dynamic = "force-dynamic"
-export const maxDuration = 300
 
 /**
  * Daily workloads dispatched by this aggregator.
  *
- * One scheduled entry point (originally to fit Vercel Hobby's three-cron cap)
- * keeps the scheduler down to two systemd timers (deploy/vps/). Each job is
- * invoked as an internal HTTP call to its own dedicated route, which keeps the
- * reliability model intact: every job still runs as its own request with its
- * own auth scope, Redis lock, maxDuration budget (enforced on serverless
- * hosts), and error reporting, so one slow or failing workload cannot block
- * another.
+ * One scheduled entry point keeps the scheduler down to two systemd timers
+ * (deploy/vps/). Each job is invoked as an internal HTTP call to its own
+ * dedicated route, which keeps the reliability model intact: every job still
+ * runs as its own request with its own auth scope, Redis lock, and error
+ * reporting, so one slow or failing workload cannot block another.
  *
- * Jobs are dispatched concurrently: awaited one after another, their combined
- * runtime could exceed this route's own 300-second budget and the later jobs
- * would silently never be dispatched. Each dispatch is bounded by
- * JOB_TIMEOUT_MS so the aggregator always reports per-job results before its
- * own deadline; a timed-out job keeps running in its own invocation. Jobs
- * that write the same rows (drop deletion in billing and cleanup) already
- * claim them atomically.
+ * Jobs are dispatched concurrently, so a slow one never delays the rest. Each
+ * dispatch is bounded by JOB_TIMEOUT_MS so the aggregator always reports
+ * per-job results; a timed-out job keeps running in its own request. Jobs that
+ * write the same rows (drop deletion in billing and cleanup) already claim them
+ * atomically.
  *
  * The weekly heavy-user upsell keeps its own timer
  * (deploy/vps/anonli-cron-weekly.timer).
@@ -41,31 +36,16 @@ type JobResult = {
     error?: string
 }
 
-/** Leaves headroom inside this route's 300-second maxDuration to respond. */
+/**
+ * Below the 300 seconds Node's fetch waits for response headers, so a slow job
+ * is reported as timed out rather than as a network failure.
+ */
 const JOB_TIMEOUT_MS = 270_000
-
-function withScheme(host: string): string {
-    return /^https?:\/\//.test(host) ? host : `https://${host}`
-}
 
 function getDispatchOrigin(): string {
     // Never derive the destination from req.url / Host while attaching the base
     // CRON_SECRET: a forged host could otherwise exfiltrate the credential.
-    //
-    // In production, dispatch to the canonical public URL. VERCEL_URL is the
-    // per-deployment hostname, which Vercel Deployment Protection guards, so
-    // sub-job requests to it are rejected (401) before reaching the routes.
-    // Preview deployments keep using their own VERCEL_URL so a preview never
-    // dispatches jobs (and its secret) to production. Self-hosted/local
-    // installs use the required canonical application URL.
-    const isVercelProduction = process.env.VERCEL_ENV === "production"
-    const productionHost = env.VERCEL_PROJECT_PRODUCTION_URL
-    const deploymentHost = process.env.VERCEL_URL
-    const configuredUrl = isVercelProduction
-        ? publicEnv.NEXT_PUBLIC_APP_URL || (productionHost ? withScheme(productionHost) : undefined)
-        : deploymentHost
-          ? withScheme(deploymentHost)
-          : publicEnv.NEXT_PUBLIC_APP_URL
+    const configuredUrl = env.CRON_DISPATCH_ORIGIN || publicEnv.NEXT_PUBLIC_APP_URL
 
     if (!configuredUrl) {
         throw new Error("No trusted cron dispatch origin is configured")
@@ -97,8 +77,7 @@ async function dispatchJob(origin: string, job: string, token: string): Promise<
         }
         return { ok: response.ok, status: response.status, body }
     } catch (error) {
-        // A dispatch failure (network, cold-start error, timeout) must not
-        // affect the other jobs.
+        // A dispatch failure (network, timeout) must not affect the other jobs.
         const timedOut = error instanceof Error && error.name === "TimeoutError"
         logger.error(timedOut ? "Daily cron job timed out" : "Daily cron job dispatch failed", error, { job })
         return {

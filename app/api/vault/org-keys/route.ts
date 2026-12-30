@@ -24,7 +24,7 @@ const grantSchema = z
     })
     .strict()
 
-export const GET = vaultRoute({ name: "vault-org-keys" }, ({ request, session }) =>
+export const GET = vaultRoute({ name: "vault-org-keys", rateLimitKey: "vaultAutoRead" }, ({ request, session }) =>
     getOwnMemberKey(session.user, organizationIdParam(request)),
 )
 

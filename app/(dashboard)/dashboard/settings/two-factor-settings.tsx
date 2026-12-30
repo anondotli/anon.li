@@ -36,6 +36,9 @@ import { useDelayedCallback } from "@/hooks/use-delayed-callback"
 import { cn } from "@/lib/utils"
 import { broadcastVaultMessage } from "@/lib/vault/sync"
 
+/** Shown when an action call itself fails. Uncaught, it would replace the page and everything typed on it. */
+const CONNECTION_ERROR = "Couldn't reach the server. Please try again."
+
 type SetupStep = "qr" | "backup" | "verify"
 
 const STEPS: { key: SetupStep; label: string }[] = [
@@ -126,15 +129,19 @@ export function TwoFactorSettings() {
 
     const handleStartSetup = () => {
         startTransition(async () => {
-            const result = await initiateTwoFactorSetup()
-            if (result.error) {
-                toast.error(result.error)
-            } else if (result.success) {
-                setQrCode(result.qrCodeDataUrl || "")
-                setSecret(result.secret || "")
-                setBackupCodes(result.backupCodes || [])
-                setSetupStep("qr")
-                setShowSetupDialog(true)
+            try {
+                const result = await initiateTwoFactorSetup()
+                if (result.error) {
+                    toast.error(result.error)
+                } else if (result.success) {
+                    setQrCode(result.qrCodeDataUrl || "")
+                    setSecret(result.secret || "")
+                    setBackupCodes(result.backupCodes || [])
+                    setSetupStep("qr")
+                    setShowSetupDialog(true)
+                }
+            } catch {
+                toast.error(CONNECTION_ERROR)
             }
         })
     }
@@ -143,23 +150,33 @@ export function TwoFactorSettings() {
         const codeToVerify = code || verificationCode
         if (codeToVerify.length !== 6) return
         startTransition(async () => {
-            const result = await verifyAndEnableTwoFactor(codeToVerify)
-            if (result.error) {
-                toast.error(result.error)
-                setVerificationCode("")
-                scheduleOtpFocus()
-            } else if (result.success) {
-                toast.success("Two-factor authentication enabled!")
-                setShowSetupDialog(false)
-                setIsEnabled(true)
-                resetSetupState()
+            try {
+                const result = await verifyAndEnableTwoFactor(codeToVerify)
+                if (result.error) {
+                    toast.error(result.error)
+                    setVerificationCode("")
+                    scheduleOtpFocus()
+                } else if (result.success) {
+                    toast.success("Two-factor authentication enabled!")
+                    setShowSetupDialog(false)
+                    setIsEnabled(true)
+                    resetSetupState()
+                }
+            } catch {
+                toast.error(CONNECTION_ERROR)
             }
         })
     }
 
     const handleDisable = () => {
         startTransition(async () => {
-            const result = await disableTwoFactor(disableCode)
+            let result: Awaited<ReturnType<typeof disableTwoFactor>>
+            try {
+                result = await disableTwoFactor(disableCode)
+            } catch {
+                toast.error(CONNECTION_ERROR)
+                return
+            }
             if (result.error) {
                 toast.error(result.error)
             } else if (result.success) {
@@ -181,13 +198,17 @@ export function TwoFactorSettings() {
 
     const handleRegenerateBackupCodes = () => {
         startTransition(async () => {
-            const result = await regenerateBackupCodes(regenerateCode)
-            if (result.error) {
-                toast.error(result.error)
-            } else if (result.success) {
-                setBackupCodes(result.backupCodes || [])
-                setRegenerateCode("")
-                toast.success("Backup codes regenerated")
+            try {
+                const result = await regenerateBackupCodes(regenerateCode)
+                if (result.error) {
+                    toast.error(result.error)
+                } else if (result.success) {
+                    setBackupCodes(result.backupCodes || [])
+                    setRegenerateCode("")
+                    toast.success("Backup codes regenerated")
+                }
+            } catch {
+                toast.error(CONNECTION_ERROR)
             }
         })
     }
@@ -279,7 +300,7 @@ export function TwoFactorSettings() {
                             variant={isEnabled ? "default" : "secondary"}
                             className={
                                 isEnabled
-                                    ? "border-green-500/20 bg-green-500/10 text-green-600 hover:bg-green-500/20"
+                                    ? "border-green-500/20 bg-green-500/10 text-success hover:bg-green-500/20"
                                     : ""
                             }
                         >
@@ -307,7 +328,7 @@ export function TwoFactorSettings() {
                                     className="flex-1 sm:flex-none"
                                 >
                                     <Key className="mr-2 h-4 w-4" />
-                                    View Backup Codes
+                                    New backup codes
                                 </Button>
                                 <Button
                                     size="sm"
@@ -445,7 +466,7 @@ export function TwoFactorSettings() {
                                                             : "border-b border-border/60"),
                                                 )}
                                             >
-                                                <span className="w-3 text-right text-[10px] font-medium text-muted-foreground/60 tabular-nums">
+                                                <span className="w-3 text-right text-[10px] font-medium text-muted-foreground tabular-nums">
                                                     {i + 1}
                                                 </span>
                                                 <span className="font-mono text-sm tracking-wide">{code}</span>
@@ -487,6 +508,7 @@ export function TwoFactorSettings() {
                                         }}
                                         disabled={isPending}
                                         autoFocus
+                                        aria-label="6-digit authentication code"
                                     >
                                         <InputOTPGroup>
                                             <InputOTPSlot index={0} className="h-11 w-11 text-lg" />
@@ -585,7 +607,8 @@ export function TwoFactorSettings() {
                             Backup Codes
                         </DialogTitle>
                         <DialogDescription>
-                            To view or regenerate backup codes, enter a code from your authenticator.
+                            Enter a code from your authenticator to create a new set. Your current backup codes will
+                            stop working.
                         </DialogDescription>
                     </DialogHeader>
                     {backupCodes.length > 0 ? (
@@ -600,7 +623,7 @@ export function TwoFactorSettings() {
                                                 i < backupCodes.length - 2 && "border-b border-border/60",
                                             )}
                                         >
-                                            <span className="w-3 text-right text-[10px] font-medium text-muted-foreground/60 tabular-nums">
+                                            <span className="w-3 text-right text-[10px] font-medium text-muted-foreground tabular-nums">
                                                 {i + 1}
                                             </span>
                                             <span className="font-mono text-sm tracking-wide">{code}</span>

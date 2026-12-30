@@ -7,7 +7,7 @@ import { validateCronAuth } from "@/lib/infra/cron-auth"
 const SECRET = "a-production-length-test-cron-secret"
 
 describe("validateCronAuth", () => {
-    it("accepts the base secret Vercel sends", () => {
+    it("accepts the base secret the timers send", () => {
         vi.stubEnv("CRON_SECRET", SECRET)
         const request = new Request("https://example.com/api/cron/cleanup", {
             headers: { authorization: `Bearer ${SECRET}` },

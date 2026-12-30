@@ -12,26 +12,30 @@ import { prisma } from "@/lib/prisma"
 export const dynamic = "force-dynamic"
 export const revalidate = 0
 
-async function checkDatabase(): Promise<boolean> {
-    try {
-        await prisma.$queryRaw`SELECT 1`
-        return true
-    } catch {
-        return false
-    }
-}
+// Below the 5 seconds deploy.sh allows for the whole probe, so a dependency that
+// hangs is still reported by name.
+const CHECK_TIMEOUT_MS = 3_000
 
-async function checkRedis(): Promise<boolean> {
+async function isUp(check: () => Promise<unknown>): Promise<boolean> {
+    let timer: NodeJS.Timeout | undefined
+    const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(reject, CHECK_TIMEOUT_MS)
+    })
     try {
-        await getRedis().get("health:ready")
+        await Promise.race([check(), deadline])
         return true
     } catch {
         return false
+    } finally {
+        clearTimeout(timer)
     }
 }
 
 export async function GET() {
-    const [database, redisOk] = await Promise.all([checkDatabase(), checkRedis()])
+    const [database, redisOk] = await Promise.all([
+        isUp(() => prisma.$queryRaw`SELECT 1`),
+        isUp(() => getRedis().get("health:ready")),
+    ])
 
     const healthy = database && redisOk
 

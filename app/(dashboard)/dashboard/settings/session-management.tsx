@@ -33,18 +33,20 @@ function getDeviceName(userAgent: string | null): string {
     if (!userAgent) return "Unknown device"
     const ua = userAgent.toLowerCase()
 
+    // iOS browsers name themselves FxiOS and CriOS, next to "Safari".
     let browser = "Unknown browser"
-    if (ua.includes("firefox")) browser = "Firefox"
+    if (ua.includes("firefox") || ua.includes("fxios")) browser = "Firefox"
     else if (ua.includes("edg")) browser = "Edge"
-    else if (ua.includes("chrome")) browser = "Chrome"
+    else if (ua.includes("chrome") || ua.includes("crios")) browser = "Chrome"
     else if (ua.includes("safari")) browser = "Safari"
 
+    // Phones first: iPhones also say "like Mac OS X" and Android also says "Linux".
     let os = ""
-    if (ua.includes("mac")) os = "macOS"
+    if (ua.includes("iphone") || ua.includes("ipad")) os = "iOS"
+    else if (ua.includes("android")) os = "Android"
+    else if (ua.includes("mac")) os = "macOS"
     else if (ua.includes("windows")) os = "Windows"
     else if (ua.includes("linux")) os = "Linux"
-    else if (ua.includes("android")) os = "Android"
-    else if (ua.includes("iphone") || ua.includes("ipad")) os = "iOS"
 
     return os ? `${browser} on ${os}` : browser
 }

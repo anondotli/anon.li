@@ -58,8 +58,8 @@ This approach ensures:
 CLI clients that need dashboard key recovery can unlock the account vault without using browser session cookies.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/vault/unlock</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/vault/unlock</code>
 </div>
 
 Call `/api/vault/bootstrap` with the account email to get `authSalt`, derive `auth_secret` locally with the vault password and the published Argon2id parameters, then call this endpoint with API-key authentication.
@@ -103,7 +103,7 @@ Retrieve your standalone drops, newest first.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop</code>
 </div>
 
 **Query Parameters**
@@ -173,8 +173,8 @@ curl https://anon.li/api/v1/drop \
 Create a drop to upload encrypted files into. Signed-in callers and API keys may attach a vault-wrapped owner key so the dashboard can recover the drop key later. Guests (no API key or session) must send a Turnstile token and receive an `upload_token` that authorizes the rest of the upload via the `X-Upload-Token` header.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop</code>
 </div>
 
 **Body Parameters**
@@ -185,15 +185,15 @@ Create a drop to upload encrypted files into. Signed-in callers and API keys may
 | `encrypted_title` | string | No | Encrypted title (base64url, max 1024 characters) |
 | `encrypted_message` | string | No | Encrypted message (base64url, max 4096 characters) |
 | `file_count` | integer | No | Number of files you intend to upload (1–50) |
-| `expiry` | integer | No | Days until expiration (1–30, capped by your plan) |
+| `expiry` | integer | No | Days until expiration (1–30, default: your plan's maximum). A value above your plan's maximum returns `402` |
 | `max_downloads` | integer | No | Maximum download count |
 | `custom_key` | boolean | No | Password-protect the drop. Requires `salt`, `custom_key_data` and `custom_key_iv` |
 | `salt` | string | With `custom_key` | Password salt (43 base64url characters) |
 | `custom_key_data` | string | With `custom_key` | The drop key, encrypted with the password-derived key |
 | `custom_key_iv` | string | With `custom_key` | IV for `custom_key_data` (16 base64url characters) |
-| `hide_branding` | boolean | No | Hide anon.li branding on the download page (paid plans) |
-| `notify_on_download` | boolean | No | Email the owner on each download (paid plans) |
-| `owner_key` | object | No | `{ wrapped_key, vault_id, vault_generation }` from the caller's unlocked vault. Not accepted from guests |
+| `hide_branding` | boolean | No | Hide anon.li branding on the download page (Pro only; ignored on other plans) |
+| `notify_on_download` | boolean | No | Email the owner on each download (Pro only; ignored on other plans) |
+| `owner_key` | object | No | `{ wrapped_key, vault_id, vault_generation }` from the caller's unlocked vault. For a team drop, wrap the key to the team key instead and add its generation as `org_key_generation` (required): if it is no longer current, the request returns `409 ORG_KEY_GENERATION_MISMATCH`. Not accepted from guests |
 | `turnstile_token` | string | Guests only | Cloudflare Turnstile token |
 
 **Example Request**
@@ -205,7 +205,7 @@ curl -X POST https://anon.li/api/v1/drop \
   -d '{
     "iv": "q3J0VmZ4Y2Rl_WVo",
     "file_count": 1,
-    "expiry": 7,
+    "expiry": 3,
     "max_downloads": 10,
     "owner_key": {
       "wrapped_key": "vault_wrapped_owner_key",
@@ -238,8 +238,8 @@ curl -X POST https://anon.li/api/v1/drop \
 Provision an encrypted file's multipart upload. The response carries a presigned URL per part; `PUT` each encrypted part straight to storage and keep the `ETag` each upload returns for [Finish Upload](#finish-upload).
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/file</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/file</code>
 </div>
 
 **Body Parameters**
@@ -249,7 +249,7 @@ Provision an encrypted file's multipart upload. The response carries a presigned
 | `size` | integer | Yes | Encrypted file size in bytes, including one 16-byte AES-GCM tag per part |
 | `encrypted_name` | string | Yes | Encrypted filename (base64url) |
 | `iv` | string | Yes | File base IV: 12 random bytes, base64url without padding (exactly 16 characters) |
-| `mime_type` | string | Yes | MIME type |
+| `mime_type` | string | Yes | MIME type, without parameters. HTML and JavaScript types are refused; send `application/octet-stream` for those files |
 | `chunk_count` | integer | Yes | Number of encrypted parts (1–10,000) |
 | `chunk_size` | integer | Yes | Plaintext bytes per full part; clients should target 50 MiB |
 
@@ -273,6 +273,8 @@ Provision an encrypted file's multipart upload. The response carries a presigned
 
 `upload_urls` is keyed by part number, starting at 1.
 
+`size`, `chunk_count` and `chunk_size` must agree, and a part can't exceed 5 GiB; otherwise the request returns `400`.
+
 ---
 
 ### Finish Upload
@@ -281,7 +283,7 @@ Complete every file's multipart upload and mark the drop ready to download.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-3 py-1 rounded-md font-mono text-sm font-bold">PATCH</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id?action=finish</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id?action=finish</code>
 </div>
 
 **Body Parameters**
@@ -309,7 +311,7 @@ Abort a file's unfinished upload, releasing its storage reservation. Aborting a 
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-3 py-1 rounded-md font-mono text-sm font-bold">DELETE</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/file/:fileId</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/file/:fileId</code>
 </div>
 
 **Body Parameters**
@@ -335,7 +337,7 @@ Get a drop's encrypted metadata and file list. No authentication is required: an
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id</code>
 </div>
 
 **Response**
@@ -383,8 +385,8 @@ A drop that can't be downloaded answers with the [refusal status for its reason]
 Spend one download for the whole drop and get a presigned URL for every file.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/download</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/download</code>
 </div>
 
 No authentication or request body is required.
@@ -424,7 +426,7 @@ Spend one download and get a presigned URL for a single file. Send `Accept: appl
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/file/:fileId</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/file/:fileId</code>
 </div>
 
 **Response**
@@ -444,14 +446,14 @@ Get Drop, Record Download and Download One File refuse a drop that can't be down
 
 | Reason | Status | Code |
 | :--- | :--- | :--- |
-| Doesn't exist, or restricted to recipients and no valid recipient token was sent | `404` | `NOT_FOUND` |
+| Doesn't exist, or restricted to recipients and the recipient token is missing, revoked, expired or out of downloads | `404` | `NOT_FOUND` |
 | Still uploading | `409` | `DROP_NOT_READY` |
 | Disabled by its owner | `403` | `DROP_DISABLED` |
 | Expired | `410` | `DROP_EXPIRED` |
 | Download limit reached | `410` | `DOWNLOAD_LIMIT_REACHED` |
 | Removed for a policy violation | `410` | `TAKEN_DOWN` |
 
-A refused request never spends a download.
+A refused request never spends a download. A drop that expired or reached its download limit is deleted within two days; from then on the answer is `404 NOT_FOUND`.
 
 ---
 
@@ -461,7 +463,7 @@ Delete a drop you own and its files.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-3 py-1 rounded-md font-mono text-sm font-bold">DELETE</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id</code>
 </div>
 
 **Response**
@@ -481,7 +483,7 @@ Disabled drops can't be downloaded but are kept, so you can enable them again.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-3 py-1 rounded-md font-mono text-sm font-bold">PATCH</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id?action=toggle</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id?action=toggle</code>
 </div>
 
 **Body Parameters**
@@ -511,14 +513,14 @@ Restrict a drop to named recipients, each with an access token and optional down
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/recipients</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/recipients</code>
 </div>
 
 Lists the drop's recipients (`id`, `email`, `label`, `max_downloads`, `downloads`, `expires_at`, `revoked_at`, `last_access_at`, `created_at`). Access tokens are never listed.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/recipients</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/recipients</code>
 </div>
 
 | Field | Type | Required | Description |
@@ -527,12 +529,14 @@ Lists the drop's recipients (`id`, `email`, `label`, `max_downloads`, `downloads
 | `restrict` | boolean | No | Restrict downloads to named recipients (or lift the restriction) |
 | `notify` | boolean | No | Email each new recipient a keyless access link |
 
-Send at least one recipient or `restrict`. The response lists each added recipient with its `access_token`, shown only this once: build each recipient's link as `https://anon.li/d/:id#k=<key>&r=<access_token>`. It answers `201` when it added recipients and `200` when it only changed the restriction.
+Send at least one recipient or `restrict`. The response lists each added recipient with its `access_token`, shown only this once: build each recipient's link as `https://anon.li/d/:id#k=<key>&r=<access_token>`. It answers `201` when it added recipients and `200` when it only changed the restriction. `notified` is `true` when anon.li emailed that recipient; when it is `false`, send them the link yourself.
+
+With `notify`, the drop must be available to download. Otherwise the request returns the matching error from [Download Refusals](#download-refusals) and adds nobody. An account can make 20 requests with `notify` per hour.
 
 ```json
 {
   "data": [
-    { "id": "rcp_1", "email": "alice@example.com", "label": null, "access_token": "43-character-token..." }
+    { "id": "rcp_1", "email": "alice@example.com", "label": null, "access_token": "43-character-token...", "notified": true }
   ],
   "meta": { "request_id": "req_1234567890abcdef" }
 }
@@ -540,7 +544,7 @@ Send at least one recipient or `restrict`. The response lists each added recipie
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-3 py-1 rounded-md font-mono text-sm font-bold">DELETE</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/recipients/:recipientId</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/drop/:id/recipients/:recipientId</code>
 </div>
 
 Revokes a recipient's future access and answers `{ "id": "rcp_1", "revoked": true }`. Revocation is idempotent; the recipient stays in the list with `revoked_at` set, and files they already downloaded can't be taken back.
@@ -593,7 +597,7 @@ const createResponse = await fetch('https://anon.li/api/v1/drop', {
   body: JSON.stringify({
     iv: dropIv.toString('base64url'),
     file_count: 1,
-    expiry: 7,
+    expiry: 3,
     // owner_key: {
     //   wrapped_key: vaultWrappedOwnerKey,
     //   vault_id: vaultId,
@@ -828,7 +832,7 @@ const drop = await fetch('https://anon.li/api/v1/drop', {
     encrypted_message: encryptedMessage,
     encrypted_title: encryptedTitle,
     file_count: 1,
-    expiry: 7
+    expiry: 3
   })
 }).then(r => r.json());
 ```
@@ -870,10 +874,11 @@ const metadata = JSON.parse(metadataJson);
 | `402` | Upgrade Required (`UPGRADE_REQUIRED`) - Plan limit reached (storage quota, file size, expiry, custom key). `error.details.upgrade` names the limit and the suggested plan |
 | `403` | Forbidden - Your team role can't manage the drop, file uploads are banned, or the drop is disabled (see [Download Refusals](#download-refusals)) |
 | `404` | Not Found - The drop or file doesn't exist |
-| `409` | Conflict - The drop is still uploading (`DROP_NOT_READY`) |
+| `409` | Conflict - The drop is still uploading (`DROP_NOT_READY`), or its owner key was wrapped with an outdated vault key (`CONFLICT`) or team key (`ORG_KEY_GENERATION_MISMATCH`) |
 | `410` | Gone - Expired, out of downloads, or removed for a policy violation (see [Download Refusals](#download-refusals)) |
 | `429` | Too Many Requests - Rate limit exceeded |
 | `500` | Internal Server Error |
+| `503` | Service Unavailable (`SERVICE_UNAVAILABLE`) - A dependency is unavailable; try again shortly |
 
 ## Rate Limits
 
@@ -883,6 +888,7 @@ const metadata = JSON.parse(metadataJson);
 | Drop list | 60 requests/minute |
 | Drop operations | 100 requests/hour |
 | Upload abort / cleanup | 300 requests/hour |
+| Adding recipients with `notify` | 20 requests/hour |
 
 Monthly Drop API quotas for API-key requests are 500 on Free, 25,000 on Plus, and 100,000 on Pro.
 
@@ -893,6 +899,10 @@ Monthly Drop API quotas for API-key requests are 500 on Free, 25,000 on Plus, an
 | Bandwidth | 5 GB | 50 GB | 250 GB |
 | Max file size | 5 GB | 50 GB | 250 GB |
 | Max expiry | 3 days | 7 days | 30 days |
+
+Bandwidth is the total size of your live drops, not a monthly allowance. Deleting a drop frees its space at once. The space of an expired drop is freed by a daily cleanup, usually within a day and a half.
+
+An unfinished upload holds its reserved space too. Closing the browser tab during an upload usually frees that space. If it doesn't, delete the drop under **Unfinished uploads** on the Drops page, or with `DELETE /api/v1/drop/:id`. Otherwise it is removed automatically within 8 days, sooner for small uploads.
 
 ## Security Notes
 

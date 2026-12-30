@@ -3,7 +3,7 @@ import {
     ADDRESS_PART_META,
     ADDRESS_PARTS,
     describeAddressParts,
-    isBlankObject,
+    isEmptyAnswer,
     isFieldVisible,
     isIsoDateValue,
     missingRequiredAddressParts,
@@ -12,21 +12,13 @@ import {
     type FormSchemaDoc,
 } from "./schema"
 
-export function isFormAnswerEmpty(value: unknown): boolean {
-    if (value === undefined || value === null) return true
-    if (typeof value === "string") return value.trim() === ""
-    if (Array.isArray(value)) return value.length === 0
-    if (typeof value === "object") return isBlankObject(value as Record<string, unknown>)
-    return false
-}
-
 function followsNumberStep(value: number, step: number, min?: number): boolean {
     const offset = (value - (min ?? 0)) / step
     return Math.abs(offset - Math.round(offset)) < 1e-9
 }
 
 export function validateFormFieldAnswer(field: FormField, value: unknown): string | null {
-    if (isFormAnswerEmpty(value)) {
+    if (isEmptyAnswer(value)) {
         return field.required ? "This question is required" : null
     }
 

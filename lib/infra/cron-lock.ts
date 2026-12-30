@@ -32,8 +32,8 @@ export async function withCronLock<T>(name: string, ttlSeconds: number, fn: () =
         acquired = await getRedis().set(key, token, { nx: true, ex: ttlSeconds })
     } catch (error) {
         // These jobs delete data and reconcile billing. If mutual exclusion cannot
-        // be established, surface a failed cron run so the scheduler can retry and
-        // monitoring can alert; never execute destructive work unlocked.
+        // be established, fail the run (nothing retries it before the next schedule);
+        // never execute destructive work unlocked.
         logger.error("Failed to acquire cron lock; refusing to run unlocked", error, { name })
         throw error
     }

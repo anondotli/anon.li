@@ -31,7 +31,7 @@ vi.mock("@/components/vault/vault-provider", () => ({ useOptionalVault: () => nu
 vi.mock("@/lib/vault/org-vault.client", () => ({ bootstrapOrgVault: vi.fn(), rotateOrgVaultKey: vi.fn() }))
 vi.mock("@/lib/auth/client", () => ({
     authClient: {
-        useActiveOrganization: () => ({ data: org, isPending: false }),
+        useActiveOrganization: () => ({ data: org, isPending: false, refetch: vi.fn() }),
         organization: {
             getFullOrganization: vi.fn(),
             inviteMember: vi.fn(),
@@ -52,6 +52,8 @@ function renderCard(seatLimit = 2) {
     render(
         <TeamManagement
             currentUserId="owner-1"
+            organizationId="org-1"
+            pastDue={null}
             plan={null}
             seatLimit={seatLimit}
             keyRotationRecommended={false}

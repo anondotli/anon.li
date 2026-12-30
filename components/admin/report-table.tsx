@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronLeft, ChevronRight, ClipboardList, ExternalLink, FileBox, Mail, Search } from "lucide-react"
+import { ClipboardList, ExternalLink, FileBox, Mail, Search } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
@@ -11,6 +11,9 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatDate, getReportStatusInfo, getReasonLabel } from "@/lib/format"
+
+import { AdminPagination, PagePastEnd } from "./pagination"
+import { openFileWithKey } from "./report-review/utils"
 
 interface Report {
     id: string
@@ -42,11 +45,11 @@ interface ReportTableProps {
 function getPriorityBadge(priority?: string) {
     switch (priority) {
         case "urgent":
-            return { className: "bg-red-500/10 text-red-500 border-red-500/20", label: "Urgent" }
+            return { className: "bg-destructive/10 text-destructive border-destructive/20", label: "Urgent" }
         case "high":
-            return { className: "bg-orange-500/10 text-orange-500 border-orange-500/20", label: "High" }
+            return { className: "bg-warning/10 text-warning border-warning/20", label: "High" }
         case "low":
-            return { className: "bg-gray-500/10 text-gray-500 border-gray-500/20", label: "Low" }
+            return { className: "text-muted-foreground", label: "Low" }
         default:
             return null
     }
@@ -74,9 +77,7 @@ export function ReportTable({ reports, total, page, totalPages, status, serviceT
         router.push(`/admin/reports?${params.toString()}`)
     }
 
-    const openFileWithKey = (resourceId: string, decryptionKey: string) => {
-        window.open(`/d/${resourceId}#${decryptionKey}`, "_blank")
-    }
+    const goToPage = (nextPage: number) => updateParams("page", String(nextPage))
 
     return (
         <div className="space-y-4">
@@ -96,7 +97,7 @@ export function ReportTable({ reports, total, page, totalPages, status, serviceT
                     />
                 </div>
                 <Select value={status || "pending"} onValueChange={(v) => updateParams("status", v)}>
-                    <SelectTrigger className="w-40">
+                    <SelectTrigger className="w-40" aria-label="Status">
                         <SelectValue placeholder="Status" />
                     </SelectTrigger>
                     <SelectContent>
@@ -108,7 +109,7 @@ export function ReportTable({ reports, total, page, totalPages, status, serviceT
                     </SelectContent>
                 </Select>
                 <Select value={serviceType || "all"} onValueChange={(v) => updateParams("type", v)}>
-                    <SelectTrigger className="w-32">
+                    <SelectTrigger className="w-32" aria-label="Type">
                         <SelectValue placeholder="Type" />
                     </SelectTrigger>
                     <SelectContent>
@@ -228,7 +229,11 @@ export function ReportTable({ reports, total, page, totalPages, status, serviceT
                         {reports.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
-                                    No reports found
+                                    {total > 0 ? (
+                                        <PagePastEnd totalPages={totalPages} onPageChange={goToPage} />
+                                    ) : (
+                                        "No reports found"
+                                    )}
                                 </TableCell>
                             </TableRow>
                         )}
@@ -236,33 +241,7 @@ export function ReportTable({ reports, total, page, totalPages, status, serviceT
                 </Table>
             </div>
 
-            {totalPages > 1 && (
-                <div className="flex items-center justify-between">
-                    <div className="text-sm text-muted-foreground">
-                        Page {page} of {totalPages}
-                    </div>
-                    <div className="flex gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={page <= 1}
-                            onClick={() => updateParams("page", String(page - 1))}
-                        >
-                            <ChevronLeft className="h-4 w-4" />
-                            Previous
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={page >= totalPages}
-                            onClick={() => updateParams("page", String(page + 1))}
-                        >
-                            Next
-                            <ChevronRight className="h-4 w-4" />
-                        </Button>
-                    </div>
-                </div>
-            )}
+            <AdminPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
         </div>
     )
 }

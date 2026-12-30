@@ -117,6 +117,19 @@ describe("Drop decryption stream integrity", () => {
         await expect(new Response(complete).text()).resolves.toBe("abcde")
     })
 
+    it("explains damaged data and a wrong password, because the browser's own error is empty", async () => {
+        const key = await cryptoService.importKey(await cryptoService.generateKey())
+        const baseIv = new Uint8Array(12)
+        const damaged = new Uint8Array(await cryptoService.encryptChunk(new ArrayBuffer(8), key, baseIv, 0))
+        damaged[0]! ^= 1
+        await expect(cryptoService.decryptChunk(damaged.buffer, key, baseIv, 0)).rejects.toThrow("may be damaged")
+
+        const wrapped = await cryptoService.encryptKeyWithPassword("key", "right")
+        await expect(
+            cryptoService.decryptKeyWithPassword(wrapped.encryptedKey, "wrong", wrapped.salt, wrapped.iv),
+        ).rejects.toThrow("Incorrect password")
+    })
+
     it("rejects ciphertext truncated at an authenticated chunk boundary", async () => {
         const keyString = await cryptoService.generateKey()
         const key = await cryptoService.importKey(keyString)

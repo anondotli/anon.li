@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { AUTO_BAN_STRIKES } from "@/lib/constants"
 
 const GB = 1024 * 1024 * 1024
 
@@ -82,7 +83,7 @@ export function UserManagePanel({ user }: UserManagePanelProps) {
         }
         void run(
             () => setUserStrikes(user.id, value),
-            value >= 3 ? "Strikes updated — account banned" : "Strikes updated",
+            value >= AUTO_BAN_STRIKES ? "Strikes updated — account banned" : "Strikes updated",
         )
     }
 
@@ -108,10 +109,13 @@ export function UserManagePanel({ user }: UserManagePanelProps) {
                 {/* Admin access */}
                 <div className="flex items-center justify-between gap-4">
                     <div>
-                        <Label className="font-medium">Platform admin</Label>
+                        <Label htmlFor="platform-admin" className="font-medium">
+                            Platform admin
+                        </Label>
                         <p className="text-sm text-muted-foreground">Grants full access to this admin panel.</p>
                     </div>
                     <Switch
+                        id="platform-admin"
                         checked={user.isAdmin}
                         disabled={loading}
                         onCheckedChange={(checked) => setPendingAdmin(checked)}
@@ -152,8 +156,8 @@ export function UserManagePanel({ user }: UserManagePanelProps) {
                         ToS strikes
                     </Label>
                     <p className="text-sm text-muted-foreground">
-                        Setting 3 or more strikes applies a full ban, like an automatic strike would. Lowering strikes
-                        does not lift an existing ban.
+                        Setting {AUTO_BAN_STRIKES} or more strikes applies a full ban, like an automatic strike would.
+                        Lowering strikes does not lift an existing ban.
                     </p>
                     <div className="flex gap-2">
                         <Input

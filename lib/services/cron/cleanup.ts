@@ -4,6 +4,7 @@ import { DAY_MS, HOUR_MS } from "@/lib/constants"
 import { sendDropExpiringEmail } from "@/lib/email/send"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
+import { DeletionService } from "@/lib/services/deletion"
 import { DropCleanupService } from "@/lib/services/drop/cleanup"
 import { FormCleanupService } from "@/lib/services/form/cleanup"
 
@@ -12,6 +13,9 @@ const logger = createLogger("CronCleanup")
 type CleanupTaskResult = { found: number; deleted: number; errors: string[] }
 
 const EMPTY_RESULT: CleanupTaskResult = { found: 0, deleted: 0, errors: [] }
+
+/** Days an OAuth token row is kept after the token itself expired. */
+const OAUTH_TOKEN_RETENTION_DAYS = 30
 
 /**
  * The daily cleanup job. Tasks run SEQUENTIALLY in an order that keeps their
@@ -27,6 +31,8 @@ const EMPTY_RESULT: CleanupTaskResult = { found: 0, deleted: 0, errors: [] }
  *   8. old form usage events        — prune content-free quota IDs after 90 days
  *   9. orphaned files               — storage-only GC of previously failed deletes
  *  10. expired sessions             — unrelated
+ *  11. expired OAuth tokens         — rows long past expiry; registered clients stay
+ *  12. interrupted account deletion — last, because one large account can take minutes
  *
  * A failing task is logged and recorded; the remaining tasks still run.
  */
@@ -68,6 +74,16 @@ export async function handleCleanupCron() {
         return result.count
     })
 
+    const expiredOauthTokensDeleted = await runTask("expiredOauthTokens", 0, async () => {
+        const where = { expiresAt: { lt: new Date(now.getTime() - OAUTH_TOKEN_RETENTION_DAYS * DAY_MS) } }
+        const accessTokens = await prisma.oauthAccessToken.deleteMany({ where })
+        const refreshTokens = await prisma.oauthRefreshToken.deleteMany({ where })
+        return accessTokens.count + refreshTokens.count
+    })
+    const interruptedDeletions = await runTask("interruptedDeletions", EMPTY_RESULT, () =>
+        DeletionService.resumeInterruptedDeletions(),
+    )
+
     const notifications = await notifyExpiringDrops(now)
 
     const errors = [
@@ -81,6 +97,7 @@ export async function handleCleanupCron() {
         ...expiredFormSubmissions.errors,
         ...deletedForms.errors,
         ...oldFormUsageEvents.errors,
+        ...interruptedDeletions.errors,
         ...notifications.errors,
     ]
 
@@ -98,6 +115,9 @@ export async function handleCleanupCron() {
         orphanedFilesDeleted: orphanedFiles.deleted,
         incompleteFilesDeleted: incompleteFiles.deleted,
         expiredSessionsDeleted,
+        expiredOauthTokensDeleted,
+        interruptedDeletionsFound: interruptedDeletions.found,
+        interruptedDeletionsCompleted: interruptedDeletions.deleted,
         expiringNotificationsSent: notifications.sent,
         errors: errors.length > 0 ? errors : undefined,
     }

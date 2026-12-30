@@ -1,6 +1,7 @@
 import "client-only"
 
 import posthog from "posthog-js"
+import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth/client"
 import { publicEnv } from "@/lib/public-env"
@@ -24,6 +25,11 @@ export class VaultApiError extends Error {
         this.name = "VaultApiError"
         this.code = code
     }
+}
+
+/** The server refused for now because of a rate limit; the error's message says how long to wait. */
+export function isVaultRateLimited(error: unknown): error is VaultApiError {
+    return error instanceof VaultApiError && error.code === "RATE_LIMITED"
 }
 
 function describeVaultApiError(status: number, payload: unknown): { message: string; code: string } {
@@ -149,13 +155,17 @@ export function clearVaultForSignOut(source: string): Promise<void> {
     return cleared
 }
 
-export function signOutWithVaultCleanup(source: string, redirectTo = "/") {
+/** Sign out and leave for `redirectTo`. Never rejects: if the session couldn't be ended, it says so. */
+export async function signOutWithVaultCleanup(source: string, redirectTo = "/"): Promise<void> {
     void clearVaultForSignOut(source)
-    void authClient.signOut({
-        fetchOptions: {
-            onSuccess: () => {
-                window.location.replace(redirectTo)
-            },
-        },
-    })
+    try {
+        const { error } = await authClient.signOut()
+        if (!error) {
+            window.location.replace(redirectTo)
+            return
+        }
+    } catch {
+        // No answer from the server.
+    }
+    toast.error("Couldn't sign you out. You're still signed in; check your connection and try again.")
 }

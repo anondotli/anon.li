@@ -79,7 +79,6 @@ export function SiteNav({ isLoggedIn }: { isLoggedIn?: boolean }) {
                             <NavigationMenuItem value="products">
                                 <NavigationMenuTrigger
                                     onClick={handleLogoClick}
-                                    showChevron={false}
                                     className="h-10 cursor-pointer items-center gap-2 bg-transparent px-0 py-0 leading-none hover:bg-transparent focus:bg-transparent data-[state=open]:bg-transparent"
                                 >
                                     <div className="flex h-10 items-center gap-2">

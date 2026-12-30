@@ -67,6 +67,26 @@ const SENSITIVE_KEYS = new Set([
     "stripesubscriptionid",
 ])
 
+// Record ids look just like opaque tokens (a cuid has 25 characters), but
+// without them a logged failure cannot be traced to an account or a team.
+const TRACEABLE_ID_KEYS = new Set([
+    "userId",
+    "targetUserId",
+    "actorId",
+    "organizationId",
+    "team_id",
+    "dropId",
+    "formId",
+    "form_id",
+    "aliasId",
+    "recipientId",
+    "domainId",
+    "fileId",
+    "subscriptionId",
+    "mcp_client",
+])
+const TRACEABLE_ID_PATTERN = /^[A-Za-z0-9_-]{1,40}$/
+
 /**
  * Redact query parameters from URLs (may contain tokens, keys, etc.)
  */
@@ -93,6 +113,10 @@ export function sanitizeString(str: string): string {
     let sanitized = str
         // Authentication headers are often interpolated into exception messages.
         .replace(/\b(bearer|basic)\s+\S+/gi, "$1 [REDACTED]")
+        // Upstash errors quote the failed command, and rate-limit keys hold IP addresses.
+        .replace(/, command was: .*/s, ", command was: [REDACTED]")
+        // DNS errors name the domain that was looked up, which is a customer's.
+        .replace(/\b(query[A-Z]\w* E[A-Z]+) \S+/g, "$1 [REDACTED]")
 
     sanitized = sanitizeUriCredentials(sanitized)
 
@@ -148,6 +172,8 @@ export function sanitizeObject(obj: unknown, depth = 0): unknown {
 
             if (SENSITIVE_KEYS.has(lowerKey) || SENSITIVE_PATTERNS.some((p) => p.test(key))) {
                 sanitized[key] = "[REDACTED]"
+            } else if (TRACEABLE_ID_KEYS.has(key) && typeof value === "string" && TRACEABLE_ID_PATTERN.test(value)) {
+                sanitized[key] = value
             } else {
                 sanitized[key] = sanitizeObject(value, depth + 1)
             }
@@ -344,9 +370,11 @@ function logAt(level: Exclude<LogLevel, "error">, context: string, message: stri
  * SDK and no telemetry is wired in environments that don't configure it.
  */
 type ErrorSink = (context: string, message: string, error?: unknown, data?: unknown) => void
-let errorSink: ErrorSink | null = null
+// Kept on globalThis because Next.js can load this module once for
+// instrumentation, which registers the sink, and again for pages and actions.
+const shared = globalThis as typeof globalThis & { anonliErrorSink?: ErrorSink | null }
 export function setErrorSink(sink: ErrorSink | null): void {
-    errorSink = sink
+    shared.anonliErrorSink = sink
 }
 
 /**
@@ -361,9 +389,9 @@ export function logError(context: string, message: string, error?: unknown, data
     if (isEnabled("error")) {
         log(createLogEntry("error", context, message, normalized.data, normalized.error))
     }
-    if (errorSink) {
+    if (shared.anonliErrorSink) {
         try {
-            errorSink(context, message, normalized.error, normalized.data)
+            shared.anonliErrorSink(context, message, normalized.error, normalized.data)
         } catch {
             // Never let telemetry failures break logging.
         }

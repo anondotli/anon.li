@@ -11,7 +11,6 @@ const verifyCredentialSecret = vi.fn()
 const createFakeAuthSalt = vi.fn()
 const normalizeEmail = vi.fn()
 const enforceVaultRequestGuards = vi.fn()
-const persistOwnedDropKey = vi.fn()
 
 const prisma = {
     user: {
@@ -20,17 +19,8 @@ const prisma = {
     userSecurity: {
         findUnique: vi.fn(),
     },
-    drop: {
-        findFirst: vi.fn(),
-    },
-    dropOwnerKey: {
-        findUnique: vi.fn(),
-        findMany: vi.fn(),
-    },
     $transaction: vi.fn(),
 }
-
-class DropOwnerKeyConflictError extends Error {}
 
 vi.mock("@/lib/infra/rate-limit", () => ({
     getClientIp,
@@ -54,11 +44,6 @@ vi.mock("@/lib/vault/server", () => ({
 
 vi.mock("@/lib/vault/http", () => ({
     enforceVaultRequestGuards,
-}))
-
-vi.mock("@/lib/vault/drop-owner-keys", () => ({
-    persistOwnedDropKey,
-    DropOwnerKeyConflictError,
 }))
 
 function makeSession(
@@ -102,7 +87,6 @@ describe("vault routes", () => {
         createFakeAuthSalt.mockImplementation((email: string) => `fake-${email}`)
         normalizeEmail.mockImplementation((email: string) => email.trim().toLowerCase())
         enforceVaultRequestGuards.mockResolvedValue(null)
-        persistOwnedDropKey.mockResolvedValue(undefined)
 
         prisma.user.findUnique.mockResolvedValue({
             security: {
@@ -118,20 +102,6 @@ describe("vault routes", () => {
             vaultGeneration: 1,
             kdfVersion: 1,
         })
-        prisma.drop.findFirst.mockResolvedValue({ id: "drop-123" })
-        prisma.dropOwnerKey.findUnique.mockResolvedValue({
-            userId: "user-123",
-            dropId: "drop-123",
-            wrappedKey: "e".repeat(32),
-            vaultGeneration: 1,
-        })
-        prisma.dropOwnerKey.findMany.mockResolvedValue([
-            {
-                dropId: "drop-123",
-                wrappedKey: "e".repeat(32),
-                vaultGeneration: 1,
-            },
-        ])
         prisma.$transaction.mockImplementation(async (callback: unknown) => {
             if (typeof callback === "function") {
                 return callback({
@@ -175,7 +145,10 @@ describe("vault routes", () => {
         expect(payload.data?.kdfVersion).toBe(2)
     })
 
-    it("rate-limits bootstrap requests", async () => {
+    it("rate-limits bootstrap requests without logging the visitor's IP address", async () => {
+        vi.stubEnv("LOG_LEVEL", "warn")
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+        getClientIp.mockResolvedValueOnce("203.0.113.7")
         rateLimit.mockResolvedValueOnce(apiError("Too many requests", ErrorCodes.RATE_LIMITED, "req-bootstrap", 429))
         const { POST } = await import("@/app/api/vault/bootstrap/route")
 
@@ -189,6 +162,10 @@ describe("vault routes", () => {
         const payload = await readJson(response)
         expect(response.status).toBe(429)
         expect(payload.error?.code).toBe(ErrorCodes.RATE_LIMITED)
+        expect(warn).toHaveBeenCalledOnce()
+        expect(String(warn.mock.calls[0]![0])).not.toContain("203.0.113.7")
+        warn.mockRestore()
+        vi.unstubAllEnvs()
     })
 
     it("rejects vault setup from a stale session before mutating credentials", async () => {
@@ -508,92 +485,6 @@ describe("vault routes", () => {
         const payload = await readJson(response)
         expect(response.status).toBe(200)
         expect(payload.data?.vaultGeneration).toBe(2)
-    })
-
-    it("rejects drop-key writes without a session", async () => {
-        getVaultSession.mockResolvedValueOnce(null)
-        const { POST } = await import("@/app/api/vault/drop-keys/route")
-
-        const response = await POST(new Request("http://localhost/api/vault/drop-keys", { method: "POST" }))
-
-        const payload = await readJson(response)
-        expect(response.status).toBe(401)
-        expect(payload.error?.code).toBe(ErrorCodes.UNAUTHORIZED)
-    })
-
-    it("surfaces CSRF rejection for drop-key writes", async () => {
-        enforceVaultRequestGuards.mockResolvedValueOnce(
-            apiError("Invalid CSRF token", ErrorCodes.FORBIDDEN, "req-csrf", 403),
-        )
-        const { POST } = await import("@/app/api/vault/drop-keys/route")
-
-        const response = await POST(new Request("http://localhost/api/vault/drop-keys", { method: "POST" }))
-
-        const payload = await readJson(response)
-        expect(response.status).toBe(403)
-        expect(payload.error?.code).toBe(ErrorCodes.FORBIDDEN)
-    })
-
-    it("stores a wrapped drop key for the active vault", async () => {
-        prisma.userSecurity.findUnique.mockResolvedValueOnce({
-            id: "cmau000000000000000000001",
-            vaultGeneration: 1,
-        })
-        prisma.drop.findFirst.mockResolvedValueOnce({ id: "drop-123" })
-        const { POST } = await import("@/app/api/vault/drop-keys/route")
-
-        const response = await POST(
-            new Request("http://localhost/api/vault/drop-keys", {
-                method: "POST",
-                body: JSON.stringify({
-                    dropId: "drop-123",
-                    wrappedKey: "e".repeat(32),
-                    vaultId: "cmau000000000000000000001",
-                    vaultGeneration: 1,
-                }),
-            }),
-        )
-
-        const payload = await readJson(response)
-        expect(response.status).toBe(200)
-        expect(payload.data?.dropId).toBe("drop-123")
-        expect(persistOwnedDropKey).toHaveBeenCalledWith(prisma, "user-123", "drop-123", "e".repeat(32), 1)
-        expect(prisma.drop.findFirst).toHaveBeenCalledWith({
-            where: {
-                id: "drop-123",
-                userId: "user-123",
-                organizationId: null,
-            },
-            select: { id: true },
-        })
-    })
-
-    it("rejects personal drop-key writes for organization-owned drops", async () => {
-        prisma.drop.findFirst.mockResolvedValueOnce(null)
-        const { POST } = await import("@/app/api/vault/drop-keys/route")
-
-        const response = await POST(
-            new Request("http://localhost/api/vault/drop-keys", {
-                method: "POST",
-                body: JSON.stringify({
-                    dropId: "org-drop",
-                    wrappedKey: "e".repeat(32),
-                    vaultId: "cmau000000000000000000001",
-                    vaultGeneration: 1,
-                }),
-            }),
-        )
-
-        expect(response.status).toBe(404)
-        expect(prisma.drop.findFirst).toHaveBeenCalledWith({
-            where: {
-                id: "org-drop",
-                userId: "user-123",
-                organizationId: null,
-            },
-            select: { id: true },
-        })
-        expect(persistOwnedDropKey).not.toHaveBeenCalled()
     })
 
     it("rejects migration-status without a session", async () => {

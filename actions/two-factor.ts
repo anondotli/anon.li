@@ -11,7 +11,7 @@ import { getSession } from "@/lib/auth/session"
 import { getAuthUserState } from "@/lib/data/auth"
 import { hasVaultSecurity } from "@/lib/data/vault"
 import { ApiError } from "@/lib/errors"
-import { rateLimit } from "@/lib/infra/rate-limit"
+import { isRateLimitOutage, rateLimit } from "@/lib/infra/rate-limit"
 import { createLogger } from "@/lib/logger"
 import { TwoFactorService } from "@/lib/services/two-factor"
 
@@ -54,18 +54,10 @@ type VerifyTwoFactorResponse = {
 }
 
 const TWO_FACTOR_COOKIE_NAMES = ["better-auth.two_factor", "__Secure-better-auth.two_factor"] as const
-const SESSION_DATA_COOKIE_NAMES = ["better-auth.session_data", "__Secure-better-auth.session_data"] as const
 
 async function hasPendingTwoFactorCookie(): Promise<boolean> {
     const cookieStore = await cookies()
     return TWO_FACTOR_COOKIE_NAMES.some((name) => Boolean(cookieStore.get(name)?.value))
-}
-
-async function clearSessionCacheCookie() {
-    const cookieStore = await cookies()
-    for (const name of SESSION_DATA_COOKIE_NAMES) {
-        cookieStore.delete(name)
-    }
 }
 
 /**
@@ -112,7 +104,14 @@ async function getTwoFactorActor(): Promise<TwoFactorActor | { error: string }> 
     return { userId: session.user.id, twoFactorEnabled: session.user.twoFactorEnabled }
 }
 
-const TOO_MANY_ATTEMPTS = "Too many verification attempts. Please wait 15 minutes and try again."
+/** The message to show when the account may not verify another code right now, or null when it may. */
+async function twoFactorLimitError(userId: string): Promise<string | null> {
+    const limited = await rateLimit("twoFactorVerify", userId)
+    if (!limited) return null
+    return isRateLimitOutage(limited)
+        ? "Verification is temporarily unavailable. Please try again shortly."
+        : "Too many verification attempts. Please wait 15 minutes and try again."
+}
 
 /** Verify a 6-digit TOTP code or, for any other shape, a backup code. Throws on failure. */
 async function verifyTotpOrBackupCode(rawCode: string): Promise<void> {
@@ -146,9 +145,8 @@ export async function verifyAndEnableTwoFactor(code: string): Promise<TwoFactorA
     const actor = await getTwoFactorActor()
     if ("error" in actor) return actor
 
-    if (await rateLimit("twoFactorVerify", actor.userId)) {
-        return { error: TOO_MANY_ATTEMPTS }
-    }
+    const limitError = await twoFactorLimitError(actor.userId)
+    if (limitError) return { error: limitError }
 
     // Setup only accepts TOTP (6 digits)
     const sanitizedCode = code.replace(/\s/g, "").slice(0, 6)
@@ -197,9 +195,8 @@ export async function disableTwoFactor(code: string): Promise<TwoFactorActionRes
     const actor = await getTwoFactorActor()
     if ("error" in actor) return actor
 
-    if (await rateLimit("twoFactorVerify", actor.userId)) {
-        return { error: TOO_MANY_ATTEMPTS }
-    }
+    const limitError = await twoFactorLimitError(actor.userId)
+    if (limitError) return { error: limitError }
 
     try {
         await verifyTotpOrBackupCode(code)
@@ -218,9 +215,8 @@ export async function regenerateBackupCodes(code: string): Promise<BackupCodesRe
     const actor = await getTwoFactorActor()
     if ("error" in actor) return actor
 
-    if (await rateLimit("twoFactorVerify", actor.userId)) {
-        return { error: TOO_MANY_ATTEMPTS }
-    }
+    const limitError = await twoFactorLimitError(actor.userId)
+    if (limitError) return { error: limitError }
 
     try {
         await verifyTotpOrBackupCode(code)
@@ -258,9 +254,8 @@ export async function verifyTwoFactorLogin(
         // Step-up re-verification for an already-authenticated session: a tight
         // per-account ceiling. (The verifyTOTP/verifyBackupCode calls below also
         // pass through the global per-IP before-hook in lib/auth/server.ts.)
-        if (await rateLimit("twoFactorVerify", existingSession.user.id)) {
-            return { error: TOO_MANY_ATTEMPTS }
-        }
+        const limitError = await twoFactorLimitError(existingSession.user.id)
+        if (limitError) return { error: limitError }
     } else {
         // Pending login (first factor passed, no full session yet). We require a
         // pending-2FA cookie to be present, but deliberately do NOT key the rate
@@ -308,7 +303,6 @@ export async function verifyTwoFactorLogin(
     if (!sessionWhere) return { error: "Verification failed" }
 
     const updatedSession = await TwoFactorService.markSessionVerified(sessionWhere)
-    await clearSessionCacheCookie()
 
     const vaultConfigured = await hasVaultSecurity(updatedSession.userId)
     // Resume where the user was headed (consent screen, invitation, a dashboard
@@ -321,9 +315,7 @@ export async function verifyTwoFactorLogin(
           : "/setup"
 
     // Navigate from the server: Next.js renders the destination in this same
-    // response with the cookies written above. Returning the URL for the client
-    // to assign to window.location instead let those cookie writes re-render
-    // /2fa, whose "already verified" redirect raced the client navigation and
-    // flashed a broken page before the dashboard loaded.
+    // response. If the client navigated instead, /2fa could re-render as
+    // "already verified" first and its own redirect would race that navigation.
     redirect(redirectTo)
 }

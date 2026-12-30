@@ -77,10 +77,7 @@ export function FilePreview({
 
         try {
             // Fetch encrypted file via proxy to avoid CORS
-            const response = await fetchAuthorizedDropFile(dropId, fileId, {
-                recipientToken,
-                preview: true,
-            })
+            const response = await fetchAuthorizedDropFile(dropId, fileId, { recipientToken })
             if (!response.ok) throw new Error("Failed to fetch file")
 
             const encryptedData = await response.arrayBuffer()

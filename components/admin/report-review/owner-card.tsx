@@ -1,6 +1,6 @@
 "use client"
 
-import { ExternalLink, User, Loader2 } from "lucide-react"
+import { ExternalLink, User } from "lucide-react"
 import Link from "next/link"
 
 import { Badge } from "@/components/ui/badge"
@@ -21,11 +21,10 @@ interface OwnerUser {
 
 interface OwnerCardProps {
     user?: OwnerUser | null
-    loading: boolean
     serviceType: "drop" | "alias" | string
 }
 
-export function OwnerCard({ user, loading, serviceType }: OwnerCardProps) {
+export function OwnerCard({ user, serviceType }: OwnerCardProps) {
     return (
         <Card>
             <CardHeader className="py-3">
@@ -45,16 +44,14 @@ export function OwnerCard({ user, loading, serviceType }: OwnerCardProps) {
                 </CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
-                {loading ? (
-                    <div className="flex items-center justify-center py-4">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                    </div>
-                ) : user ? (
+                {user ? (
                     <div className="space-y-2">
                         <p className="font-mono text-sm">{user.email}</p>
                         <div className="flex flex-wrap items-center gap-2">
                             {user.isAdmin && (
-                                <Badge className="border-purple-500/20 bg-purple-500/10 text-purple-500">Admin</Badge>
+                                <Badge className="border-purple-500/20 bg-purple-500/10 text-purple-600 dark:text-purple-400">
+                                    Admin
+                                </Badge>
                             )}
                             {user.banned && <Badge variant="destructive">Banned</Badge>}
                             {(serviceType === "drop" || serviceType === "form") && user.banFileUpload && (

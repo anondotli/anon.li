@@ -208,22 +208,34 @@ export async function publishIdentityKeys(userId: string, input: IdentityPublish
     if (input.vaultId !== security.id) throw new ConflictError("Vault identity mismatch")
     if (input.vaultGeneration !== security.vaultGeneration) throw new ConflictError("Vault generation mismatch")
 
-    const updateIdentity = prisma.userSecurity.update({
-        where: { userId },
-        data: {
-            identityPublicKey: input.identityPublicKey,
-            wrappedIdentityPrivateKey: input.wrappedIdentityPrivateKey,
-            identityKeyGeneration: input.vaultGeneration,
-        },
-    })
-    if (security.identityPublicKey === input.identityPublicKey) {
-        await updateIdentity
-    } else {
+    await prisma.$transaction(async (tx) => {
+        // Two tabs can both find no identity key and publish a pair each. The
+        // first one stays: team keys may already be sealed to it.
+        const { count } = await tx.userSecurity.updateMany({
+            where: {
+                userId,
+                vaultGeneration: input.vaultGeneration,
+                OR: [
+                    { identityPublicKey: null },
+                    { identityPublicKey: input.identityPublicKey },
+                    { identityKeyGeneration: null },
+                    { identityKeyGeneration: { not: input.vaultGeneration } },
+                ],
+            },
+            data: {
+                identityPublicKey: input.identityPublicKey,
+                wrappedIdentityPrivateKey: input.wrappedIdentityPrivateKey,
+                identityKeyGeneration: input.vaultGeneration,
+            },
+        })
+        if (count === 0) throw new ConflictError("An identity key is already published")
         // A new public key means any team vault key sealed to the previous one
         // can never be opened again. Drop those grants atomically so the member
         // reappears as "pending" and an admin re-grants to the new key, instead
         // of being treated as already granted forever.
-        await prisma.$transaction([updateIdentity, prisma.organizationMemberKey.deleteMany({ where: { userId } })])
-    }
+        if (security.identityPublicKey !== input.identityPublicKey) {
+            await tx.organizationMemberKey.deleteMany({ where: { userId } })
+        }
+    })
     return { identityPublicKey: input.identityPublicKey, identityKeyGeneration: input.vaultGeneration }
 }

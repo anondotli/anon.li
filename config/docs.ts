@@ -1,7 +1,6 @@
 interface DocsNavItem {
     title: string
     href: string
-    matchPath?: string
 }
 
 interface DocsNavSection {

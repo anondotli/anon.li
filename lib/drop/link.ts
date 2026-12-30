@@ -30,26 +30,11 @@ export function parseDropShareFragment(fragment: string): ParsedDropShareFragmen
     }
 }
 
-export function normalizeDropKeyInput(input: string): string | null {
+/**
+ * Read what a recipient pastes into the key prompt: a full share link, the part
+ * after its `#`, or the bare key.
+ */
+export function parseDropKeyInput(input: string): ParsedDropShareFragment {
     const trimmed = input.trim()
-    if (!trimmed) return null
-
-    if (DROP_KEY_PATTERN.test(trimmed)) {
-        return trimmed
-    }
-
-    try {
-        const asUrl = new URL(trimmed)
-        const fragment = asUrl.hash.startsWith("#") ? asUrl.hash.slice(1) : asUrl.hash
-        return parseDropShareFragment(fragment).key
-    } catch {
-        // Not a full URL, continue with lightweight parsing below.
-    }
-
-    if (trimmed.includes("#")) {
-        const fragment = trimmed.split("#").pop() ?? ""
-        return parseDropShareFragment(fragment).key
-    }
-
-    return null
+    return parseDropShareFragment(trimmed.slice(trimmed.lastIndexOf("#") + 1))
 }

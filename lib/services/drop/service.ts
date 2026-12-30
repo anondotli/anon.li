@@ -9,13 +9,14 @@ import "server-only"
  * - Managing multipart uploads
  * - Download tracking
  *
- * Cleanup operations are in drop-cleanup.ts (used by cron).
+ * Cleanup operations are in cleanup.ts (used by cron).
  */
 
 // `Prisma` is a value import because the drop-id collision retry in
 // createDrop needs `Prisma.PrismaClientKnownRequestError` at runtime.
 import { Prisma, type Drop } from "@prisma/client"
 import { customAlphabet } from "nanoid"
+import { after } from "next/server"
 
 import { DROP_FEATURES, GUEST_MAX_DROP_BYTES, GUEST_MAX_FILES_PER_DROP, PLAN_ENTITLEMENTS } from "@/config/plans"
 import { pMapLimit } from "@/lib/async-utils"
@@ -24,7 +25,7 @@ import { getDropLimits, getEffectiveTier, assertOrgPlanActive } from "@/lib/bill
 import { getOrgLimitContext } from "@/lib/data/auth"
 import { standaloneDropWhere } from "@/lib/data/drop"
 import { getUserById } from "@/lib/data/user"
-import { DropUnavailableError, dropUnavailableReason } from "@/lib/drop/availability"
+import { DROP_ACCESS_SELECT, DropUnavailableError, dropUnavailableReason } from "@/lib/drop/availability"
 import { encryptedStorageLimit, plaintextSizeFromEncrypted } from "@/lib/drop/size"
 import {
     calculateExpiry,
@@ -35,12 +36,13 @@ import {
 } from "@/lib/drop/utils"
 import { sendDownloadLimitReachedEmail, sendDropAccessedEmail } from "@/lib/email/send"
 import {
-    ValidationError,
-    NotFoundError,
+    ConflictError,
     ForbiddenError,
+    NotFoundError,
     RateLimitError,
     ServiceUnavailableError,
     UpgradeRequiredError,
+    ValidationError,
     suggestedTierFor,
 } from "@/lib/errors"
 import {
@@ -48,8 +50,6 @@ import {
     initiateMultipartUpload,
     completeMultipartUpload,
     abortMultipartUpload,
-    deleteObject,
-    deleteObjects,
     getObjectMetadata,
 } from "@/lib/infra/storage"
 import { createLogger } from "@/lib/logger"
@@ -57,7 +57,13 @@ import { prisma } from "@/lib/prisma"
 import { publicEnv } from "@/lib/public-env"
 
 import { generateRecipientToken } from "./recipient"
-import { deleteDropFileAndReleaseQuota, deleteDropFilesAndReleaseQuota } from "./storage"
+import {
+    deleteClaimedStorage,
+    deleteDropFileAndReleaseQuota,
+    deleteDropFilesAndReleaseQuota,
+    deleteUnfinishedUploadFilesAndReleaseQuota,
+    type ClaimedDropFile,
+} from "./storage"
 
 // ID generator: lowercase alphanumeric, 8 chars = ~41 bits of entropy.
 // Legacy drops use 16-char ids; both lengths coexist because the column is TEXT
@@ -134,8 +140,18 @@ const MAX_INCOMPLETE_DROPS_PER_USER = 10
 const UPLOAD_CHUNK_INSERT_BATCH_SIZE = 1_000
 const CHUNK_FINALIZATION_BATCH_SIZE = 500
 const FILE_COMPLETION_CONCURRENCY = 4
+// Longer than the R2 limits in lib/infra/storage.ts put together.
 const FILE_FINALIZATION_TRANSACTION_TIMEOUT_MS = 120_000
 const FILE_FINALIZATION_TRANSACTION_MAX_WAIT_MS = 10_000
+const MAX_CONCURRENT_FINALIZATIONS = 4
+/** A burst of share emails trips the provider's rate limit. */
+const SHARE_EMAIL_CONCURRENCY = 2
+/**
+ * When to stop sending share emails. The response carries the recipients'
+ * access tokens, which are shown only once, so it must not time out at the edge
+ * because the email provider is slow.
+ */
+const SHARE_EMAIL_BUDGET_MS = 30_000
 const GUEST_ENCRYPTED_STORAGE_LIMIT = encryptedStorageLimit(BigInt(GUEST_MAX_DROP_BYTES), GUEST_MAX_FILES_PER_DROP)
 
 interface FileReservationInput extends AddFileInput {
@@ -175,17 +191,36 @@ interface LockedFinalizationFile {
 }
 
 type FileFinalizationResult =
-    | { status: "already_complete" | "completed" }
-    | {
-          status: "invalid_size"
-          message: string
-          storageKey: string
-          s3UploadId: string
-      }
+    { status: "already_complete" | "completed" } | { status: "invalid_size"; message: string; claimed: ClaimedDropFile }
 
 interface FinishDropPreparation {
     alreadyComplete: boolean
     pendingFileIds: string[]
+}
+
+let runningFinalizations = 0
+const waitingFinalizations: (() => void)[] = []
+
+/**
+ * Finishing a file holds a database connection for as long as R2 takes to
+ * assemble the object. Without a process-wide cap, a few people finishing
+ * multi-file drops while R2 is slow would use up the connection pool and stall
+ * every other request.
+ */
+async function withFinalizationSlot<T>(finalize: () => Promise<T>): Promise<T> {
+    if (runningFinalizations < MAX_CONCURRENT_FINALIZATIONS) {
+        runningFinalizations++
+    } else {
+        // The finalization that ends hands its slot to the first in line.
+        await new Promise<void>((resolve) => waitingFinalizations.push(resolve))
+    }
+    try {
+        return await finalize()
+    } finally {
+        const next = waitingFinalizations.shift()
+        if (next) next()
+        else runningFinalizations--
+    }
 }
 
 /**
@@ -452,6 +487,8 @@ export interface CreatedRecipient {
     label: string | null
     /** Raw access token — returned ONCE so the client can build the share link. */
     token: string
+    /** Whether the share email was handed to the email provider. False when none was asked for. */
+    notified: boolean
 }
 
 export interface RecipientListItem {
@@ -472,7 +509,6 @@ export interface AccessEventItem {
     fileId: string | null
     createdAt: Date
     recipientEmail: string | null
-    recipientLabel: string | null
 }
 
 export interface DropMutationOptions {
@@ -480,19 +516,12 @@ export interface DropMutationOptions {
     standaloneOnly?: boolean
 }
 
-export class DropService {
-    /**
-     * Verify that the caller owns the drop (authenticated user match).
-     */
-    private static verifyDropOwnership(
-        drop: { userId: string | null; organizationId: string | null; id: string },
-        scope: OwnerScope,
-    ): void {
-        if (!isWithinScope(drop, scope)) {
-            throw new ForbiddenError("Unauthorized")
-        }
-    }
+export interface DropDeleteOptions extends DropMutationOptions {
+    /** Refuse with a conflict once the upload has finished. */
+    unfinishedOnly?: boolean
+}
 
+export class DropService {
     /**
      * Verify access for either an authenticated user or a guest (token-bound).
      * Route layer has already verified the upload token before calling this;
@@ -512,62 +541,25 @@ export class DropService {
 
     /**
      * Delete files from storage and atomically reclaim the drop's quota.
-     * Failed object deletions are tracked as system orphans; once the user has
-     * deleted the drop, those inaccessible bytes no longer consume their quota.
+     * Once the user has deleted the drop, objects that could not be deleted yet
+     * no longer count against their quota; the daily cleanup retries them.
      */
-    private static async deleteFilesAndReclaimQuota(dropId: string): Promise<void> {
+    private static async deleteFilesAndReclaimQuota(dropId: string, unfinishedOnly = false): Promise<void> {
         // Mark the parent and claim its rows before touching storage. A losing
         // concurrent deleter receives no files and therefore cannot race an R2
         // delete against a pending completion.
-        const claim = await deleteDropFilesAndReleaseQuota(dropId)
-        const files = claim.files
-        let failedKeys: string[] = []
-
-        if (files.length > 0) {
-            for (const file of files) {
-                if (!file.s3UploadId) continue
-                try {
-                    await abortMultipartUpload(file.storageKey, file.s3UploadId)
-                } catch {
-                    // It may already be completed or aborted; object deletion below
-                    // is the authoritative cleanup for completed uploads.
-                }
-            }
-
-            const keys = files.map((f) => f.storageKey)
-            try {
-                failedKeys = await deleteObjects(keys)
-            } catch (e) {
-                logger.error("Batch delete failed, falling back to per-file deletion", e)
-                for (const file of files) {
-                    try {
-                        await deleteObject(file.storageKey)
-                    } catch (fileErr) {
-                        logger.error(`Failed to delete file from storage`, fileErr, { storageKey: file.storageKey })
-                        failedKeys.push(file.storageKey)
-                    }
-                }
-            }
-        }
-
-        // Record failed keys as orphaned files for cron retry
-        const failedKeySet = new Set(failedKeys)
-        if (failedKeySet.size > 0) {
-            for (const key of failedKeySet) {
-                try {
-                    await prisma.orphanedFile.create({ data: { storageKey: key } })
-                } catch (e) {
-                    logger.error("Failed to record orphaned file", e, { storageKey: key })
-                }
-            }
-        }
+        const claim = unfinishedOnly
+            ? await deleteUnfinishedUploadFilesAndReleaseQuota(dropId)
+            : await deleteDropFilesAndReleaseQuota(dropId)
+        if (!claim) throw new ConflictError("This upload has finished, so it was not deleted.")
+        await deleteClaimedStorage(claim.files)
     }
 
     /**
      * Create a new drop (collection for grouping files).
      * When userId is null the caller is a guest: a hardcoded guest limits
-     * profile is applied (100MB per file, 1-day expiry, fileCount cap), and
-     * no vault-backed owner key is persisted.
+     * profile is applied (100MB per file, the guest plan's expiry, fileCount
+     * cap), and no vault-backed owner key is persisted.
      */
     static async createDrop(scope: OwnerScope | null, input: CreateDropInput): Promise<CreateDropResult> {
         if (!/^[A-Za-z0-9_-]{16}$/.test(input.iv)) {
@@ -725,6 +717,8 @@ export class DropService {
         // the caller's other standalone drops in this scope: Form staging /
         // attachment drops are created under the owner's id by anonymous
         // visitors, and the drop being uploaded must not count against itself.
+        // Drops without files hold no storage: a cancelled upload leaves one
+        // behind, and a team member below admin cannot delete it.
         if (scope && !options.tokenAuthorized) {
             const incompleteDrops = await prisma.drop.count({
                 where: {
@@ -733,6 +727,7 @@ export class DropService {
                     id: { not: input.dropId },
                     uploadComplete: false,
                     deletedAt: null,
+                    files: { some: {} },
                     formSubmission: null,
                     formStagingId: null,
                     uploadTokens: { none: { formId: { not: null } } },
@@ -819,13 +814,16 @@ export class DropService {
                           currentValue: Number(storageUsed + BigInt(input.size)),
                           limitValue: Number(plaintextStorageLimit),
                       })
-                    : new UpgradeRequiredError("Bandwidth limit reached. Upgrade for more headroom.", {
-                          scope: "drop_bandwidth",
-                          currentTier: tier,
-                          suggestedTier: suggestedTierFor(tier),
-                          currentValue: Number(storageUsed + BigInt(input.size)),
-                          limitValue: Number(plaintextStorageLimit),
-                      }),
+                    : new UpgradeRequiredError(
+                          "Bandwidth limit reached. Delete a drop to free its space, or upgrade for more.",
+                          {
+                              scope: "drop_bandwidth",
+                              currentTier: tier,
+                              suggestedTier: suggestedTierFor(tier),
+                              currentValue: Number(storageUsed + BigInt(input.size)),
+                              limitValue: Number(plaintextStorageLimit),
+                          },
+                      ),
             }
         } else {
             // Guest path: enforce per-file and per-drop caps inline. No user
@@ -912,24 +910,13 @@ export class DropService {
      * URLs (for example, one of thousands of signing operations fails). The
      * DELETE CTE makes quota release idempotent if another cleanup races us.
      */
-    static async rollbackProvisionedFile(file: {
-        fileId: string
-        s3UploadId: string
-        storageKey: string
-    }): Promise<void> {
-        await abortMultipartUpload(file.storageKey, file.s3UploadId).catch((error) =>
-            logger.error("Failed to abort multipart upload after URL signing failure", error, {
-                fileId: file.fileId,
-                storageKey: file.storageKey,
-            }),
-        )
-
-        await deleteDropFileAndReleaseQuota(file.fileId).catch((error) =>
-            logger.error("Failed to release file reservation after URL signing failure", error, {
-                fileId: file.fileId,
-                storageKey: file.storageKey,
-            }),
-        )
+    static async rollbackProvisionedFile({ fileId }: { fileId: string }): Promise<void> {
+        try {
+            const claimed = await deleteDropFileAndReleaseQuota(fileId)
+            if (claimed) await deleteClaimedStorage([claimed])
+        } catch (error) {
+            logger.error("Failed to release file reservation after URL signing failure", error, { fileId })
+        }
     }
 
     /**
@@ -938,7 +925,21 @@ export class DropService {
      * which already verified ownership up front).
      */
     static async completeFileUpload(fileId: string, scope: OwnerScope | null, skipAuth = false): Promise<void> {
-        const result = await prisma.$transaction<FileFinalizationResult>(
+        const result = await withFinalizationSlot(() => DropService.finalizeFile(fileId, scope, skipAuth))
+        if (result.status !== "invalid_size") return
+
+        // The row/quota claim is committed. R2 cleanup is deliberately outside
+        // the transaction so storage latency cannot roll back that decision.
+        await deleteClaimedStorage([result.claimed])
+        throw new ValidationError(result.message)
+    }
+
+    private static finalizeFile(
+        fileId: string,
+        scope: OwnerScope | null,
+        skipAuth: boolean,
+    ): Promise<FileFinalizationResult> {
+        return prisma.$transaction<FileFinalizationResult>(
             async (tx) => {
                 // This database lock is the finalization mutex across every process
                 // and instance. A retry waits here, then observes uploadComplete and
@@ -1029,6 +1030,7 @@ export class DropService {
                     // lock. Row deletion and declared-byte quota release commit as
                     // one unit; storage cleanup happens only after that commit.
                     await tx.dropFile.delete({ where: { id: fileId } })
+                    await tx.orphanedFile.create({ data: { storageKey: file.storageKey } })
                     if (file.organizationId) {
                         await tx.$executeRaw`
                         UPDATE "organizations"
@@ -1045,14 +1047,19 @@ export class DropService {
                     return {
                         status: "invalid_size",
                         message: invalidSizeMessage,
-                        storageKey: file.storageKey,
-                        s3UploadId: file.s3UploadId,
+                        claimed: {
+                            storageKey: file.storageKey,
+                            s3UploadId: file.s3UploadId,
+                            size: file.declaredSize,
+                        },
                     }
                 }
 
                 await tx.dropFile.update({
                     where: { id: fileId },
-                    data: { uploadComplete: true, size: file.declaredSize },
+                    // The multipart upload is over; a leftover id would make
+                    // every later deletion try to abort it.
+                    data: { uploadComplete: true, size: file.declaredSize, s3UploadId: null },
                 })
 
                 return { status: "completed" }
@@ -1063,30 +1070,6 @@ export class DropService {
                 timeout: FILE_FINALIZATION_TRANSACTION_TIMEOUT_MS,
             },
         )
-
-        if (result.status !== "invalid_size") return
-
-        // The row/quota claim is committed. R2 cleanup is deliberately outside
-        // the transaction so storage latency cannot roll back that decision.
-        await abortMultipartUpload(result.storageKey, result.s3UploadId).catch(() => undefined)
-        try {
-            await deleteObject(result.storageKey)
-        } catch (deleteError) {
-            logger.error("Failed to delete invalid upload, recording for cron retry", deleteError, {
-                fileId,
-                storageKey: result.storageKey,
-            })
-            try {
-                await prisma.orphanedFile.create({ data: { storageKey: result.storageKey } })
-            } catch (orphanError) {
-                logger.error("Failed to record invalid upload as orphaned", orphanError, {
-                    fileId,
-                    storageKey: result.storageKey,
-                })
-            }
-        }
-
-        throw new ValidationError(result.message)
     }
 
     /**
@@ -1441,60 +1424,87 @@ export class DropService {
         return true
     }
 
-    /** Send owner notifications and schedule cleanup after a committed count. */
+    /** Schedule cleanup and send owner notifications after a committed count. */
     private static async handleCommittedDownload(dropId: string): Promise<void> {
         // Fetch fresh drop data for notifications and limit check.
         const drop = await prisma.drop.findUnique({
             where: { id: dropId },
-            include: {
-                user: { select: { id: true, email: true, name: true } },
-                files: { select: { id: true, storageKey: true, size: true } },
+            select: {
+                id: true,
+                downloads: true,
+                maxDownloads: true,
+                notifyOnDownload: true,
+                notificationsSent: true,
+                user: { select: { email: true } },
             },
         })
 
         if (!drop) return
-
-        // Send notification if enabled and not already sent for this download
-        if (drop.notifyOnDownload && drop.user?.email && drop.notificationsSent < drop.downloads) {
-            try {
-                const result = await sendDropAccessedEmail(drop.user.email, drop.downloads)
-
-                // Only count delivered notifications so a failed send can be
-                // retried on the next download instead of being silently lost.
-                if (result.success) {
-                    await prisma.drop.update({
-                        where: { id: dropId },
-                        data: { notificationsSent: { increment: 1 } },
-                    })
-                }
-            } catch (error) {
-                logger.error("Failed to send download notification", error)
-            }
-        }
 
         // Check if download limit has been reached - soft-delete only.
         // Storage objects must remain available for the presigned URLs we are
         // about to hand back to the caller; the cron cleanup pass
         // (cleanupSoftDeletedDrops) performs the actual object deletion and
         // quota reclamation after a short grace period.
-        if (drop.maxDownloads && drop.downloads >= drop.maxDownloads) {
-            await this.markDropLimitReached(drop)
+        const limitReached =
+            drop.maxDownloads !== null &&
+            drop.downloads >= drop.maxDownloads &&
+            (await this.markDropLimitReached(drop.id, drop.downloads))
+
+        const ownerEmail = drop.user?.email
+        // Only notify for downloads that no earlier notification covers.
+        const accessed = drop.notifyOnDownload && drop.notificationsSent < drop.downloads
+        if (!ownerEmail || (!accessed && !limitReached)) return
+
+        const sendEmails = async () => {
+            if (accessed) await this.sendAccessedEmail(dropId, ownerEmail, drop.downloads)
+            if (limitReached) {
+                try {
+                    await sendDownloadLimitReachedEmail(ownerEmail, drop.downloads)
+                } catch (error) {
+                    logger.error("Failed to send download limit notification", error)
+                }
+            }
+        }
+
+        // The caller's presigned URL is already running out, so the response
+        // must not wait for the email provider.
+        try {
+            after(sendEmails)
+        } catch {
+            // after() only works while a request is being handled.
+            await sendEmails()
+        }
+    }
+
+    private static async sendAccessedEmail(dropId: string, ownerEmail: string, downloads: number): Promise<void> {
+        try {
+            const result = await sendDropAccessedEmail(ownerEmail, downloads)
+
+            // Only count delivered notifications so a failed send can be
+            // retried on the next download instead of being silently lost.
+            if (result.success) {
+                await prisma.drop.update({
+                    where: { id: dropId },
+                    data: { notificationsSent: { increment: 1 } },
+                })
+            }
+        } catch (error) {
+            logger.error("Failed to send download notification", error)
         }
     }
 
     /**
      * Mark a drop as soft-deleted when its download limit is reached.
      * Does NOT delete storage objects — those must survive long enough for the
-     * in-flight caller's presigned URLs to be used. The soft-deleted drop is
-     * picked up by cleanupSoftDeletedDrops on the next cron tick (hourly) with
-     * a shortened grace window for auto-deleted drops.
+     * in-flight caller's presigned URLs to be used. The daily cleanup
+     * (cleanupSoftDeletedDrops) removes the drop, with a shortened grace window
+     * for auto-deleted drops.
+     *
+     * Resolves to whether this call did it: of several downloads that hit the
+     * limit together, only one notifies the owner.
      */
-    private static async markDropLimitReached(drop: {
-        id: string
-        userId: string | null
-        user: { id: string; email: string | null; name: string | null } | null
-        downloads: number
-    }): Promise<void> {
+    private static async markDropLimitReached(dropId: string, downloads: number): Promise<boolean> {
         try {
             // Guarded soft-delete: only set deletedAt if it's still null. This
             // prevents resetting the grace clock if a concurrent download also
@@ -1502,26 +1512,17 @@ export class DropService {
             const updated = await prisma.$executeRaw`
                 UPDATE "drops"
                 SET "deletedAt" = NOW()
-                WHERE "id" = ${drop.id}
+                WHERE "id" = ${dropId}
                   AND "deletedAt" IS NULL
             `
+            if (updated !== 1) return false
 
-            // Concurrent downloads that both hit the limit race here; only the
-            // one whose guarded UPDATE won notifies the owner.
-            if (updated !== 1) return
-
-            if (drop.user?.email) {
-                try {
-                    await sendDownloadLimitReachedEmail(drop.user.email, drop.downloads)
-                } catch (e) {
-                    logger.error("Failed to send download limit notification", e)
-                }
-            }
-
-            logger.info(`Soft-deleted drop - download limit reached`, { dropId: drop.id, downloads: drop.downloads })
+            logger.info(`Soft-deleted drop - download limit reached`, { dropId, downloads })
+            return true
         } catch (error) {
-            logger.error(`Failed to soft-delete drop after limit reached`, error, { dropId: drop.id })
+            logger.error(`Failed to soft-delete drop after limit reached`, error, { dropId })
             // Don't throw - the download was still successful, cron cleanup will retry.
+            return false
         }
     }
 
@@ -1592,7 +1593,7 @@ export class DropService {
      * delete an already soft-deleted attachment drop. `standaloneOnly`
      * restricts the call to live standalone drops for user-facing API surfaces.
      */
-    static async deleteDrop(dropId: string, scope: OwnerScope, options: DropMutationOptions = {}): Promise<void> {
+    static async deleteDrop(dropId: string, scope: OwnerScope, options: DropDeleteOptions = {}): Promise<void> {
         const drop = options.standaloneOnly
             ? await DropService.findManageableDrop(dropId, scope, options)
             : await prisma.drop.findUnique({
@@ -1607,11 +1608,9 @@ export class DropService {
         // Deleting a shared org drop is destructive for the team → admin+ in org context.
         assertCanManage(drop, scope)
 
-        // Reclaim storage from the user originally charged (the creator). This
-        // pairs with the reservation in createDrop — see the track-c spec there:
-        // when storage becomes org-pooled, this reclaim must target the org
-        // counter for org-owned drops (drop.organizationId) instead of the user.
-        await DropService.deleteFilesAndReclaimQuota(dropId)
+        // Credits the owner that was charged: the team's shared counter for a
+        // team drop, otherwise the user.
+        await DropService.deleteFilesAndReclaimQuota(dropId, options.unfinishedOnly)
 
         await prisma.drop.deleteMany({ where: { id: dropId } })
     }
@@ -1707,9 +1706,17 @@ export class DropService {
         inputs: RecipientInput[],
         options: { restrict?: boolean; notify?: boolean } = {},
     ): Promise<CreatedRecipient[]> {
-        const drop = await prisma.drop.findUnique({ where: { id: dropId } })
+        const drop = await prisma.drop.findUnique({
+            where: { id: dropId },
+            include: { uploadTokens: DROP_ACCESS_SELECT.uploadTokens },
+        })
         if (!drop) throw new NotFoundError("Drop not found")
         assertCanManage(drop, scope)
+
+        // Never invite people by email to a drop they would find unavailable,
+        // least of all one that staff have taken down.
+        const unavailable = options.notify && inputs.length > 0 ? dropUnavailableReason(drop) : null
+        if (unavailable) throw new DropUnavailableError(unavailable)
 
         const { features, tier } = await this.resolveDropFeatures(scope)
         if (!features.recipientControls) {
@@ -1753,6 +1760,7 @@ export class DropService {
             email: row.email,
             label: row.label,
             token: prepared[i]!.raw,
+            notified: false,
         }))
 
         // Optional keyless email notification. Keep the access token in `?r=`
@@ -1769,11 +1777,21 @@ export class DropService {
                 // account address to every recipient of a privacy product.
                 const senderName = sender?.name || "An anon.li user"
                 const base = publicEnv.NEXT_PUBLIC_APP_URL ?? ""
-                await Promise.allSettled(
-                    result.map((r) =>
-                        sendDropSharedEmail(r.email, `${base}/d/${dropId}?r=${r.token}`, senderName, drop.customKey),
-                    ),
-                )
+                const deadline = Date.now() + SHARE_EMAIL_BUDGET_MS
+                await pMapLimit(result, SHARE_EMAIL_CONCURRENCY, async (r) => {
+                    if (Date.now() > deadline) return
+                    try {
+                        await sendDropSharedEmail(
+                            r.email,
+                            `${base}/d/${dropId}?r=${r.token}`,
+                            senderName,
+                            drop.customKey,
+                        )
+                        r.notified = true
+                    } catch {
+                        // Already logged by the sender; reported as `notified: false`.
+                    }
+                })
             } catch (error) {
                 // Email is best-effort; never fail recipient creation over it.
                 logger.error("Failed to send recipient notification emails", error)
@@ -1858,7 +1876,7 @@ export class DropService {
                 eventType: true,
                 fileId: true,
                 createdAt: true,
-                recipient: { select: { email: true, label: true } },
+                recipient: { select: { email: true } },
             },
         })
         return events.map((e) => ({
@@ -1867,7 +1885,6 @@ export class DropService {
             fileId: e.fileId,
             createdAt: e.createdAt,
             recipientEmail: e.recipient?.email ?? null,
-            recipientLabel: e.recipient?.label ?? null,
         }))
     }
 }

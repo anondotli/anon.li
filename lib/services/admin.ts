@@ -2,9 +2,11 @@ import "server-only"
 
 import { flushPostHog } from "@/lib/analytics/posthog.server"
 import { CRYPTO_NEEDS_REVIEW_STATUS } from "@/lib/billing/crypto-payment-status"
+import { AUTO_BAN_STRIKES } from "@/lib/constants"
 import { safeDecryptReportKey } from "@/lib/crypto/report-encryption"
 import {
     sendAbuseWarningEmail,
+    sendAliasTakedownEmail,
     sendDropTakedownEmail,
     sendFormTakedownEmail,
     sendReportResolvedEmail,
@@ -14,15 +16,13 @@ import { abortMultipartUpload } from "@/lib/infra/storage"
 import { prisma } from "@/lib/prisma"
 import { clearReservedAliasCache } from "@/lib/services/alias"
 import { activateCryptoPayment } from "@/lib/services/billing/crypto-activation"
+import { BULK_ALIAS_TRANSACTION, reserveDeletedAliases } from "@/lib/services/deleted-alias"
 import { DeletionService } from "@/lib/services/deletion"
 import { DropCleanupService } from "@/lib/services/drop/cleanup"
-import { deleteDropFilesAndReleaseQuota, type ClaimedDropFile } from "@/lib/services/drop/storage"
+import { deleteDropFilesAndReleaseQuota } from "@/lib/services/drop/storage"
 
 // Legacy takedownDrop wrote disabledAt right after takenDownAt in one update.
 const LEGACY_TAKEDOWN_DISABLE_WINDOW_MS = 2000
-
-/** ToS strikes at which an account is automatically fully banned. */
-const AUTO_BAN_STRIKES = 3
 
 interface BanOptions {
     full?: boolean
@@ -38,7 +38,7 @@ export class AdminService {
             SET "tosViolations" = "tosViolations" + 1,
                 "banned" = CASE WHEN "tosViolations" + 1 >= ${AUTO_BAN_STRIKES} THEN true ELSE "banned" END,
                 "banReason" = CASE WHEN "tosViolations" + 1 >= ${AUTO_BAN_STRIKES} AND "banned" = false
-                    THEN 'Automatic ban: 3 ToS violations reached'
+                    THEN 'Automatic ban: ' || ${AUTO_BAN_STRIKES}::text || ' ToS violations reached'
                     ELSE "banReason" END
             WHERE "id" = ${userId}
             RETURNING "tosViolations", "banned"
@@ -203,7 +203,7 @@ export class AdminService {
         return { success: true }
     }
 
-    static async takedownAlias(aliasEmail: string) {
+    static async takedownAlias(aliasEmail: string, reason: string) {
         const alias = await prisma.alias.findFirst({
             where: { email: aliasEmail },
             include: {
@@ -229,19 +229,30 @@ export class AdminService {
             return { violations: alias.user?.tosViolations ?? 0, banned: false, alreadyTakenDown: true }
         }
 
-        // Atomically increment violations on the user. alias.userId is null for an
+        // Atomically increment violations on the user. alias.user is null for an
         // org-owned alias whose creating user was deleted (userId SetNull) — no
-        // individual to strike in that case.
-        if (!alias.userId) {
+        // individual to strike or notify in that case.
+        if (!alias.user) {
             return { violations: 0, banned: false }
         }
-        return AdminService._applyViolationStrike(alias.userId)
+        const { violations, banned } = await AdminService._applyViolationStrike(alias.user.id)
+
+        if (alias.user.email) {
+            await sendAliasTakedownEmail(alias.user.email, {
+                aliasEmail: alias.email,
+                reason,
+                strikeCount: violations,
+                isBanned: banned,
+            })
+        }
+
+        return { violations, banned }
     }
 
     static async sendWarningEmail(userId: string, reason: string) {
         const user = await prisma.user.findUnique({
             where: { id: userId },
-            select: { email: true, tosViolations: true },
+            select: { email: true },
         })
 
         if (!user?.email) return
@@ -284,7 +295,7 @@ export class AdminService {
         return { success: true }
     }
 
-    static async unbanUser(userId: string, resetStrikes: boolean = false) {
+    static async unbanUser(userId: string) {
         const user = await prisma.user.findUnique({
             where: { id: userId },
             select: { id: true },
@@ -301,7 +312,6 @@ export class AdminService {
                 banAliasCreation: false,
                 banFileUpload: false,
                 banReason: null,
-                ...(resetStrikes && { tosViolations: 0 }),
             },
         })
 
@@ -333,8 +343,9 @@ export class AdminService {
             throw new NotFoundError("Alias not found")
         }
 
-        await prisma.alias.delete({
-            where: { id: aliasId },
+        await prisma.$transaction(async (tx) => {
+            await reserveDeletedAliases(tx, { id: aliasId })
+            await tx.alias.delete({ where: { id: aliasId } })
         })
 
         return { success: true }
@@ -351,18 +362,13 @@ export class AdminService {
         }
 
         // Claim first so a losing concurrent deletion neither releases quota nor
-        // enqueues/deletes storage that it does not own.
+        // deletes storage that it does not own. The claim also queues the objects
+        // for the daily cleanup.
         const claim = await deleteDropFilesAndReleaseQuota(dropId)
         for (const file of claim.files) {
             if (file.s3UploadId) {
                 await abortMultipartUpload(file.storageKey, file.s3UploadId).catch(() => undefined)
             }
-        }
-        const storageKeys = claim.files.map((file) => file.storageKey)
-        if (storageKeys.length > 0) {
-            await prisma.orphanedFile.createMany({
-                data: storageKeys.map((key) => ({ storageKey: key })),
-            })
         }
 
         await prisma.drop.deleteMany({ where: { id: dropId } })
@@ -632,7 +638,7 @@ export class AdminService {
     }
 
     static async cleanupOrphanedFiles() {
-        return DropCleanupService.cleanupOrphanedFiles(false)
+        return DropCleanupService.cleanupOrphanedFiles()
     }
 
     static async toggleAliasActive(aliasId: string, active: boolean) {
@@ -961,30 +967,30 @@ export class AdminService {
         // (and nothing is deleted) if a cancellation can't be confirmed.
         await DeletionService.cancelOrganizationStripeSubscriptions(organizationId)
 
-        // Enqueue R2 blob cleanup for org-owned drops BEFORE the cascade delete
-        // removes their DropFile rows (Drop.organization is onDelete: Cascade),
-        // otherwise the blobs orphan with no OrphanedFile record to reap them.
+        // Claim the files of org-owned drops BEFORE the cascade delete removes
+        // their DropFile rows (Drop.organization is onDelete: Cascade). Each claim
+        // queues its objects for the daily cleanup; a cascade would not.
         const orgDrops = await prisma.drop.findMany({
             where: { organizationId },
             select: { id: true },
         })
-        const claimedFiles: ClaimedDropFile[] = []
+        let orphanedFiles = 0
         for (const drop of orgDrops) {
             const claim = await deleteDropFilesAndReleaseQuota(drop.id)
-            claimedFiles.push(...claim.files)
-        }
-        for (const file of claimedFiles) {
-            if (file.s3UploadId) {
-                await abortMultipartUpload(file.storageKey, file.s3UploadId).catch(() => undefined)
+            orphanedFiles += claim.files.length
+            for (const file of claim.files) {
+                if (file.s3UploadId) {
+                    await abortMultipartUpload(file.storageKey, file.s3UploadId).catch(() => undefined)
+                }
             }
         }
-        const storageKeys = claimedFiles.map((file) => file.storageKey)
-        if (storageKeys.length > 0) {
-            await prisma.orphanedFile.createMany({ data: storageKeys.map((key) => ({ storageKey: key })) })
-        }
 
-        await prisma.organization.delete({ where: { id: organizationId } })
-        return { success: true, orphanedFiles: storageKeys.length }
+        // The team's aliases cascade with it, so reserve their addresses first.
+        await prisma.$transaction(async (tx) => {
+            await reserveDeletedAliases(tx, { organizationId })
+            await tx.organization.delete({ where: { id: organizationId } })
+        }, BULK_ALIAS_TRANSACTION)
+        return { success: true, orphanedFiles }
     }
 
     static async setOrgEnforce2FA(organizationId: string, enforce: boolean) {
@@ -1088,7 +1094,7 @@ export class AdminService {
         if (value < 0) throw new ValidationError("Strike count cannot be negative")
         const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } })
         if (!user) throw new NotFoundError("User not found")
-        // Same rule as _applyViolationStrike: reaching 3 strikes is a full ban.
+        // Same rule as _applyViolationStrike: reaching AUTO_BAN_STRIKES is a full ban.
         // Lowering strikes never lifts an existing ban (use unban for that).
         const autoBan = value >= AUTO_BAN_STRIKES
         const result = await prisma.$queryRaw<{ banned: boolean }[]>`
@@ -1096,7 +1102,7 @@ export class AdminService {
             SET "tosViolations" = ${value},
                 "banned" = CASE WHEN ${autoBan} THEN true ELSE "banned" END,
                 "banReason" = CASE WHEN ${autoBan} AND "banned" = false
-                    THEN 'Automatic ban: 3 ToS violations reached'
+                    THEN 'Automatic ban: ' || ${AUTO_BAN_STRIKES}::text || ' ToS violations reached'
                     ELSE "banReason" END
             WHERE "id" = ${userId}
             RETURNING "banned"
@@ -1168,16 +1174,22 @@ export class AdminService {
     }
 
     static async hardDeleteForm(formId: string) {
-        const form = await prisma.form.findUnique({
-            where: { id: formId },
-            select: { id: true, submissions: { select: { attachedDropId: true } } },
-        })
+        const form = await prisma.form.findUnique({ where: { id: formId }, select: { id: true } })
         if (!form) throw new NotFoundError("Form not found")
+
+        // Close the form before listing its attachments, so a submission can't
+        // land during the loop below and leave its drop behind (same order as
+        // FormService.deleteForm).
+        await prisma.form.update({ where: { id: formId }, data: { deletedAt: new Date() } })
+        const submissions = await prisma.formSubmission.findMany({
+            where: { formId },
+            select: { attachedDropId: true },
+        })
 
         // Submission rows cascade with the form, but their attached drops (file
         // uploads) are SetNull and would orphan — hard-delete each so its files,
         // OrphanedFile records, and the owner's storage quota are handled.
-        const attachedDropIds = form.submissions.map((s) => s.attachedDropId).filter((id): id is string => Boolean(id))
+        const attachedDropIds = submissions.map((s) => s.attachedDropId).filter((id): id is string => Boolean(id))
         for (const dropId of attachedDropIds) {
             await this.hardDeleteDrop(dropId)
         }

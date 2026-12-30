@@ -10,7 +10,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
 const issueUploadTokenMock = vi.fn()
-const revokeUploadTokensMock = vi.fn()
 const resolveTokenUploadAccessMock = vi.fn()
 const validateFormDropFileMock = vi.fn()
 const requireTurnstileMock = vi.fn()
@@ -53,7 +52,6 @@ vi.mock("@/lib/services/drop/service", () => ({
 }))
 vi.mock("@/lib/services/drop/upload-token", () => ({
     issueUploadToken: issueUploadTokenMock,
-    revokeUploadTokens: revokeUploadTokensMock,
 }))
 vi.mock("@/lib/services/form/upload", () => ({
     resolveTokenUploadAccess: resolveTokenUploadAccessMock,

@@ -1,5 +1,7 @@
 import type { useVault } from "@/components/vault/vault-provider"
+import { isVaultRateLimited } from "@/lib/vault/api.client"
 import { decryptVaultText, encryptVaultText } from "@/lib/vault/crypto"
+import { TEAM_KEY_MISSING_MESSAGE } from "@/lib/vault/messages"
 
 /**
  * Key selection for vault-encrypted alias labels/notes.
@@ -16,9 +18,6 @@ import { decryptVaultText, encryptVaultText } from "@/lib/vault/crypto"
 type AliasMetadataVault = Pick<ReturnType<typeof useVault>, "status" | "getVaultKey" | "getOrgVaultKeyHandle">
 
 type AliasMetadataContext = { aliasId: string; field: "label" | "note" }
-
-export const TEAM_KEY_NOT_GRANTED_MESSAGE =
-    "You don't have access to this team's encryption key yet. Ask a team admin to grant access."
 
 export class AliasMetadataKeyError extends Error {
     constructor(message: string) {
@@ -52,10 +51,12 @@ export async function getAliasMetadataWriteKey(
     let handle: Awaited<ReturnType<AliasMetadataVault["getOrgVaultKeyHandle"]>>
     try {
         handle = await vault.getOrgVaultKeyHandle(organizationId)
-    } catch {
-        throw new AliasMetadataKeyError("Couldn't load this team's encryption key. Please try again.")
+    } catch (error) {
+        throw new AliasMetadataKeyError(
+            isVaultRateLimited(error) ? error.message : "Couldn't load this team's encryption key. Please try again.",
+        )
     }
-    if (!handle) throw new AliasMetadataKeyError(TEAM_KEY_NOT_GRANTED_MESSAGE)
+    if (!handle) throw new AliasMetadataKeyError(TEAM_KEY_MISSING_MESSAGE)
     return { key: handle.key, orgKeyGeneration: handle.generation }
 }
 

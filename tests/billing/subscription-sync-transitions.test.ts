@@ -12,7 +12,6 @@ import {
     createCryptoSubscription,
     findConflictingStripeSubscription,
     reconcileStaleStripeSubscriptions,
-    syncSubscriptionFromStripe,
 } from "@/lib/services/billing/subscription-sync"
 
 const mocks = vi.hoisted(() => ({
@@ -164,6 +163,43 @@ describe("reconcileStaleStripeSubscriptions", () => {
         )
     })
 
+    it("applies the loss for a dunning row whose Stripe subscription vanished", async () => {
+        mocks.subscriptionFindMany.mockResolvedValue([{ ...staleRow, status: "past_due" }])
+        mocks.retrieve.mockRejectedValue(missing())
+
+        await reconcileStaleStripeSubscriptions()
+
+        expect(mocks.handleLostSubscription).toHaveBeenCalledWith(
+            "sub_1",
+            expect.objectContaining({ organizationId: null }),
+        )
+    })
+
+    it("does not re-run loss effects once the loss was recorded", async () => {
+        const lost = { ...staleRow, status: "past_due", lossNotifiedAt: new Date() }
+        mocks.subscriptionFindMany.mockResolvedValue([lost, { ...lost, providerSubscriptionId: "sub_2" }])
+        mocks.retrieve.mockResolvedValueOnce(stripeSub("canceled")).mockRejectedValueOnce(missing())
+
+        await reconcileStaleStripeSubscriptions()
+
+        expect(mocks.handleLostSubscription).not.toHaveBeenCalled()
+    })
+
+    it("starts no new Form grace for a loss that already ran its course", async () => {
+        const unpaid = { ...staleRow, product: "form", status: "past_due" }
+        mocks.retrieve.mockResolvedValue(stripeSub("unpaid"))
+
+        mocks.subscriptionFindMany.mockResolvedValue([{ ...unpaid, lossNotifiedAt: new Date() }])
+        await reconcileStaleStripeSubscriptions()
+        expect(mocks.userUpdateMany).not.toHaveBeenCalled()
+
+        mocks.subscriptionFindMany.mockResolvedValue([unpaid])
+        await reconcileStaleStripeSubscriptions()
+        expect(mocks.userUpdateMany).toHaveBeenCalledWith(
+            expect.objectContaining({ data: { downgradedAt: expect.any(Date) } }),
+        )
+    })
+
     it("runs the recovery path when a dunning row is found active again", async () => {
         mocks.subscriptionFindMany.mockResolvedValue([{ ...staleRow, status: "past_due" }])
         mocks.retrieve.mockResolvedValue(stripeSub("active"))
@@ -186,62 +222,6 @@ describe("reconcileStaleStripeSubscriptions", () => {
         )
         expect(mocks.handleLostSubscription).not.toHaveBeenCalled()
         expect(result.refreshed).toBe(1)
-    })
-})
-
-describe("syncSubscriptionFromStripe", () => {
-    const row = (status: string, lossNotifiedAt: Date | null = null) => ({
-        providerSubscriptionId: "sub_1",
-        organizationId: null,
-        product: "alias",
-        status,
-        lossNotifiedAt,
-    })
-
-    it("runs the recovery path when a lost row is active again", async () => {
-        mocks.subscriptionFindMany.mockResolvedValue([row("past_due")])
-        mocks.retrieve.mockResolvedValue(stripeSub("active"))
-
-        await syncSubscriptionFromStripe("user_1")
-
-        expect(mocks.handleRecoveredSubscription).toHaveBeenCalledWith({ organizationId: null, userId: "user_1" })
-        expect(mocks.handleLostSubscription).not.toHaveBeenCalled()
-    })
-
-    it("applies the loss when an active row turns out terminally lost", async () => {
-        mocks.subscriptionFindMany.mockResolvedValue([row("active")])
-        mocks.retrieve.mockResolvedValue(stripeSub("canceled"))
-
-        await syncSubscriptionFromStripe("user_1")
-
-        expect(mocks.handleLostSubscription).toHaveBeenCalledWith("sub_1", {
-            organizationId: null,
-            user: { id: "user_1", email: "u@example.com" },
-        })
-    })
-
-    it("does not re-run loss effects for a subscription that already ended", async () => {
-        mocks.subscriptionFindMany.mockResolvedValue([
-            row("canceled"),
-            { ...row("past_due", new Date()), providerSubscriptionId: "sub_2" },
-        ])
-        mocks.retrieve.mockResolvedValueOnce(stripeSub("canceled")).mockRejectedValueOnce(missing())
-
-        await syncSubscriptionFromStripe("user_1")
-
-        expect(mocks.handleLostSubscription).not.toHaveBeenCalled()
-    })
-
-    it("applies the loss for a dunning row whose Stripe subscription vanished", async () => {
-        mocks.subscriptionFindMany.mockResolvedValue([row("past_due")])
-        mocks.retrieve.mockRejectedValue(missing())
-
-        await syncSubscriptionFromStripe("user_1")
-
-        expect(mocks.handleLostSubscription).toHaveBeenCalledWith(
-            "sub_1",
-            expect.objectContaining({ organizationId: null }),
-        )
     })
 })
 

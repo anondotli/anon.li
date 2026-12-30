@@ -51,18 +51,6 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: isVpsBuild,
   },
-  // The OG image routes (app/(public)/{d,f}/[id]/{opengraph,twitter}-image.tsx)
-  // read brand fonts from assets/og via fs at request time. @vercel/nft doesn't
-  // reliably trace process.cwd()-relative reads, so include them explicitly to
-  // guarantee the fonts ship in the serverless bundle. Bracket-free keys avoid
-  // picomatch treating the [id] segment as a character class.
-  outputFileTracingIncludes: {
-    "/d/**": ["./assets/og/**"],
-    "/f/**": ["./assets/og/**"],
-    // /warrant-canary revalidates (ISR) and re-reads public/canary.json at
-    // runtime to recompute staleness; ship the file with the function.
-    "/warrant-canary": ["./public/canary.json", "./public/canary.json.sig"],
-  },
   // proxy.ts forwards /ingest/* to PostHog, whose API paths end in a slash; a
   // trailing-slash redirect would break those requests.
   skipTrailingSlashRedirect: true,

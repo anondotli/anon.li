@@ -1,23 +1,9 @@
 import "server-only"
 
-import type { Alias, User } from "@prisma/client"
+import type { Alias } from "@prisma/client"
 
 import { isWithinScope, ownerWhere, type OwnerScope } from "@/lib/auth/ownership"
 import { prisma } from "@/lib/prisma"
-
-async function getAliasByEmail(email: string): Promise<(Alias & { user: Pick<User, "id" | "banned"> | null }) | null> {
-    return await prisma.alias.findUnique({
-        where: { email },
-        include: {
-            user: {
-                select: {
-                    id: true,
-                    banned: true,
-                },
-            },
-        },
-    })
-}
 
 export async function getAliases(
     scope: OwnerScope,
@@ -58,7 +44,7 @@ export async function getDashboardAliasList(scope: OwnerScope) {
                 select: {
                     id: true,
                     email: true,
-                    pgpPublicKey: true,
+                    pgpFingerprint: true,
                 },
             },
             // Full forwarding list so the UI shows/edits every recipient,
@@ -71,7 +57,7 @@ export async function getDashboardAliasList(scope: OwnerScope) {
                         select: {
                             id: true,
                             email: true,
-                            pgpPublicKey: true,
+                            pgpFingerprint: true,
                         },
                     },
                 },
@@ -120,7 +106,7 @@ export async function getAliasById(id: string, scope: OwnerScope): Promise<Alias
 export async function resolveAlias(identifier: string, scope: OwnerScope) {
     if (identifier.includes("@")) {
         // Alias addresses are stored lowercase; email lookups are case-insensitive.
-        const alias = await getAliasByEmail(identifier.trim().toLowerCase())
+        const alias = await prisma.alias.findUnique({ where: { email: identifier.trim().toLowerCase() } })
         return alias && isWithinScope(alias, scope) ? alias : null
     }
     return getAliasById(identifier, scope)

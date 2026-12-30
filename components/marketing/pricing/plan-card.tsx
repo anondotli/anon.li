@@ -2,13 +2,11 @@
 
 import { cva } from "class-variance-authority"
 import { ChevronDown } from "lucide-react"
-import Link from "next/link"
 import { useMemo, useState } from "react"
 
 import { FeatureItem } from "@/components/marketing/feature-item"
 import { PricingAction } from "@/components/marketing/pricing/action"
 import { CardRibbon } from "@/components/marketing/pricing/card-ribbon"
-import { Button } from "@/components/ui/button"
 import type { PlanDefinition } from "@/config/plans"
 import type { Promotion } from "@/config/promotions"
 import type { AppSession } from "@/lib/auth/session"
@@ -63,8 +61,6 @@ interface PricingPlanCardProps {
     isPopular?: boolean
     isDark?: boolean
     isHighlighted?: boolean
-    onSubscribe?: (planId: string) => void
-    dashboardLink?: string
     /** Running promotion to advertise; pass only for viewers who aren't paying customers. */
     promotion?: Promotion | null
 }
@@ -79,8 +75,6 @@ export function PricingPlanCard({
     isPopular,
     isDark,
     isHighlighted,
-    onSubscribe,
-    dashboardLink = "/dashboard",
     promotion,
 }: PricingPlanCardProps) {
     const isFree = planId === "free"
@@ -88,7 +82,6 @@ export function PricingPlanCard({
     const price = isFree ? "0" : formatPrice(monthlyEquivalent)
     const promoPrice = promotion && !isFree ? formatPrice(monthlyEquivalent * (1 - promotion.percentOff / 100)) : null
     const yearlyPrice = formatPrice(plan.price.yearly)
-    const fullPlanId = `${product}_${planId}`
     // Real annual savings vs. paying monthly for a year — derived, never hardcoded,
     // so the displayed discount always matches the actual prices in config/plans.ts.
     const yearlySavingsPct =
@@ -129,31 +122,14 @@ export function PricingPlanCard({
                 <div className={dividerClassName} />
             </div>
 
-            {/* Action Button */}
-            {onSubscribe ? (
-                // Product-specific pages use custom subscribe handler
-                isFree ? (
-                    <Button asChild variant="outline" className="h-10 w-full rounded-full text-sm font-medium">
-                        <Link href={user ? dashboardLink : "/register"}>
-                            {user ? "Go to Dashboard" : "Get Started Free"}
-                        </Link>
-                    </Button>
-                ) : (
-                    <Button onClick={() => onSubscribe(fullPlanId)} className={buttonClassName}>
-                        {user ? `Upgrade to ${plan.name}` : "Get Started"}
-                    </Button>
-                )
-            ) : (
-                // Main pricing page uses PricingAction component
-                <PricingAction
-                    user={user ?? null}
-                    planId={fullPlanId}
-                    isYearly={isYearly}
-                    className={buttonClassName}
-                    currentPlanId={currentPlanId ?? null}
-                    promotion={promotion}
-                />
-            )}
+            <PricingAction
+                user={user ?? null}
+                planId={`${product}_${planId}`}
+                isYearly={isYearly}
+                className={buttonClassName}
+                currentPlanId={currentPlanId ?? null}
+                promotion={promotion}
+            />
 
             <div className={`space-y-3 ${isDark ? "relative z-10" : ""}`}>
                 <PlanFeatures plan={plan} planId={planId} isDark={isDark} />

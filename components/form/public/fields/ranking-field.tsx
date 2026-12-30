@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils"
 
 import type { FieldAccessibilityProps, FieldPresentation } from "./types"
 
-
 interface RankingHandle {
     focus: () => void
 }
@@ -122,7 +121,7 @@ export const RankingField = forwardRef<RankingHandle, Props>(function RankingFie
                 >
                     <span
                         className={cn(
-                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-foreground/30 bg-foreground/5 font-mono text-xs font-medium tabular-nums text-foreground",
+                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-foreground/30 bg-foreground/5 font-mono text-xs font-medium text-foreground tabular-nums",
                             spotlight && "h-8 w-8 text-sm",
                         )}
                         aria-hidden
@@ -138,7 +137,7 @@ export const RankingField = forwardRef<RankingHandle, Props>(function RankingFie
                             onClick={() => move(index, index - 1)}
                             disabled={disabled || index === 0}
                             aria-label={`Move ${option} up`}
-                            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40 disabled:cursor-not-allowed disabled:opacity-30"
+                            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-30"
                         >
                             <ChevronUp className="h-4 w-4" />
                         </button>
@@ -147,7 +146,7 @@ export const RankingField = forwardRef<RankingHandle, Props>(function RankingFie
                             onClick={() => move(index, index + 1)}
                             disabled={disabled || index === order.length - 1}
                             aria-label={`Move ${option} down`}
-                            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40 disabled:cursor-not-allowed disabled:opacity-30"
+                            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-30"
                         >
                             <ChevronDown className="h-4 w-4" />
                         </button>

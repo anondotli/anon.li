@@ -221,7 +221,7 @@ export function FormListClient({ forms: initialForms }: { forms: FormListItemSer
                 />
             ) : (
                 <div className="overflow-hidden rounded-xl border border-border/60 bg-background luxury-shadow-sm">
-                    <div className="hidden grid-cols-[minmax(0,1fr)_6.5rem_6rem_7rem_4.5rem] gap-x-4 border-b border-border/50 bg-gradient-to-b from-secondary/30 to-secondary/10 px-5 py-3 text-[10px] font-medium tracking-[0.14em] text-muted-foreground/80 uppercase lg:grid">
+                    <div className="hidden grid-cols-[minmax(0,1fr)_6.5rem_6rem_7rem_4.5rem] gap-x-4 border-b border-border/50 bg-gradient-to-b from-secondary/30 to-secondary/10 px-5 py-3 text-[10px] font-medium tracking-[0.14em] text-muted-foreground uppercase lg:grid">
                         <span>Form</span>
                         <span>Status</span>
                         <span className="text-right">Responses</span>
@@ -406,7 +406,7 @@ function FormListRow({
                         </div>
 
                         {form.description ? (
-                            <p className="hidden max-w-3xl truncate text-xs leading-4 font-light text-muted-foreground/90 sm:block">
+                            <p className="hidden max-w-3xl truncate text-xs leading-4 font-light text-muted-foreground sm:block">
                                 {form.description}
                             </p>
                         ) : null}
@@ -440,7 +440,7 @@ function FormListRow({
                         <p className="text-base leading-5 font-medium text-foreground tabular-nums">
                             {form.submissionsCount.toLocaleString("en-US")}
                         </p>
-                        <p className="text-[10px] leading-4 font-medium tracking-[0.1em] text-muted-foreground/80 uppercase">
+                        <p className="text-[10px] leading-4 font-medium tracking-[0.1em] text-muted-foreground uppercase">
                             {form.submissionsCount === 1 ? "Submission" : "Submissions"}
                         </p>
                     </div>
@@ -449,7 +449,7 @@ function FormListRow({
                         <p className="text-sm leading-5 font-medium text-foreground tabular-nums">
                             {remaining == null ? "No cap" : `${remaining.toLocaleString("en-US")} left`}
                         </p>
-                        <p className="text-[10px] leading-4 font-medium tracking-[0.1em] text-muted-foreground/80 uppercase">
+                        <p className="text-[10px] leading-4 font-medium tracking-[0.1em] text-muted-foreground uppercase">
                             {form.maxSubmissions == null
                                 ? "Unlimited"
                                 : `of ${form.maxSubmissions.toLocaleString("en-US")}`}
@@ -546,7 +546,7 @@ function CapabilityIcons({ form }: { form: FormListItemSerialized }) {
             <span aria-hidden className="text-border">
                 ·
             </span>
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground/80">
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                 {form.allowFileUploads ? (
                     <span className="inline-flex h-4 w-4 items-center justify-center" title="File uploads enabled">
                         <Paperclip className="h-3 w-3" />

@@ -117,7 +117,7 @@ Set every required variable documented in `.env.example` in the deployment platf
 
 anon.li production runs on a Debian VPS under systemd behind a Cloudflare Tunnel; [`deploy/vps/`](deploy/vps/) holds the units, cron timers, and release script, and the [VPS deployment runbook](docs/runbooks/vps-deployment.md) covers setup, deploys, and rollback. Scheduled jobs require `CRON_SECRET` and Upstash Redis; see the [cron operations runbook](docs/cron-operations.md) for the schedule and failure handling.
 
-Client-IP rate limits trust one edge only. Vercel is detected automatically. On a self-hosted origin behind Cloudflare, set `TRUSTED_PROXY_PROVIDER=cloudflare` and restrict direct origin traffic to Cloudflare's network; otherwise forwarding headers are spoofable.
+Client-IP rate limits support one edge only: Cloudflare. Set `TRUSTED_PROXY_PROVIDER=cloudflare` and restrict direct origin traffic to Cloudflare's network; otherwise forwarding headers are spoofable. Without it, production requests that need the client IP fail.
 
 ### One-time Cloudflare R2 setup
 

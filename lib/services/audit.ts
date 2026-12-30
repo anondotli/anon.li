@@ -22,6 +22,8 @@ export const AUDIT_ACTIONS = [
     "form.restore",
     "form.delete",
     "form.update",
+    "form.retention_cut",
+    "form.retention_notice",
     "domain.verify",
     "domain.delete",
     "recipient.delete",
@@ -74,7 +76,6 @@ interface AuditEntry {
     /** Set for org-scoped events so they surface in that org's audit trail. */
     organizationId?: string
     metadata?: Record<string, unknown>
-    ip?: string
 }
 
 /**
@@ -90,7 +91,6 @@ export async function audit(entry: AuditEntry): Promise<void> {
                 targetId: entry.targetId ?? null,
                 organizationId: entry.organizationId ?? null,
                 metadata: entry.metadata ? JSON.stringify(entry.metadata) : null,
-                ip: entry.ip ?? null,
             },
         })
     } catch (error) {

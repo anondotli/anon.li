@@ -11,6 +11,7 @@ const getAuthUserState = vi.fn()
 const getOrganizationAccessState = vi.fn()
 const resolveDownloadAccess = vi.fn()
 const consumeDownload = vi.fn()
+const recordAccessEvent = vi.fn()
 const deletePendingDropFileAndReleaseQuota = vi.fn().mockResolvedValue(null)
 
 vi.mock("@/lib/auth/session", () => ({
@@ -27,7 +28,7 @@ vi.mock("@/lib/prisma", () => ({
             delete: vi.fn(),
         },
         orphanedFile: {
-            create: vi.fn(),
+            deleteMany: vi.fn(),
         },
     },
 }))
@@ -38,20 +39,21 @@ vi.mock("@/lib/services/drop/service", () => ({
     },
 }))
 
-vi.mock("@/lib/services/drop/storage", () => ({
-    deleteDropFileAndReleaseQuota: vi.fn().mockResolvedValue(true),
+vi.mock("@/lib/services/drop/storage", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/lib/services/drop/storage")>()),
     deletePendingDropFileAndReleaseQuota,
 }))
 
 vi.mock("@/lib/services/drop/recipient", () => ({
     resolveDownloadAccess,
-    recordAccessEvent: vi.fn().mockResolvedValue(undefined),
+    recordAccessEvent,
 }))
 
 vi.mock("@/lib/infra/storage", () => ({
     getPresignedDownloadUrl: vi.fn(),
     abortMultipartUpload: vi.fn(),
     deleteObject: vi.fn(),
+    deleteObjects: vi.fn(),
     LIMITED_DROP_PRESIGNED_URL_EXPIRES: 120,
 }))
 
@@ -94,6 +96,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
         rateLimit.mockResolvedValue(null)
         resolveDownloadAccess.mockResolvedValue({ allowed: true, recipientId: null })
         consumeDownload.mockResolvedValue(true)
+        recordAccessEvent.mockResolvedValue(undefined)
     })
 
     it("counts preview requests against the download limit", async () => {
@@ -239,6 +242,10 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
         // Unlimited drop: count is just a stat, so a resumed transfer must not double-count.
         expect(DropService.consumeDownload).not.toHaveBeenCalled()
         expect(response.status).toBe(302)
+        // The owner's access log still shows who received the full-object URL.
+        expect(recordAccessEvent).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ dropId: "drop-123", fileId: "file-123", eventType: "download" }),
+        )
     })
 
     it("does not let Range bypass a recipient allowance on a globally unlimited drop", async () => {
@@ -282,6 +289,7 @@ describe("GET /api/v1/drop/[id]/file/[fileId]", () => {
         expect(response.status).toBe(410)
         const body = await response.text()
         expect(body).not.toContain("https://r2.example/file")
+        expect(recordAccessEvent).not.toHaveBeenCalled()
         expect(JSON.parse(body).error).toEqual({ message: "Download limit reached.", code: "DOWNLOAD_LIMIT_REACHED" })
     })
 
@@ -349,7 +357,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
 
     it("claims a pending row before aborting and deleting its returned storage key", async () => {
         const { prisma } = await import("@/lib/prisma")
-        const { abortMultipartUpload, deleteObject } = await import("@/lib/infra/storage")
+        const { abortMultipartUpload, deleteObjects } = await import("@/lib/infra/storage")
         const { DELETE } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -364,7 +372,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
             size: BigInt(20),
         })
         ;(abortMultipartUpload as ReturnType<typeof vi.fn>).mockResolvedValue(undefined)
-        ;(deleteObject as ReturnType<typeof vi.fn>).mockResolvedValue(undefined)
+        ;(deleteObjects as ReturnType<typeof vi.fn>).mockResolvedValue([])
 
         const response = await DELETE(
             new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
@@ -382,7 +390,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         await expect(response.json()).resolves.toMatchObject({ data: { id: "file-123", deleted: true } })
         expect(deletePendingDropFileAndReleaseQuota).toHaveBeenCalledWith("file-123")
         expect(abortMultipartUpload).toHaveBeenCalledWith("claimed-key", "claimed-upload")
-        expect(deleteObject).toHaveBeenCalledWith("claimed-key")
+        expect(deleteObjects).toHaveBeenCalledWith(["claimed-key"])
         expect(deletePendingDropFileAndReleaseQuota.mock.invocationCallOrder[0]).toBeLessThan(
             (abortMultipartUpload as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]!,
         )
@@ -390,7 +398,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
 
     it("does not touch storage when a completed file wins the pending claim race", async () => {
         const { prisma } = await import("@/lib/prisma")
-        const { abortMultipartUpload, deleteObject } = await import("@/lib/infra/storage")
+        const { abortMultipartUpload, deleteObjects } = await import("@/lib/infra/storage")
         const { DELETE } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -415,12 +423,12 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
 
         expect(response.status).toBe(200)
         expect(abortMultipartUpload).not.toHaveBeenCalled()
-        expect(deleteObject).not.toHaveBeenCalled()
+        expect(deleteObjects).not.toHaveBeenCalled()
     })
 
-    it("records an orphan retry when claimed-object deletion fails", async () => {
+    it("keeps the orphan record when claimed-object deletion fails", async () => {
         const { prisma } = await import("@/lib/prisma")
-        const { deleteObject } = await import("@/lib/infra/storage")
+        const { deleteObjects } = await import("@/lib/infra/storage")
         const { DELETE } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         ;(prisma.dropFile.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -434,8 +442,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
             s3UploadId: null,
             size: BigInt(20),
         })
-        ;(deleteObject as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("R2 unavailable"))
-        ;(prisma.orphanedFile.create as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "orphan-1" })
+        ;(deleteObjects as ReturnType<typeof vi.fn>).mockResolvedValue(["claimed-key"])
 
         const response = await DELETE(
             new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
@@ -450,14 +457,13 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         )
 
         expect(response.status).toBe(200)
-        expect(prisma.orphanedFile.create).toHaveBeenCalledWith({
-            data: { storageKey: "claimed-key" },
-        })
+        expect(deleteObjects).toHaveBeenCalledWith(["claimed-key"])
+        expect(prisma.orphanedFile.deleteMany).not.toHaveBeenCalled()
     })
 
     it("rejects an org API key aborting the same user's personal drop", async () => {
         const { prisma } = await import("@/lib/prisma")
-        const { abortMultipartUpload, deleteObject } = await import("@/lib/infra/storage")
+        const { abortMultipartUpload, deleteObjects } = await import("@/lib/infra/storage")
         const { DELETE } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         validateApiKey.mockResolvedValue({
@@ -501,12 +507,12 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         })
         expect(deletePendingDropFileAndReleaseQuota).not.toHaveBeenCalled()
         expect(abortMultipartUpload).not.toHaveBeenCalled()
-        expect(deleteObject).not.toHaveBeenCalled()
+        expect(deleteObjects).not.toHaveBeenCalled()
     })
 
     it("allows an org session to abort a same-org drop created by another member", async () => {
         const { prisma } = await import("@/lib/prisma")
-        const { abortMultipartUpload, deleteObject } = await import("@/lib/infra/storage")
+        const { abortMultipartUpload, deleteObjects } = await import("@/lib/infra/storage")
         const { DELETE } = await import("@/app/api/v1/drop/[id]/file/[fileId]/route")
 
         auth.mockResolvedValue({
@@ -530,7 +536,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
             size: BigInt(20),
         })
         ;(abortMultipartUpload as ReturnType<typeof vi.fn>).mockResolvedValue(undefined)
-        ;(deleteObject as ReturnType<typeof vi.fn>).mockResolvedValue(undefined)
+        ;(deleteObjects as ReturnType<typeof vi.fn>).mockResolvedValue([])
 
         const response = await DELETE(
             new Request("http://localhost/api/v1/drop/drop-123/file/file-123", {
@@ -548,7 +554,7 @@ describe("DELETE /api/v1/drop/[id]/file/[fileId]", () => {
         await expect(response.json()).resolves.toMatchObject({ data: { id: "file-123", deleted: true } })
         expect(deletePendingDropFileAndReleaseQuota).toHaveBeenCalledWith("file-123")
         expect(abortMultipartUpload).toHaveBeenCalledWith("claimed-org-key", "claimed-upload")
-        expect(deleteObject).toHaveBeenCalledWith("claimed-org-key")
+        expect(deleteObjects).toHaveBeenCalledWith(["claimed-org-key"])
     })
 
     it("uses the dedicated upload-abort limiter", async () => {

@@ -170,7 +170,6 @@ export async function getUserWithPersonalCounts(userId: string) {
             referralPlusUntil: true,
             _count: {
                 select: {
-                    aliases: { where: { organizationId: null } },
                     drops: { where: { organizationId: null, deletedAt: null } },
                     domains: { where: { organizationId: null } },
                     recipients: { where: { organizationId: null } },

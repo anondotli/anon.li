@@ -1,0 +1,28 @@
+# Reports a failed unit (%i, passed by OnFailure= in the other units) to
+# ALERT_WEBHOOK_URL from /etc/anonli/anonli.env. See "Alerts" in
+# docs/runbooks/vps-deployment.md.
+[Unit]
+Description=anon.li failure alert: %i
+# A crash loop must not turn into a flood of messages.
+StartLimitIntervalSec=1h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+User=anonli
+Group=anonli
+EnvironmentFile=/etc/anonli/anonli.env
+# From the checkout, like this unit: a release rolled back to may lack the script.
+ExecStart=/bin/sh /opt/anonli/deploy/vps/alert.sh %i
+TimeoutStartSec=1min
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=

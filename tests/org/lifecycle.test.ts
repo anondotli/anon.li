@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
     revokeOrganizationMemberAccess: vi.fn(),
     cancelOrganizationStripeSubscriptions: vi.fn(),
     eraseOrgDrops: vi.fn(),
+    reserveDeletedAliases: vi.fn(),
     order: [] as string[],
 }))
 
@@ -22,6 +23,7 @@ vi.mock("@/lib/services/deletion", () => ({
     DeletionService: { cancelOrganizationStripeSubscriptions: h.cancelOrganizationStripeSubscriptions },
 }))
 vi.mock("@/lib/services/erasure", () => ({ eraseOrgDrops: h.eraseOrgDrops }))
+vi.mock("@/lib/services/deleted-alias", () => ({ reserveDeletedAliases: h.reserveDeletedAliases }))
 vi.mock("@/lib/logger", () => ({
     createLogger: () => ({ error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn() }),
 }))
@@ -40,6 +42,9 @@ beforeEach(() => {
     })
     h.eraseOrgDrops.mockImplementation(async () => {
         h.order.push("erase")
+    })
+    h.reserveDeletedAliases.mockImplementation(async () => {
+        h.order.push("reserve")
     })
 })
 
@@ -64,10 +69,12 @@ describe("assertInvitationSeatAvailable", () => {
 })
 
 describe("prepareOrganizationDeletion", () => {
-    it("cancels the team's Stripe subscriptions before erasing drops", async () => {
+    it("cancels the team's Stripe subscriptions before reserving addresses and erasing drops", async () => {
         await prepareOrganizationDeletion("org-1")
         expect(h.cancelOrganizationStripeSubscriptions).toHaveBeenCalledWith("org-1")
-        expect(h.order).toEqual(["cancel", "erase"])
+        expect(h.reserveDeletedAliases).toHaveBeenCalledWith(expect.anything(), { organizationId: "org-1" })
+        // Reserved again afterwards: erasing takes time, and members can still create aliases.
+        expect(h.order).toEqual(["cancel", "reserve", "erase", "reserve"])
     })
 
     it("fails the delete (and touches nothing) when cancellation can't be confirmed", async () => {
@@ -83,6 +90,12 @@ describe("prepareOrganizationDeletion", () => {
     it("never blocks deletion on storage erasure", async () => {
         h.eraseOrgDrops.mockRejectedValue(new Error("R2 down"))
         await expect(prepareOrganizationDeletion("org-1")).resolves.toBeUndefined()
+    })
+
+    it("erases nothing when the addresses can't be reserved", async () => {
+        h.reserveDeletedAliases.mockRejectedValue(new Error("db down"))
+        await expect(prepareOrganizationDeletion("org-1")).rejects.toThrow("db down")
+        expect(h.eraseOrgDrops).not.toHaveBeenCalled()
     })
 })
 

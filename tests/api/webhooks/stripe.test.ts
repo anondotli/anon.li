@@ -76,12 +76,14 @@ vi.mock("@/lib/prisma", () => ({
 // Store original env
 const originalEnv = process.env
 
-// Create mock Redis instance — tryClaimEvent uses SET NX, markEventProcessed uses SET, releaseEventClaim uses DEL
+// Mock Redis for webhookEventLedger: claim uses SET NX (then GET), markProcessed SET, release DEL
+const mockRedisGet = vi.hoisted(() => vi.fn())
 const mockRedisSet = vi.fn().mockResolvedValue("OK") // SET NX returns 'OK' on success, null if already exists
 const mockRedisDel = vi.hoisted(() => vi.fn().mockResolvedValue(1))
 
 vi.mock("@upstash/redis", () => ({
     Redis: class MockRedis {
+        get = mockRedisGet
         set = mockRedisSet
         del = mockRedisDel
     },
@@ -208,6 +210,7 @@ describe("Stripe Webhook Handler", () => {
         mockRedisDel.mockResolvedValue(1)
         mockClaimSubscriptionLossNotification.mockResolvedValue(true)
         mockSubscriptionFindUnique.mockResolvedValue({
+            status: "active",
             userId: "user_123",
             organizationId: null,
             user: { id: "user_123", email: "test@example.com" },
@@ -260,8 +263,9 @@ describe("Stripe Webhook Handler", () => {
 
     describe("Idempotency", () => {
         it("should skip already processed events", async () => {
-            // SET NX returns null when key already exists (event already claimed/processed)
+            // SET NX returns null when the key already exists
             mockRedisSet.mockResolvedValueOnce(null)
+            mockRedisGet.mockResolvedValueOnce("done")
 
             mockConstructEvent.mockReturnValue({
                 id: "evt_duplicate",
@@ -279,6 +283,26 @@ describe("Stripe Webhook Handler", () => {
             // Verify no handler was invoked (no subscription retrieve, no user update)
             expect(mockSubscriptionsRetrieve).not.toHaveBeenCalled()
             expect(mockUserUpdate).not.toHaveBeenCalled()
+        })
+
+        it("asks Stripe to retry an event that another delivery is still handling", async () => {
+            mockRedisSet.mockResolvedValueOnce(null)
+            mockRedisGet.mockResolvedValueOnce("processing")
+            mockConstructEvent.mockReturnValue({
+                id: "evt_in_progress",
+                type: "checkout.session.completed",
+                data: { object: {} },
+            } as never)
+
+            const response = await POST(
+                new Request("http://localhost/api/webhooks/stripe", { method: "POST", body: JSON.stringify({}) }),
+            )
+
+            expect(response.status).toBe(503)
+            expect(Number(response.headers.get("Retry-After"))).toBeGreaterThan(0)
+            expect(mockSubscriptionsRetrieve).not.toHaveBeenCalled()
+            // The claim belongs to the other delivery.
+            expect(mockRedisDel).not.toHaveBeenCalled()
         })
     })
 
@@ -325,6 +349,7 @@ describe("Stripe Webhook Handler", () => {
             } as never)
             mockSubscriptionsRetrieve.mockResolvedValue({
                 id: "sub_unknown_price",
+                status: "active",
                 customer: "cus_123",
                 items: { data: [{ price: { id: "price_not_configured" } }] },
             } as never)
@@ -1025,6 +1050,22 @@ describe("Stripe Webhook Handler", () => {
             expect(mockCancelDowngrade).toHaveBeenCalledWith("user_123")
         })
 
+        it.each(["canceled", "past_due"])(
+            "keeps the downgrade running when an old invoice of a %s subscription is paid",
+            async (status) => {
+                mockSubscriptionsRetrieve.mockResolvedValue(personalSubscription(status) as never)
+
+                const response = await post(`evt_paid_${status}`, "invoice.payment_succeeded", {
+                    id: "in_old",
+                    subscription: "sub_123",
+                })
+
+                expect(response.status).toBe(200)
+                expect(mockUpsertStripeSubscription).toHaveBeenCalled()
+                expect(mockCancelDowngrade).not.toHaveBeenCalled()
+            },
+        )
+
         it("does not stamp drop expiry or email while Stripe is still retrying (past_due)", async () => {
             mockSubscriptionsRetrieve.mockResolvedValue(personalSubscription("past_due") as never)
 
@@ -1099,6 +1140,38 @@ describe("Stripe Webhook Handler", () => {
             expect(mockUpsertStripeSubscription).toHaveBeenCalledWith("user_123", current)
             expect(mockHandlePersonalSubscriptionLoss).not.toHaveBeenCalled()
             expect(mockRecordDowngrade).not.toHaveBeenCalled()
+        })
+
+        it("cancels the downgrade when an update brings a lost subscription back", async () => {
+            mockSubscriptionFindUnique.mockResolvedValue({
+                status: "past_due", // how `unpaid` is stored
+                userId: "user_123",
+                organizationId: null,
+                user: { id: "user_123", email: "test@example.com" },
+            })
+            mockSubscriptionsRetrieve.mockResolvedValue(personalSubscription("active") as never)
+
+            const response = await post(
+                "evt_update_recovered",
+                "customer.subscription.updated",
+                personalSubscription("active"),
+            )
+
+            expect(response.status).toBe(200)
+            expect(mockCancelDowngrade).toHaveBeenCalledWith("user_123")
+        })
+
+        it("keeps another plan's downgrade when an update leaves the subscription active", async () => {
+            mockSubscriptionsRetrieve.mockResolvedValue(personalSubscription("active") as never)
+
+            const response = await post(
+                "evt_update_still_active",
+                "customer.subscription.updated",
+                personalSubscription("active"),
+            )
+
+            expect(response.status).toBe(200)
+            expect(mockCancelDowngrade).not.toHaveBeenCalled()
         })
 
         it("acknowledges an update for a subscription Stripe no longer has", async () => {

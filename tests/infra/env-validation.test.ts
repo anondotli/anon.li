@@ -79,6 +79,19 @@ describe("environment validation", () => {
         expect(() => validateServerEnv()).toThrow("REPORT_ENCRYPTION_KEY must be 64 hexadecimal characters")
     })
 
+    it("accepts only a bare origin as the cron dispatch target", () => {
+        process.env = { ...validServerEnv(), CRON_DISPATCH_ORIGIN: "http://127.0.0.1:3000" }
+        expect(validateServerEnv().CRON_DISPATCH_ORIGIN).toBe("http://127.0.0.1:3000")
+
+        process.env = { ...validServerEnv(), CRON_DISPATCH_ORIGIN: "" }
+        expect(validateServerEnv().CRON_DISPATCH_ORIGIN).toBeUndefined()
+
+        for (const origin of ["http://10.0.0.5:3000", "http://127.0.0.1:3000/api"]) {
+            process.env = { ...validServerEnv(), CRON_DISPATCH_ORIGIN: origin }
+            expect(() => validateServerEnv(), origin).toThrow("CRON_DISPATCH_ORIGIN")
+        }
+    })
+
     it("requires OAuth and crypto provider credentials in pairs", () => {
         process.env = {
             ...validServerEnv(),

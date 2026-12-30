@@ -6,6 +6,7 @@ Description=anon.li web app (Next.js)
 Documentation=file:/opt/anonli/docs/runbooks/vps-deployment.md
 After=network-online.target postgresql.service
 Wants=network-online.target
+OnFailure=anonli-alert@%n.service
 
 [Service]
 Type=simple
@@ -14,6 +15,9 @@ Group=anonli
 WorkingDirectory=/srv/anonli/current
 EnvironmentFile=/etc/anonli/anonli.env
 Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+# The daily cron job calls the other jobs here instead of going out through
+# Cloudflare, which gives up on a response after 100 seconds.
+Environment=CRON_DISPATCH_ORIGIN=http://127.0.0.1:3000
 # Loopback only: cloudflared is the sole ingress. A publicly reachable listener
 # would let any caller forge cf-connecting-ip, which the app trusts under
 # TRUSTED_PROXY_PROVIDER=cloudflare (rate limits, abuse-report IP hashing).
@@ -24,6 +28,8 @@ Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 # site, which broke text/markdown pages. ipv4first makes it bind 127.0.0.1, where
 # cloudflared and the readiness check connect, rather than ::1.
 ExecStart=node --dns-result-order=ipv4first node_modules/next/dist/bin/next start --hostname localhost --port 3000 --keepAliveTimeout 120000
+# Next.js exits with 143 after a clean SIGTERM shutdown.
+SuccessExitStatus=143
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=30s

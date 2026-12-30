@@ -8,9 +8,9 @@ import { toast } from "sonner"
 import { cleanupOrphanedFiles } from "@/actions/admin"
 import { ConfirmDialog } from "@/components/admin/confirm-dialog"
 import { DataTable, type Column } from "@/components/admin/data-table"
+import { RelativeTime } from "@/components/admin/relative-time"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { formatRelativeTime } from "@/lib/format"
 
 interface OrphanedFileRow {
     id: string
@@ -32,18 +32,23 @@ export function StorageTable({ orphanedFiles, oldestCreatedAt, total, page, tota
 
     const handleCleanup = async () => {
         setLoading(true)
-        const result = await cleanupOrphanedFiles()
+        try {
+            const result = await cleanupOrphanedFiles()
 
-        if (result.success) {
-            const deleted = result.data?.deleted ?? 0
-            const errors = result.data?.errors.length ?? 0
-            toast.success(`Cleanup finished: ${deleted} deleted${errors ? `, ${errors} errors` : ""}`)
-            setOpen(false)
-            router.refresh()
-        } else {
-            toast.error(result.error ?? "Cleanup failed")
+            if (result.success) {
+                const deleted = result.data?.deleted ?? 0
+                const errors = result.data?.errors.length ?? 0
+                toast.success(`Cleanup finished: ${deleted} deleted${errors ? `, ${errors} errors` : ""}`)
+                setOpen(false)
+                router.refresh()
+            } else {
+                toast.error(result.error ?? "Cleanup failed")
+            }
+        } catch {
+            toast.error("Cleanup failed. Reload the page to see which files are left.")
+        } finally {
+            setLoading(false)
         }
-        setLoading(false)
     }
 
     const columns: Column<OrphanedFileRow>[] = [
@@ -53,7 +58,7 @@ export function StorageTable({ orphanedFiles, oldestCreatedAt, total, page, tota
         },
         {
             header: "Created",
-            accessor: (row) => formatRelativeTime(row.createdAt),
+            accessor: (row) => <RelativeTime date={row.createdAt} />,
         },
     ]
 
@@ -68,7 +73,13 @@ export function StorageTable({ orphanedFiles, oldestCreatedAt, total, page, tota
                     <CardContent>
                         <div className="text-2xl font-bold">{total}</div>
                         <p className="text-xs text-muted-foreground">
-                            {oldestCreatedAt ? `Oldest ${formatRelativeTime(oldestCreatedAt)}` : "No cleanup backlog"}
+                            {oldestCreatedAt ? (
+                                <>
+                                    Oldest <RelativeTime date={oldestCreatedAt} />
+                                </>
+                            ) : (
+                                "No cleanup backlog"
+                            )}
                         </p>
                     </CardContent>
                 </Card>

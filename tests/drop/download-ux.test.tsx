@@ -50,6 +50,8 @@ describe("Drop recipient download UX", () => {
         )
 
         expect(container.querySelector(".relative.group")).toBeNull()
+        // The site-wide "Skip to content" link points here.
+        expect(container.querySelector("main#main-content")).toBeTruthy()
     })
 
     it("keeps individual downloads available when a drop is too large for an in-browser ZIP", () => {
@@ -250,7 +252,7 @@ describe("Drop recipient download UX", () => {
         fireEvent.click(screen.getByRole("button", { name: "Preview file" }))
 
         await waitFor(() =>
-            expect(fetchMock).toHaveBeenCalledWith("/api/v1/drop/drop-1/file/file-1?preview=1", {
+            expect(fetchMock).toHaveBeenCalledWith("/api/v1/drop/drop-1/file/file-1", {
                 headers: {
                     Accept: "application/json",
                     "X-Drop-Recipient": "recipient-secret",

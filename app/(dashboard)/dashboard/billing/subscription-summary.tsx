@@ -116,7 +116,7 @@ export function SubscriptionSummary({
                                 </p>
                                 <p className="text-xl font-medium">{formatDateStr(currentPeriodEnd)}</p>
                                 {showRenewalUrgency && (
-                                    <p className="mt-1 text-sm text-amber-600">
+                                    <p className="mt-1 text-sm text-warning">
                                         {daysUntilExpiry} {daysUntilExpiry === 1 ? "day" : "days"} remaining
                                     </p>
                                 )}
@@ -131,7 +131,7 @@ export function SubscriptionSummary({
                         )}
                     </div>
                     {isPastDue && (
-                        <p className="mt-6 text-sm text-amber-600">
+                        <p className="mt-6 text-sm text-warning">
                             Your last payment failed, so paid features are paused. Update your payment method to restore
                             them — starting a new subscription would bill you twice.
                         </p>
@@ -144,6 +144,7 @@ export function SubscriptionSummary({
                 product={product ?? "bundle"}
                 tier={planId}
                 interval={interval}
+                cryptoPlan="renew"
             />
         </>
     )

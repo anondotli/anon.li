@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
     dropFindMany: vi.fn(),
     dropFileFindMany: vi.fn(),
-    orphanedFileCreateMany: vi.fn(),
+    orphanedFileDeleteMany: vi.fn(),
     deleteObjects: vi.fn(),
     deleteObject: vi.fn(),
     abortMultipartUpload: vi.fn(),
@@ -14,7 +14,7 @@ vi.mock("@/lib/prisma", () => ({
     prisma: {
         drop: { findMany: mocks.dropFindMany },
         dropFile: { findMany: mocks.dropFileFindMany },
-        orphanedFile: { createMany: mocks.orphanedFileCreateMany },
+        orphanedFile: { deleteMany: mocks.orphanedFileDeleteMany },
     },
 }))
 
@@ -24,7 +24,8 @@ vi.mock("@/lib/infra/storage", () => ({
     deleteObject: mocks.deleteObject,
 }))
 
-vi.mock("@/lib/services/drop/storage", () => ({
+vi.mock("@/lib/services/drop/storage", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/lib/services/drop/storage")>()),
     deleteDropFilesAndReleaseQuota: mocks.deleteDropFilesAndReleaseQuota,
 }))
 
@@ -39,7 +40,7 @@ describe("eraseUserDrops", () => {
         vi.clearAllMocks()
     })
 
-    it("records partial batch deletion failures as orphaned files", async () => {
+    it("keeps files that could not be deleted recorded as orphaned", async () => {
         mocks.dropFindMany.mockResolvedValue([{ id: "drop_1" }])
         mocks.dropFileFindMany.mockResolvedValue([
             { storageKey: "key_1", size: BigInt(1) },
@@ -54,14 +55,15 @@ describe("eraseUserDrops", () => {
             releasedBytes: BigInt(3),
         })
         mocks.deleteObjects.mockResolvedValue(["key_2"])
-        mocks.orphanedFileCreateMany.mockResolvedValue({ count: 1 })
+        mocks.orphanedFileDeleteMany.mockResolvedValue({ count: 1 })
 
         await expect(eraseUserDrops("user_1")).resolves.toMatchObject({ failedKeys: 1 })
 
         expect(mocks.deleteObjects).toHaveBeenCalledWith(["key_1", "key_2"])
         expect(mocks.deleteObject).not.toHaveBeenCalled()
-        expect(mocks.orphanedFileCreateMany).toHaveBeenCalledWith({
-            data: [{ storageKey: "key_2" }],
+        // The claim recorded both keys; only the deleted one is cleared.
+        expect(mocks.orphanedFileDeleteMany).toHaveBeenCalledExactlyOnceWith({
+            where: { storageKey: { in: ["key_1"] } },
         })
         expect(mocks.deleteDropFilesAndReleaseQuota).toHaveBeenCalledWith("drop_1")
     })

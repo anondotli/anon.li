@@ -11,8 +11,9 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
-import { formatDateTime, formatRelativeTime, getReportStatusInfo, getReasonLabel } from "@/lib/format"
+import { formatDateTime, getReportStatusInfo, getReasonLabel } from "@/lib/format"
 
+import { RelativeTime } from "./relative-time"
 import { AliasDetailsCard } from "./report-review/alias-details-card"
 import { ContentAccessCard } from "./report-review/content-access-card"
 import { DropDetailsCard } from "./report-review/drop-details-card"
@@ -38,15 +39,15 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
     const [loading, setLoading] = useState(false)
     const [reviewNotes, setReviewNotes] = useState(report.reviewNotes || "")
     const [actionTaken, setActionTaken] = useState(report.actionTaken || "")
-    const [takedownReason, setTakedownReason] = useState("")
+    const [ownerReason, setOwnerReason] = useState("")
     const [newStatus, setNewStatus] = useState(report.status === "pending" ? "reviewed" : report.status)
 
     const statusInfo = getReportStatusInfo(report.status)
 
     const handleActionChange = (value: string) => {
         setActionTaken(value)
-        if (value === "takedown" && !takedownReason) {
-            setTakedownReason(TAKEDOWN_SUGGESTIONS[report.reason] ?? TAKEDOWN_SUGGESTIONS.other ?? "")
+        if (value === "takedown" && !ownerReason) {
+            setOwnerReason(TAKEDOWN_SUGGESTIONS[report.reason] ?? TAKEDOWN_SUGGESTIONS.other ?? "")
         }
     }
 
@@ -54,21 +55,27 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
         if (!newStatus) return
 
         setLoading(true)
-        const result = await updateReport(report.id, {
-            status: newStatus,
-            notes: reviewNotes,
-            actionTaken: actionTaken || null,
-            takedownReason: actionTaken === "takedown" ? takedownReason : undefined,
-        })
+        try {
+            const result = await updateReport(report.id, {
+                status: newStatus,
+                notes: reviewNotes,
+                actionTaken: actionTaken || null,
+                ownerReason,
+            })
 
-        if (result.success) {
-            toast.success("Report updated successfully")
-            router.push("/admin/reports")
-            router.refresh()
-        } else if (result.error) {
-            toast.error(result.error)
+            if (result.success) {
+                toast.success("Report updated successfully")
+                router.push("/admin/reports")
+                router.refresh()
+            } else if (result.error) {
+                toast.error(result.error)
+            }
+        } catch {
+            // The server may have finished the work before the answer was lost.
+            toast.error("Failed to save the review. Reload the page to check the report before you try again.")
+        } finally {
+            setLoading(false)
         }
-        setLoading(false)
     }
 
     return (
@@ -110,7 +117,7 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
                         </Badge>
                         <span className="flex items-center gap-1 text-muted-foreground">
                             <Clock className="h-3 w-3" />
-                            {formatRelativeTime(report.createdAt)}
+                            <RelativeTime date={report.createdAt} />
                         </span>
                     </div>
                 </div>
@@ -118,35 +125,35 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
 
             {/* Status Banners */}
             {report.serviceType === "drop" && drop?.takenDown && (
-                <div className="flex items-center gap-2 rounded-lg border border-green-500/20 bg-green-500/10 p-3 text-sm text-green-700 dark:text-green-400">
+                <div className="flex items-center gap-2 rounded-lg border border-success/20 bg-success/10 p-3 text-sm text-success">
                     <CheckCircle className="h-4 w-4" />
                     This content has already been taken down.
                 </div>
             )}
 
             {report.serviceType === "drop" && !drop && (
-                <div className="flex items-center gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-3 text-sm text-yellow-700 dark:text-yellow-400">
+                <div className="flex items-center gap-2 rounded-lg border border-warning/20 bg-warning/10 p-3 text-sm text-warning">
                     <AlertTriangle className="h-4 w-4" />
                     This drop no longer exists (deleted or expired).
                 </div>
             )}
 
             {report.serviceType === "alias" && alias?.takenDownAt && (
-                <div className="flex items-center gap-2 rounded-lg border border-green-500/20 bg-green-500/10 p-3 text-sm text-green-700 dark:text-green-400">
+                <div className="flex items-center gap-2 rounded-lg border border-success/20 bg-success/10 p-3 text-sm text-success">
                     <CheckCircle className="h-4 w-4" />
                     This alias has already been taken down.
                 </div>
             )}
 
             {report.serviceType === "form" && form?.takenDown && (
-                <div className="flex items-center gap-2 rounded-lg border border-green-500/20 bg-green-500/10 p-3 text-sm text-green-700 dark:text-green-400">
+                <div className="flex items-center gap-2 rounded-lg border border-success/20 bg-success/10 p-3 text-sm text-success">
                     <CheckCircle className="h-4 w-4" />
                     This form has already been taken down.
                 </div>
             )}
 
             {report.serviceType === "form" && !form && (
-                <div className="flex items-center gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-3 text-sm text-yellow-700 dark:text-yellow-400">
+                <div className="flex items-center gap-2 rounded-lg border border-warning/20 bg-warning/10 p-3 text-sm text-warning">
                     <AlertTriangle className="h-4 w-4" />
                     This form no longer exists (deleted).
                 </div>
@@ -156,15 +163,11 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
             <ContentAccessCard report={report} drop={drop} />
 
             {/* Resource Details */}
-            {report.serviceType === "drop" && (
-                <DropDetailsCard resourceId={report.resourceId} drop={drop} loading={false} />
-            )}
+            {report.serviceType === "drop" && <DropDetailsCard resourceId={report.resourceId} drop={drop} />}
 
-            {report.serviceType === "alias" && <AliasDetailsCard alias={alias} loading={false} />}
+            {report.serviceType === "alias" && <AliasDetailsCard alias={alias} />}
 
-            {report.serviceType === "form" && (
-                <FormDetailsCard resourceId={report.resourceId} form={form} loading={false} />
-            )}
+            {report.serviceType === "form" && <FormDetailsCard resourceId={report.resourceId} form={form} />}
 
             {/* Owner */}
             <OwnerCard
@@ -175,7 +178,6 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
                           ? alias?.user
                           : form?.user
                 }
-                loading={false}
                 serviceType={report.serviceType}
             />
 
@@ -217,8 +219,8 @@ export function ReportReviewPage({ data }: ReportReviewPageProps) {
                 setNewStatus={setNewStatus}
                 actionTaken={actionTaken}
                 onActionChange={handleActionChange}
-                takedownReason={takedownReason}
-                setTakedownReason={setTakedownReason}
+                ownerReason={ownerReason}
+                setOwnerReason={setOwnerReason}
                 reviewNotes={reviewNotes}
                 setReviewNotes={setReviewNotes}
             />

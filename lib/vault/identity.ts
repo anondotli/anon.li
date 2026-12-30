@@ -23,10 +23,6 @@ const VAULT_IDENTITY_MESSAGES: Record<VaultIdentityReason, string> = {
     generation: "Vault generation mismatch",
 }
 
-export function vaultIdentityMessage(reason: VaultIdentityReason): string {
-    return VAULT_IDENTITY_MESSAGES[reason]
-}
-
 /** Pure comparison of a fetched security record against the claimed vault identity. */
 function checkVaultIdentity(
     security: { id: string; vaultGeneration: number } | null | undefined,
@@ -48,7 +44,7 @@ export function requireVaultIdentity(
 ): void {
     const result = checkVaultIdentity(security, expected)
     if (!result.ok) {
-        const message = vaultIdentityMessage(result.reason)
+        const message = VAULT_IDENTITY_MESSAGES[result.reason]
         throw result.reason === "missing" ? new NotFoundError(message) : new ConflictError(message)
     }
 }

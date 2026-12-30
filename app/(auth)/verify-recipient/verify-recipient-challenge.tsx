@@ -36,7 +36,14 @@ export function VerifyRecipientChallenge({ token, siteKey }: { token: string; si
 
         setError(null)
         startTransition(async () => {
-            const verification = await verifyRecipientByTokenAction(token, tokenForSubmit)
+            let verification: RecipientVerificationResult
+            try {
+                verification = await verifyRecipientByTokenAction(token, tokenForSubmit)
+            } catch {
+                setError("Couldn't reach the server. Please try again.")
+                resetTurnstile()
+                return
+            }
             resetTurnstile()
 
             if (
@@ -79,13 +86,15 @@ export function VerifyRecipientChallenge({ token, siteKey }: { token: string; si
                         key={turnstileRenderKey}
                         siteKey={siteKey}
                         onVerify={handleTurnstileVerify}
-                        onError={resetTurnstile}
+                        onError={() => setTurnstileToken(null)}
                         onExpire={() => setTurnstileToken(null)}
                     />
                 ) : null}
 
                 {error && (
-                    <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</div>
+                    <div role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                        {error}
+                    </div>
                 )}
 
                 <Button

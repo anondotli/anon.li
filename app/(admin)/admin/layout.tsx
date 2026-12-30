@@ -18,6 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 </aside>
                 <main id="main-content" className="flex w-full flex-col overflow-hidden py-8">
                     {children}
+                    <p className="mt-8 text-xs text-muted-foreground">Dates and times are in UTC.</p>
                 </main>
             </div>
         </div>

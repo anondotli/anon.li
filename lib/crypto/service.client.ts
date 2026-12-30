@@ -111,36 +111,16 @@ class FileEncryptionService {
      * This intentionally does NOT derive the key from a password. Password
      * protection is layered on top via encryptKeyWithPassword(), which wraps this
      * random key — keeping the password out of the share URL and the raw key
-     * material out of any server-stored field. A previous branch here derived the
-     * key from a password and embedded it as a `derived:salt:key` string; it was
-     * removed so a derived key can never leak into a share URL. (importKeyFromString
-     * still *decodes* that legacy form for backward compatibility.)
+     * material out of any server-stored field.
      */
     async createEncryptionContext() {
         const keyString = await this.generateKey()
 
-        const key = await this.importKeyFromString(keyString)
+        const key = await this.importKey(keyString)
         const dropIvString = this.generateBaseIv()
         const dropIv = new Uint8Array(this.base64UrlToArrayBuffer(dropIvString))
 
         return { key, keyString, dropIv, dropIvString }
-    }
-
-    async restoreEncryptionContext(keyString: string, dropIvString: string) {
-        const key = await this.importKeyFromString(keyString)
-        const dropIv = new Uint8Array(this.base64UrlToArrayBuffer(dropIvString))
-        return { key, keyString, dropIv, dropIvString }
-    }
-
-    private async importKeyFromString(keyString: string): Promise<CryptoKey> {
-        if (keyString.startsWith("derived:")) {
-            const parts = keyString.split(":")
-            if (parts.length !== 3 || !parts[2]) {
-                throw new Error("Invalid derived key format")
-            }
-            return this.importKey(parts[2])
-        }
-        return this.importKey(keyString)
     }
 
     async encryptChunk(
@@ -160,13 +140,19 @@ class FileEncryptionService {
         chunkIndex: number,
     ): Promise<ArrayBuffer> {
         const iv = this.generateChunkIv(baseIv, chunkIndex)
-        try {
-            return await crypto.subtle.decrypt({ name: "AES-GCM", iv: this.getView(iv) }, key, encryptedChunk)
-        } catch (error) {
-            const legacyIv = this.generateLegacyChunkIv(baseIv, chunkIndex)
-            if (this.equalBytes(iv, legacyIv)) throw error
-            return crypto.subtle.decrypt({ name: "AES-GCM", iv: this.getView(legacyIv) }, key, encryptedChunk)
+        const legacyIv = this.generateLegacyChunkIv(baseIv, chunkIndex)
+        for (const candidate of this.equalBytes(iv, legacyIv) ? [iv] : [iv, legacyIv]) {
+            try {
+                return await crypto.subtle.decrypt(
+                    { name: "AES-GCM", iv: this.getView(candidate) },
+                    key,
+                    encryptedChunk,
+                )
+            } catch {
+                // The browser's own error has no message to show.
+            }
         }
+        throw new Error("The file could not be decrypted. It may be damaged.")
     }
 
     private async encryptMetadataValue(
@@ -277,7 +263,12 @@ class FileEncryptionService {
         const ivBuffer = new Uint8Array(this.base64UrlToArrayBuffer(iv))
         const encryptedData = this.base64UrlToArrayBuffer(encryptedKey)
 
-        const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ivBuffer }, wrappingKey, encryptedData)
+        const decrypted = await crypto.subtle
+            .decrypt({ name: "AES-GCM", iv: ivBuffer }, wrappingKey, encryptedData)
+            .catch(() => {
+                // The browser's own error has no message to show.
+                throw new Error("Incorrect password")
+            })
 
         const decoder = new TextDecoder()
         return decoder.decode(decrypted)

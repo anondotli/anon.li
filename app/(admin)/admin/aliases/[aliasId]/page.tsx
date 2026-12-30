@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { requireAdminPage } from "@/lib/auth/page-guard"
 import { getAdminAliasDetail } from "@/lib/data/admin/aliases"
+import { SHARED_ALIAS_DOMAINS } from "@/lib/data/domain"
 import { formatRelativeTime, formatDateTime } from "@/lib/format"
 
 import { AliasActions } from "./alias-actions"
@@ -47,6 +48,7 @@ export default async function AliasDetailPage({ params }: { params: Promise<{ al
                             email: alias.email,
                             active: alias.active,
                             takenDown: alias.takenDownAt !== null,
+                            sharedDomain: SHARED_ALIAS_DOMAINS.has(alias.domain),
                         }}
                     />
                 }

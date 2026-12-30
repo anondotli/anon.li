@@ -160,15 +160,18 @@ export function Turnstile({ siteKey, onVerify, onError, onExpire, theme = "auto"
         widgetIdRef.current = null
       }
     }
-  }, [isScriptReady, siteKey, theme, size, scheduleErrorUpdate])
+    // retryCount: a retry after render() threw changes nothing else here.
+  }, [isScriptReady, retryCount, siteKey, theme, size, scheduleErrorUpdate])
 
   const handleRetry = () => {
     hasErrorRef.current = false
     setHasError(false)
 
-    // Script arrived late (after the timeout) — just render the widget.
+    // The script is there (it arrived after the timeout, or only render()
+    // failed), so just render the widget.
     if (window.turnstile) {
       setIsScriptReady(true)
+      setRetryCount((c) => c + 1)
       return
     }
 
@@ -190,7 +193,11 @@ export function Turnstile({ siteKey, onVerify, onError, onExpire, theme = "auto"
         <p className="text-center text-xs text-muted-foreground">
           Please check your internet connection and try again.
         </p>
-        <button onClick={handleRetry} className="mt-1 flex items-center gap-1.5 text-xs text-primary hover:underline">
+        <button
+          type="button"
+          onClick={handleRetry}
+          className="mt-1 flex items-center gap-1.5 text-xs text-primary hover:underline"
+        >
           <RefreshCw className="h-3 w-3" />
           Try again
         </button>

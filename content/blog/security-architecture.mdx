@@ -65,7 +65,7 @@ We think it's more useful to tell you what we defend against and what we don't t
 **In scope - things we defend against:**
 
 - **Server compromise (data at rest).** If someone walks off with our database and our object storage, they get ciphertext, IVs, and metadata. They do not get your files.
-- **Network interception (MITM).** TLS 1.3 end-to-end, HSTS preloaded, and the decryption key never traverses the network in the first place.
+- **Network interception (MITM).** TLS in transit with HSTS, and the decryption key never traverses the network in the first place.
 - **Subpoena / legal compulsion of stored data.** We can be compelled to produce what we have. What we have is ciphertext and metadata.
 - **Metadata analysis of content.** Filenames are encrypted. File contents are encrypted. An observer of our storage sees chunked blobs and cannot tell a tax return from a podcast.
 - **Tampering.** GCM authentication tags mean silent corruption is not a possibility.
@@ -105,7 +105,7 @@ We have not had a formal third-party security audit. Audits cost real money - hi
 
 We have not had our cryptographic choices reviewed by an academic cryptographer. The primitives we use (AES-256-GCM, Argon2id, random IVs with deterministic per-chunk derivation) are all standard and conservative, and the compositions are straightforward, but "I read the RFC carefully" is not the same as "a cryptographer signed off on this."
 
-We do not have a bug bounty program yet, though we do respond to responsible disclosure - `security@anon.li`, PGP key on the site - and we've been quick about it so far.
+We do not have a bug bounty program yet, though we do respond to responsible disclosure at `security@anon.li`, and we've been quick about it so far.
 
 If any of this is a dealbreaker for your threat model, it should be. We would rather lose your trust honestly than keep it dishonestly. When the audit happens, you'll know.
 

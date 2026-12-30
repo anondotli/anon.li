@@ -9,23 +9,50 @@ import {
 
 import { readVaultApiData } from "./api.client"
 
+const running = new Map<string, Promise<string>>()
+
 /**
  * Ensure the user has an identity keypair provisioned for the CURRENT vault
- * generation (ORG-E2EE-DESIGN.md §3a/§9), generating + publishing one if it is
- * absent or no longer unwraps under the current vault key, and re-publishing the
- * existing pair when only the generation moved (e.g. a vault password change).
- * Idempotent: a no-op when an up-to-date keypair already exists.
+ * generation (docs/architecture/org-e2ee.md), generating + publishing one if it
+ * is absent or no longer unwraps under the current vault key, and re-publishing
+ * the existing pair when only the generation moved (e.g. a vault password
+ * change). Idempotent: a no-op when an up-to-date keypair already exists.
  *
- * MUST be called fail-open after a vault unlock — the caller is responsible for
- * swallowing rejections so this can never block unlock (the org-E2EE feature is
- * itself flag-gated; this only populates an otherwise-unused keypair). Returns
- * the public key now in use.
+ * VaultProvider calls this whenever the vault is unlocked and must swallow
+ * rejections, so it can never block unlock; seeding a team key awaits it.
+ * Concurrent calls share one run: two would publish different pairs, and the
+ * later one would void team keys already sealed to the first. Returns the
+ * public key now in use.
  */
-export async function ensureIdentityKeypair(
-    vaultKey: CryptoKey,
-    vaultGeneration: number,
-    vaultId: string,
-): Promise<string> {
+export function ensureIdentityKeypair(vaultKey: CryptoKey, vaultGeneration: number, vaultId: string): Promise<string> {
+    const id = `${vaultId}:${vaultGeneration}`
+    let run = running.get(id)
+    if (!run) {
+        run = provisionAndPublish(vaultKey, vaultGeneration, vaultId).finally(() => running.delete(id))
+        running.set(id, run)
+    }
+    return run
+}
+
+async function provisionAndPublish(vaultKey: CryptoKey, vaultGeneration: number, vaultId: string): Promise<string> {
+    // A member with no PUBLISHED identity key is invisible to org grants (an
+    // admin can never reconcile them), and the caller swallows our rejection, so
+    // a single transient failure would silently lock them out of team sharing.
+    // Retry a couple of times with backoff before giving up. Each attempt reads
+    // the stored pair again, because another tab may have published first.
+    let lastError: unknown
+    for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+            return await publishOnce(vaultKey, vaultGeneration, vaultId)
+        } catch (error) {
+            lastError = error
+            await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)))
+        }
+    }
+    throw lastError
+}
+
+async function publishOnce(vaultKey: CryptoKey, vaultGeneration: number, vaultId: string): Promise<string> {
     const existing = await readVaultApiData("/api/vault/identity", undefined, parseVaultData(IdentityMaterialSchema))
     if (existing.identityPublicKey && existing.identityKeyGeneration === vaultGeneration) {
         return existing.identityPublicKey
@@ -56,19 +83,6 @@ export async function ensureIdentityKeypair(
         vaultGeneration,
     })
 
-    // A member with no PUBLISHED identity key is invisible to org grants (an
-    // admin can never reconcile them), and the caller swallows our rejection, so
-    // a single transient failure would silently lock them out of team sharing.
-    // Retry the publish a couple of times with backoff before giving up.
-    let lastError: unknown
-    for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-            await readVaultApiData<{ identityPublicKey: string }>("/api/vault/identity", { method: "POST", body })
-            return stored.identityPublicKey
-        } catch (error) {
-            lastError = error
-            await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)))
-        }
-    }
-    throw lastError
+    await readVaultApiData<{ identityPublicKey: string }>("/api/vault/identity", { method: "POST", body })
+    return stored.identityPublicKey
 }

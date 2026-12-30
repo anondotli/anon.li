@@ -25,6 +25,7 @@ vi.mock("@/lib/email/send", () => ({
 }))
 vi.mock("@/lib/data/organization", () => ({ getOrgAdminEmails: vi.fn() }))
 
+import { setErrorSink } from "@/lib/logger"
 import { reverifyActiveDomains } from "@/lib/services/cron/domains"
 
 describe("reverifyActiveDomains revocation", () => {
@@ -68,5 +69,23 @@ describe("reverifyActiveDomains revocation", () => {
         const results = await reverifyActiveDomains()
 
         expect(results).toMatchObject({ revoked: 1, errors: 1 })
+    })
+
+    it.each([
+        [
+            "a failed lookup",
+            () => resolveTxt.mockImplementation((_domain: string, cb: (err: Error) => void) => cb(new Error("down"))),
+        ],
+        ["a failed notification", () => sendDomainUnverifiedEmail.mockRejectedValue(new Error("down"))],
+    ])("reports %s by the domain's id, not its name", async (_name, fail) => {
+        const sink = vi.fn()
+        setErrorSink(sink)
+        fail()
+
+        await expect(reverifyActiveDomains()).resolves.toMatchObject({ errors: 1 })
+        setErrorSink(null)
+
+        expect(sink).toHaveBeenCalledTimes(1)
+        expect(sink.mock.calls[0]![3]).toEqual({ domainId: "d1" })
     })
 })

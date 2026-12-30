@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
     subscriptionFindMany: vi.fn(),
     subscriptionUpdateMany: vi.fn(),
     userUpdate: vi.fn(),
+    auditCreate: vi.fn(),
     findConflicting: vi.fn(),
     createCryptoSubscription: vi.fn(),
     cancelDowngrade: vi.fn(),
@@ -41,6 +42,7 @@ vi.mock("@/lib/prisma", () => {
             updateMany: mocks.subscriptionUpdateMany,
         },
         user: { update: mocks.userUpdate },
+        auditLog: { create: mocks.auditCreate },
         $transaction: vi.fn(async (cb: (tx: unknown) => unknown) => cb(client)),
     }
     return { prisma: client }
@@ -48,6 +50,9 @@ vi.mock("@/lib/prisma", () => {
 vi.mock("@/lib/data/user", () => ({ getUserBillingState: vi.fn().mockResolvedValue({ email: "u@example.com" }) }))
 vi.mock("@/lib/billing/crypto-prices", () => ({
     getCryptoIntervalForStripePriceId: (id: string) => (id === "price_monthly" ? "monthly" : null),
+    getCryptoPrice: () => ({ usdAmount: 6.99 }),
+    isValidCryptoProduct: () => true,
+    isValidCryptoTier: () => true,
 }))
 vi.mock("@/lib/services/billing/subscription-sync", () => ({
     findConflictingStripeSubscription: mocks.findConflicting,
@@ -97,9 +102,14 @@ describe("activateCryptoPayment holds", () => {
         mocks.findConflicting.mockResolvedValue({ id: "row_stripe", status: "active" })
 
         const first = await activateCryptoPayment(payment, { status: "finished" })
-        expect(first).toEqual({ kind: "held", firstHold: true, conflict: { id: "row_stripe", status: "active" } })
+        expect(first).toEqual({
+            kind: "held",
+            firstHold: true,
+            reason: "subscription_conflict",
+            conflict: { id: "row_stripe", status: "active" },
+        })
         expect(mocks.cryptoPaymentUpdateMany).toHaveBeenCalledWith({
-            where: { id: "cp_1", status: { notIn: ["finished", "failed", "refunded", "expired", "needs_review"] } },
+            where: { id: "cp_1", status: { notIn: ["finished", "refunded", "needs_review"] } },
             data: { status: "needs_review" },
         })
         expect(mocks.trackServerEvent).toHaveBeenCalledWith(
@@ -112,6 +122,7 @@ describe("activateCryptoPayment holds", () => {
         expect(mocks.sendCryptoPaymentReviewEmail).toHaveBeenCalledWith("u@example.com", {
             product: payment.product,
             tier: payment.tier,
+            reason: "subscription_conflict",
         })
 
         vi.clearAllMocks()
@@ -124,6 +135,67 @@ describe("activateCryptoPayment holds", () => {
         expect(mocks.trackServerEvent).not.toHaveBeenCalled()
         expect(mocks.sendCryptoPaymentReviewEmail).not.toHaveBeenCalled()
         expect(mocks.createCryptoSubscription).not.toHaveBeenCalled()
+    })
+
+    const running = {
+        id: "row_crypto",
+        status: "active",
+        currentPeriodEnd: new Date(Date.now() + 100 * 24 * 60 * 60 * 1000),
+        product: "alias",
+        tier: "plus",
+        providerPriceId: "price_retired",
+    }
+
+    it("tells the user why a plan change with an unknown old price is held", async () => {
+        mocks.subscriptionFindFirst.mockResolvedValue(running)
+
+        const outcome = await activateCryptoPayment(payment, { status: "finished" })
+
+        expect(outcome).toEqual({
+            kind: "held",
+            firstHold: true,
+            reason: "plan_change_unpriced",
+            conflict: { id: "row_crypto", status: "active" },
+        })
+        expect(mocks.createCryptoSubscription).not.toHaveBeenCalled()
+        expect(mocks.trackServerEvent).toHaveBeenCalledWith(
+            "user_1",
+            "purchase_failed",
+            expect.objectContaining({ failure_reason: "plan_change_unpriced" }),
+        )
+        expect(mocks.sendCryptoPaymentReviewEmail).toHaveBeenCalledWith(
+            "u@example.com",
+            expect.objectContaining({ reason: "plan_change_unpriced" }),
+        )
+    })
+
+    it("keeps all remaining time when support activates a plan change that cannot be priced", async () => {
+        mocks.subscriptionFindFirst.mockResolvedValue(running)
+
+        const outcome = await activateCryptoPayment(payment, { status: "finished" }, { ignoreConflict: true })
+
+        expect(outcome.kind).toBe("activated")
+        const periodEnd = mocks.createCryptoSubscription.mock.calls[0]![5] as Date
+        expect(periodEnd.getTime()).toBeGreaterThan(running.currentPeriodEnd.getTime())
+    })
+
+    it("records a change to a plan that keeps Form responses for less time, and no other", async () => {
+        const support = { ignoreConflict: true }
+        mocks.subscriptionFindFirst.mockResolvedValue({ ...running, product: "form", tier: "pro" })
+        await activateCryptoPayment(payment, { status: "finished" }, support)
+
+        expect(mocks.auditCreate).toHaveBeenCalledTimes(1)
+        expect(mocks.auditCreate).toHaveBeenCalledWith({
+            data: expect.objectContaining({
+                action: "form.retention_cut",
+                targetId: "user_1",
+                metadata: JSON.stringify({ retentionDays: 90, previousDays: 365 }),
+            }),
+        })
+
+        mocks.subscriptionFindFirst.mockResolvedValue(running)
+        await activateCryptoPayment(payment, { status: "finished" }, support)
+        expect(mocks.auditCreate).toHaveBeenCalledTimes(1)
     })
 
     it("activates past a conflict only when explicitly told to (admin)", async () => {

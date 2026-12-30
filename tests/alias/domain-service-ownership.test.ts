@@ -7,7 +7,8 @@
  *   partial unique index allows one verified row per name), deactivates the
  *   superseded owners' aliases in the same transaction, and maps a
  *   concurrent-verify P2002 to a ConflictError;
- * - losing verification stamps `unverifiedAt` (cleanup grace period);
+ * - losing verification stamps `unverifiedAt` (cleanup grace period) and warns
+ *   the owner once; a failed DNS lookup changes nothing;
  * - DKIM rotation on a shared org domain is admin+.
  */
 import { Prisma } from "@prisma/client"
@@ -27,6 +28,7 @@ const mocks = vi.hoisted(() => {
         transaction: vi.fn(),
         resolveMx: vi.fn(),
         resolveTxt: vi.fn(),
+        sendDomainUnverifiedEmail: vi.fn(),
     }
 })
 
@@ -59,9 +61,11 @@ vi.mock("@/lib/crypto/dkim", () => ({
 vi.mock("@/lib/crypto/field-encryption", () => ({ encryptField: vi.fn(() => "enc:priv") }))
 vi.mock("@/lib/services/audit", () => ({ audit: vi.fn() }))
 vi.mock("@/lib/analytics/posthog.server", () => ({ trackServerEvent: vi.fn() }))
+vi.mock("@/lib/data/organization", () => ({ getOrgAdminEmails: vi.fn(async () => ["admin@example.com"]) }))
+vi.mock("@/lib/email/send", () => ({ sendDomainUnverifiedEmail: mocks.sendDomainUnverifiedEmail }))
 
 import { orgScope, personalScope } from "@/lib/auth/ownership"
-import { ConflictError, ForbiddenError } from "@/lib/errors"
+import { ConflictError, ForbiddenError, ServiceUnavailableError } from "@/lib/errors"
 import { DomainService } from "@/lib/services/domain"
 
 const scope = personalScope("user-1")
@@ -122,6 +126,17 @@ describe("DomainService.createDomain claim rules", () => {
         expect(mocks.tx.domain.create).not.toHaveBeenCalled()
     })
 
+    it("retries when a concurrent transaction aborts this one", async () => {
+        mocks.domainFindFirst.mockResolvedValue(null)
+        mocks.tx.domain.findFirst.mockResolvedValue(null)
+        mocks.transaction.mockRejectedValueOnce(
+            new Prisma.PrismaClientKnownRequestError("Write conflict", { code: "P2034", clientVersion: "test" }),
+        )
+
+        await expect(DomainService.createDomain(scope, "example.com")).resolves.toMatchObject({ id: "new" })
+        expect(mocks.transaction).toHaveBeenCalledTimes(2)
+    })
+
     it("rejects anon.li subdomains as reserved", async () => {
         await expect(DomainService.createDomain(scope, "mail.anon.li")).rejects.toMatchObject({
             message: expect.stringContaining("reserved"),
@@ -140,6 +155,7 @@ describe("DomainService.verifyDomain", () => {
         verificationToken: "tok",
         dkimPublicKey: null,
         dkimSelector: null,
+        user: { email: "owner@example.com" },
     }
 
     // Interactive transaction: record every call in order on one log.
@@ -165,6 +181,7 @@ describe("DomainService.verifyDomain", () => {
         vi.clearAllMocks()
         calls.length = 0
         vtx.domain.findMany.mockResolvedValue([])
+        mocks.sendDomainUnverifiedEmail.mockResolvedValue({ success: true })
         mocks.transaction.mockImplementation(async (fn: (tx: typeof vtx) => unknown) => fn(vtx))
     })
 
@@ -245,6 +262,80 @@ describe("DomainService.verifyDomain", () => {
         expect(vtx.domain.findMany).not.toHaveBeenCalled()
         expect(calls.map((c) => c.op)).toEqual(["domain.update"])
         expect(calls[0]!.args.data).toMatchObject({ verified: false, unverifiedAt: expect.any(Date) })
+    })
+
+    it("warns the owner once when a verified domain loses verification", async () => {
+        mocks.domainFindUnique.mockResolvedValue({ ...baseDomain, verified: true })
+        mockFailingDns()
+
+        await DomainService.verifyDomain(scope, "d1")
+        expect(mocks.sendDomainUnverifiedEmail).toHaveBeenCalledWith("owner@example.com", "example.com")
+
+        mocks.domainFindUnique.mockResolvedValue({ ...baseDomain, unverifiedAt: new Date() })
+        await DomainService.verifyDomain(scope, "d1")
+        expect(mocks.sendDomainUnverifiedEmail).toHaveBeenCalledTimes(1)
+    })
+
+    it("warns the team's admins when a team domain loses verification", async () => {
+        mocks.domainFindUnique.mockResolvedValue({ ...baseDomain, organizationId: "org-1", verified: true })
+        mockFailingDns()
+
+        await DomainService.verifyDomain(orgScope("user-1", "org-1", "member"), "d1")
+
+        expect(mocks.sendDomainUnverifiedEmail).toHaveBeenCalledWith("admin@example.com", "example.com")
+    })
+
+    it("still reports the result when the warning can't be sent", async () => {
+        mocks.domainFindUnique.mockResolvedValue({ ...baseDomain, verified: true })
+        mocks.sendDomainUnverifiedEmail.mockRejectedValue(new Error("resend down"))
+        mockFailingDns()
+
+        await expect(DomainService.verifyDomain(scope, "d1")).resolves.toMatchObject({ verified: false })
+    })
+
+    const dnsFailure = (code: string) => (_name: string, cb: (err: Error) => void) =>
+        cb(Object.assign(new Error(code), { code }))
+
+    it.each(["ESERVFAIL", "ETIMEOUT", "ECONNREFUSED"])(
+        "keeps a verified domain verified when a lookup fails with %s",
+        async (code) => {
+            mocks.domainFindUnique.mockResolvedValue({ ...baseDomain, verified: true })
+            mockPassingDns()
+            mocks.resolveTxt.mockImplementation(dnsFailure(code))
+
+            await expect(DomainService.verifyDomain(scope, "d1")).rejects.toBeInstanceOf(ServiceUnavailableError)
+            expect(mocks.transaction).not.toHaveBeenCalled()
+            expect(mocks.sendDomainUnverifiedEmail).not.toHaveBeenCalled()
+        },
+    )
+
+    it("keeps a verified domain verified when a lookup never answers", async () => {
+        vi.useFakeTimers()
+        try {
+            mocks.domainFindUnique.mockResolvedValue({ ...baseDomain, verified: true })
+            mockPassingDns()
+            mocks.resolveMx.mockImplementation(() => {})
+
+            const result = expect(DomainService.verifyDomain(scope, "d1")).rejects.toBeInstanceOf(
+                ServiceUnavailableError,
+            )
+            await vi.advanceTimersByTimeAsync(10_000)
+            await result
+            expect(mocks.transaction).not.toHaveBeenCalled()
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it.each(["ENODATA", "ENOTFOUND"])("treats %s as missing records", async (code) => {
+        mocks.domainFindUnique.mockResolvedValue({ ...baseDomain, verified: true })
+        mockPassingDns()
+        mocks.resolveTxt.mockImplementation(dnsFailure(code))
+
+        await expect(DomainService.verifyDomain(scope, "d1")).resolves.toMatchObject({
+            verified: false,
+            mxVerified: true,
+        })
     })
 
     it("leaves unverifiedAt null for a never-verified domain that still fails", async () => {

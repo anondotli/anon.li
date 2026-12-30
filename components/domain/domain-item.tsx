@@ -112,10 +112,10 @@ export function DomainItem({ domain }: DomainItemProps) {
     }
 
     const statusColor = domain.verified
-        ? "text-green-500 bg-green-500/10 border-green-500/20"
+        ? "text-success bg-green-500/10 border-green-500/20"
         : domain.ownershipVerified
-          ? "text-blue-500 bg-blue-500/10 border-blue-500/20"
-          : "text-amber-500 bg-amber-500/10 border-amber-500/20"
+          ? "text-blue-700 dark:text-blue-400 bg-blue-500/10 border-blue-500/20"
+          : "text-warning bg-amber-500/10 border-amber-500/20"
 
     return (
         <div className="group flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-all duration-300 animate-in fade-in slide-in-from-bottom-2 hover:shadow-md">
@@ -125,7 +125,7 @@ export function DomainItem({ domain }: DomainItemProps) {
                     <div
                         className={cn(
                             "flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-secondary/50 text-xl shadow-sm transition-colors",
-                            domain.verified ? "border-green-500/20 text-green-600" : "border-border text-foreground",
+                            domain.verified ? "border-green-500/20 text-success" : "border-border text-foreground",
                         )}
                     >
                         {/* Generic icon: fetching a favicon from a third party would
@@ -229,7 +229,7 @@ export function DomainItem({ domain }: DomainItemProps) {
                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                                 <AlertDialogAction
                                     onClick={handleDelete}
-                                    className="bg-destructive hover:bg-destructive/90"
+                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                 >
                                     Delete Domain
                                 </AlertDialogAction>
@@ -260,7 +260,6 @@ export function DomainItem({ domain }: DomainItemProps) {
 
                         {/* Step 2: DNS Records */}
                         <DomainDnsStep
-                            domainId={domain.id}
                             dnsVerified={domain.dnsVerified}
                             mxVerified={domain.mxVerified}
                             spfVerified={domain.spfVerified}

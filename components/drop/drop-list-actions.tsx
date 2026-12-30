@@ -15,7 +15,6 @@ interface DropListActionsProps {
     isPending: boolean
     linkUnavailableReason?: string | null
     takenDown: boolean
-    title: string
     onCopyLink: () => void
     onDelete: () => void
     onDownload: () => void
@@ -32,7 +31,6 @@ export function DropListActions({
     isPending,
     linkUnavailableReason = null,
     takenDown,
-    title,
     onCopyLink,
     onDelete,
     onDownload,
@@ -70,12 +68,7 @@ export function DropListActions({
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <div>
-                            <QRCodeShare
-                                disabled={!!linkActionLabel}
-                                url={dropUrl}
-                                title={title}
-                                encryptionKey={encryptionKey}
-                            />
+                            <QRCodeShare disabled={!!linkActionLabel} url={dropUrl} encryptionKey={encryptionKey} />
                         </div>
                     </TooltipTrigger>
                     <TooltipContent>{linkActionLabel ?? "QR Code"}</TooltipContent>

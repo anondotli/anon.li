@@ -139,13 +139,16 @@ export function validateFileSize(
     }
 
     if (storageUsed + BigInt(encryptedSize) > storageLimit) {
-        throw new UpgradeRequiredError("Bandwidth limit reached. Upgrade for more headroom.", {
-            scope: "drop_bandwidth",
-            currentTier,
-            suggestedTier: nextDropTier(currentTier),
-            currentValue: Number(storageUsed + BigInt(encryptedSize)),
-            limitValue: Number(storageLimit),
-        })
+        throw new UpgradeRequiredError(
+            "Bandwidth limit reached. Delete a drop to free its space, or upgrade for more.",
+            {
+                scope: "drop_bandwidth",
+                currentTier,
+                suggestedTier: nextDropTier(currentTier),
+                currentValue: Number(storageUsed + BigInt(encryptedSize)),
+                limitValue: Number(storageLimit),
+            },
+        )
     }
 }
 

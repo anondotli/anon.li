@@ -7,7 +7,7 @@ import jsxA11y from "eslint-plugin-jsx-a11y"
 /** Configuration is read through typed accessors; only framework-provided variables may be read directly. */
 const envRestriction = {
   selector:
-    "MemberExpression[object.type='MemberExpression'][object.object.name='process'][object.property.name='env'][property.name!=/^(NODE_ENV|NEXT_RUNTIME|NEXT_PHASE|VERCEL|VERCEL_ENV|VERCEL_URL|CI)$/]",
+    "MemberExpression[object.type='MemberExpression'][object.object.name='process'][object.property.name='env'][property.name!=/^(NODE_ENV|NEXT_RUNTIME|NEXT_PHASE|CI)$/]",
   message: "Read configuration through `env` (lib/env.ts) or `publicEnv` (lib/public-env.ts).",
 }
 

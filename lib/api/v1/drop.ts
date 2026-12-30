@@ -175,5 +175,6 @@ export function serializeCreatedRecipient(recipient: CreatedRecipient) {
         email: recipient.email,
         label: recipient.label,
         access_token: recipient.token,
+        notified: recipient.notified,
     }
 }

@@ -90,6 +90,6 @@ describe("AdminService production operations", () => {
 
         await expect(AdminService.cleanupOrphanedFiles()).resolves.toEqual({ found: 2, deleted: 2, errors: [] })
 
-        expect(cleanupOrphanedFiles).toHaveBeenCalledWith(false)
+        expect(cleanupOrphanedFiles).toHaveBeenCalledTimes(1)
     })
 })

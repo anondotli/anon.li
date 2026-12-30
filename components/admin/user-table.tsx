@@ -15,7 +15,6 @@ interface User {
     banFileUpload: boolean
     banReason: string | null
     tosViolations: number
-    paymentMethod: string
     twoFactorEnabled: boolean
     storageUsed: string
     storageLimit: string
@@ -104,7 +103,7 @@ export function UserTable({ users, total, page, totalPages, search, filter }: Us
                     {user.deletionRequest && <Badge variant="destructive">Deleting</Badge>}
                     {user.twoFactorEnabled && <Badge variant="outline">2FA</Badge>}
                     {user.tosViolations > 0 && (
-                        <Badge variant="outline" className="border-orange-500 text-orange-500">
+                        <Badge variant="outline" className="border-warning/50 text-warning">
                             {user.tosViolations} strike{user.tosViolations !== 1 ? "s" : ""}
                         </Badge>
                     )}
@@ -117,7 +116,7 @@ export function UserTable({ users, total, page, totalPages, search, filter }: Us
                 <div className="flex flex-col gap-1">
                     <Badge variant="outline">{getSubscriptionLabel(user)}</Badge>
                     <span className="text-xs text-muted-foreground capitalize">
-                        {user.primarySubscription?.provider ?? user.paymentMethod}
+                        {user.primarySubscription?.provider ?? "none"}
                         {user.primarySubscription?.status ? ` · ${user.primarySubscription.status}` : ""}
                     </span>
                 </div>

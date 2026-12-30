@@ -107,7 +107,7 @@ jobs:
       # Throwaway database used only to prove the committed migrations apply
       # cleanly and match prisma/schema.prisma. Pinned by digest like the actions.
       postgres:
-        image: postgres:17.11-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+        image: postgres:18.7-alpine@sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres

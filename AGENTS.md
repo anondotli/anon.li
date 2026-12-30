@@ -23,7 +23,7 @@ Use Bun for dependencies and scripts.
 
 ## Coding Style & Naming Conventions
 
-Write TypeScript with strict types; avoid `any`. Use the `@/` path alias for repository-root imports when useful. Component exports use PascalCase; filenames generally follow nearby kebab-case patterns such as `login-form.tsx` or `drop-list.tsx`. Keep server-only logic in `lib/`, route handlers in `app/api`, and client components/actions separated by existing Next.js conventions. ESLint is the source of truth for formatting and correctness.
+Write TypeScript with strict types; avoid `any`. Use the `@/` path alias for repository-root imports when useful. Component exports use PascalCase; filenames generally follow nearby kebab-case patterns such as `login-form.tsx` or `drop-list.tsx`. Keep server-only logic in `lib/`, route handlers in `app/api`, and client components/actions separated by existing Next.js conventions. Prettier owns formatting; ESLint checks correctness.
 
 ## Testing Guidelines
 
@@ -36,6 +36,8 @@ Recent commits use concise, imperative summaries with a capitalized verb, such a
 ## Security & Configuration Tips
 
 Copy `.env.example` to `.env` for local setup, but never commit secrets. Local development requires PostgreSQL and Redis, and Drop storage depends on Cloudflare R2 configuration. Treat encryption, vault, auth, and abuse-reporting changes as security-sensitive; prefer small patches with explicit tests.
+
+Pages guard themselves (`lib/auth/page-guard.ts`): every page under `app/(dashboard)` must start with `const session = await requireWorkspaceSession()`, which also turns away a member without the 2FA their team requires, and every page under `app/(admin)` with `await requireAdminPage()`. Only the account pages listed in `tests/auth/page-guard.test.ts` (settings, team, billing, usage), which such a member needs to enroll or leave, use `requireDashboardSession()`. A layout check does not protect a page: a request can ask for the page's segment alone and skip the layout.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

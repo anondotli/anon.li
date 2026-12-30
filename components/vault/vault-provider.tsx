@@ -3,7 +3,7 @@
 import * as React from "react"
 
 import { authClient } from "@/lib/auth/client"
-import { persistTrustedBrowser, readVaultApiData } from "@/lib/vault/api.client"
+import { isVaultRateLimited, persistTrustedBrowser, readVaultApiData } from "@/lib/vault/api.client"
 import {
     base64UrlToArrayBuffer,
     derivePasswordKEK,
@@ -12,6 +12,7 @@ import {
     wrapVaultManagedKey,
 } from "@/lib/vault/crypto"
 import { ensureIdentityKeypair } from "@/lib/vault/identity-keys.client"
+import { TEAM_KEY_MISSING_MESSAGE } from "@/lib/vault/messages"
 import {
     clearOrgVaultKeyCache,
     getOrgKeyAccessState,
@@ -56,6 +57,25 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string)
     })
 }
 
+interface VaultIdentity {
+    hasVault: boolean
+    vaultId: string | null
+    vaultGeneration: number | null
+}
+
+/** The vault the server has now, to tell whether this browser's trust still belongs to it. */
+async function readCurrentVault(): Promise<VaultIdentity> {
+    try {
+        return await readVaultApiData<VaultIdentity>("/api/vault/migration-status")
+    } catch (error) {
+        if (!isVaultRateLimited(error)) throw error
+        // The unlock route has its own limit and names the vault too. Asking for the
+        // password instead would cost the same request.
+        const materials = await readVaultApiData<{ vaultId: string; vaultGeneration: number }>("/api/vault/unlock")
+        return { hasVault: true, vaultId: materials.vaultId, vaultGeneration: materials.vaultGeneration }
+    }
+}
+
 interface UnlockOptions {
     trustBrowser?: boolean
 }
@@ -66,18 +86,17 @@ interface VaultContextValue {
     vaultGeneration: number | null
     vaultId: string | null
     unlockWithPassword: (password: string, options?: UnlockOptions) => Promise<void>
-    lock: () => void
     wrapDropKey: (rawKey: ArrayBuffer) => Promise<string>
     unwrapDropKey: (wrappedKey: string) => Promise<CryptoKey>
     /**
      * Wrap a resource key to a team's shared org vault key (org shared-E2EE), so
-     * every granted member can open it. Returns the wrapped key + the org key
-     * generation it was wrapped with. Throws if the caller isn't granted yet.
+     * every granted member can open it. Returns the wrapped key + which org key
+     * it was wrapped with. Throws if the caller isn't granted yet.
      */
     wrapDropKeyForOrg: (
         rawKey: ArrayBuffer,
         organizationId: string,
-    ) => Promise<{ wrappedKey: string; orgKeyGeneration: number }>
+    ) => Promise<{ wrappedKey: string; orgKeyGeneration: number; orgKeyOrganizationId: string }>
     /** Unwrap a key that was wrapped to a team's org vault key (Drop). */
     unwrapOrgManagedKey: (wrappedKey: string, organizationId: string) => Promise<CryptoKey>
     /**
@@ -92,10 +111,6 @@ interface VaultContextValue {
 const VaultContext = React.createContext<VaultContextValue | null>(null)
 
 export function VaultProvider({ children }: { children: React.ReactNode }) {
-    return <EnabledVaultProvider>{children}</EnabledVaultProvider>
-}
-
-function EnabledVaultProvider({ children }: { children: React.ReactNode }) {
     const [status, setStatus] = React.useState<VaultStatus>(() => {
         const runtime = getVaultRuntime()
         return runtime.key && runtime.vaultGeneration && runtime.vaultId ? "unlocked" : "unlocking"
@@ -147,13 +162,6 @@ function EnabledVaultProvider({ children }: { children: React.ReactNode }) {
             } catch {
                 // Unlock should not fail if cross-tab sync is unavailable.
             }
-
-            // Best-effort: ensure the org shared-E2EE identity keypair exists for
-            // this generation (ORG-E2EE-DESIGN.md §9). Fire-and-forget + fail-open —
-            // an async call can't throw synchronously here, and the .catch swallows
-            // any rejection, so this can never block or delay unlock. Harmless no-op
-            // for the B2C majority (just populates an otherwise-unused keypair).
-            void ensureIdentityKeypair(vaultKey, nextVaultGeneration, nextVaultId).catch(() => {})
         },
         [tabId],
     )
@@ -231,22 +239,25 @@ function EnabledVaultProvider({ children }: { children: React.ReactNode }) {
             return false
         }
 
-        let status: { vaultId: string | null; vaultGeneration: number | null; hasVault: boolean }
+        let status: VaultIdentity
         try {
             status = await withTimeout(
-                readVaultApiData<{
-                    vaultId: string | null
-                    vaultGeneration: number | null
-                    hasVault: boolean
-                }>("/api/vault/migration-status"),
+                readCurrentVault(),
                 TRUSTED_BROWSER_BOOTSTRAP_TIMEOUT_MS,
                 "Trusted browser validation timed out",
             )
-        } catch {
+        } catch (statusError) {
+            // Another attempt opened the vault meanwhile; don't lock it again.
+            if (getVaultRuntime().key) {
+                setStatus("unlocked")
+                return true
+            }
             // Network failure, timeout, 429 or 5xx says nothing about whether the
             // local trust is still valid. Lock this tab but keep the capsule so the
             // next attempt (or another tab) can still auto-unlock.
             setLockedState()
+            // Typing the password would be refused as well.
+            if (isVaultRateLimited(statusError)) setError(statusError.message)
             return false
         }
 
@@ -307,6 +318,16 @@ function EnabledVaultProvider({ children }: { children: React.ReactNode }) {
             window.removeEventListener("pageshow", onPageShow)
         }
     }, [attemptTrustedBrowserUnlock])
+
+    // Without a published identity keypair no owner or admin can share a team key
+    // with this user. This covers every way to an unlocked vault, including the
+    // setup page, which hands over an already unlocked one. Best effort: a
+    // failure must not affect the vault itself.
+    React.useEffect(() => {
+        const runtime = getVaultRuntime()
+        if (status !== "unlocked" || !runtime.key || !runtime.vaultGeneration || !runtime.vaultId) return
+        void ensureIdentityKeypair(runtime.key, runtime.vaultGeneration, runtime.vaultId).catch(() => {})
+    }, [status, vaultGeneration, vaultId])
 
     // After 2FA redirect, local browser trust auto-unlock (attemptTrustedBrowserUnlock)
     // handles re-opening the vault. If local trust is unavailable, the user
@@ -423,12 +444,14 @@ function EnabledVaultProvider({ children }: { children: React.ReactNode }) {
                 setVaultGeneration(null)
                 setVaultId(null)
                 setStatus("error")
-                // Only surface the known "Incorrect password" message to the UI.
-                // Any other error (network, API, key-import) gets a generic label
-                // so we never leak server-side detail or sensitive metadata.
+                // Only surface messages written for this screen: a wrong password, or
+                // a rate limit with its waiting time. Any other error (network, API,
+                // key-import) gets a generic label so we never leak server-side
+                // detail or sensitive metadata.
                 const message =
-                    unlockError instanceof Error && unlockError.message === "Incorrect password"
-                        ? "Incorrect password"
+                    isVaultRateLimited(unlockError) ||
+                    (unlockError instanceof Error && unlockError.message === "Incorrect password")
+                        ? unlockError.message
                         : "Vault unlock failed. Please try again."
                 setError(message)
                 throw unlockError
@@ -483,10 +506,14 @@ function EnabledVaultProvider({ children }: { children: React.ReactNode }) {
                       ? ORG_KEY_REGRANT_REQUIRED_MESSAGE
                       : state === "key-unrecoverable"
                         ? ORG_KEY_UNRECOVERABLE_MESSAGE
-                        : "You don't have access to this team's encryption key yet. Ask a team admin to grant access.",
+                        : TEAM_KEY_MISSING_MESSAGE,
             )
         }
-        return { wrappedKey: await wrapVaultManagedKey(rawKey, handle.key), orgKeyGeneration: handle.generation }
+        return {
+            wrappedKey: await wrapVaultManagedKey(rawKey, handle.key),
+            orgKeyGeneration: handle.generation,
+            orgKeyOrganizationId: organizationId,
+        }
     }, [])
 
     const unwrapOrgManagedKey = React.useCallback(async (wrappedKey: string, organizationId: string) => {
@@ -502,7 +529,7 @@ function EnabledVaultProvider({ children }: { children: React.ReactNode }) {
                     ? ORG_KEY_REGRANT_REQUIRED_MESSAGE
                     : state === "key-unrecoverable"
                       ? ORG_KEY_UNRECOVERABLE_MESSAGE
-                      : "You don't have access to this team's encryption key yet. Ask a team admin to grant access.",
+                      : TEAM_KEY_MISSING_MESSAGE,
             )
         }
         return unwrapVaultManagedKey(wrappedKey, handle.key)
@@ -523,7 +550,6 @@ function EnabledVaultProvider({ children }: { children: React.ReactNode }) {
             vaultGeneration,
             vaultId,
             unlockWithPassword,
-            lock,
             wrapDropKey,
             unwrapDropKey,
             wrapDropKeyForOrg,
@@ -533,7 +559,6 @@ function EnabledVaultProvider({ children }: { children: React.ReactNode }) {
         }),
         [
             error,
-            lock,
             status,
             unlockWithPassword,
             unwrapDropKey,

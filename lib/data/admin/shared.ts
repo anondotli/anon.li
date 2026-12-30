@@ -47,7 +47,6 @@ export type AuditLogRow = {
     actorId: string
     targetId: string | null
     metadata: string | null
-    ip: string | null
     createdAt: Date
 }
 
@@ -86,7 +85,7 @@ function isProduct(product: string): product is Product {
 }
 
 export function getPrimarySubscription(subscriptions: AdminSubscriptionSummary[]) {
-    return subscriptions.find(isEntitlingSubscription) ?? subscriptions[0] ?? null
+    return subscriptions.find((subscription) => isEntitlingSubscription(subscription)) ?? subscriptions[0] ?? null
 }
 
 export function getAdminStorageLimit(user: {
@@ -106,12 +105,14 @@ export function getAdminStorageLimit(user: {
         isPaidTier(subscription.tier)
             ? STORAGE_LIMITS[subscription.tier]
             : getDropLimits({
-                  subscriptions: user.subscriptions.filter(isEntitlingSubscription).map((s) => ({
-                      status: s.status,
-                      product: s.product,
-                      tier: s.tier,
-                      currentPeriodEnd: s.currentPeriodEnd,
-                  })),
+                  subscriptions: user.subscriptions
+                      .filter((s) => isEntitlingSubscription(s))
+                      .map((s) => ({
+                          status: s.status,
+                          product: s.product,
+                          tier: s.tier,
+                          currentPeriodEnd: s.currentPeriodEnd,
+                      })),
               }).maxStorage
 
     return effectiveStorageLimit(planLimit, user.storageLimit)

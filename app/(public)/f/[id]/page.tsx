@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { cache } from "react"
 
 import { FormSubmissionPage } from "@/components/form/public/submission-page"
 import { siteConfig } from "@/config/site"
@@ -10,12 +11,15 @@ interface PageProps {
     params: Promise<{ id: string }>
 }
 
+// The page and its metadata need the same form; load it once per request.
+const loadPublicForm = cache((id: string) => FormService.getPublicForm(id))
+
 export default async function FormPage({ params }: PageProps) {
     const { id } = await params
     let form: Awaited<ReturnType<typeof FormService.getPublicForm>>
 
     try {
-        form = await FormService.getPublicForm(id)
+        form = await loadPublicForm(id)
     } catch (error) {
         if (error instanceof NotFoundError) notFound()
         if (error instanceof GoneError) {
@@ -40,7 +44,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     // Private/ephemeral links — keep out of search; social crawlers still unfurl.
     const robots = { index: false, follow: false }
     try {
-        const form = await FormService.getPublicForm(id)
+        const form = await loadPublicForm(id)
         const description = form.description ?? "A private, end-to-end encrypted form."
         return {
             title: { absolute: `${form.title} | anon.li Form` },

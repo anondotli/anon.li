@@ -13,7 +13,16 @@ import {
 import { UpgradeRequiredError, type UpgradeRequiredDetails } from "@/lib/errors"
 
 import { getEffectiveTiers } from "./entitlements"
-import { isEntitlingSubscription, type EntitlementCheckable } from "./subscription-entitlement"
+import {
+    hasActiveReferralPlus,
+    higherTier,
+    isEntitlingSubscription,
+    resolveTierForProduct,
+    type EntitlementCheckable,
+    type UserSub,
+} from "./subscription-entitlement"
+
+export type { SubscriptionLike, UserSub } from "./subscription-entitlement"
 
 type DropFeatures = (typeof DROP_FEATURES)[keyof typeof DROP_FEATURES]
 type DropLimits = {
@@ -22,45 +31,6 @@ type DropLimits = {
     maxExpiry: number
     downloadLimits: boolean
     features: DropFeatures
-}
-
-export type SubscriptionLike = {
-    status: string
-    product: string
-    tier: string
-    currentPeriodEnd: Date | null
-}
-// referralPlusUntil grants complimentary Plus across all products until it lapses.
-// Optional so existing callers compile; selects that omit it simply won't apply
-// the referral bump (graceful degradation, never an over-grant).
-export type UserSub = { subscriptions?: SubscriptionLike[] | null; referralPlusUntil?: Date | null }
-
-const TIER_RANK: Record<string, number> = { free: 0, plus: 1, pro: 2 }
-
-function isActive(sub: SubscriptionLike): boolean {
-    return isEntitlingSubscription(sub)
-}
-
-function hasActiveReferralPlus(user?: UserSub | null): boolean {
-    return Boolean(user?.referralPlusUntil && user.referralPlusUntil.getTime() > Date.now())
-}
-
-function higherTier(a: "free" | PaidTier, b: "free" | PaidTier): "free" | PaidTier {
-    return (TIER_RANK[a] ?? 0) >= (TIER_RANK[b] ?? 0) ? a : b
-}
-
-function resolveTierForProduct(user: UserSub | null | undefined, product: Product): "free" | PaidTier {
-    let best: "free" | PaidTier = "free"
-    for (const sub of user?.subscriptions ?? []) {
-        if (!isActive(sub)) continue
-        if (sub.tier !== "plus" && sub.tier !== "pro") continue
-        // bundle and business both grant their tier across every product.
-        if (sub.product !== "bundle" && sub.product !== "business" && sub.product !== product) continue
-        best = higherTier(best, sub.tier as PaidTier)
-    }
-    // Referral Plus tops up to at least Plus, never downgrading a paid Pro.
-    if (hasActiveReferralPlus(user)) best = higherTier(best, "plus")
-    return best
 }
 
 /**
@@ -100,15 +70,6 @@ export function assertOrgPlanActive<S extends EntitlementCheckable>(
             { scope, currentTier: "free", suggestedTier: "pro" },
         )
     }
-}
-
-/**
- * Get alias limits formatted for user-facing surfaces.
- * Pro random aliases are intentionally displayed as unlimited even though
- * enforcement uses a hidden high cap.
- */
-export function getDisplayPlanLimits(user?: UserSub | null): AliasEntitlements {
-    return getPlanLimits(user)
 }
 
 /**
@@ -152,9 +113,9 @@ export async function getFormLimitsAsync(userId: string | null): Promise<FormEnt
 export function getEffectiveTier(user?: UserSub | null): "free" | PaidTier {
     let best: "free" | PaidTier = "free"
     for (const sub of user?.subscriptions ?? []) {
-        if (!isActive(sub)) continue
+        if (!isEntitlingSubscription(sub)) continue
         if (sub.tier !== "plus" && sub.tier !== "pro") continue
-        best = higherTier(best, sub.tier as PaidTier)
+        best = higherTier(best, sub.tier)
     }
     if (hasActiveReferralPlus(user)) best = higherTier(best, "plus")
     return best

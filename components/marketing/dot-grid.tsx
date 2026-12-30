@@ -21,10 +21,9 @@ export function InteractiveDotGrid() {
         const ctx = canvas.getContext("2d", { alpha: true, willReadFrequently: true })
         if (!ctx) return
 
-        // Get the primary color from CSS variable
-        const computedStyle = getComputedStyle(document.documentElement)
-        const primaryHsl = computedStyle.getPropertyValue("--primary").trim()
-        if (primaryHsl) {
+        const readPrimaryColor = () => {
+            const primaryHsl = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim()
+            if (!primaryHsl) return
             const [h = 0, s = 0, l = 0] = primaryHsl.split(" ").map((v) => parseFloat(v))
             const rgb = hslToRgb(h, s, l)
             primaryColorRef.current = `${rgb[0]}, ${rgb[1]}, ${rgb[2]}`
@@ -35,12 +34,11 @@ export function InteractiveDotGrid() {
         let width = 0
         let height = 0
         let dpr = 1
-        let bounds = canvas.getBoundingClientRect()
         let frameId: number | undefined
         let resizeFrameId: number | undefined
 
         const setupCanvas = () => {
-            bounds = canvas.getBoundingClientRect()
+            const bounds = canvas.getBoundingClientRect()
             dpr = Math.min(window.devicePixelRatio || 1, 2)
             width = bounds.width
             height = bounds.height
@@ -116,6 +114,8 @@ export function InteractiveDotGrid() {
         }
 
         const handleMouseMove = (e: MouseEvent) => {
+            // Read on every move: scrolling shifts the canvas in the viewport.
+            const bounds = canvas.getBoundingClientRect()
             const isInside =
                 e.clientX >= bounds.left &&
                 e.clientX <= bounds.right &&
@@ -144,8 +144,17 @@ export function InteractiveDotGrid() {
             }
         }
 
+        readPrimaryColor()
         setupCanvas()
         scheduleDraw()
+
+        // The theme is a class on <html>, and each theme has its own --primary.
+        const themeObserver = new MutationObserver(() => {
+            readPrimaryColor()
+            staticPatternRef.current = null
+            scheduleDraw()
+        })
+        themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
 
         if (!isStatic) {
             document.addEventListener("mousemove", handleMouseMove, { passive: true })
@@ -168,6 +177,7 @@ export function InteractiveDotGrid() {
                 document.removeEventListener("mouseleave", handleMouseLeave)
             }
             resizeObserver.disconnect()
+            themeObserver.disconnect()
             if (frameId !== undefined) {
                 cancelAnimationFrame(frameId)
             }

@@ -1,4 +1,5 @@
 import { AlertTriangle } from "lucide-react"
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { DashboardNav, UserNav, DashboardBranding, DashboardMobileNav } from "@/components/dashboard"
@@ -10,6 +11,7 @@ import { PostHogIdentify } from "@/components/shared/posthog-identify"
 import { VaultGate } from "@/components/vault/vault-gate"
 import { VaultProvider } from "@/components/vault/vault-provider"
 import { requireDashboardSession } from "@/lib/auth/page-guard"
+import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
 import { getPromotionForUser } from "@/lib/billing/promotions"
 import { getUserBanFlags } from "@/lib/data/user"
 import { hasVaultSecurity } from "@/lib/data/vault"
@@ -27,7 +29,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     }
 
     if (!(await hasVaultSecurity(session.user.id))) {
-        redirect("/setup")
+        const destination = sanitizeAuthCallbackUrl((await headers()).get("x-pathname"))
+        redirect(`/setup?callbackUrl=${encodeURIComponent(destination)}`)
     }
 
     // Never shown to paying customers (checked server-side) or suspended accounts.

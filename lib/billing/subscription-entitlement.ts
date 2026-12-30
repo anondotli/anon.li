@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client"
 
+import type { PaidTier, Product } from "@/config/plans"
 import { DAY_MS } from "@/lib/constants"
 
 /**
@@ -17,7 +18,7 @@ import { DAY_MS } from "@/lib/constants"
 export const ENTITLING_SUBSCRIPTION_STATUSES = ["active", "trialing"] as const
 
 /** True when a subscription status is one that grants access. */
-function isEntitlingStatus(status: string): boolean {
+export function isEntitlingStatus(status: string): boolean {
     return (ENTITLING_SUBSCRIPTION_STATUSES as readonly string[]).includes(status)
 }
 
@@ -38,6 +39,45 @@ export function isEntitlingSubscription(sub: EntitlementCheckable, now: number =
     if (!isEntitlingStatus(sub.status)) return false
     if (sub.currentPeriodEnd && sub.currentPeriodEnd.getTime() + SUBSCRIPTION_ACCESS_GRACE_MS < now) return false
     return true
+}
+
+export type SubscriptionLike = {
+    status: string
+    product: string
+    tier: string
+    currentPeriodEnd: Date | null
+}
+// referralPlusUntil grants complimentary Plus across all products until it lapses.
+// Optional so existing callers compile; selects that omit it simply won't apply
+// the referral bump (graceful degradation, never an over-grant).
+export type UserSub = { subscriptions?: SubscriptionLike[] | null; referralPlusUntil?: Date | null }
+
+const TIER_RANK: Record<string, number> = { free: 0, plus: 1, pro: 2 }
+
+export function higherTier(a: "free" | PaidTier, b: "free" | PaidTier): "free" | PaidTier {
+    return (TIER_RANK[a] ?? 0) >= (TIER_RANK[b] ?? 0) ? a : b
+}
+
+export function hasActiveReferralPlus(user?: { referralPlusUntil?: Date | null } | null): boolean {
+    return Boolean(user?.referralPlusUntil && user.referralPlusUntil.getTime() > Date.now())
+}
+
+/**
+ * The tier a user holds for one product. Alias, Drop, Form and API limits all
+ * resolve through this one function, so they cannot disagree about a user.
+ */
+export function resolveTierForProduct(user: UserSub | null | undefined, product: Product): "free" | PaidTier {
+    let best: "free" | PaidTier = "free"
+    for (const sub of user?.subscriptions ?? []) {
+        if (!isEntitlingSubscription(sub)) continue
+        if (sub.tier !== "plus" && sub.tier !== "pro") continue
+        // bundle and business both grant their tier across every product.
+        if (sub.product !== "bundle" && sub.product !== "business" && sub.product !== product) continue
+        best = higherTier(best, sub.tier)
+    }
+    // Referral Plus tops up to at least Plus, never downgrading a paid Pro.
+    if (hasActiveReferralPlus(user)) best = higherTier(best, "plus")
+    return best
 }
 
 /**

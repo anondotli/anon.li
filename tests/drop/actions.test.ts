@@ -9,6 +9,7 @@ const createDrop = vi.fn()
 const addFile = vi.fn()
 const rollbackProvisionedFile = vi.fn()
 const finishDrop = vi.fn()
+const addRecipients = vi.fn()
 const revalidatePath = vi.fn()
 const getAuthUserState = vi.fn()
 
@@ -22,6 +23,7 @@ vi.mock("next/cache", () => ({
 
 vi.mock("@/lib/infra/rate-limit", () => ({
     rateLimit,
+    isRateLimitOutage: (limited: Response) => limited.status === 503,
     getClientIp: vi.fn().mockResolvedValue("127.0.0.1"),
     rateLimiters: {},
 }))
@@ -29,6 +31,7 @@ vi.mock("@/lib/infra/rate-limit", () => ({
 vi.mock("@/lib/data/auth", () => ({
     getAuthUserState,
     getAuthApiKeyRecord: vi.fn().mockResolvedValue(null),
+    getOrganizationSuspension: vi.fn().mockResolvedValue({ suspended: false }),
     touchApiKeyLastUsed: vi.fn().mockResolvedValue(undefined),
 }))
 
@@ -38,6 +41,7 @@ vi.mock("@/lib/services/drop/service", () => ({
         addFile,
         rollbackProvisionedFile,
         finishDrop,
+        addRecipients,
     },
 }))
 
@@ -72,6 +76,11 @@ vi.mock("@/lib/prisma", () => ({
             deleteMany: vi.fn(),
             findUnique: vi.fn(),
         },
+        organization: {
+            findUnique: vi.fn(),
+        },
+        $queryRaw: vi.fn(),
+        $transaction: vi.fn(),
     },
 }))
 
@@ -160,6 +169,77 @@ describe("createDropAction", () => {
         expect(prisma.dropOwnerKey.create).not.toHaveBeenCalled()
     })
 
+    describe("in a team", () => {
+        const teamDrop = {
+            iv: "1234567890123456",
+            fileCount: 1,
+            wrappedKey: "wrapped-key-material",
+            vaultId: "cmau000000000000000000001",
+            vaultGeneration: 3,
+        }
+        const teamKey = { orgKeyGeneration: 2, orgKeyOrganizationId: "org-1" }
+        const TEAM_CHANGED = { error: "Your active team changed. Reload and try again.", code: "CONFLICT" }
+
+        beforeEach(() => {
+            auth.mockResolvedValue({
+                user: { id: "user-123" },
+                activeOrganizationId: "org-1",
+                activeOrgRole: "member",
+            })
+            vi.mocked(prisma.organization.findUnique).mockResolvedValue({ orgKeyGeneration: 2 } as never)
+            vi.mocked(prisma.$transaction).mockImplementation(((write: (tx: typeof prisma) => unknown) =>
+                write(prisma)) as never)
+            vi.mocked(prisma.$queryRaw).mockResolvedValue([{ orgKeyGeneration: 2 }])
+        })
+
+        it("stores the key under the team generation it was wrapped to", async () => {
+            const { createDropAction } = await import("@/actions/drop")
+
+            await expect(createDropAction({ ...teamDrop, ...teamKey })).resolves.toMatchObject({
+                dropId: "drop-123",
+            })
+            expect(prisma.dropOwnerKey.create).toHaveBeenCalledWith({
+                data: expect.objectContaining({ organizationId: "org-1", orgKeyGeneration: 2 }),
+            })
+        })
+
+        // Every team starts at generation 1, so another team's key can carry the right number.
+        it.each([
+            [
+                "an older team key",
+                { ...teamKey, orgKeyGeneration: 1 },
+                { error: "Team encryption key changed — please retry", code: "ORG_KEY_GENERATION_MISMATCH" },
+            ],
+            ["another team's key at the same generation", { ...teamKey, orgKeyOrganizationId: "org-2" }, TEAM_CHANGED],
+            ["a personal vault", {}, TEAM_CHANGED],
+        ])("refuses a key wrapped to %s before creating the drop", async (_name, claimed, refusal) => {
+            const { createDropAction } = await import("@/actions/drop")
+
+            await expect(createDropAction({ ...teamDrop, ...claimed })).resolves.toEqual(refusal)
+            expect(createDrop).not.toHaveBeenCalled()
+            expect(prisma.dropOwnerKey.create).not.toHaveBeenCalled()
+        })
+
+        it("refuses a team's key once the personal workspace is active", async () => {
+            auth.mockResolvedValue({ user: { id: "user-123" }, activeOrganizationId: null, activeOrgRole: null })
+            const { createDropAction } = await import("@/actions/drop")
+
+            await expect(createDropAction({ ...teamDrop, ...teamKey })).resolves.toEqual(TEAM_CHANGED)
+            expect(createDrop).not.toHaveBeenCalled()
+        })
+
+        it("rolls the drop back and reports the mismatch when a rotation lands in between", async () => {
+            vi.mocked(prisma.$queryRaw).mockResolvedValue([{ orgKeyGeneration: 3 }])
+            const { createDropAction } = await import("@/actions/drop")
+
+            await expect(createDropAction({ ...teamDrop, ...teamKey })).resolves.toMatchObject({
+                code: "ORG_KEY_GENERATION_MISMATCH",
+            })
+            expect(prisma.drop.deleteMany).toHaveBeenCalledTimes(1)
+            expect(prisma.dropOwnerKey.create).not.toHaveBeenCalled()
+        })
+    })
+
     it("rolls back the incomplete drop when owner key persistence fails", async () => {
         ;(prisma.dropOwnerKey.create as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("db failed"))
 
@@ -183,6 +263,33 @@ describe("createDropAction", () => {
         expect(result).toEqual({
             error: "Failed to store drop encryption key",
         })
+    })
+})
+
+describe("addDropRecipientsAction", () => {
+    const recipients = [{ email: "r@example.com" }]
+
+    beforeEach(() => {
+        vi.clearAllMocks()
+        auth.mockResolvedValue({ user: { id: "user-123" } })
+        getAuthUserState.mockResolvedValue({ id: "user-123", banned: false })
+        rateLimit.mockImplementation(async (key: string) =>
+            key === "dropShareEmail" ? new Response(null, { status: 429 }) : null,
+        )
+        addRecipients.mockResolvedValue([])
+    })
+
+    it("limits only the requests that send email", async () => {
+        const { addDropRecipientsAction } = await import("@/actions/drop")
+
+        await expect(addDropRecipientsAction({ dropId: "drop-1", recipients, notify: true })).resolves.toEqual({
+            error: "Too many share emails. Try again later, or add recipients without emailing them.",
+        })
+        expect(rateLimit).toHaveBeenCalledWith("dropShareEmail", "user-123")
+        expect(addRecipients).not.toHaveBeenCalled()
+
+        await expect(addDropRecipientsAction({ dropId: "drop-1", recipients })).resolves.toEqual({ recipients: [] })
+        expect(addRecipients).toHaveBeenCalledTimes(1)
     })
 })
 

@@ -64,7 +64,7 @@ export function ExportMenu({
                 toast.success(exported, { id: toastId })
             }
         } catch (err) {
-            toast.error(err instanceof Error ? err.message : "Export failed", { id: toastId })
+            toast.error((err instanceof Error && err.message) || "Export failed", { id: toastId })
         } finally {
             setBusy(null)
         }

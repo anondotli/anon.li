@@ -11,11 +11,11 @@ docker compose ps         # minio-init exits 0 once the bucket exists
 
 | Service | Local address | Stands in for |
 | --- | --- | --- |
-| `postgres` (PostgreSQL 17) | `localhost:5432` | Production PostgreSQL |
+| `postgres` (PostgreSQL 18) | `localhost:5432` | Production PostgreSQL |
 | `minio` (S3 API / console) | `http://localhost:9000` / `http://localhost:9001` | Private Cloudflare R2 bucket |
 | `redis-http` (serverless-redis-http → Redis 8) | `http://localhost:8079` | Upstash Redis REST |
 
-All ports bind to `127.0.0.1`. Data persists in named volumes; `docker compose down -v` deletes it. Official MinIO images are no longer published, so the stack uses Chainguard's MinIO build. The MinIO console login is `anonli-local` / `anonli-local-secret`.
+All ports bind to `127.0.0.1`. Data persists in named volumes; `docker compose down -v` deletes it. Data from the earlier PostgreSQL 17 stack stays in the `anonli_postgres-data` volume and is not migrated. Official MinIO images are no longer published, so the stack uses Chainguard's MinIO build. The MinIO console login is `anonli-local` / `anonli-local-secret`.
 
 ## 2. Configure `.env`
 
@@ -95,6 +95,6 @@ It prints a signing secret (`whsec_...`). Put it in `STRIPE_WEBHOOK_SECRET` and 
 bun run db:migrate --name concise_migration_name   # creates and applies a migration
 ```
 
-Commit the generated `prisma/migrations/*` directory with the schema change. CI applies every migration to a fresh PostgreSQL 17 and fails if the result differs from `prisma/schema.prisma`.
+Commit the generated `prisma/migrations/*` directory with the schema change. CI applies every migration to a fresh PostgreSQL 18 and fails if the result differs from `prisma/schema.prisma`.
 
 `bun run db:push` exists only for throwaway prototyping on a database you will drop. It syncs `schema.prisma` directly and skips objects that exist only in migration SQL. One example is the partial unique index `domains_domain_verified_key`, which enforces one *verified* owner per custom domain. `db push` also records no migration history, so `db:migrate:deploy` cannot later be applied to that database.

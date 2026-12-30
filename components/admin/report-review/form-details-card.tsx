@@ -1,6 +1,6 @@
 "use client"
 
-import { ExternalLink, ClipboardList, Lock, Inbox, Loader2 } from "lucide-react"
+import { ExternalLink, ClipboardList, Lock, Inbox } from "lucide-react"
 import Link from "next/link"
 
 import { Badge } from "@/components/ui/badge"
@@ -14,7 +14,6 @@ import type { FormDetails } from "./types"
 interface FormDetailsCardProps {
     resourceId: string
     form?: FormDetails | null
-    loading: boolean
 }
 
 function getFormStatus(form: FormDetails): {
@@ -27,7 +26,7 @@ function getFormStatus(form: FormDetails): {
     return { label: "Active", variant: "secondary" }
 }
 
-export function FormDetailsCard({ resourceId, form, loading }: FormDetailsCardProps) {
+export function FormDetailsCard({ resourceId, form }: FormDetailsCardProps) {
     return (
         <Card>
             <CardHeader className="py-3">
@@ -45,11 +44,7 @@ export function FormDetailsCard({ resourceId, form, loading }: FormDetailsCardPr
                 </CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
-                {loading ? (
-                    <div className="flex items-center justify-center py-4">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                    </div>
-                ) : form ? (
+                {form ? (
                     <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
                         <div>
                             <Label className="text-xs text-muted-foreground">Status</Label>

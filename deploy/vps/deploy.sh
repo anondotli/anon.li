@@ -17,7 +17,6 @@ BACKUPS=/srv/anonli/backups
 ENV_FILE=/etc/anonli/anonli.env
 READY_URL=http://127.0.0.1:3000/api/health/ready
 KEEP_RELEASES=3
-KEEP_BACKUPS=10
 
 step() { printf '\n==> %s\n' "$*"; }
 die() {
@@ -35,12 +34,20 @@ if [[ ${1-} != --pulled ]]; then
     exec bash "$SRC/deploy/vps/deploy.sh" --pulled
 fi
 
+# One deploy at a time. The checkout directory itself is the lock, so there is
+# no file to create or clean up. Not before the pull: git can leave a background
+# gc behind that would inherit and keep the lock.
+exec 9<"$SRC"
+flock -n 9 || die "another deploy is running"
+
 # Without these, every request that needs the client IP fails.
 sudo grep -Eq '^TRUSTED_PROXY_PROVIDER="?cloudflare"?$' "$ENV_FILE" ||
     die "set TRUSTED_PROXY_PROVIDER=cloudflare in $ENV_FILE"
 if sudo grep -q '^VERCEL' "$ENV_FILE"; then
     die "delete the VERCEL* lines from $ENV_FILE"
 fi
+sudo grep -Eq '^NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="?[A-Za-z0-9+/]' "$ENV_FILE" ||
+    printf 'warning: NEXT_SERVER_ACTIONS_ENCRYPTION_KEY is not set in %s; pages open during this deploy will fail on save until reloaded (runbook step 4).\n' "$ENV_FILE" >&2
 command -v bun >/dev/null || die "bun is not on your PATH"
 # The service runs Node from systemd's search path, not from yours.
 PATH=/usr/local/bin:/usr/bin command -v node >/dev/null ||
@@ -74,14 +81,28 @@ fi
 release="$RELEASES/$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short=12 HEAD)"
 step "Preparing ${release##*/}"
 mkdir "$release"
-activated=
-trap '[[ -n $activated ]] || sudo rm -rf -- "$release"' EXIT
+activated= settled= previous=
+# Stopped early (Ctrl-C, a dropped SSH session, a failed step): remove the new
+# copy, and put the previous one back if the new one is live but was never ready.
+finish() {
+    # Writing to a closed terminal fails, and that must not stop the rollback.
+    set +e
+    trap '' HUP INT TERM PIPE
+    [[ -z $settled ]] || return
+    if [[ -n $activated ]]; then
+        # Nothing to go back to on a first deploy.
+        [[ -n $previous && $previous != "$release" ]] || return
+        printf 'stopped before the release was ready; restoring %s\n' "${previous##*/}" >&2
+        switch_to "$previous"
+        restart_app
+    fi
+    sudo rm -rf -- "$release"
+}
+trap finish EXIT
 git archive HEAD | tar -x -C "$release"
 
 step "Backing up the database"
 run /bin/sh deploy/vps/backup-db.sh "$BACKUPS/${release##*/}.dump"
-find "$BACKUPS" -maxdepth 1 -name '*.dump' -printf '%f\n' | sort -r | tail -n +$((KEEP_BACKUPS + 1)) |
-    while IFS= read -r old; do rm -f -- "$BACKUPS/$old"; done
 
 step "Installing and building"
 # NODE_ENV=production would skip the devDependencies the build needs.
@@ -94,37 +115,47 @@ run NODE_OPTIONS=--max-old-space-size=3072 VPS_BUILD=1 bun run build
 step "Migrating"
 run bun run db:migrate:deploy
 
+# Unit files are linked from the checkout, so reload them with every restart.
+restart_app() { sudo systemctl daemon-reload && sudo systemctl restart anonli.service; }
+wait_ready() {
+    for _ in $(seq 45); do
+        if curl -fs -o /dev/null --max-time 5 "$READY_URL"; then return 0; fi
+        sleep 2
+    done
+    return 1
+}
+switch_to() { ln -sfn "$1" "$CURRENT.new" && mv -Tf "$CURRENT.new" "$CURRENT"; }
+
 step "Switching"
 # The app may write only its ISR/image cache (ReadWritePaths in anonli.service).
 sudo chown -R anonli:anonli "$release/.next"
 previous=$(readlink -e "$CURRENT" || true)
-ln -sfn "$release" "$CURRENT.new" && mv -Tf "$CURRENT.new" "$CURRENT"
 activated=1
-sudo systemctl daemon-reload # unit files are linked from the checkout
-sudo systemctl restart anonli.service
+switch_to "$release"
 
-ready=
-for _ in $(seq 45); do
-    if curl -fs -o /dev/null --max-time 5 "$READY_URL"; then
-        ready=1
-        break
-    fi
-    sleep 2
-done
-if [[ -z $ready ]]; then
+if ! { restart_app && wait_ready; }; then
     sudo journalctl -u anonli.service -n 40 --no-pager >&2 || true
+    outcome="there is no previous release to go back to"
     if [[ -n $previous && $previous != "$release" ]]; then
         step "Not ready; rolling back to ${previous##*/}"
-        ln -sfn "$previous" "$CURRENT.new" && mv -Tf "$CURRENT.new" "$CURRENT"
-        sudo systemctl restart anonli.service
+        switch_to "$previous"
+        restart_app || true
+        if wait_ready; then
+            outcome="${previous##*/} is live again"
+        else
+            outcome="${previous##*/} was restored but is not ready either; the site may be down"
+        fi
+        # A release that never worked must not push a working one out of the kept set.
+        sudo rm -rf -- "$release"
     fi
-    die "${release##*/} did not become ready (migrations stay applied)"
+    settled=1
+    die "${release##*/} did not become ready; $outcome (migrations stay applied)"
 fi
+settled=1
 
-current_target=$(readlink -e "$CURRENT")
 find "$RELEASES" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -r | tail -n +$((KEEP_RELEASES + 1)) |
     while IFS= read -r old; do
-        [[ $RELEASES/$old == "$current_target" ]] || sudo rm -rf -- "${RELEASES:?}/$old"
+        [[ $RELEASES/$old == "$release" || $RELEASES/$old == "$previous" ]] || sudo rm -rf -- "${RELEASES:?}/$old"
     done
 
 step "Deployed ${release##*/}"

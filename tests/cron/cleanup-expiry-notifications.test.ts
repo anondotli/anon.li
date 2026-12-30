@@ -17,6 +17,9 @@ vi.mock("@/lib/prisma", () => ({
     prisma: {
         drop: { findMany: mocks.dropFindMany, updateMany: mocks.dropUpdateMany },
         session: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
+        oauthAccessToken: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
+        oauthRefreshToken: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
+        deletionRequest: { findMany: vi.fn().mockResolvedValue([]) },
     },
 }))
 vi.mock("@/lib/email/send", () => ({ sendDropExpiringEmail: mocks.sendDropExpiringEmail }))

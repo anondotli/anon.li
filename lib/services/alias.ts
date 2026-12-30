@@ -2,15 +2,15 @@ import "server-only"
 
 import { randomBytes } from "crypto"
 
-import { Prisma, type Recipient } from "@prisma/client"
+import { Prisma, type Alias, type Recipient } from "@prisma/client"
 import { z } from "zod"
 
 import { ErrorCodes } from "@/lib/api/response"
-import { ownerWhere, assertCanManage, type OwnerScope } from "@/lib/auth/ownership"
+import { ownerWhere, assertCanManage, isWithinScope, type OwnerScope } from "@/lib/auth/ownership"
 import { getPlanLimits, getEffectiveTier, assertOrgPlanActive, type UserSub } from "@/lib/billing/limits"
 import { getAliasById, getAliases as dbGetAliases, countAliases as dbCountAliases } from "@/lib/data/alias"
 import { getOrgLimitContext } from "@/lib/data/auth"
-import { getDomains } from "@/lib/data/domain"
+import { SHARED_ALIAS_DOMAINS } from "@/lib/data/domain"
 import { getRecipientById, getDefaultRecipient, getRecipientByScopeAndEmail } from "@/lib/data/recipient"
 import { getUserById, type UserWithSubscriptions } from "@/lib/data/user"
 import {
@@ -21,8 +21,11 @@ import {
     UpgradeRequiredError,
     suggestedTierFor,
 } from "@/lib/errors"
+import { runSerializable } from "@/lib/infra/serializable"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
+import { isReservedAddress, releaseReservedAddress, reserveDeletedAliases } from "@/lib/services/deleted-alias"
+import { RecipientService } from "@/lib/services/recipient"
 import { LOCAL_PART_PATTERN } from "@/lib/validations/alias"
 
 const logger = createLogger("AliasService")
@@ -271,13 +274,6 @@ const RESERVED_ALIASES = new Set([
     "lists",
 ])
 
-/**
- * Shared domains operated by anon.li. Reserved local parts (role addresses like
- * admin@, abuse@) only protect these — on a user's own verified domain the user
- * is the operator and may claim any local part.
- */
-const SHARED_ALIAS_DOMAINS = new Set(["anon.li"])
-
 // Admin-managed additions (ReservedAlias table, edited in /admin/settings) are
 // cached briefly so alias creation doesn't hit the DB for the list every time.
 const RESERVED_ALIAS_CACHE_TTL_MS = 60_000
@@ -299,6 +295,11 @@ export function clearReservedAliasCache() {
     reservedAliasCache = null
 }
 
+/**
+ * Reserved local parts (role addresses like admin@, abuse@) only protect the
+ * shared domains — on a user's own verified domain the user is the operator and
+ * may claim any local part.
+ */
 async function isReservedLocalPart(localPart: string, domain: string): Promise<boolean> {
     if (!SHARED_ALIAS_DOMAINS.has(domain)) return false
     const normalized = localPart.toLowerCase()
@@ -309,25 +310,45 @@ async function isReservedLocalPart(localPart: string, domain: string): Promise<b
 /** Message for ErrorCodes.ORG_KEY_GENERATION_MISMATCH on alias metadata writes. */
 const ORG_KEY_GENERATION_MISMATCH_MESSAGE = "Team encryption key changed — please retry"
 
+type OrgKeyGenerationRows = Array<{ orgKeyGeneration: number }>
+
 /**
- * Org alias labels/notes are encrypted with the team's org vault key. Before
- * storing new org ciphertext, lock the org row (serializing with a key
- * rotation, which re-encrypts alias metadata under the same lock) and require
- * the generation the client encrypted with to be the current one — otherwise a
- * stale cached key would write a label nobody can ever decrypt. Mirrors the
- * Form owner-key check in FormService.
+ * Hold the org row from a SERIALIZABLE transaction. PostgreSQL already detects
+ * a conflict between one of those and a key rotation, so a lock is enough; a
+ * write would make two simultaneous alias creations in one team conflict.
  */
-async function assertCurrentOrgKeyGeneration(
-    tx: Prisma.TransactionClient,
-    organizationId: string,
-    orgKeyGeneration: number | undefined,
-) {
-    const rows = await tx.$queryRaw<Array<{ orgKeyGeneration: number }>>`
+function lockOrgKeyGeneration(tx: Prisma.TransactionClient, organizationId: string) {
+    return tx.$queryRaw<OrgKeyGenerationRows>`
         SELECT "org_key_generation" AS "orgKeyGeneration"
         FROM "organizations"
         WHERE "id" = ${organizationId}
         FOR UPDATE
     `
+}
+
+/**
+ * Hold the org row from a READ COMMITTED transaction. This has to be a real
+ * write: a rotation already waiting for the row took its snapshot before this
+ * label existed, and PostgreSQL only makes it fail (and retry) if the row
+ * changed. After a mere lock it would commit without re-encrypting the label.
+ */
+function touchOrgKeyGeneration(tx: Prisma.TransactionClient, organizationId: string) {
+    return tx.$queryRaw<OrgKeyGenerationRows>`
+        UPDATE "organizations"
+        SET "org_key_generation" = "org_key_generation"
+        WHERE "id" = ${organizationId}
+        RETURNING "org_key_generation" AS "orgKeyGeneration"
+    `
+}
+
+/**
+ * Org alias labels/notes are encrypted with the team's org vault key. Before
+ * storing new org ciphertext, hold the org row against a key rotation (see the
+ * two functions above) and require the generation the client encrypted with to
+ * be the current one — otherwise a stale cached key would write a label nobody
+ * can ever decrypt. Mirrors the Form owner-key check in FormService.
+ */
+function assertCurrentOrgKeyGeneration(rows: OrgKeyGenerationRows, orgKeyGeneration: number | undefined) {
     const currentGeneration = rows[0]?.orgKeyGeneration ?? 0
     if (currentGeneration < 1) {
         throw new ValidationError("Team encryption key is not set up yet")
@@ -340,6 +361,12 @@ async function assertCurrentOrgKeyGeneration(
 /** Owner-facing refusal when re-enabling an alias an admin took down. */
 const ALIAS_TAKEN_DOWN_MESSAGE =
     "This alias was disabled by anon.li for violating our terms of service and can't be re-enabled."
+
+/** Owner-facing refusal when deleting one: it would come back clean if created again. */
+const ALIAS_TAKEN_DOWN_DELETE_MESSAGE =
+    "This alias was disabled by anon.li for violating our terms of service and can't be deleted."
+
+const ALIAS_TAKEN_MESSAGE = "Alias already taken on this domain"
 
 /**
  * Write an alias row; when the write re-enables it, the caller passes
@@ -440,11 +467,17 @@ export class AliasService {
         // Recipient lookups are scope-aware (ownerWhere), so org scope resolves the org's shared recipients.
         const recipients = await this._resolveRecipients(
             scope,
-            user.email || "",
             data.recipientIds,
             data.recipientId,
             data.recipientEmail,
         )
+
+        // An account that has only used the API or MCP has no default recipient
+        // yet: the dashboard creates it on the first visit.
+        if (recipients.length === 0 && scope.organizationId === null && user.emailVerified) {
+            const accountRecipient = await RecipientService.ensureDefaultRecipient(user.id, user.email)
+            if (accountRecipient.verified) recipients.push(accountRecipient)
+        }
 
         if (recipients.length === 0) {
             throw new ValidationError("No valid recipient available. Please add a recipient first.")
@@ -458,42 +491,52 @@ export class AliasService {
 
         const email = `${localPart}@${domain}`
 
-        // Use a serializable transaction to prevent TOCTOU race conditions
-        return await prisma.$transaction(
-            async (tx) => {
-                if (writesOrgCiphertext(scope, data)) {
-                    await assertCurrentOrgKeyGeneration(tx, scope.organizationId, data.orgKeyGeneration)
-                }
+        // Serializable, so two requests at once can't both pass the checks below
+        return await runSerializable(async (tx) => {
+            if (writesOrgCiphertext(scope, data)) {
+                assertCurrentOrgKeyGeneration(
+                    await lockOrgKeyGeneration(tx, scope.organizationId),
+                    data.orgKeyGeneration,
+                )
+            }
 
-                const existing = await tx.alias.findUnique({ where: { email } })
-                if (existing) {
-                    throw new ConflictError("Alias already taken on this domain")
+            const existing = await tx.alias.findUnique({ where: { email } })
+            if (existing) {
+                if (!(await this._isLeftByPreviousDomainOwner(tx, scope, existing))) {
+                    throw new ConflictError(ALIAS_TAKEN_MESSAGE)
                 }
+                await tx.alias.delete({ where: { id: existing.id } })
+            }
+            if (SHARED_ALIAS_DOMAINS.has(domain) && !(await releaseReservedAddress(tx, scope, email))) {
+                throw new ConflictError(ALIAS_TAKEN_MESSAGE)
+            }
 
-                // Re-check limits inside the transaction (counted within the owner scope;
-                // limit values come from limitContext, which is the org plan in org scope).
-                const currentCount = await tx.alias.count({
-                    where: { ...ownerWhere(scope), format },
-                })
-                const { random: randomLimit, custom: customLimit } = getPlanLimits(limitContext)
-                const limit = format === "CUSTOM" ? customLimit : randomLimit
-                if (limit !== -1 && currentCount >= limit) {
-                    const currentTier = getEffectiveTier(limitContext)
-                    throw new UpgradeRequiredError(
-                        format === "CUSTOM"
-                            ? `Custom alias limit reached (${limit}). Upgrade to add more.`
-                            : `Random alias limit reached (${limit}). Upgrade to add more.`,
-                        {
-                            scope: format === "CUSTOM" ? "alias_custom" : "alias_random",
-                            currentTier,
-                            suggestedTier: suggestedTierFor(currentTier),
-                            currentValue: currentCount,
-                            limitValue: limit,
-                        },
-                    )
-                }
+            // Re-check limits inside the transaction (counted within the owner scope;
+            // limit values come from limitContext, which is the org plan in org scope).
+            const currentCount = await tx.alias.count({
+                where: { ...ownerWhere(scope), format },
+            })
+            const { random: randomLimit, custom: customLimit } = getPlanLimits(limitContext)
+            const limit = format === "CUSTOM" ? customLimit : randomLimit
+            if (limit !== -1 && currentCount >= limit) {
+                const currentTier = getEffectiveTier(limitContext)
+                throw new UpgradeRequiredError(
+                    format === "CUSTOM"
+                        ? `Custom alias limit reached (${limit}). Upgrade to add more.`
+                        : `Random alias limit reached (${limit}). Upgrade to add more.`,
+                    {
+                        scope: format === "CUSTOM" ? "alias_custom" : "alias_random",
+                        currentTier,
+                        suggestedTier: suggestedTierFor(currentTier),
+                        currentValue: currentCount,
+                        limitValue: limit,
+                    },
+                )
+            }
 
-                const alias = await tx.alias.create({
+            let alias
+            try {
+                alias = await tx.alias.create({
                     data: {
                         email,
                         localPart,
@@ -507,29 +550,52 @@ export class AliasService {
                         encryptedNote: data.encryptedNote || null,
                     },
                 })
+            } catch (error) {
+                // Backstop for a concurrent insert that slipped past the check above.
+                if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+                    throw new ConflictError(ALIAS_TAKEN_MESSAGE)
+                }
+                throw error
+            }
 
-                // Create AliasRecipient join rows
-                await tx.aliasRecipient.createMany({
-                    data: recipients.map((r, i) => ({
-                        aliasId: alias.id,
-                        recipientId: r.id,
-                        ordinal: i,
-                        isPrimary: i === 0,
-                    })),
-                })
+            // Create AliasRecipient join rows
+            await tx.aliasRecipient.createMany({
+                data: recipients.map((r, i) => ({
+                    aliasId: alias.id,
+                    recipientId: r.id,
+                    ordinal: i,
+                    isPrimary: i === 0,
+                })),
+            })
 
-                return alias
-            },
-            { isolationLevel: "Serializable" },
-        )
+            return alias
+        })
+    }
+
+    /**
+     * After a custom domain changes hands, the previous owner's aliases stay
+     * until cleanup deletes that claim days later. They no longer deliver, and
+     * would block the new owner, who holds the only verified claim, from using
+     * the same addresses. An alias taken down for abuse is never replaced.
+     */
+    private static async _isLeftByPreviousDomainOwner(
+        tx: Prisma.TransactionClient,
+        scope: OwnerScope,
+        alias: Alias,
+    ): Promise<boolean> {
+        if (SHARED_ALIAS_DOMAINS.has(alias.domain) || alias.takenDownAt || isWithinScope(alias, scope)) return false
+        const verifiedClaim = await tx.domain.findFirst({
+            where: { domain: alias.domain, verified: true, ...ownerWhere(scope) },
+            select: { id: true },
+        })
+        return verifiedClaim !== null
     }
 
     private static async _validateRecipient(
         scope: OwnerScope,
         recipientId?: string,
-        _fallbackEmail?: string,
         recipientEmail?: string,
-    ) {
+    ): Promise<Recipient | null> {
         // If recipientEmail is provided, resolve to a recipient by email within scope
         if (recipientEmail) {
             const recipient = await getRecipientByScopeAndEmail(scope, recipientEmail)
@@ -539,7 +605,7 @@ export class AliasService {
             if (!recipient.verified) {
                 throw new ValidationError("Recipient email is not verified")
             }
-            return { recipient, recipientEmail: recipient.email }
+            return recipient
         }
 
         // If recipientId is provided, validate it is within scope and verified
@@ -551,17 +617,13 @@ export class AliasService {
             if (!recipient.verified) {
                 throw new ValidationError("Recipient email is not verified")
             }
-            return { recipient, recipientEmail: recipient.email }
+            return recipient
         }
 
-        // If no recipientId, try to use the default recipient
+        // If no recipientId, try to use the default recipient. The mail server
+        // skips unverified recipients, so an alias on one would reject its mail.
         const defaultRecipient = await getDefaultRecipient(scope)
-        if (defaultRecipient) {
-            return { recipient: defaultRecipient, recipientEmail: defaultRecipient.email }
-        }
-
-        // No default recipient found
-        return { recipient: null, recipientEmail: "" }
+        return defaultRecipient?.verified ? defaultRecipient : null
     }
 
     private static async _validateUserAccess(userId: string) {
@@ -586,8 +648,10 @@ export class AliasService {
 
         // For custom domains, check ownership (personal or org) and verification.
         // Org members can use any domain the org has verified (Track D).
-        const scopedDomains = await getDomains(scope)
-        const ownedDomain = scopedDomains.find((d) => d.domain === domain)
+        const ownedDomain = await prisma.domain.findFirst({
+            where: { domain, ...ownerWhere(scope) },
+            select: { verified: true },
+        })
 
         if (!ownedDomain) {
             throw new ForbiddenError("Domain not associated with this account")
@@ -681,10 +745,9 @@ export class AliasService {
                 generatedPart = chars.join("")
 
                 // Check uniqueness on this specific domain
-                const exists = await prisma.alias.findUnique({
-                    where: { email: `${generatedPart}@${domain}` },
-                })
-                if (!exists) unique = true
+                const email = `${generatedPart}@${domain}`
+                const exists = await prisma.alias.findUnique({ where: { email } })
+                if (!exists && !(await isReservedAddress(prisma, email))) unique = true
                 attempts++
             }
             if (!unique) throw new ValidationError("Failed to generate unique alias")
@@ -724,7 +787,21 @@ export class AliasService {
         // Deleting a shared org alias is destructive for the team → admin+.
         assertCanManage(alias, scope)
 
-        return await prisma.alias.deleteMany({ where: { id: aliasId, ...ownerWhere(scope) } })
+        // The row carries the takedown marker, so deleting it and creating the
+        // address again would undo the takedown.
+        if (alias.takenDownAt) {
+            throw new ForbiddenError(ALIAS_TAKEN_DOWN_DELETE_MESSAGE)
+        }
+
+        const where = { id: aliasId, ...ownerWhere(scope), takenDownAt: null }
+        await prisma.$transaction(async (tx) => {
+            await reserveDeletedAliases(tx, where)
+            const { count } = await tx.alias.deleteMany({ where })
+            // Nothing deleted: already gone, or taken down since the check above.
+            if (count === 0 && (await tx.alias.findUnique({ where: { id: aliasId } }))) {
+                throw new ForbiddenError(ALIAS_TAKEN_DOWN_DELETE_MESSAGE)
+            }
+        })
     }
 
     static async updateAlias(
@@ -764,28 +841,50 @@ export class AliasService {
             assertCanManage(alias, scope)
         }
 
-        const activeUpdate = changesActive ? { active: data.active } : {}
         // Owners can't re-enable an alias an admin took down (see toggleAlias).
         const reactivating = changesActive && data.active === true
         if (reactivating && alias.takenDownAt) {
             throw new ForbiddenError(ALIAS_TAKEN_DOWN_MESSAGE)
         }
-        const aliasWhere = reactivating ? { id: aliasId, takenDownAt: null } : { id: aliasId }
-        const checkOrgKey = writesOrgCiphertext(scope, data)
-            ? (tx: Prisma.TransactionClient) =>
-                  assertCurrentOrgKeyGeneration(tx, scope.organizationId!, data.orgKeyGeneration)
-            : null
 
-        // If updating recipients (array), replace the full list
+        // Forwarding targets, primary first; null leaves them as they are.
+        let recipients: Recipient[] | null = null
         if (data.recipientIds !== undefined) {
-            const recipients = await this._validateRecipientIds(scope, data.recipientIds)
-            if (recipients.length === 0) {
-                throw new ValidationError("At least one valid recipient is required")
+            recipients = await this._validateRecipientIds(scope, data.recipientIds)
+        } else if (data.recipientId !== undefined || data.recipientEmail !== undefined) {
+            // Single recipient (backward compat)
+            const recipient = await this._validateRecipient(scope, data.recipientId, data.recipientEmail)
+            if (!recipient) {
+                throw new ValidationError("Invalid recipient")
             }
+            recipients = [recipient]
+        }
 
-            return await prisma.$transaction(async (tx) => {
-                if (checkOrgKey) await checkOrgKey(tx)
-                // Replace join table rows
+        const update = {
+            where: reactivating ? { id: aliasId, takenDownAt: null } : { id: aliasId },
+            data: {
+                // Legacy field: the primary recipient
+                ...(recipients && { recipientId: recipients[0]!.id }),
+                ...(changesActive && { active: data.active }),
+                ...(data.encryptedLabel !== undefined && { encryptedLabel: data.encryptedLabel }),
+                ...(data.encryptedNote !== undefined && { encryptedNote: data.encryptedNote }),
+                ...(data.clearLegacyLabel && { legacyLabel: null }),
+                ...(data.clearLegacyNote && { legacyNote: null }),
+            },
+        }
+
+        const orgCiphertextScope = writesOrgCiphertext(scope, data) ? scope : null
+        if (!recipients && !orgCiphertextScope) {
+            return await updateAliasRow(prisma, update, reactivating)
+        }
+        return await prisma.$transaction(async (tx) => {
+            if (orgCiphertextScope) {
+                assertCurrentOrgKeyGeneration(
+                    await touchOrgKeyGeneration(tx, orgCiphertextScope.organizationId),
+                    data.orgKeyGeneration,
+                )
+            }
+            if (recipients) {
                 await tx.aliasRecipient.deleteMany({ where: { aliasId } })
                 await tx.aliasRecipient.createMany({
                     data: recipients.map((r, i) => ({
@@ -795,79 +894,7 @@ export class AliasService {
                         isPrimary: i === 0,
                     })),
                 })
-
-                // Update alias: legacy recipientId + metadata
-                return await updateAliasRow(
-                    tx,
-                    {
-                        where: aliasWhere,
-                        data: {
-                            recipientId: recipients[0]!.id,
-                            ...activeUpdate,
-                            ...(data.encryptedLabel !== undefined && { encryptedLabel: data.encryptedLabel }),
-                            ...(data.encryptedNote !== undefined && { encryptedNote: data.encryptedNote }),
-                            ...(data.clearLegacyLabel && { legacyLabel: null }),
-                            ...(data.clearLegacyNote && { legacyNote: null }),
-                        },
-                    },
-                    reactivating,
-                )
-            })
-        }
-
-        // Single recipient update (backward compat)
-        if (data.recipientId !== undefined || data.recipientEmail !== undefined) {
-            const { recipient } = await this._validateRecipient(scope, data.recipientId, undefined, data.recipientEmail)
-            if (!recipient) {
-                throw new ValidationError("Invalid recipient")
             }
-
-            return await prisma.$transaction(async (tx) => {
-                if (checkOrgKey) await checkOrgKey(tx)
-                // Update join table: replace all with single recipient
-                await tx.aliasRecipient.deleteMany({ where: { aliasId } })
-                await tx.aliasRecipient.create({
-                    data: {
-                        aliasId,
-                        recipientId: recipient.id,
-                        ordinal: 0,
-                        isPrimary: true,
-                    },
-                })
-
-                return await updateAliasRow(
-                    tx,
-                    {
-                        where: aliasWhere,
-                        data: {
-                            ...(data.encryptedLabel !== undefined && { encryptedLabel: data.encryptedLabel }),
-                            ...(data.encryptedNote !== undefined && { encryptedNote: data.encryptedNote }),
-                            ...(data.clearLegacyLabel && { legacyLabel: null }),
-                            ...(data.clearLegacyNote && { legacyNote: null }),
-                            ...activeUpdate,
-                            recipientId: recipient.id,
-                        },
-                    },
-                    reactivating,
-                )
-            })
-        }
-
-        const update = {
-            where: aliasWhere,
-            data: {
-                ...activeUpdate,
-                ...(data.encryptedLabel !== undefined && { encryptedLabel: data.encryptedLabel }),
-                ...(data.encryptedNote !== undefined && { encryptedNote: data.encryptedNote }),
-                ...(data.clearLegacyLabel && { legacyLabel: null }),
-                ...(data.clearLegacyNote && { legacyNote: null }),
-            },
-        }
-        if (!checkOrgKey) {
-            return await updateAliasRow(prisma, update, reactivating)
-        }
-        return await prisma.$transaction(async (tx) => {
-            await checkOrgKey(tx)
             return await updateAliasRow(tx, update, reactivating)
         })
     }
@@ -878,7 +905,6 @@ export class AliasService {
      */
     private static async _resolveRecipients(
         scope: OwnerScope,
-        fallbackEmail: string,
         recipientIds?: string[],
         recipientId?: string,
         recipientEmail?: string,
@@ -889,7 +915,7 @@ export class AliasService {
         }
 
         // Single-recipient path (backward compat)
-        const { recipient } = await this._validateRecipient(scope, recipientId, fallbackEmail, recipientEmail)
+        const recipient = await this._validateRecipient(scope, recipientId, recipientEmail)
         return recipient ? [recipient] : []
     }
 

@@ -20,7 +20,6 @@ const mocks = vi.hoisted(() => ({
     wrapDropKey: vi.fn(),
     wrapDropKeyForOrg: vi.fn(),
     extractStoredKeyMaterial: vi.fn(),
-    upsertCachedWrappedDropKey: vi.fn(),
     fetch: vi.fn(),
     vault: {
         current: null as null | {
@@ -90,10 +89,6 @@ vi.mock("@/lib/auth/client", () => ({
 
 vi.mock("@/lib/vault/crypto", () => ({
     extractStoredKeyMaterial: mocks.extractStoredKeyMaterial,
-}))
-
-vi.mock("@/lib/vault/drop-keys.client", () => ({
-    upsertCachedWrappedDropKey: mocks.upsertCachedWrappedDropKey,
 }))
 
 vi.mock("@/lib/analytics/events", () => ({
@@ -198,7 +193,7 @@ describe("useDropUpload finalization retry", () => {
         expect(mocks.onComplete).toHaveBeenCalledOnce()
     })
 
-    it("retains authenticated key-cache context until the same manifest finishes", async () => {
+    it("retries the same signed-in drop without creating or uploading it again", async () => {
         mocks.vault.current = {
             status: "unlocked",
             vaultGeneration: 7,
@@ -232,7 +227,6 @@ describe("useDropUpload finalization retry", () => {
 
         await waitFor(() => expect(result.current.progress?.phase).toBe("error"))
         expect(result.current.hasPendingFinalization).toBe(true)
-        expect(mocks.upsertCachedWrappedDropKey).not.toHaveBeenCalled()
         expect(mocks.fetch).not.toHaveBeenCalled()
 
         const firstFinishCall = mocks.finishDrop.mock.calls[0]!
@@ -249,10 +243,5 @@ describe("useDropUpload finalization retry", () => {
         expect(mocks.addFileToDrop).toHaveBeenCalledOnce()
         expect(mocks.uploadChunk).toHaveBeenCalledOnce()
         expect(mocks.fetch).not.toHaveBeenCalled()
-        expect(mocks.upsertCachedWrappedDropKey).toHaveBeenCalledWith({
-            dropId: "auth-drop-1",
-            wrappedKey: "wrapped-owner-key",
-            vaultGeneration: 7,
-        })
     })
 })

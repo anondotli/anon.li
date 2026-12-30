@@ -1,6 +1,6 @@
 "use client"
 
-import { ExternalLink, Mail, Loader2 } from "lucide-react"
+import { ExternalLink, Mail } from "lucide-react"
 import Link from "next/link"
 
 import { Badge } from "@/components/ui/badge"
@@ -13,10 +13,9 @@ import type { AliasDetails } from "./types"
 
 interface AliasDetailsCardProps {
     alias?: AliasDetails | null
-    loading: boolean
 }
 
-export function AliasDetailsCard({ alias, loading }: AliasDetailsCardProps) {
+export function AliasDetailsCard({ alias }: AliasDetailsCardProps) {
     return (
         <Card>
             <CardHeader className="py-3">
@@ -36,11 +35,7 @@ export function AliasDetailsCard({ alias, loading }: AliasDetailsCardProps) {
                 </CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
-                {loading ? (
-                    <div className="flex items-center justify-center py-4">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                    </div>
-                ) : alias ? (
+                {alias ? (
                     <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
                         <div>
                             <Label className="text-xs text-muted-foreground">Alias</Label>

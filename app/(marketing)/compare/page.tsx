@@ -4,9 +4,10 @@ import Link from "next/link"
 
 import { comparisons } from "@/config/comparisons"
 import { buildOpenGraph } from "@/config/open-graph"
+import { formatContentDate } from "@/lib/format"
 
 export const metadata: Metadata = {
-    title: "Compare anon.li to Alternatives | Privacy Tools Comparison",
+    title: "Compare Privacy Tools and Alternatives",
     description:
         "Compare anon.li with email alias, encrypted file transfer, and cloud storage alternatives. Fact-checked competitor comparison pages for privacy-focused buyers.",
     openGraph: buildOpenGraph({
@@ -83,9 +84,9 @@ export default function ComparePage() {
                                                     </li>
                                                 ))}
                                             </ul>
-                                            <p className="mt-3 text-xs text-muted-foreground/60">
+                                            <p className="mt-3 text-xs text-muted-foreground">
                                                 Last verified:{" "}
-                                                {new Date(comparison.lastVerified).toLocaleDateString("en-US", {
+                                                {formatContentDate(comparison.lastVerified, {
                                                     year: "numeric",
                                                     month: "short",
                                                 })}

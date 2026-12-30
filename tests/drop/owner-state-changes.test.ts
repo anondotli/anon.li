@@ -7,14 +7,16 @@
 
 import { beforeEach, describe, expect, it, vi, type MockInstance } from "vitest"
 
-const { dropFindFirst, dropFindUnique, dropUpdate, dropDeleteMany, dropFindMany, dropCount } = vi.hoisted(() => ({
-    dropFindMany: vi.fn(),
-    dropCount: vi.fn(),
-    dropFindFirst: vi.fn(),
-    dropFindUnique: vi.fn(),
-    dropUpdate: vi.fn(),
-    dropDeleteMany: vi.fn(),
-}))
+const { dropFindFirst, dropFindUnique, dropUpdate, dropDeleteMany, dropFindMany, dropCount, reclaimUnfinished } =
+    vi.hoisted(() => ({
+        reclaimUnfinished: vi.fn(),
+        dropFindMany: vi.fn(),
+        dropCount: vi.fn(),
+        dropFindFirst: vi.fn(),
+        dropFindUnique: vi.fn(),
+        dropUpdate: vi.fn(),
+        dropDeleteMany: vi.fn(),
+    }))
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {
@@ -29,9 +31,14 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
+vi.mock("@/lib/services/drop/storage", async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    deleteUnfinishedUploadFilesAndReleaseQuota: reclaimUnfinished,
+}))
+
 import { personalScope } from "@/lib/auth/ownership"
 import { standaloneDropWhere } from "@/lib/data/drop"
-import { NotFoundError } from "@/lib/errors"
+import { ConflictError, NotFoundError } from "@/lib/errors"
 import { DropService } from "@/lib/services/drop/service"
 
 const scope = personalScope("user-1")
@@ -40,7 +47,7 @@ function ownedDrop(overrides: Record<string, unknown> = {}) {
     return { id: "drop-1", userId: "user-1", organizationId: null, disabled: false, ...overrides }
 }
 
-type ReclaimHost = { deleteFilesAndReclaimQuota: (id: string) => Promise<void> }
+type ReclaimHost = { deleteFilesAndReclaimQuota: (id: string, unfinishedOnly?: boolean) => Promise<void> }
 
 // The storage/quota side effect is covered elsewhere; here we only need to
 // know whether the delete went ahead. Re-created per test: restoreMocks
@@ -128,7 +135,21 @@ describe("DropService.deleteDrop", () => {
     it("deletes a live standalone drop", async () => {
         dropFindFirst.mockResolvedValueOnce(ownedDrop())
         await DropService.deleteDrop("drop-1", scope, { standaloneOnly: true })
-        expect(reclaim).toHaveBeenCalledWith("drop-1")
+        expect(reclaim).toHaveBeenCalledWith("drop-1", undefined)
+        expect(dropDeleteMany).toHaveBeenCalledWith({ where: { id: "drop-1" } })
+    })
+
+    it("keeps a drop that finished while its unfinished upload was being deleted", async () => {
+        reclaim.mockRestore()
+        dropFindUnique.mockResolvedValue({ id: "drop-1", userId: "user-1", organizationId: null })
+        reclaimUnfinished.mockResolvedValueOnce(null)
+        await expect(DropService.deleteDrop("drop-1", scope, { unfinishedOnly: true })).rejects.toBeInstanceOf(
+            ConflictError,
+        )
+        expect(dropDeleteMany).not.toHaveBeenCalled()
+
+        reclaimUnfinished.mockResolvedValueOnce({ files: [], deletedFiles: 0, releasedBytes: BigInt(0) })
+        await DropService.deleteDrop("drop-1", scope, { unfinishedOnly: true })
         expect(dropDeleteMany).toHaveBeenCalledWith({ where: { id: "drop-1" } })
     })
 
@@ -137,7 +158,7 @@ describe("DropService.deleteDrop", () => {
         await DropService.deleteDrop("attachment-1", scope)
         expect(dropFindFirst).not.toHaveBeenCalled()
         expect(dropFindUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "attachment-1" } }))
-        expect(reclaim).toHaveBeenCalledWith("attachment-1")
+        expect(reclaim).toHaveBeenCalledWith("attachment-1", undefined)
         expect(dropDeleteMany).toHaveBeenCalledWith({ where: { id: "attachment-1" } })
     })
 })

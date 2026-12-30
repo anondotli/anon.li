@@ -1,8 +1,6 @@
 import "server-only"
 
 import crypto from "crypto"
-import dns from "dns"
-import util from "util"
 
 import { Prisma } from "@prisma/client"
 import { z } from "zod"
@@ -14,7 +12,9 @@ import { generateDkimKeys } from "@/lib/crypto/dkim"
 import { encryptField } from "@/lib/crypto/field-encryption"
 import { getOrgLimitContext } from "@/lib/data/auth"
 import { getUserById } from "@/lib/data/user"
+import { resolveMx, resolveTxt } from "@/lib/email/dns-lookup"
 import { dkimPublicKeyBody, dkimRecordName, MX_HOST, ownershipTxtValue, SPF_INCLUDE } from "@/lib/email/dns-records"
+import { sendDomainUnverifiedEmail } from "@/lib/email/send"
 import {
     ConflictError,
     NotFoundError,
@@ -23,26 +23,13 @@ import {
     UpgradeRequiredError,
     ValidationError,
 } from "@/lib/errors"
+import { runSerializable } from "@/lib/infra/serializable"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { audit } from "@/lib/services/audit"
+import { notifyDomainOwners } from "@/lib/services/domain-notifications"
 
 const logger = createLogger("DomainService")
-
-const DNS_TIMEOUT = 10_000 // 10s timeout for DNS lookups
-
-const _resolveMx = util.promisify(dns.resolveMx)
-const _resolveTxt = util.promisify(dns.resolveTxt)
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-    return Promise.race([
-        promise,
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("DNS lookup timed out")), ms)),
-    ])
-}
-
-const resolveMx = (domain: string) => withTimeout(_resolveMx(domain), DNS_TIMEOUT)
-const resolveTxt = (domain: string) => withTimeout(_resolveTxt(domain), DNS_TIMEOUT)
 
 const domainSchema = z.object({
     domain: z
@@ -137,30 +124,27 @@ export class DomainService {
         const verificationToken = crypto.randomBytes(24).toString("hex")
 
         // Serializable transaction: re-check count and create atomically
-        const newDomain = await prisma.$transaction(
-            async (tx) => {
-                const currentCount = await tx.domain.count({ where: ownerWhere(scope) })
-                if (currentCount >= domainsLimit) {
-                    throw domainLimitError(limitContext, currentCount, domainsLimit)
-                }
-                await assertDomainClaimable(tx, scope, domain)
-                const encryptedPrivateKey = encryptField(dkimKeys.privateKey, "DKIM_ENCRYPTION_KEY")
+        const newDomain = await runSerializable(async (tx) => {
+            const currentCount = await tx.domain.count({ where: ownerWhere(scope) })
+            if (currentCount >= domainsLimit) {
+                throw domainLimitError(limitContext, currentCount, domainsLimit)
+            }
+            await assertDomainClaimable(tx, scope, domain)
+            const encryptedPrivateKey = encryptField(dkimKeys.privateKey, "DKIM_ENCRYPTION_KEY")
 
-                return tx.domain.create({
-                    data: {
-                        domain,
-                        userId: scope.userId,
-                        organizationId: scope.organizationId,
-                        verificationToken,
-                        dkimPrivateKey: encryptedPrivateKey,
-                        dkimPublicKey: dkimKeys.publicKey,
-                        dkimSelector: "default",
-                        dkimVerified: false,
-                    },
-                })
-            },
-            { isolationLevel: "Serializable" },
-        )
+            return tx.domain.create({
+                data: {
+                    domain,
+                    userId: scope.userId,
+                    organizationId: scope.organizationId,
+                    verificationToken,
+                    dkimPrivateKey: encryptedPrivateKey,
+                    dkimPublicKey: dkimKeys.publicKey,
+                    dkimSelector: "default",
+                    dkimVerified: false,
+                },
+            })
+        })
 
         logger.info("Domain created", { userId: scope.userId, domain })
 
@@ -175,6 +159,7 @@ export class DomainService {
     static async verifyDomain(scope: OwnerScope, domainId: string) {
         const domain = await prisma.domain.findUnique({
             where: { id: domainId },
+            include: { user: { select: { email: true } } },
         })
 
         if (!domain) {
@@ -193,13 +178,20 @@ export class DomainService {
             dnsVerified: boolean
         }
         try {
+            const dkimHost =
+                domain.dkimPublicKey && domain.dkimSelector
+                    ? `${dkimRecordName(domain.dkimSelector)}.${domain.domain}`
+                    : null
+            const [mxRecords, rootTxtRecords, dkimTxtRecords] = await Promise.all([
+                resolveMx(domain.domain),
+                resolveTxt(domain.domain),
+                dkimHost ? resolveTxt(dkimHost) : [],
+            ])
+
             // 1. MX Verification
-            const mxRecords = await resolveMx(domain.domain).catch(() => [])
             const hasMx = mxRecords.some((record) => record.exchange === MX_HOST)
 
             // 2. Ownership & SPF Verification
-            const rootTxtRecords = await resolveTxt(domain.domain).catch(() => [])
-
             const expectedOwnershipTxt = ownershipTxtValue(domain.verificationToken)
             const hasOwnership = rootTxtRecords.some((record) => {
                 const txt = Array.isArray(record) ? record.join("") : record
@@ -213,10 +205,7 @@ export class DomainService {
 
             // 3. DKIM Verification
             let hasDkim = false
-            if (domain.dkimPublicKey && domain.dkimSelector) {
-                const dkimHost = `${dkimRecordName(domain.dkimSelector)}.${domain.domain}`
-                const dkimTxtRecords = await resolveTxt(dkimHost).catch(() => [])
-
+            if (domain.dkimPublicKey) {
                 const cleanKey = dkimPublicKeyBody(domain.dkimPublicKey)
 
                 hasDkim = dkimTxtRecords.some((record) => {
@@ -245,7 +234,7 @@ export class DomainService {
 
         const { verified } = dnsResult
         // Track when a previously-verified domain loses verification so the
-        // stale-domain cleanup grants it a grace period (cron-domains.ts).
+        // stale-domain cleanup grants it a grace period (lib/services/cron/domains.ts).
         const unverifiedAt = verified ? null : domain.verified ? new Date() : domain.unverifiedAt
 
         try {
@@ -312,6 +301,12 @@ export class DomainService {
         }
 
         logger.info("Domain verification completed", { userId: scope.userId, domainId, verified })
+
+        // The cleanup grace period has just started, and the daily re-check only
+        // looks at verified domains, so this is the owners' one warning.
+        if (domain.verified && !verified) {
+            await notifyDomainOwners(domain, sendDomainUnverifiedEmail)
+        }
 
         if (verified && scope.organizationId) {
             void audit({

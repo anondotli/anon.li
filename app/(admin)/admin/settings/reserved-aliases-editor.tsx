@@ -1,6 +1,6 @@
 "use client"
 
-import { X, Plus, Save } from "lucide-react"
+import { X, Plus, RefreshCw, Save } from "lucide-react"
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
 
@@ -14,6 +14,8 @@ export function ReservedAliasesEditor() {
     const [aliases, setAliases] = useState<string[]>([])
     const [newAlias, setNewAlias] = useState("")
     const [loading, setLoading] = useState(true)
+    const [loadError, setLoadError] = useState<string | null>(null)
+    const [loadAttempt, setLoadAttempt] = useState(0)
     const [saving, setSaving] = useState(false)
     const [hasChanges, setHasChanges] = useState(false)
     const [originalAliases, setOriginalAliases] = useState<string[]>([])
@@ -24,14 +26,14 @@ export function ReservedAliasesEditor() {
             try {
                 const result = await getReservedAliases()
                 if (cancelled) return
-                if (result.error) {
-                    toast.error(result.error)
-                } else if (result.data) {
+                if (result.data) {
                     setAliases(result.data)
                     setOriginalAliases(result.data)
+                } else {
+                    setLoadError(result.error ?? "Operation failed")
                 }
             } catch {
-                if (!cancelled) toast.error("Failed to load reserved aliases")
+                if (!cancelled) setLoadError("The server could not be reached")
             } finally {
                 if (!cancelled) setLoading(false)
             }
@@ -40,7 +42,13 @@ export function ReservedAliasesEditor() {
         return () => {
             cancelled = true
         }
-    }, [])
+    }, [loadAttempt])
+
+    const retryLoad = () => {
+        setLoadError(null)
+        setLoading(true)
+        setLoadAttempt((attempt) => attempt + 1)
+    }
 
     const addAlias = () => {
         const normalized = newAlias.toLowerCase().trim()
@@ -103,6 +111,27 @@ export function ReservedAliasesEditor() {
         )
     }
 
+    // Saving replaces the whole stored list, so the editor must never open
+    // without it.
+    if (loadError) {
+        return (
+            <Card>
+                <CardHeader>
+                    <CardTitle>Reserved Aliases</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <p role="alert" className="text-sm text-destructive">
+                        Couldn&apos;t load the reserved aliases: {loadError}.
+                    </p>
+                    <Button variant="outline" onClick={retryLoad}>
+                        <RefreshCw className="mr-2 h-4 w-4" />
+                        Retry
+                    </Button>
+                </CardContent>
+            </Card>
+        )
+    }
+
     return (
         <Card>
             <CardHeader>
@@ -136,6 +165,7 @@ export function ReservedAliasesEditor() {
                                 <button
                                     onClick={() => removeAlias(alias)}
                                     className="ml-1 rounded p-0.5 hover:bg-destructive/20"
+                                    aria-label={`Remove ${alias}`}
                                 >
                                     <X className="h-3 w-3" />
                                 </button>

@@ -20,7 +20,6 @@ const mocks = vi.hoisted(() => ({
     wrapDropKey: vi.fn(),
     wrapDropKeyForOrg: vi.fn(),
     extractStoredKeyMaterial: vi.fn(),
-    upsertCachedWrappedDropKey: vi.fn(),
     fetch: vi.fn(),
     vault: {
         current: null as null | {
@@ -31,6 +30,7 @@ const mocks = vi.hoisted(() => ({
             wrapDropKeyForOrg: ReturnType<typeof vi.fn>
         },
     },
+    activeOrganization: { current: null as null | { id: string } },
     onComplete: vi.fn(),
     toastError: vi.fn(),
     toastSuccess: vi.fn(),
@@ -84,16 +84,12 @@ vi.mock("@/components/vault/vault-provider", () => ({
 
 vi.mock("@/lib/auth/client", () => ({
     authClient: {
-        useActiveOrganization: () => ({ data: null }),
+        useActiveOrganization: () => ({ data: mocks.activeOrganization.current }),
     },
 }))
 
 vi.mock("@/lib/vault/crypto", () => ({
     extractStoredKeyMaterial: mocks.extractStoredKeyMaterial,
-}))
-
-vi.mock("@/lib/vault/drop-keys.client", () => ({
-    upsertCachedWrappedDropKey: mocks.upsertCachedWrappedDropKey,
 }))
 
 vi.mock("@/lib/analytics/events", () => ({
@@ -127,6 +123,7 @@ describe("useDropUpload abandoned-upload cleanup", () => {
         vi.stubGlobal("fetch", mocks.fetch)
         mocks.fetch.mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }))
         unlockVault()
+        mocks.activeOrganization.current = null
         mocks.createEncryptionContext.mockResolvedValue({
             keyString: "share-key",
             dropIvString: "drop-iv",
@@ -226,6 +223,40 @@ describe("useDropUpload abandoned-upload cleanup", () => {
         expect(mocks.addFileToDrop).not.toHaveBeenCalled()
     })
 
+    it("keeps the progress of a new upload when the cancelled one's createDrop returns late", async () => {
+        const created: ((value: { dropId: string; expiresAt: null }) => void)[] = []
+        mocks.createDrop.mockImplementation(() => new Promise((resolve) => created.push(resolve)))
+        const { result } = renderHook(() => useDropUpload({ guest: false }))
+
+        act(() => result.current.setFiles([new File(["hello"], "hello.txt")]))
+        let first!: Promise<void>
+        act(() => {
+            first = result.current.upload()
+        })
+        await waitFor(() => expect(created).toHaveLength(1))
+        await act(async () => {
+            await result.current.cancel()
+        })
+
+        let second!: Promise<void>
+        act(() => {
+            second = result.current.upload()
+        })
+        await waitFor(() => expect(created).toHaveLength(2))
+        await act(async () => {
+            created[0]!({ dropId: "auth-drop-1", expiresAt: null })
+            await first
+        })
+        expect(result.current.progress?.phase).toBe("encrypting")
+
+        await act(async () => {
+            created[1]!({ dropId: "auth-drop-2", expiresAt: null })
+            await second
+        })
+        expect(result.current.progress?.phase).toBe("complete")
+        expect(dropDeletes()).toHaveLength(1)
+    })
+
     it("deletes the drop when addFile returns after the user cancelled", async () => {
         let resolveAdd!: (value: unknown) => void
         mocks.addFileToDrop.mockImplementationOnce(
@@ -268,6 +299,42 @@ describe("useDropUpload abandoned-upload cleanup", () => {
         expect(mocks.uploadChunk).not.toHaveBeenCalled()
     })
 
+    it("keeps the progress of an upload started while the cancelled one is still being discarded", async () => {
+        const untilAborted = (_url: string, _data: ArrayBuffer, signal: AbortSignal) =>
+            new Promise((_resolve, reject) => {
+                signal.addEventListener("abort", () => reject(new Error("aborted")))
+            })
+        mocks.uploadChunk.mockImplementation(untilAborted)
+        let finishDelete!: (response: Response) => void
+        mocks.fetch.mockImplementationOnce(() => new Promise((resolve) => (finishDelete = resolve)))
+        const { result } = renderHook(() => useDropUpload({ guest: false }))
+
+        act(() => result.current.setFiles([new File(["hello"], "hello.txt")]))
+        let first!: Promise<void>
+        act(() => {
+            first = result.current.upload()
+        })
+        await waitFor(() => expect(mocks.uploadChunk).toHaveBeenCalledTimes(1))
+
+        let cancelling!: Promise<void>
+        await act(async () => {
+            cancelling = result.current.cancel()
+            await first
+        })
+        expect(result.current.progress).toBeNull()
+
+        act(() => {
+            void result.current.upload()
+        })
+        await waitFor(() => expect(mocks.uploadChunk).toHaveBeenCalledTimes(2))
+
+        await act(async () => {
+            finishDelete(new Response(null, { status: 200 }))
+            await cancelling
+        })
+        expect(result.current.progress?.phase).toBe("uploading")
+    })
+
     it("aborts and discards an in-flight upload when the component unmounts", async () => {
         mocks.uploadChunk.mockImplementationOnce(
             (_url: string, _data: ArrayBuffer, signal: AbortSignal) =>
@@ -290,5 +357,296 @@ describe("useDropUpload abandoned-upload cleanup", () => {
         await waitFor(() => expect(dropDeletes()).toHaveLength(1))
         expect(mocks.finishDrop).not.toHaveBeenCalled()
         expect(mocks.toastError).not.toHaveBeenCalled()
+    })
+})
+
+describe("useDropUpload when the page goes away", () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        vi.stubGlobal("fetch", mocks.fetch)
+        mocks.fetch.mockReset().mockResolvedValue(new Response(null, { status: 200 }))
+        unlockVault()
+        mocks.activeOrganization.current = null
+        mocks.createEncryptionContext.mockResolvedValue({
+            keyString: "share-key",
+            dropIvString: "drop-iv",
+            key: {},
+            dropIv: new Uint8Array(12),
+        })
+        mocks.generateFileIv.mockReturnValue("file-iv")
+        mocks.base64UrlToArrayBuffer.mockReturnValue(new ArrayBuffer(12))
+        mocks.encryptFilename.mockResolvedValue("encrypted-name")
+        mocks.encryptChunk.mockResolvedValue(new ArrayBuffer(21))
+        mocks.extractStoredKeyMaterial.mockReturnValue("owner-key-material")
+        mocks.wrapDropKey.mockResolvedValue("wrapped-owner-key")
+        mocks.wrapDropKeyForOrg.mockResolvedValue({ wrappedKey: "wrapped-org-key", orgKeyGeneration: 1 })
+        mocks.createDrop.mockReset().mockResolvedValue({ dropId: "auth-drop-1", expiresAt: null })
+        mocks.addFileToDrop.mockReset().mockResolvedValue({
+            fileId: "auth-file-1",
+            s3UploadId: "auth-multipart-1",
+            uploadUrls: { 1: "https://r2.example/auth-part-1" },
+        })
+        mocks.uploadChunk.mockReset().mockResolvedValue("etag-1")
+        mocks.finishDrop.mockReset().mockResolvedValue(undefined)
+    })
+
+    afterEach(() => {
+        cleanup()
+        vi.unstubAllGlobals()
+    })
+
+    function leavePage({ persisted }: { persisted: boolean }) {
+        act(() => {
+            window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted }))
+        })
+    }
+
+    async function startUpload(until: () => void, options?: Parameters<typeof useDropUpload>[0]) {
+        const { result } = renderHook(() => useDropUpload({ guest: false, ...options }))
+        act(() => result.current.setFiles([new File(["hello"], "hello.txt")]))
+        let uploading!: Promise<void>
+        act(() => {
+            uploading = result.current.upload()
+        })
+        await waitFor(until)
+        return { result, uploading }
+    }
+
+    /** A chunk upload that ends when the test says so, or when it is aborted. */
+    function pendingChunk() {
+        let finish!: (etag: string) => void
+        mocks.uploadChunk.mockImplementationOnce(
+            (_url: string, _data: ArrayBuffer, signal: AbortSignal) =>
+                new Promise((resolve, reject) => {
+                    finish = resolve
+                    signal.addEventListener("abort", () => reject(new Error("aborted")))
+                }),
+        )
+        return { finish: (etag: string) => finish(etag) }
+    }
+
+    it("deletes the unfinished drop with a request that outlives the page", async () => {
+        pendingChunk()
+        const { uploading } = await startUpload(() => expect(mocks.uploadChunk).toHaveBeenCalled())
+
+        leavePage({ persisted: false })
+        await act(() => uploading)
+
+        expect(mocks.fetch.mock.calls).toEqual([
+            ["/api/v1/drop/auth-drop-1", expect.objectContaining({ method: "DELETE", keepalive: true })],
+        ])
+        expect(mocks.finishDrop).not.toHaveBeenCalled()
+    })
+
+    it("also aborts the files of a team drop, which a plain member may not delete", async () => {
+        mocks.activeOrganization.current = { id: "org-1" }
+        pendingChunk()
+        const { uploading } = await startUpload(() => expect(mocks.uploadChunk).toHaveBeenCalled())
+
+        leavePage({ persisted: false })
+        await act(() => uploading)
+
+        expect(mocks.fetch.mock.calls).toEqual([
+            ["/api/v1/drop/auth-drop-1", expect.objectContaining({ method: "DELETE", keepalive: true })],
+            [
+                "/api/v1/drop/auth-drop-1/file/auth-file-1",
+                expect.objectContaining({
+                    method: "DELETE",
+                    keepalive: true,
+                    body: JSON.stringify({ upload_id: "auth-multipart-1" }),
+                }),
+            ],
+        ])
+    })
+
+    it("does the same when leaving fails the running part upload before the event", async () => {
+        mocks.activeOrganization.current = { id: "org-1" }
+        // The page is gone before any answer arrives.
+        mocks.fetch.mockReset().mockReturnValue(new Promise(() => undefined))
+        mocks.uploadChunk.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        const { uploading } = await startUpload(() => expect(mocks.fetch).toHaveBeenCalled())
+        await act(() => uploading)
+
+        leavePage({ persisted: false })
+
+        expect(mocks.fetch.mock.calls).toEqual([
+            ["/api/v1/drop/auth-drop-1", expect.objectContaining({ method: "DELETE", keepalive: true })],
+            [
+                "/api/v1/drop/auth-drop-1/file/auth-file-1",
+                expect.objectContaining({ method: "DELETE", keepalive: true }),
+            ],
+        ])
+    })
+
+    it("keeps the upload of a page that stays in the back/forward cache", async () => {
+        const chunk = pendingChunk()
+        const { result, uploading } = await startUpload(() => expect(mocks.uploadChunk).toHaveBeenCalled())
+
+        leavePage({ persisted: true })
+        expect(mocks.fetch).not.toHaveBeenCalled()
+
+        chunk.finish("etag-1")
+        await act(() => uploading)
+        expect(result.current.progress?.phase).toBe("complete")
+        expect(mocks.fetch).not.toHaveBeenCalled()
+    })
+
+    it("never deletes a drop that is being finished, waits for a retry, or is finished", async () => {
+        let failFinish!: (error: Error) => void
+        mocks.finishDrop.mockImplementationOnce(() => new Promise((_resolve, reject) => (failFinish = reject)))
+        const { result, uploading } = await startUpload(() => expect(mocks.finishDrop).toHaveBeenCalled())
+
+        leavePage({ persisted: false })
+        await act(async () => {
+            failFinish(new Error("Response lost"))
+            await uploading
+        })
+        expect(result.current.hasPendingFinalization).toBe(true)
+        leavePage({ persisted: false })
+
+        await act(() => result.current.retryFinalization())
+        expect(result.current.progress?.phase).toBe("complete")
+        leavePage({ persisted: false })
+
+        expect(mocks.fetch).not.toHaveBeenCalled()
+    })
+
+    it("does nothing once the upload was cancelled", async () => {
+        pendingChunk()
+        const { result, uploading } = await startUpload(() => expect(mocks.uploadChunk).toHaveBeenCalled())
+        await act(async () => {
+            await result.current.cancel()
+            await uploading
+        })
+        expect(dropDeletes()).toHaveLength(1)
+
+        leavePage({ persisted: false })
+        expect(dropDeletes()).toHaveLength(1)
+    })
+
+    it.each([
+        ["personal", null],
+        ["team", { id: "org-1" }],
+    ])("reports a %s drop as started, and as discarded only after its cleanup settled", async (_name, team) => {
+        mocks.activeOrganization.current = team
+        const onDropStarted = vi.fn()
+        const onDropDiscarded = vi.fn()
+        let finishDelete!: (response: Response) => void
+        mocks.fetch.mockImplementationOnce(() => new Promise((resolve) => (finishDelete = resolve)))
+        mocks.uploadChunk.mockRejectedValueOnce(new Error("R2 unreachable"))
+        const { uploading } = await startUpload(() => expect(dropDeletes()).toHaveLength(1), {
+            onDropStarted,
+            onDropDiscarded,
+        })
+        await act(() => uploading)
+        expect(onDropStarted).toHaveBeenCalledExactlyOnceWith("auth-drop-1")
+        expect(onDropDiscarded).not.toHaveBeenCalled()
+
+        await act(async () => finishDelete(new Response(null, { status: 200 })))
+        expect(onDropDiscarded).toHaveBeenCalledExactlyOnceWith("auth-drop-1")
+    })
+
+    it("reports a cancelled drop as discarded, and a finished one not at all", async () => {
+        const onDropDiscarded = vi.fn()
+        pendingChunk()
+        const { result, uploading } = await startUpload(() => expect(mocks.uploadChunk).toHaveBeenCalled(), {
+            onDropDiscarded,
+        })
+        await act(async () => {
+            await result.current.cancel()
+            await uploading
+        })
+        expect(onDropDiscarded).toHaveBeenCalledExactlyOnceWith("auth-drop-1")
+
+        await act(() => result.current.upload())
+        expect(result.current.progress?.phase).toBe("complete")
+        expect(onDropDiscarded).toHaveBeenCalledOnce()
+    })
+})
+
+describe("useDropUpload drop creation", () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        unlockVault()
+        mocks.activeOrganization.current = null
+        mocks.createEncryptionContext.mockResolvedValue({
+            keyString: "share-key",
+            dropIvString: "drop-iv",
+            key: {},
+            dropIv: new Uint8Array(12),
+        })
+        mocks.generateFileIv.mockReturnValue("file-iv")
+        mocks.base64UrlToArrayBuffer.mockReturnValue(new ArrayBuffer(12))
+        mocks.encryptFilename.mockResolvedValue("encrypted-name")
+        mocks.encryptChunk.mockResolvedValue(new ArrayBuffer(21))
+        mocks.extractStoredKeyMaterial.mockReturnValue("owner-key-material")
+        mocks.wrapDropKey.mockResolvedValue("wrapped-owner-key")
+        mocks.createDrop.mockReset().mockResolvedValue({ dropId: "auth-drop-1", expiresAt: null })
+        mocks.addFileToDrop.mockReset().mockResolvedValue({
+            fileId: "auth-file-1",
+            s3UploadId: "auth-multipart-1",
+            uploadUrls: { 1: "https://r2.example/auth-part-1" },
+        })
+        mocks.uploadChunk.mockReset().mockResolvedValue("etag-1")
+        mocks.finishDrop.mockResolvedValue(undefined)
+    })
+
+    afterEach(() => cleanup())
+
+    it("wraps the key again when the team key was rotated on another device", async () => {
+        mocks.activeOrganization.current = { id: "org-1" }
+        mocks.wrapDropKeyForOrg
+            .mockResolvedValueOnce({ wrappedKey: "wrapped-with-old-key", orgKeyGeneration: 1 })
+            .mockResolvedValueOnce({
+                wrappedKey: "wrapped-with-new-key",
+                orgKeyGeneration: 2,
+                orgKeyOrganizationId: "org-1",
+            })
+        mocks.createDrop.mockRejectedValueOnce(
+            Object.assign(new Error("Team encryption key changed"), { code: "ORG_KEY_GENERATION_MISMATCH" }),
+        )
+        const { result } = renderHook(() => useDropUpload({ guest: false }))
+
+        act(() => result.current.setFiles([new File(["hello"], "hello.txt")]))
+        await act(async () => {
+            await result.current.upload()
+        })
+
+        expect(result.current.progress?.phase).toBe("complete")
+        expect(mocks.createDrop).toHaveBeenCalledTimes(2)
+        expect(mocks.createDrop.mock.calls[1]![0]).toMatchObject({
+            wrappedKey: "wrapped-with-new-key",
+            orgKeyGeneration: 2,
+            orgKeyOrganizationId: "org-1",
+        })
+        expect(mocks.wrapDropKeyForOrg).toHaveBeenCalledWith("owner-key-material", "org-1")
+        expect(mocks.toastError).not.toHaveBeenCalled()
+    })
+
+    it("does not wrap the key again when the active team changed in another tab", async () => {
+        mocks.activeOrganization.current = { id: "org-1" }
+        mocks.wrapDropKeyForOrg.mockResolvedValue({ wrappedKey: "wrapped", orgKeyGeneration: 1 })
+        const message = "Your active team changed. Reload and try again."
+        mocks.createDrop.mockRejectedValueOnce(Object.assign(new Error(message), { code: "CONFLICT" }))
+        const { result } = renderHook(() => useDropUpload({ guest: false }))
+
+        act(() => result.current.setFiles([new File(["hello"], "hello.txt")]))
+        await act(async () => {
+            await result.current.upload()
+        })
+
+        expect(mocks.createDrop).toHaveBeenCalledTimes(1)
+        expect(mocks.toastError).toHaveBeenCalledWith(message)
+    })
+
+    it("declares a generic type for a file whose own type the server refuses", async () => {
+        const { result } = renderHook(() => useDropUpload({ guest: false }))
+
+        act(() => result.current.setFiles([new File(["<p>hi</p>"], "page.html", { type: "text/html" })]))
+        await act(async () => {
+            await result.current.upload()
+        })
+
+        expect(mocks.addFileToDrop.mock.calls[0]![1]).toMatchObject({ mimeType: "application/octet-stream" })
     })
 })

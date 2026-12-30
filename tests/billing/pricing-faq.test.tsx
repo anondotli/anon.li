@@ -18,6 +18,20 @@ describe("PricingFAQ", () => {
         expect(document.getElementById(button.getAttribute("aria-controls")!)?.hasAttribute("inert")).toBe(false)
     })
 
+    it("says what happens to drops and form responses when a plan ends", () => {
+        render(<PricingFAQ />)
+        fireEvent.change(screen.getByPlaceholderText("Search questions..."), { target: { value: "paid plan ends" } })
+
+        const answer = screen.getByText(/Drops above the free storage limit are not deleted/).textContent
+        expect(answer).toContain("without an expiry date expires 3 days after the plan ends")
+        expect(answer).toContain("kept for another 14 days")
+    })
+
+    it("names the search field", () => {
+        render(<PricingFAQ />)
+        expect(screen.getByRole("textbox", { name: "Search questions" })).toBeTruthy()
+    })
+
     it("keeps the item the user opened open after search re-numbers the list", () => {
         render(<PricingFAQ />)
         fireEvent.change(screen.getByPlaceholderText("Search questions..."), { target: { value: "refund" } })

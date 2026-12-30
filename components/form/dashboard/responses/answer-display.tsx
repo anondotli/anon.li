@@ -9,7 +9,7 @@ function ScaleBadge({ value, max, size = "sm" }: { value: number; max?: number; 
     return (
         <span className={cn("font-mono tabular-nums", size === "md" ? "text-base" : "text-xs")}>
             {value}
-            {max !== undefined ? <span className="text-muted-foreground/60"> / {max}</span> : null}
+            {max !== undefined ? <span className="text-muted-foreground"> / {max}</span> : null}
         </span>
     )
 }
@@ -52,7 +52,7 @@ function Chip({ children }: { children: React.ReactNode }) {
     )
 }
 
-const EMPTY = <span className="text-muted-foreground/50">—</span>
+const EMPTY = <span className="text-muted-foreground">—</span>
 
 /**
  * Compact, single-line answer rendering for the responses table. Chips and

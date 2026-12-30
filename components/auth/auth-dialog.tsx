@@ -9,39 +9,29 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 interface AuthDialogProps {
     open: boolean
     onOpenChange: (open: boolean) => void
-    title?: string
     description?: string
-    showTerms?: boolean
 }
 
-export function AuthDialog({
-    open,
-    onOpenChange,
-    title = "Sign in to anon.li",
-    description = "Enter your email to continue.",
-    showTerms = true,
-}: AuthDialogProps) {
+export function AuthDialog({ open, onOpenChange, description = "Enter your email to continue." }: AuthDialogProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
-                    <DialogTitle className="text-center">{title}</DialogTitle>
+                    <DialogTitle className="text-center">Sign in to anon.li</DialogTitle>
                     <DialogDescription className="text-center">{description}</DialogDescription>
                 </DialogHeader>
                 <LoginForm />
-                {showTerms && (
-                    <p className="mt-4 px-8 text-center text-sm text-muted-foreground">
-                        By clicking continue, you agree to our{" "}
-                        <Link href="/terms" className="underline underline-offset-4 hover:text-primary">
-                            Terms of Service
-                        </Link>{" "}
-                        and{" "}
-                        <Link href="/privacy" className="underline underline-offset-4 hover:text-primary">
-                            Privacy Policy
-                        </Link>
-                        .
-                    </p>
-                )}
+                <p className="mt-4 px-8 text-center text-sm text-muted-foreground">
+                    By clicking continue, you agree to our{" "}
+                    <Link href="/terms" className="underline underline-offset-4 hover:text-primary">
+                        Terms of Service
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/privacy" className="underline underline-offset-4 hover:text-primary">
+                        Privacy Policy
+                    </Link>
+                    .
+                </p>
             </DialogContent>
         </Dialog>
     )

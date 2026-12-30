@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import localFont from "next/font/local"
 
+import { SkipLink } from "@/components/shared/skip-link"
 import { ThemeProvider } from "@/components/shared/theme-provider"
 import { LazyToaster } from "@/components/ui/lazy-toaster"
 import { siteConfig } from "@/config/site"
@@ -107,8 +108,8 @@ export default function RootLayout({
             <head>
                 {/* Anti-FOUC theme bootstrap. Hash-pinned in CSP via lib/ui/theme-init.ts.
             Runs before paint so the correct theme class is applied without a
-            flash. next-themes' own injected script also runs (after hydration)
-            to wire up state changes. */}
+            flash. next-themes' own injected script also runs from the server HTML
+            (hash pinned in proxy.ts). */}
                 <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
             </head>
             <body
@@ -120,13 +121,7 @@ export default function RootLayout({
                     } as React.CSSProperties
                 }
             >
-                {/* Skip to content link for accessibility */}
-                <a
-                    href="#main-content"
-                    className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:outline-none"
-                >
-                    Skip to content
-                </a>
+                <SkipLink />
                 <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
                     {children}
                     <LazyToaster />

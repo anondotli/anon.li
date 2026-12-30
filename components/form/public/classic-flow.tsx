@@ -20,34 +20,23 @@ interface Props {
     footer: React.ReactNode
 }
 
-export function ClassicFlow({
-    schema,
-    answers,
-    onChange,
-    fieldErrors,
-    disabled,
-    title,
-    description,
-    footer,
-}: Props) {
+export function ClassicFlow({ schema, answers, onChange, fieldErrors, disabled, title, description, footer }: Props) {
     const visibleFields = useVisibleFormFields(schema, answers, onChange)
 
     const setAnswer = (id: string, value: unknown) => onChange({ ...answers, [id]: value })
 
     return (
         <div className="mx-auto flex w-full max-w-2xl flex-col px-1 py-20 sm:py-28">
-            <header className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-                <h1 className="font-serif font-medium leading-[1.05] tracking-tight text-4xl sm:text-6xl">
-                    {title}
-                </h1>
+            <header className="duration-700 animate-in fade-in slide-in-from-bottom-4">
+                <h1 className="font-serif text-4xl leading-[1.05] font-medium tracking-tight sm:text-6xl">{title}</h1>
                 {description ? (
-                    <p className="mt-6 max-w-xl whitespace-pre-wrap text-base text-muted-foreground sm:text-lg">
+                    <p className="mt-6 max-w-xl text-base whitespace-pre-wrap text-muted-foreground sm:text-lg">
                         {description}
                     </p>
                 ) : null}
                 {visibleFields.length > 0 ? (
                     <div className="mt-8 flex items-center gap-4">
-                        <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground/80">
+                        <span className="font-mono text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
                             {visibleFields.length} {visibleFields.length === 1 ? "question" : "questions"}
                         </span>
                         <span className="h-px flex-1 bg-border/50" />
@@ -55,7 +44,7 @@ export function ClassicFlow({
                 ) : null}
             </header>
 
-            <div className="mt-12 space-y-12 animate-in fade-in slide-in-from-bottom-6 duration-700 sm:space-y-14">
+            <div className="mt-12 space-y-12 duration-700 animate-in fade-in slide-in-from-bottom-6 sm:space-y-14">
                 {visibleFields.length === 0 ? (
                     <p className="py-8 text-center font-serif text-2xl text-muted-foreground">
                         This form has no questions yet.
@@ -94,20 +83,14 @@ function ClassicField({ field, index, value, onChange, error, disabled }: Classi
     const errorId = error ? `${field.id}-error` : null
     const describedBy = [helpId, errorId].filter(Boolean).join(" ") || undefined
     return (
-        <div
-            data-field-id={field.id}
-            className={cn(
-                "scroll-mt-24 transition-colors",
-                error && "animate-in fade-in",
-            )}
-        >
+        <div data-field-id={field.id} className={cn("scroll-mt-24 transition-colors", error && "animate-in fade-in")}>
             <div className="flex items-baseline gap-3">
-                <span className="select-none font-mono text-[11px] tabular-nums tracking-wider text-muted-foreground/60">
+                <span className="font-mono text-[11px] tracking-wider text-muted-foreground tabular-nums select-none">
                     {String(index).padStart(2, "0")}
                 </span>
                 <label
                     htmlFor={field.id}
-                    className="font-serif text-xl font-medium leading-snug tracking-tight sm:text-2xl"
+                    className="font-serif text-xl leading-snug font-medium tracking-tight sm:text-2xl"
                 >
                     {field.label}
                     {field.required ? (
@@ -118,11 +101,11 @@ function ClassicField({ field, index, value, onChange, error, disabled }: Classi
                 </label>
             </div>
             {field.helpText ? (
-                <p id={helpId ?? undefined} className="ml-7 mt-2 text-sm leading-relaxed text-muted-foreground">
+                <p id={helpId ?? undefined} className="mt-2 ml-7 text-sm leading-relaxed text-muted-foreground">
                     {field.helpText}
                 </p>
             ) : null}
-            <div className="ml-7 mt-4">
+            <div className="mt-4 ml-7">
                 <FieldInput
                     field={field}
                     value={value}

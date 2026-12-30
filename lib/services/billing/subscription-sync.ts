@@ -5,13 +5,14 @@ import Stripe from "stripe"
 
 import { stripe } from "@/lib/billing/stripe"
 import { getPlanFromPriceId } from "@/lib/billing/stripe-prices"
-import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
-import { DAY_MS, SUBSCRIPTION_GRACE_PERIOD_DAYS } from "@/lib/constants"
+import { ENTITLING_SUBSCRIPTION_STATUSES, isEntitlingStatus } from "@/lib/billing/subscription-entitlement"
+import { DAY_MS } from "@/lib/constants"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { audit } from "@/lib/services/audit"
+import { recordRetentionCut } from "@/lib/services/form/retention-notice"
 
-import { recentDunningWhere } from "./dunning"
+import { formRetentionDeadline, recentDunningWhere } from "./dunning"
 import { LOST_STRIPE_STATUSES, handleLostSubscription, handleRecoveredSubscription } from "./subscription-loss"
 
 const logger = createLogger("SubscriptionSync")
@@ -52,10 +53,6 @@ export function mapStripeStatus(stripeStatus: Stripe.Subscription.Status): strin
     }
 }
 
-function isEntitlingStatus(status: string): boolean {
-    return status === "active" || status === "trialing"
-}
-
 /**
  * Stripe moved the billing period onto subscription items (API 2025-03-31.basil).
  * Read the item period, falling back to the legacy top-level field that older
@@ -79,6 +76,11 @@ function getSubscriptionPeriod(subscription: Stripe.Subscription): { start: Date
  * Keep destructive Form retention state aligned with every canonical Stripe
  * synchronization path, including missed-webhook reconciliation. Loss only
  * establishes a deadline when the organization has no other active plan.
+ *
+ * `past_due` establishes none: Stripe may still collect the payment, and the
+ * deadline is what lets cleanup delete the team's responses. The terminal
+ * Stripe states stored as past_due (unpaid, paused) get theirs from
+ * handleOrgSubscriptionLoss.
  */
 async function syncOrganizationFormRetentionGrace(
     organizationId: string,
@@ -93,6 +95,7 @@ async function syncOrganizationFormRetentionGrace(
         })
         return
     }
+    if (status === "past_due") return
 
     await prisma.organization.updateMany({
         where: {
@@ -105,13 +108,16 @@ async function syncOrganizationFormRetentionGrace(
                 },
             },
         },
-        data: {
-            formRetentionGraceUntil: new Date(Date.now() + SUBSCRIPTION_GRACE_PERIOD_DAYS * DAY_MS),
-        },
+        data: { formRetentionGraceUntil: formRetentionDeadline() },
     })
 }
 
-async function syncPersonalFormRetentionGrace(userId: string, status: string, product: string): Promise<void> {
+async function syncPersonalFormRetentionGrace(
+    userId: string,
+    status: string,
+    product: string,
+    lossNotifiedAt: Date | null | undefined,
+): Promise<void> {
     if (!grantsForm(product)) return
     if (isEntitlingStatus(status)) {
         await prisma.user.updateMany({
@@ -120,6 +126,9 @@ async function syncPersonalFormRetentionGrace(userId: string, status: string, pr
         })
         return
     }
+    // This loss already ran its course. An unpaid subscription is synced again
+    // and again, and each time would start another grace period and notice.
+    if (lossNotifiedAt) return
 
     await prisma.user.updateMany({
         where: {
@@ -172,7 +181,7 @@ export async function upsertStripeSubscription(
     // could shrink a multi-seat org to 1 seat).
     const existing = await prisma.subscription.findUnique({
         where: { providerSubscriptionId: subscription.id },
-        select: { seats: true, organizationId: true },
+        select: { seats: true, organizationId: true, product: true, tier: true, lossNotifiedAt: true },
     })
     const organizationId = existing ? existing.organizationId : subscription.metadata?.organizationId || null
 
@@ -197,6 +206,8 @@ export async function upsertStripeSubscription(
     const priorSeats = organizationId ? (existing?.seats ?? null) : null
 
     const status = mapStripeStatus(subscription.status)
+    // Before the write: a retried event no longer sees the previous plan.
+    if (existing) await recordRetentionCut(prisma, { userId, organizationId }, existing, plan)
     await prisma.subscription.upsert({
         where: { providerSubscriptionId: subscription.id },
         create: {
@@ -234,7 +245,7 @@ export async function upsertStripeSubscription(
     if (organizationId) {
         await syncOrganizationFormRetentionGrace(organizationId, status, plan.product)
     } else if (userId) {
-        await syncPersonalFormRetentionGrace(userId, status, plan.product)
+        await syncPersonalFormRetentionGrace(userId, status, plan.product, existing?.lossNotifiedAt)
     }
 
     // Audit real seat changes on an org subscription (fire-and-forget).
@@ -260,12 +271,12 @@ export async function upsertStripeSubscription(
  * Revocation must not depend on price configuration, otherwise deletion events
  * for old plans 500 until Stripe gives up retrying. Re-syncs the Form retention
  * grace from the row's stored product, mirroring the resource_missing handling
- * in syncSubscriptionFromStripe.
+ * in reconcileStaleStripeSubscriptions.
  */
 export async function markSubscriptionCanceledLocally(providerSubscriptionId: string): Promise<void> {
     const row = await prisma.subscription.findUnique({
         where: { providerSubscriptionId },
-        select: { organizationId: true, userId: true, product: true },
+        select: { organizationId: true, userId: true, product: true, lossNotifiedAt: true },
     })
     if (!row) return
 
@@ -278,7 +289,7 @@ export async function markSubscriptionCanceledLocally(providerSubscriptionId: st
     if (row.organizationId) {
         await syncOrganizationFormRetentionGrace(row.organizationId, "canceled", row.product)
     } else if (row.userId) {
-        await syncPersonalFormRetentionGrace(row.userId, "canceled", row.product)
+        await syncPersonalFormRetentionGrace(row.userId, "canceled", row.product, row.lossNotifiedAt)
     }
 }
 
@@ -320,97 +331,6 @@ async function applySyncedTransition(
         })
         return false
     }
-}
-
-/**
- * Sync subscription state from Stripe to database.
- * Use this when webhooks may have been missed or for on-demand verification.
- */
-export async function syncSubscriptionFromStripe(userId: string): Promise<{
-    synced: boolean
-    error?: string
-}> {
-    const SYNC_LIMIT = 50
-    const subscriptions = await prisma.subscription.findMany({
-        where: {
-            userId,
-            organizationId: null,
-            provider: "stripe",
-            providerSubscriptionId: { not: null },
-        },
-        select: {
-            providerSubscriptionId: true,
-            organizationId: true,
-            product: true,
-            status: true,
-            lossNotifiedAt: true,
-        },
-        orderBy: { createdAt: "desc" },
-        take: SYNC_LIMIT,
-    })
-
-    if (subscriptions.length === 0) {
-        return { synced: true }
-    }
-
-    if (subscriptions.length === SYNC_LIMIT) {
-        logger.warn("syncSubscriptionFromStripe hit row cap — older subscriptions skipped", {
-            userId,
-            limit: SYNC_LIMIT,
-        })
-    }
-
-    let synced = 0
-    let lastError: string | undefined
-
-    for (const sub of subscriptions) {
-        if (!sub.providerSubscriptionId) continue
-
-        try {
-            const subscription = await stripe.subscriptions.retrieve(sub.providerSubscriptionId)
-            const upserted = await upsertStripeSubscription(userId, subscription)
-            if (!upserted) {
-                lastError = `Stripe subscription ${subscription.id} has an unconfigured price`
-                continue
-            }
-            await applySyncedTransition(sub.providerSubscriptionId, sub, subscription.status, {
-                organizationId: sub.organizationId,
-                userId,
-            })
-            synced++
-        } catch (error) {
-            logger.error("Failed to sync subscription from Stripe", error, {
-                subscriptionId: sub.providerSubscriptionId,
-            })
-
-            // If subscription doesn't exist in Stripe, mark canonical row as canceled.
-            if (error instanceof Stripe.errors.StripeInvalidRequestError && error.code === "resource_missing") {
-                await prisma.subscription.updateMany({
-                    where: { providerSubscriptionId: sub.providerSubscriptionId },
-                    data: { status: "canceled", cancelAtPeriodEnd: false },
-                })
-                if (sub.organizationId) {
-                    await syncOrganizationFormRetentionGrace(sub.organizationId, "canceled", sub.product)
-                } else {
-                    await syncPersonalFormRetentionGrace(userId, "canceled", sub.product)
-                }
-                await applySyncedTransition(sub.providerSubscriptionId, sub, "missing", {
-                    organizationId: sub.organizationId,
-                    userId,
-                })
-                synced++
-                continue
-            }
-
-            lastError = error instanceof Error ? error.message : "Unknown error"
-        }
-    }
-
-    if (synced === 0 && lastError) {
-        return { synced: false, error: lastError }
-    }
-
-    return { synced: true }
 }
 
 /**
@@ -502,7 +422,7 @@ export async function reconcileStaleStripeSubscriptions(limit = 100): Promise<{
             if (row.organizationId) {
                 await syncOrganizationFormRetentionGrace(row.organizationId, status, row.product)
             } else if (row.userId) {
-                await syncPersonalFormRetentionGrace(row.userId, status, row.product)
+                await syncPersonalFormRetentionGrace(row.userId, status, row.product, row.lossNotifiedAt)
             }
 
             // A missed payment_failed/deleted webhook: apply its loss effects.
@@ -525,7 +445,7 @@ export async function reconcileStaleStripeSubscriptions(limit = 100): Promise<{
                 if (row.organizationId) {
                     await syncOrganizationFormRetentionGrace(row.organizationId, "canceled", row.product)
                 } else if (row.userId) {
-                    await syncPersonalFormRetentionGrace(row.userId, "canceled", row.product)
+                    await syncPersonalFormRetentionGrace(row.userId, "canceled", row.product, row.lossNotifiedAt)
                 }
                 if (!(await applySyncedTransition(subId, row, "missing", row))) {
                     errors++

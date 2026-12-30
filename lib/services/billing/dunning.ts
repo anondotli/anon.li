@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client"
 
-import { DAY_MS } from "@/lib/constants"
+import { DAY_MS, DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
 
 /**
  * A personal Stripe subscription still in dunning: locally `past_due` (Stripe
@@ -49,4 +49,16 @@ export function recentDunningWhere(now = Date.now()) {
         lossNotifiedAt: null,
         updatedAt: { gt: new Date(now - MAX_DUNNING_DAYS * DAY_MS) },
     } satisfies Prisma.SubscriptionWhereInput
+}
+
+/**
+ * How long Form responses beyond Free retention are kept after a paid plan has
+ * ended for good. As long as the rest of the downgrade, so "we delete your
+ * data" has one date for the customer.
+ */
+const FORM_RETENTION_GRACE_MS = (DOWNGRADE_SCHEDULING_DELAY_DAYS + DOWNGRADE_DELETION_DELAY_DAYS) * DAY_MS
+
+/** The date Free retention starts to apply to a plan that ends now. */
+export function formRetentionDeadline(now = Date.now()): Date {
+    return new Date(now + FORM_RETENTION_GRACE_MS)
 }

@@ -15,62 +15,29 @@ interface WrappedDropKeyRecord {
     orgKeyGeneration?: number | null
 }
 
-const DROP_KEYS_CACHE_TTL_MS = 5 * 60 * 1000
-
-let wrappedDropKeysCache: {
-    records: WrappedDropKeyRecord[]
-    expiresAt: number
-} | null = null
 let wrappedDropKeysInflight: Promise<WrappedDropKeyRecord[]> | null = null
 
-function cacheWrappedDropKeys(records: WrappedDropKeyRecord[]) {
-    wrappedDropKeysCache = {
-        records,
-        expiresAt: Date.now() + DROP_KEYS_CACHE_TTL_MS,
-    }
+async function loadWrappedDropKeys(): Promise<WrappedDropKeyRecord[]> {
+    const records = await readVaultApiData(
+        "/api/vault/drop-keys",
+        undefined,
+        parseVaultData(WrappedDropKeyRecordSchema.array()),
+    )
+    // A newer org key generation here means the team key was rotated
+    // elsewhere: drop any stale cached org key handle.
+    for (const record of records) observeOrgKeyGeneration(record.organizationId, record.orgKeyGeneration)
+    return records
 }
 
-function getCachedWrappedDropKeys(): WrappedDropKeyRecord[] | null {
-    if (!wrappedDropKeysCache) return null
-    if (Date.now() > wrappedDropKeysCache.expiresAt) {
-        wrappedDropKeysCache = null
-        return null
-    }
-    return wrappedDropKeysCache.records
-}
-
-export async function fetchWrappedDropKeys(): Promise<WrappedDropKeyRecord[]> {
-    const cached = getCachedWrappedDropKeys()
-    if (cached) {
-        return cached
-    }
-
-    if (wrappedDropKeysInflight) {
-        return wrappedDropKeysInflight
-    }
-
-    try {
-        wrappedDropKeysInflight = readVaultApiData(
-            "/api/vault/drop-keys",
-            undefined,
-            parseVaultData(WrappedDropKeyRecordSchema.array()),
-        )
-        const records = await wrappedDropKeysInflight
-        // A newer org key generation here means the team key was rotated
-        // elsewhere: drop any stale cached org key handle.
-        for (const record of records) observeOrgKeyGeneration(record.organizationId, record.orgKeyGeneration)
-        cacheWrappedDropKeys(records)
-        return records
-    } catch {
-        return getCachedWrappedDropKeys() ?? []
-    } finally {
+/**
+ * Every Drop key the user may read. Concurrent calls share one request, but the
+ * list is never kept: uploads, teammates and team key rotations all change it,
+ * and a Drop missing from a stale list looks like lost data. Rejects when the
+ * request fails, so callers can tell an error from a missing key.
+ */
+export function fetchWrappedDropKeys(): Promise<WrappedDropKeyRecord[]> {
+    wrappedDropKeysInflight ??= loadWrappedDropKeys().finally(() => {
         wrappedDropKeysInflight = null
-    }
-}
-
-export function upsertCachedWrappedDropKey(record: WrappedDropKeyRecord) {
-    const current = getCachedWrappedDropKeys() ?? []
-    const next = current.filter((entry) => entry.dropId !== record.dropId)
-    next.unshift(record)
-    cacheWrappedDropKeys(next)
+    })
+    return wrappedDropKeysInflight
 }

@@ -14,7 +14,6 @@ vi.mock("@/lib/prisma", () => {
     const mock = {
         organization: { findUnique: vi.fn(), update: vi.fn(), delete: vi.fn() },
         drop: { findMany: vi.fn(), findUnique: vi.fn(), delete: vi.fn(), deleteMany: vi.fn() },
-        orphanedFile: { createMany: vi.fn() },
         member: { findUnique: vi.fn(), count: vi.fn(), delete: vi.fn(), update: vi.fn() },
         organizationMemberKey: { deleteMany: vi.fn() },
         apiKey: { deleteMany: vi.fn() },
@@ -25,12 +24,19 @@ vi.mock("@/lib/prisma", () => {
         oauthRefreshToken: { updateMany: vi.fn() },
         oauthAccessToken: { deleteMany: vi.fn() },
         oauthConsent: { deleteMany: vi.fn() },
-        form: { findUnique: vi.fn(), delete: vi.fn() },
+        form: { findUnique: vi.fn(), update: vi.fn(), delete: vi.fn() },
+        formSubmission: { findMany: vi.fn() },
         subscription: { findMany: vi.fn(), update: vi.fn() },
         recipient: { findUnique: vi.fn(), delete: vi.fn() },
-        alias: { count: vi.fn() },
+        alias: {
+            count: vi.fn(),
+            findUnique: vi.fn(),
+            findMany: vi.fn().mockResolvedValue([]),
+            delete: vi.fn(),
+        },
         domain: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
         $queryRaw: vi.fn(),
+        $executeRaw: vi.fn(),
         $transaction: vi.fn((arg: unknown) =>
             Array.isArray(arg) ? Promise.all(arg) : (arg as (tx: unknown) => unknown)(mock),
         ),
@@ -54,7 +60,6 @@ type Model = Record<MethodName, Mock>
 const db = prisma as unknown as {
     organization: Model
     drop: Model
-    orphanedFile: Model
     member: Model
     organizationMemberKey: Model
     apiKey: Model
@@ -66,11 +71,13 @@ const db = prisma as unknown as {
     oauthAccessToken: Model
     oauthConsent: Model
     form: Model
+    formSubmission: Model
     subscription: Model
     recipient: Model
     alias: Model
     domain: Model
     $queryRaw: Mock
+    $executeRaw: Mock
     $transaction: Mock
 }
 
@@ -100,7 +107,7 @@ describe("AdminService — organization management", () => {
         })
     })
 
-    it("enqueues orphaned-file cleanup for org-owned drops before deleting the org", async () => {
+    it("claims the files of org-owned drops before deleting the org", async () => {
         db.organization.findUnique.mockResolvedValue({ id: "org_1" })
         db.drop.findMany.mockResolvedValue([{ id: "drop_1" }, { id: "drop_2" }])
         ;(deleteDropFilesAndReleaseQuota as Mock)
@@ -120,14 +127,30 @@ describe("AdminService — organization management", () => {
 
         const result = await AdminService.deleteOrganization("org_1")
 
-        expect(db.orphanedFile.createMany).toHaveBeenCalledWith({
-            data: [{ storageKey: "k1" }, { storageKey: "k2" }, { storageKey: "k3" }],
-        })
         expect(db.organization.delete).toHaveBeenCalledWith({ where: { id: "org_1" } })
         expect(deleteDropFilesAndReleaseQuota).toHaveBeenCalledTimes(2)
         expect(deleteDropFilesAndReleaseQuota).toHaveBeenNthCalledWith(1, "drop_1")
         expect(deleteDropFilesAndReleaseQuota).toHaveBeenNthCalledWith(2, "drop_2")
+        expect((deleteDropFilesAndReleaseQuota as Mock).mock.invocationCallOrder[1]!).toBeLessThan(
+            db.organization.delete!.mock.invocationCallOrder[0]!,
+        )
         expect(result).toEqual({ success: true, orphanedFiles: 3 })
+    })
+
+    it("keeps the org when claiming the files of a later drop fails", async () => {
+        db.organization.findUnique.mockResolvedValue({ id: "org_1" })
+        db.drop.findMany.mockResolvedValue([{ id: "drop_1" }, { id: "drop_2" }])
+        ;(deleteDropFilesAndReleaseQuota as Mock)
+            .mockResolvedValueOnce({
+                files: [{ storageKey: "k1", s3UploadId: null, size: BigInt(1) }],
+                deletedFiles: 1,
+                releasedBytes: BigInt(1),
+            })
+            .mockRejectedValueOnce(new Error("connection lost"))
+
+        await expect(AdminService.deleteOrganization("org_1")).rejects.toThrow("connection lost")
+
+        expect(db.organization.delete).not.toHaveBeenCalled()
     })
 
     it("cancels the org's Stripe subscriptions before deleting anything", async () => {
@@ -155,6 +178,24 @@ describe("AdminService — organization management", () => {
         expect(stripeMocks.cancel.mock.invocationCallOrder[0]).toBeLessThan(
             db.organization.delete.mock.invocationCallOrder[0]!,
         )
+    })
+
+    it("reserves the team's addresses before the aliases cascade with the org", async () => {
+        db.organization.findUnique.mockResolvedValue({ id: "org_1" })
+        db.drop.findMany.mockResolvedValue([])
+        db.subscription.findMany.mockResolvedValue([])
+        db.alias.findMany.mockResolvedValueOnce([
+            { email: "team@anon.li", userId: "user_1", organizationId: "org_1", takenDownAt: null },
+        ])
+
+        await AdminService.deleteOrganization("org_1")
+
+        expect(db.$executeRaw).toHaveBeenCalledWith(expect.anything(), [expect.any(String)], [null], ["org_1"])
+        expect(db.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+            db.organization.delete.mock.invocationCallOrder[0]!,
+        )
+        // A large team does not fit into Prisma's default of 5 seconds.
+        expect(db.$transaction).toHaveBeenLastCalledWith(expect.any(Function), { timeout: 120_000, maxWait: 10_000 })
     })
 
     it("does not delete the org when the Stripe cancellation can't be confirmed", async () => {
@@ -245,6 +286,8 @@ describe("AdminService — user editing", () => {
         const call = db.$queryRaw.mock.calls[0]!
         expect(call).toContain(3)
         expect(call).toContain(true)
+        // The ban reason names the configured limit, not a fixed number.
+        expect((call[0] as string[]).join("?")).toContain("'Automatic ban: ' || ?::text || ' ToS violations reached'")
         expect(result).toEqual({ success: true, banned: true })
     })
 
@@ -406,11 +449,12 @@ describe("AdminService — form parity", () => {
         await expect(AdminService.toggleFormActive("form_1", true)).rejects.toBeInstanceOf(ValidationError)
     })
 
-    it("hard-deletes attached drops before deleting the form", async () => {
-        db.form.findUnique.mockResolvedValue({
-            id: "form_1",
-            submissions: [{ attachedDropId: "drop_1" }, { attachedDropId: null }],
-        })
+    it("closes the form, then hard-deletes attached drops, then deletes the form", async () => {
+        db.form.findUnique.mockResolvedValue({ id: "form_1", submissions: [] })
+        // Read only after the form is closed, so late submissions are included.
+        db.formSubmission.findMany.mockImplementation(async () =>
+            db.form.update.mock.calls.length > 0 ? [{ attachedDropId: "drop_1" }, { attachedDropId: null }] : [],
+        )
         // hardDeleteDrop loads the attached drop
         db.drop.findUnique.mockResolvedValue({
             id: "drop_1",
@@ -423,10 +467,29 @@ describe("AdminService — form parity", () => {
 
         const result = await AdminService.hardDeleteForm("form_1")
 
+        expect(db.form.update).toHaveBeenCalledWith({
+            where: { id: "form_1" },
+            data: { deletedAt: expect.any(Date) },
+        })
         expect(deleteDropFilesAndReleaseQuota).toHaveBeenCalledWith("drop_1")
         expect(db.drop.deleteMany).toHaveBeenCalledWith({ where: { id: "drop_1" } })
         expect(db.user.update).not.toHaveBeenCalled()
         expect(db.form.delete).toHaveBeenCalledWith({ where: { id: "form_1" } })
         expect(result).toEqual({ success: true, attachedDropsDeleted: 1 })
+    })
+})
+
+describe("AdminService — alias deletion", () => {
+    it("reserves the address for nobody when the alias was taken down for abuse", async () => {
+        vi.clearAllMocks()
+        db.alias.findUnique.mockResolvedValue({ id: "alias_1" })
+        db.alias.findMany.mockResolvedValueOnce([
+            { email: "phish@anon.li", userId: "user_1", organizationId: null, takenDownAt: new Date() },
+        ])
+
+        await AdminService.deleteAlias("alias_1")
+
+        expect(db.$executeRaw).toHaveBeenCalledWith(expect.anything(), [expect.any(String)], [null], [null])
+        expect(db.alias.delete).toHaveBeenCalledWith({ where: { id: "alias_1" } })
     })
 })

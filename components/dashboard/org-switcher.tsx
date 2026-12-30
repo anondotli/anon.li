@@ -65,6 +65,8 @@ export function OrgSwitcher() {
                 return
             }
             router.refresh()
+        } catch {
+            toast.error("Couldn't reach the server. Please try again.")
         } finally {
             setBusy(false)
         }
@@ -87,7 +89,9 @@ export function OrgSwitcher() {
                 toast.error(error?.message || "Failed to create team")
                 return
             }
-            await authClient.organization.setActive({ organizationId: data.id })
+            // Creating already made the team active on the server; this updates
+            // the client. Reporting a failure here would invite a duplicate team.
+            await authClient.organization.setActive({ organizationId: data.id }).catch(() => undefined)
 
             // Seed the team's shared encryption key so the team can share
             // end-to-end-encrypted Drops/Forms. Requires an unlocked vault (the
@@ -98,7 +102,7 @@ export function OrgSwitcher() {
                 try {
                     await seedOrgVaultKey(data.id)
                 } catch {
-                    toast.warning("Team created. Unlock your vault on the team page to enable encrypted sharing.")
+                    toast.warning("The team's encryption key couldn't be set up. Open the team page to try again.")
                 }
             } else {
                 toast.warning("Team created. Unlock your vault on the team page to enable encrypted sharing.")
@@ -109,6 +113,8 @@ export function OrgSwitcher() {
             setName("")
             router.push("/dashboard/team")
             router.refresh()
+        } catch {
+            toast.error("Couldn't reach the server. Please try again.")
         } finally {
             setBusy(false)
         }

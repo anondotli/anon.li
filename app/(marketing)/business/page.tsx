@@ -38,7 +38,7 @@ const DESCRIPTION =
 const URL = "https://anon.li/business"
 
 export const metadata: Metadata = {
-    title: TITLE,
+    title: "Business: private email, files and forms for teams",
     description: DESCRIPTION,
     openGraph: buildOpenGraph({ title: TITLE, description: DESCRIPTION, url: URL }),
     alternates: { canonical: URL },

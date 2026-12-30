@@ -11,14 +11,21 @@ import type { Prisma } from "@prisma/client"
 
 import { PLAN_ENTITLEMENTS } from "@/config/plans"
 import { orgScope, personalScope, type OwnerScope } from "@/lib/auth/ownership"
-import { DAY_MS, DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
+import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
+import { DAY_MS } from "@/lib/constants"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
-import { isDunningSubscription, isWithinDunningWindow } from "@/lib/services/billing/dunning"
+import {
+    formRetentionDeadline,
+    isDunningSubscription,
+    isWithinDunningWindow,
+    recentDunningWhere,
+} from "@/lib/services/billing/dunning"
 import { DropService } from "@/lib/services/drop/service"
 
 import { markAttachmentDropForReaping } from "./attachment-drop"
 import { getFormOwnerEntitlements } from "./entitlements"
+import { checkRetentionNotice } from "./retention-notice"
 
 const logger = createLogger("FormCleanupService")
 const BATCH_SIZE = 200
@@ -75,13 +82,85 @@ function dunningRetentionDays(
     return best
 }
 
+/**
+ * What decides whether a team's plan has really ended: its retention deadline,
+ * and any subscription whose outcome is still open. Open means Stripe is
+ * retrying the payment, or the paid period has passed without the row being
+ * reconciled yet.
+ */
+function teamPlanStateSelect() {
+    return {
+        formRetentionGraceUntil: true,
+        subscriptions: {
+            where: {
+                OR: [
+                    recentDunningWhere(),
+                    {
+                        status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] },
+                        currentPeriodEnd: { lte: new Date(Date.now() - DAY_MS) },
+                    },
+                ],
+            },
+            select: { id: true },
+            take: 1,
+        },
+    } satisfies Prisma.OrganizationSelect
+}
+
+type TeamPlanState = { formRetentionGraceUntil: Date | null; subscriptions?: { id: string }[] }
+
+/** Whether a team may still get its plan back, or is inside the grace after losing it. */
+function teamPlanMayReturn(team: TeamPlanState | null, now: number): boolean {
+    if (!team) return false
+    return (team.subscriptions?.length ?? 0) > 0 || (team.formRetentionGraceUntil?.getTime() ?? 0) > now
+}
+
+/**
+ * Whether the owner's plan is still open: a team's plan may return, or a
+ * personal one ran out and the billing job, which runs alongside this one, has
+ * not handled it yet. Destructive cleanup must never win that race.
+ */
+function isPlanUnsettled(
+    form: {
+        organizationId: string | null
+        organization: TeamPlanState | null
+        user: {
+            downgradedAt: Date | null
+            referralPlusUntil: Date | null
+            referralPlusLapseHandledAt: Date | null
+            memberships?: { organization: TeamPlanState }[]
+            subscriptions?: { status: string; currentPeriodEnd: Date | null }[]
+        } | null
+    },
+    now: number,
+): boolean {
+    if (teamPlanMayReturn(form.organization, now)) return true
+    const { user } = form
+    if (form.organizationId || !user) return false
+    if (user.memberships?.some((membership) => teamPlanMayReturn(membership.organization, now))) return true
+    if (
+        !user.downgradedAt &&
+        user.subscriptions?.some(
+            (subscription) =>
+                (subscription.status === "active" || subscription.status === "trialing") &&
+                subscription.currentPeriodEnd &&
+                subscription.currentPeriodEnd.getTime() + DAY_MS <= now,
+        )
+    ) {
+        return true
+    }
+    return Boolean(
+        user.referralPlusUntil && user.referralPlusUntil.getTime() <= now && !user.referralPlusLapseHandledAt,
+    )
+}
+
 export class FormCleanupService {
     /**
      * Quota enforcement only needs the current UTC calendar month. Keep a
      * conservative 90-day audit window, then erase owner identifiers so the
      * content-free ledger does not grow or retain deleted-account IDs forever.
      */
-    static async cleanupOldUsageEvents(dryRun = false): Promise<{
+    static async cleanupOldUsageEvents(): Promise<{
         found: number
         deleted: number
         errors: string[]
@@ -90,7 +169,7 @@ export class FormCleanupService {
         const found = await prisma.formUsageEvent.count({
             where: { createdAt: { lt: cutoff } },
         })
-        if (dryRun || found === 0) return { found, deleted: 0, errors: [] }
+        if (found === 0) return { found, deleted: 0, errors: [] }
 
         const deleted = await prisma.formUsageEvent.deleteMany({
             where: { createdAt: { lt: cutoff } },
@@ -102,7 +181,7 @@ export class FormCleanupService {
      * Purge submissions older than the owning user's plan retention window.
      * Attached drops are deleted via DropService (which reclaims storage quota).
      */
-    static async cleanupExpiredSubmissions(dryRun = false): Promise<{
+    static async cleanupExpiredSubmissions(): Promise<{
         found: number
         deleted: number
         errors: string[]
@@ -122,8 +201,12 @@ export class FormCleanupService {
 
         const candidateCutoff = new Date(Date.now() - minRetentionDays * DAY_MS)
         let lastSeen: { createdAt: Date; id: string } | null = null
+        // Kept for the whole run: later batches hold newer responses, which no
+        // longer show that a longer plan had kept the older ones.
+        const heldOwners = new Set<string>()
 
         while (true) {
+            const now = Date.now()
             const where: Prisma.FormSubmissionWhereInput = lastSeen
                 ? {
                       AND: [
@@ -155,10 +238,6 @@ export class FormCleanupService {
             if (latestCandidate) {
                 lastSeen = { createdAt: latestCandidate.createdAt, id: latestCandidate.id }
             }
-            if (dryRun) {
-                if (candidates.length < BATCH_SIZE) break
-                continue
-            }
 
             const formIds = Array.from(new Set(candidates.map((c) => c.formId)))
             const forms = await prisma.form.findMany({
@@ -169,7 +248,12 @@ export class FormCleanupService {
                     organizationId: true,
                     user: {
                         select: {
+                            email: true,
                             downgradedAt: true,
+                            referralPlusUntil: true,
+                            referralPlusLapseHandledAt: true,
+                            // Members inherit their teams' plans on personal forms.
+                            memberships: { select: { organization: { select: teamPlanStateSelect() } } },
                             subscriptions: {
                                 where: {
                                     organizationId: null,
@@ -187,7 +271,7 @@ export class FormCleanupService {
                             },
                         },
                     },
-                    organization: { select: { formRetentionGraceUntil: true } },
+                    organization: { select: teamPlanStateSelect() },
                 },
             })
             const formById = new Map(forms.map((form) => [form.id, form]))
@@ -212,9 +296,13 @@ export class FormCleanupService {
             const retentionByOwner = new Map<string, number>()
             for (const form of forms) {
                 const key = ownerKeyOf(form)
-                if (retentionByOwner.has(key)) continue
+                if (retentionByOwner.has(key) || heldOwners.has(key)) continue
                 if (!form.organizationId && !form.userId) {
                     logger.warn("Skipping retention cleanup for ownerless form", { formId: form.id })
+                    continue
+                }
+                if (isPlanUnsettled(form, now)) {
+                    heldOwners.add(key)
                     continue
                 }
                 try {
@@ -231,8 +319,33 @@ export class FormCleanupService {
                     // Personal owners in dunning keep their paid retention; an
                     // org form never inherits its creator's personal billing.
                     const dunningDays = form.organizationId ? null : dunningRetentionDays(form.user)
-                    retentionByOwner.set(key, Math.max(limits.retentionDays, dunningDays ?? 0))
+                    const retentionDays = Math.max(limits.retentionDays, dunningDays ?? 0)
+                    const oldest = candidates.find((c) => {
+                        const owner = ownerByFormId.get(c.formId)
+                        return owner && ownerKeyOf(owner) === key
+                    })
+                    if (!oldest) continue
+                    const mayDelete = await checkRetentionNotice({
+                        owner: { userId: form.userId, organizationId: form.organizationId },
+                        email: form.user?.email ?? null,
+                        retentionDays,
+                        oldestResponseAt: oldest.createdAt,
+                        planEndings: form.organizationId
+                            ? []
+                            : [
+                                  // Set from the first failed payment, before the plan has ended.
+                                  dunningDays === null ? form.user?.downgradedAt : null,
+                                  // Changes nothing for someone another plan still covers.
+                                  retentionDays === PLAN_ENTITLEMENTS.form.free.retentionDays
+                                      ? form.user?.referralPlusLapseHandledAt
+                                      : null,
+                              ],
+                        now,
+                    })
+                    if (mayDelete) retentionByOwner.set(key, retentionDays)
+                    else heldOwners.add(key)
                 } catch (e) {
+                    heldOwners.add(key)
                     logger.warn("Failed to resolve retention for form owner", { ownerKey: key, error: e })
                 }
             }
@@ -243,34 +356,11 @@ export class FormCleanupService {
                 }),
             )
 
-            const now = Date.now()
             const expired = candidates.filter((c) => {
                 const form = formById.get(c.formId)
                 if (!form) return false
-                if (
-                    form?.organization?.formRetentionGraceUntil &&
-                    form.organization.formRetentionGraceUntil.getTime() > now
-                ) {
-                    return false
-                }
-                if (
-                    !form.organizationId &&
-                    !form.user?.downgradedAt &&
-                    form.user?.subscriptions?.some(
-                        (subscription) =>
-                            (subscription.status === "active" || subscription.status === "trialing") &&
-                            subscription.currentPeriodEnd &&
-                            subscription.currentPeriodEnd.getTime() + DAY_MS <= now,
-                    )
-                ) {
-                    // A stale active-status row means billing reconciliation has
-                    // not yet established downgradedAt. Never let destructive
-                    // cleanup win that race.
-                    return false
-                }
                 if (!form.organizationId && form.user?.downgradedAt) {
-                    const graceMs = (DOWNGRADE_SCHEDULING_DELAY_DAYS + DOWNGRADE_DELETION_DELAY_DAYS) * DAY_MS
-                    if (form.user.downgradedAt.getTime() + graceMs > now) return false
+                    if (formRetentionDeadline(form.user.downgradedAt.getTime()).getTime() > now) return false
                 }
                 const retention = retentionByFormId.get(c.formId)
                 if (retention === undefined) return false
@@ -336,11 +426,12 @@ export class FormCleanupService {
     }
 
     /**
-     * Hard-delete forms that were soft-deleted more than GRACE_DAYS ago.
-     * Cascade removes submissions + FormOwnerKey; any attached drops are
-     * deleted separately in cleanupExpiredSubmissions.
+     * Finish form deletions that were interrupted. FormService.deleteForm marks
+     * the form deleted, removes its attachments and then the row; a form still
+     * marked after GRACE_DAYS never got that far. Cascade removes submissions +
+     * FormOwnerKey with the row.
      */
-    static async cleanupDeletedForms(dryRun = false): Promise<{
+    static async cleanupDeletedForms(): Promise<{
         found: number
         deleted: number
         errors: string[]
@@ -383,10 +474,6 @@ export class FormCleanupService {
             const latestForm = forms[forms.length - 1]
             if (latestForm?.deletedAt) {
                 lastSeen = { deletedAt: latestForm.deletedAt, id: latestForm.id }
-            }
-            if (dryRun) {
-                if (forms.length < BATCH_SIZE) break
-                continue
             }
 
             for (const form of forms) {

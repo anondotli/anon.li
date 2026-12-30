@@ -29,7 +29,7 @@ Retrieve all your recipients.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient</code>
 </div>
 
 **Example Request**
@@ -77,7 +77,7 @@ curl https://anon.li/api/v1/recipient \
 }
 ```
 
-All recipients are returned in one response; pagination fields live under `meta`.
+All recipients are returned in one response; pagination fields live under `meta`. `alias_count` is the number of aliases that forward to the recipient, as their primary recipient or as an additional one.
 
 ---
 
@@ -86,8 +86,8 @@ All recipients are returned in one response; pagination fields live under `meta`
 Add a new forwarding email address. A verification email is sent automatically.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient</code>
 </div>
 
 **Body Parameters**
@@ -140,7 +140,7 @@ Retrieve a single recipient by ID.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient/:id</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient/:id</code>
 </div>
 
 **Example Request**
@@ -176,7 +176,7 @@ Set a recipient as the default forwarding address, or turn subject encryption on
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-3 py-1 rounded-md font-mono text-sm font-bold">PATCH</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient/:id</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient/:id</code>
 </div>
 
 **Body Parameters**
@@ -221,7 +221,7 @@ Remove a recipient. You cannot delete your default recipient, or a recipient tha
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-3 py-1 rounded-md font-mono text-sm font-bold">DELETE</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient/:id</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient/:id</code>
 </div>
 
 **Example Request**
@@ -249,8 +249,8 @@ curl -X DELETE https://anon.li/api/v1/recipient/rec_ghi789 \
 Resend the verification email for a pending recipient.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient/:id/verify</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient/:id/verify</code>
 </div>
 
 **Example Request**
@@ -279,7 +279,7 @@ Upload a PGP public key for a recipient. When set, all emails forwarded to this 
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 px-3 py-1 rounded-md font-mono text-sm font-bold">PUT</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient/:id/pgp</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient/:id/pgp</code>
 </div>
 
 **Body Parameters**
@@ -334,7 +334,7 @@ Remove the PGP key from a recipient. Emails will be forwarded unencrypted.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-3 py-1 rounded-md font-mono text-sm font-bold">DELETE</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient/:id/pgp</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/recipient/:id/pgp</code>
 </div>
 
 **Example Request**
@@ -422,3 +422,4 @@ See the [Alias API](/docs/api/alias) for the full alias update endpoint document
 | `409` | Conflict - Recipient email already exists |
 | `429` | Too Many Requests - Rate limit exceeded |
 | `500` | Internal Server Error |
+| `503` | Service Unavailable (`SERVICE_UNAVAILABLE`) - The verification email couldn't be sent, or there were too many changes at once; try again |

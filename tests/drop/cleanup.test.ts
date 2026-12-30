@@ -3,28 +3,27 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import * as storage from "@/lib/infra/storage"
 import { prisma } from "@/lib/prisma"
 import { DropCleanupService } from "@/lib/services/drop/cleanup"
-import { deleteDropFileAndReleaseQuota, deleteDropFilesAndReleaseQuota } from "@/lib/services/drop/storage"
+import {
+    deleteDropFileAndReleaseQuota,
+    deleteDropFilesAndReleaseQuota,
+    deleteStaleUploadFilesAndReleaseQuota,
+} from "@/lib/services/drop/storage"
 
 // Mock prisma
 vi.mock("@/lib/prisma", () => ({
     prisma: {
         $queryRaw: vi.fn(),
         drop: {
-            count: vi.fn(),
             findMany: vi.fn(),
             delete: vi.fn(),
             deleteMany: vi.fn(),
             updateMany: vi.fn(),
         },
         dropFile: {
-            count: vi.fn(),
             findMany: vi.fn(),
         },
         orphanedFile: {
-            count: vi.fn(),
-            create: vi.fn(),
             findMany: vi.fn(),
-            delete: vi.fn(),
             deleteMany: vi.fn(),
         },
     },
@@ -38,8 +37,9 @@ vi.mock("@/lib/infra/storage", () => ({
     getPresignedDownloadUrl: vi.fn(),
 }))
 
-// Mock drop-storage
-vi.mock("@/lib/services/drop/storage", () => ({
+// Mock the database claims; storage deletion stays real
+vi.mock("@/lib/services/drop/storage", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/lib/services/drop/storage")>()),
     deleteDropFileAndReleaseQuota: vi.fn().mockResolvedValue({
         storageKey: "claimed-key",
         s3UploadId: null,
@@ -50,6 +50,7 @@ vi.mock("@/lib/services/drop/storage", () => ({
         deletedFiles: 0,
         releasedBytes: BigInt(0),
     }),
+    deleteStaleUploadFilesAndReleaseQuota: vi.fn(),
 }))
 
 // Mock logger to prevent real module loading
@@ -59,6 +60,7 @@ vi.mock("@/lib/logger", () => ({
 
 const claimDrop = deleteDropFilesAndReleaseQuota as ReturnType<typeof vi.fn>
 const claimFile = deleteDropFileAndReleaseQuota as ReturnType<typeof vi.fn>
+const claimStaleUpload = deleteStaleUploadFilesAndReleaseQuota as ReturnType<typeof vi.fn>
 const claimed = (...files: Array<{ storageKey: string; s3UploadId?: string | null; size?: bigint }>) => ({
     files: files.map((file) => ({
         storageKey: file.storageKey,
@@ -217,13 +219,13 @@ describe("DropCleanupService.cleanupExpiredDrops", () => {
         expect(deleteDropFilesAndReleaseQuota).toHaveBeenNthCalledWith(2, "drop2")
     })
 
-    it("releases logical quota and records an orphan when R2 returns a failed key", async () => {
+    it("releases logical quota and keeps the orphan record of a key R2 did not delete", async () => {
         const expiredDrops = [{ id: "drop1", files: [{ id: "file1", storageKey: "key1", size: BigInt(10) }] }]
 
         ;(prisma.drop.findMany as ReturnType<typeof vi.fn>).mockResolvedValue(expiredDrops)
         ;(storage.deleteObjects as ReturnType<typeof vi.fn>).mockResolvedValue(["key1"])
         ;(prisma.drop.deleteMany as ReturnType<typeof vi.fn>).mockResolvedValue({ count: 1 })
-        claimDrop.mockResolvedValueOnce(claimed({ storageKey: "key1" }))
+        claimDrop.mockResolvedValueOnce(claimed({ storageKey: "key1" }, { storageKey: "key2" }))
 
         await expect(DropCleanupService.cleanupExpiredDrops()).resolves.toEqual({
             found: 1,
@@ -231,19 +233,10 @@ describe("DropCleanupService.cleanupExpiredDrops", () => {
             errors: [],
         })
 
-        expect(prisma.orphanedFile.create).toHaveBeenCalledWith({ data: { storageKey: "key1" } })
-        expect(deleteDropFilesAndReleaseQuota).toHaveBeenCalledWith("drop1")
-    })
-
-    it("counts dry-run candidates once instead of polling the same full batch forever", async () => {
-        ;(prisma.drop.count as ReturnType<typeof vi.fn>).mockResolvedValue(137)
-
-        await expect(DropCleanupService.cleanupExpiredDrops(true)).resolves.toEqual({
-            found: 137,
-            deleted: 0,
-            errors: [],
+        expect(prisma.orphanedFile.deleteMany).toHaveBeenCalledExactlyOnceWith({
+            where: { storageKey: { in: ["key2"] } },
         })
-        expect(prisma.drop.findMany).not.toHaveBeenCalled()
+        expect(deleteDropFilesAndReleaseQuota).toHaveBeenCalledWith("drop1")
     })
 
     it("stops after a database claim error instead of retrying a full failing batch forever", async () => {
@@ -258,6 +251,34 @@ describe("DropCleanupService.cleanupExpiredDrops", () => {
             errors: ["drop0"],
         })
         expect(prisma.drop.findMany).toHaveBeenCalledTimes(1)
+    })
+})
+
+describe("DropCleanupService.cleanupIncompleteUploads", () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+    })
+
+    it("deletes only the uploads that are still abandoned when their row is locked", async () => {
+        ;(prisma.$queryRaw as ReturnType<typeof vi.fn>).mockResolvedValue([{ id: "resumed" }, { id: "abandoned" }])
+        ;(storage.deleteObjects as ReturnType<typeof vi.fn>).mockResolvedValue([])
+        ;(prisma.drop.deleteMany as ReturnType<typeof vi.fn>).mockResolvedValue({ count: 1 })
+        claimStaleUpload.mockResolvedValueOnce(null).mockResolvedValueOnce(claimed({ storageKey: "key1" }))
+
+        await expect(DropCleanupService.cleanupIncompleteUploads()).resolves.toEqual({
+            found: 2,
+            deleted: 1,
+            errors: [],
+        })
+
+        const [strings, condition] = (prisma.$queryRaw as ReturnType<typeof vi.fn>).mock.calls[0] as [
+            TemplateStringsArray,
+            { strings: string[] },
+        ]
+        expect(strings.join("?")).toContain('FROM "drops" AS target')
+        expect(condition.strings.join("?")).toContain('SUM(file."size")')
+        expect(storage.deleteObjects).toHaveBeenCalledExactlyOnceWith(["key1"])
+        expect(prisma.drop.deleteMany).toHaveBeenCalledExactlyOnceWith({ where: { id: { in: ["abandoned"] } } })
     })
 })
 
@@ -298,17 +319,6 @@ describe("DropCleanupService.cleanupSoftDeletedDrops", () => {
                 where: { id: { in: ["eligible-after-noise"] } },
             }),
         )
-    })
-
-    it("counts all eligible rows once in dry-run mode instead of looping on the first batch", async () => {
-        ;(prisma.$queryRaw as ReturnType<typeof vi.fn>).mockResolvedValue([{ count: BigInt(137) }])
-
-        await expect(DropCleanupService.cleanupSoftDeletedDrops(true)).resolves.toEqual({
-            found: 137,
-            deleted: 0,
-            errors: [],
-        })
-        expect(prisma.drop.findMany).not.toHaveBeenCalled()
     })
 })
 
@@ -370,16 +380,5 @@ describe("DropCleanupService.cleanupIncompleteFiles", () => {
         expect(storage.abortMultipartUpload).not.toHaveBeenCalled()
         expect(storage.deleteObjects).not.toHaveBeenCalled()
         expect(storage.deleteObject).not.toHaveBeenCalled()
-    })
-
-    it("uses an aggregate count for dry runs", async () => {
-        ;(prisma.dropFile.count as ReturnType<typeof vi.fn>).mockResolvedValue(144)
-
-        await expect(DropCleanupService.cleanupIncompleteFiles(true)).resolves.toEqual({
-            found: 144,
-            deleted: 0,
-            errors: [],
-        })
-        expect(prisma.dropFile.findMany).not.toHaveBeenCalled()
     })
 })

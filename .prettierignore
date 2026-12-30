@@ -3,7 +3,7 @@ bun.lock
 next-env.d.ts
 .next/
 coverage/
-public/
+/public/
 
 # Prose and content: Markdown/MDX formatting can change rendered output
 *.md

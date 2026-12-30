@@ -1,5 +1,5 @@
 /**
- * User identity keypair for org shared-E2EE (see lib/vault/ORG-E2EE-DESIGN.md §3a).
+ * User identity keypair for org shared-E2EE (see docs/architecture/org-e2ee.md).
  *
  * Each user has a P-256 ECDH "identity" keypair. The PUBLIC key is published
  * (anyone may seal an org vault key *to* it); the PRIVATE key is wrapped under

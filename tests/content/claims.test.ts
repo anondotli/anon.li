@@ -3,15 +3,7 @@ import { resolve } from "path"
 
 import { describe, it, expect } from "vitest"
 
-import {
-    CLAIMS,
-    HERO_TRUST_INDICATORS,
-    getClaimById,
-    getClaimsByProduct,
-    getClaimsByCategory,
-    getTrustIndicators,
-    getVerificationSummary,
-} from "@/config/claims"
+import { CLAIMS, HERO_TRUST_INDICATORS, getClaimById, getClaimsByProduct, getTrustIndicators } from "@/config/claims"
 
 describe("claims registry", () => {
     it("all claim IDs are unique", () => {
@@ -80,14 +72,6 @@ describe("claims registry", () => {
         }
     })
 
-    it("getClaimsByCategory returns claims for each category", () => {
-        const crypto = getClaimsByCategory("cryptography")
-        expect(crypto.length).toBeGreaterThan(0)
-        for (const c of crypto) {
-            expect(c.category).toBe("cryptography")
-        }
-    })
-
     it("all non-marketing claims have lastVerified set", () => {
         const nonMarketing = CLAIMS.filter((c) => c.class !== "marketing_only")
         for (const claim of nonMarketing) {
@@ -105,11 +89,5 @@ describe("claims registry", () => {
         for (const claim of external) {
             expect(claim.sourceUrl, `External claim "${claim.id}" is missing sourceUrl`).toBeDefined()
         }
-    })
-
-    it("getVerificationSummary counts are consistent", () => {
-        const summary = getVerificationSummary()
-        expect(summary.verified + summary.external + summary.marketing).toBe(summary.total)
-        expect(summary.total).toBe(CLAIMS.length)
     })
 })

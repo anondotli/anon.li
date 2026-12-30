@@ -1,6 +1,7 @@
-import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { FormResponsesClient } from "@/components/form/dashboard/responses"
 import type { SubmissionMeta } from "@/components/form/dashboard/responses/shared"
 import { SubmissionDetail } from "@/components/form/dashboard/responses/submission-detail"
 import { useResponses } from "@/components/form/dashboard/responses/use-responses"
@@ -28,7 +29,10 @@ vi.mock("@/lib/crypto/asymmetric", () => ({
 }))
 vi.mock("@/actions/form", () => ({
     deleteSubmissionAction: vi.fn(),
+    toggleFormAction: vi.fn(),
+    deleteFormAction: vi.fn(),
 }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
 afterEach(() => {
     cleanup()
@@ -96,6 +100,80 @@ describe("useResponses", () => {
         const exported = await result.current.ensureAllDecrypted()
         expect(exported.rows.map((r) => r.id)).toEqual(["goodsubmission"])
         expect(exported.failed).toBe(1)
+    })
+})
+
+describe("FormResponsesClient", () => {
+    function renderResponses(rows: ReturnType<typeof row>[], stats: { total: number; unread: number }) {
+        responseMocks.fetchWrappedFormKey.mockResolvedValue({ wrappedKey: "w", organizationId: null })
+        responseMocks.decryptFromSubmission.mockResolvedValue(JSON.stringify({ answers: { name: "Ada" } }))
+        render(
+            <FormResponsesClient
+                form={{
+                    id: "form_1",
+                    title: "Intake",
+                    description: null,
+                    active: true,
+                    disabledByUser: false,
+                    takenDown: false,
+                    submissionsCount: stats.total,
+                    maxSubmissions: null,
+                    closesAt: null,
+                    allowFileUploads: false,
+                    createdAt: "2026-07-15T10:00:00.000Z",
+                    hasOwnerKey: true,
+                    fields: [{ id: "name", label: "Name", type: "short_text" }],
+                }}
+                submissions={rows.map((r) => ({
+                    id: r.id,
+                    createdAt: r.created_at,
+                    readAt: r.read_at,
+                    hasAttachedDrop: r.has_attached_drop,
+                }))}
+                stats={{ ...stats, withAttachments: 0 }}
+            />,
+        )
+    }
+
+    it("offers another try when the first page fails to load, instead of a spinner", async () => {
+        const rows = [row("firstsubmissio", "2026-07-15T11:00:00.000Z")]
+        const fetchMock = vi.fn(async () => new Response("{}", { status: 503 }))
+        vi.stubGlobal("fetch", fetchMock)
+        renderResponses(rows, { total: 1, unread: 0 })
+
+        expect(await screen.findByText("Failed to load responses (503)")).toBeTruthy()
+        expect(screen.queryByText(/Decrypting/)).toBeNull()
+
+        // Opening the unloaded row explains the failure too.
+        fireEvent.click(screen.getByRole("button", { name: /Open response/ }))
+        expect(screen.getAllByText("Failed to load responses (503)")).toHaveLength(2)
+        expect(screen.queryByText(/Decrypting/)).toBeNull()
+        fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" })
+
+        fetchMock.mockImplementation(async () => pageResponse(rows))
+        fireEvent.click(await screen.findByRole("button", { name: "Try again" }))
+
+        expect(await screen.findByText("Ada")).toBeTruthy()
+        expect(screen.queryByText("Failed to load responses (503)")).toBeNull()
+        expect(screen.queryByRole("button", { name: "Try again" })).toBeNull()
+    })
+
+    it("says that a filter covers only the loaded responses while more can be loaded", async () => {
+        const rows = [row("readsubmission", "2026-07-15T11:00:00.000Z")]
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => Response.json({ data: rows, meta: { total: 250 } })),
+        )
+        renderResponses(rows, { total: 250, unread: 30 })
+        expect(await screen.findByText("Ada")).toBeTruthy()
+
+        fireEvent.click(screen.getByRole("button", { name: /Unread/ }))
+        expect(screen.getByText("No matches in the loaded responses")).toBeTruthy()
+        expect(screen.getByText("Load more responses to keep looking.")).toBeTruthy()
+
+        // No response has a file, so loading more cannot find one.
+        fireEvent.click(screen.getByRole("button", { name: /Files/ }))
+        expect(screen.getByText("No matching responses")).toBeTruthy()
     })
 })
 

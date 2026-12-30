@@ -5,14 +5,16 @@ import { emailUrl } from "./styles"
 interface CryptoPaymentReviewEmailProps {
     product: string
     tier: string
+    reason: "subscription_conflict" | "plan_change_unpriced"
 }
 
 /**
  * Sent once when a paid crypto invoice is held for review instead of being
- * activated (the account still has a live card subscription), so the customer
- * is not left without an explanation.
+ * activated (the account still has a live card subscription, or a crypto plan
+ * whose remaining time has to be converted by hand), so the customer is not
+ * left without an explanation.
  */
-export function CryptoPaymentReviewEmail({ product, tier }: CryptoPaymentReviewEmailProps) {
+export function CryptoPaymentReviewEmail({ product, tier, reason }: CryptoPaymentReviewEmailProps) {
     const planName = `${product.charAt(0).toUpperCase() + product.slice(1)} ${tier.charAt(0).toUpperCase() + tier.slice(1)}`
 
     return (
@@ -28,8 +30,10 @@ export function CryptoPaymentReviewEmail({ product, tier }: CryptoPaymentReviewE
                         textAlign: "center",
                     }}
                 >
-                    We received your crypto payment for <strong style={{ color: emailColors.text }}>{planName}</strong>,
-                    but your account still has an active card subscription, so we could not activate it automatically.
+                    We received your crypto payment for <strong style={{ color: emailColors.text }}>{planName}</strong>,{" "}
+                    {reason === "subscription_conflict"
+                        ? "but your account still has an active card subscription, so we could not activate it automatically."
+                        : "but we could not work out automatically how much of your current plan carries over to it."}
                 </p>
             </ContentRow>
             <InfoBox variant="info" withBorder>
@@ -42,8 +46,10 @@ export function CryptoPaymentReviewEmail({ product, tier }: CryptoPaymentReviewE
                         textAlign: "center",
                     }}
                 >
-                    <strong>No action is needed.</strong> Your plan activates automatically once the card subscription
-                    has ended, or our support team will contact you to activate or refund it.
+                    <strong>No action is needed.</strong>{" "}
+                    {reason === "subscription_conflict"
+                        ? "Your plan activates automatically once the card subscription has ended, or our support team will contact you to activate or refund it."
+                        : "Your current plan keeps running, and our support team will contact you to activate or refund the payment."}
                 </p>
             </InfoBox>
             <EmailCTA href={emailUrl("/dashboard/billing")} text="View Billing" />

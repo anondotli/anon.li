@@ -1,0 +1,11 @@
+# Runs before the daily cron jobs (01:00), which delete expired data.
+[Unit]
+Description=anon.li daily database backup
+
+[Timer]
+OnCalendar=*-*-* 00:15:00 UTC
+Persistent=true
+Unit=anonli-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -9,9 +9,7 @@ import type { FormField } from "@/lib/form/schema"
 import { cn } from "@/lib/utils"
 
 import { indexToLetter } from "./letters"
-import { type FieldAccessibilityProps, type FieldPresentation , asString } from "./types"
-
-
+import { type FieldAccessibilityProps, type FieldPresentation, asString } from "./types"
 
 interface ChoiceHandle {
     focus: () => void
@@ -80,7 +78,7 @@ export const SingleSelectField = forwardRef<ChoiceHandle, SingleSelectProps>(fun
                     >
                         <span
                             className={cn(
-                                "flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border/60 bg-background font-mono text-xs font-medium uppercase text-muted-foreground transition-colors",
+                                "flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border/60 bg-background font-mono text-xs font-medium text-muted-foreground uppercase transition-colors",
                                 "group-data-[selected=true]:border-foreground group-data-[selected=true]:bg-foreground group-data-[selected=true]:text-background",
                                 spotlight && "h-8 w-8 text-[11px]",
                             )}
@@ -162,7 +160,7 @@ export const MultiSelectField = forwardRef<ChoiceHandle, MultiSelectProps>(funct
                     >
                         <span
                             className={cn(
-                                "flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border/60 bg-background font-mono text-xs font-medium uppercase text-muted-foreground transition-colors",
+                                "flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border/60 bg-background font-mono text-xs font-medium text-muted-foreground uppercase transition-colors",
                                 "group-data-[selected=true]:border-foreground group-data-[selected=true]:bg-foreground group-data-[selected=true]:text-background",
                                 spotlight && "h-8 w-8 text-[11px]",
                             )}
@@ -218,9 +216,7 @@ export const DropdownField = forwardRef<ChoiceHandle, DropdownProps>(function Dr
                 id={field.id}
                 aria-invalid={invalid || undefined}
                 aria-describedby={describedBy}
-                className={cn(
-                    spotlight && "h-14 rounded-xl border-2 border-border/50 bg-background/60 px-5 text-lg",
-                )}
+                className={cn(spotlight && "h-14 rounded-xl border-2 border-border/50 bg-background/60 px-5 text-lg")}
             >
                 <SelectValue placeholder="Choose an option" />
             </SelectTrigger>

@@ -29,6 +29,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
+const SERVER_UNREACHABLE = "Couldn't reach the server. Please try again."
+
 interface Recipient {
     id: string
     email: string
@@ -73,26 +75,34 @@ export function RecipientPgpDialog({ recipient, open, onOpenChange }: RecipientP
         }
 
         startTransition(async () => {
-            const result = await setPgpKeyAction(recipient.id, publicKey.trim(), keyName.trim() || undefined)
-            if (result.error) {
-                toast.error(result.error)
-            } else {
-                toast.success("PGP key saved successfully")
-                onOpenChange(false)
+            try {
+                const result = await setPgpKeyAction(recipient.id, publicKey.trim(), keyName.trim() || undefined)
+                if (result.error) {
+                    toast.error(result.error)
+                } else {
+                    toast.success("PGP key saved successfully")
+                    onOpenChange(false)
+                }
+            } catch {
+                toast.error(SERVER_UNREACHABLE)
             }
         })
     }
 
     const handleRemove = async () => {
         startTransition(async () => {
-            const result = await removePgpKeyAction(recipient.id)
-            if (result.error) {
-                toast.error(result.error)
-            } else {
-                toast.success("PGP key removed")
-                setPublicKey("")
-                setKeyName("")
-                onOpenChange(false)
+            try {
+                const result = await removePgpKeyAction(recipient.id)
+                if (result.error) {
+                    toast.error(result.error)
+                } else {
+                    toast.success("PGP key removed")
+                    setPublicKey("")
+                    setKeyName("")
+                    onOpenChange(false)
+                }
+            } catch {
+                toast.error(SERVER_UNREACHABLE)
             }
         })
     }

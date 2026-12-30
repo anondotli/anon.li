@@ -165,6 +165,37 @@ describe("GET /api/user/export", () => {
         expect(response.headers.get("cache-control")).toBe("private, no-store")
     })
 
+    it("lists every address an alias forwards to, primary first", async () => {
+        const alias = {
+            email: "shop@anon.li",
+            recipient: { email: "first@example.com" },
+            createdAt,
+            updatedAt,
+        }
+        mocks.aliasFindMany.mockResolvedValue([
+            {
+                ...alias,
+                aliasRecipients: [
+                    { recipient: { email: "first@example.com" } },
+                    { recipient: { email: "second@example.com" } },
+                ],
+            },
+            // An alias from before multiple recipients has no forwarding rows.
+            { ...alias, aliasRecipients: [] },
+        ])
+        const { GET } = await import("@/app/api/user/export/route")
+
+        const body = await (await GET()).json()
+
+        expect(body.aliases.map((a: { recipients: string[] }) => a.recipients)).toEqual([
+            ["first@example.com", "second@example.com"],
+            ["first@example.com"],
+        ])
+        expect(mocks.aliasFindMany.mock.lastCall![0].select.aliasRecipients).toMatchObject({
+            orderBy: { ordinal: "asc" },
+        })
+    })
+
     it("rejects unauthenticated exports before querying user data", async () => {
         mocks.requireSession.mockResolvedValue(null)
         const { GET } = await import("@/app/api/user/export/route")

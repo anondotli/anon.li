@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useClipboard } from "@/hooks/use-clipboard"
 import { analytics } from "@/lib/analytics/events"
-import { generateMailtoLink, type DropShareOptions } from "@/lib/drop/mailto"
+import { generateMailtoLink } from "@/lib/drop/mailto"
 import { formatBytes } from "@/lib/format"
 
 interface SuccessViewProps {
@@ -42,8 +42,7 @@ export function SuccessView({
         }
     }
 
-    const mailtoOptions: DropShareOptions = { shareUrl, fileCount, totalSize }
-    const mailto = generateMailtoLink(mailtoOptions)
+    const mailto = generateMailtoLink({ shareUrl, fileCount, totalSize })
 
     const expiry = expiresAt ? formatExpiry(expiresAt) : null
 
@@ -112,6 +111,7 @@ export function SuccessView({
                 <Input
                     value={shareUrl}
                     readOnly
+                    aria-label="Share link"
                     className="h-11 rounded-xl border-0 bg-secondary/30 font-mono text-xs"
                 />
                 <Button
@@ -187,7 +187,7 @@ export function SuccessView({
                         {expiry && <li>A countdown showing when the link expires</li>}
                         {maxDownloads && <li>Remaining downloads out of {maxDownloads}</li>}
                     </ul>
-                    <p className="mt-2 text-xs text-muted-foreground/70">
+                    <p className="mt-2 text-xs text-muted-foreground">
                         Files are decrypted in the recipient&apos;s browser. We never see the content.
                     </p>
                 </div>

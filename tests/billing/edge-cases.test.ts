@@ -64,11 +64,13 @@ vi.mock("@/lib/prisma", () => ({
     },
 }))
 
+const mockRedisGet = vi.fn()
 const mockRedisSet = vi.fn()
 const mockRedisDel = vi.fn()
 
 vi.mock("@upstash/redis", () => ({
     Redis: class MockRedis {
+        get = mockRedisGet
         set = mockRedisSet
         del = mockRedisDel
     },
@@ -283,8 +285,9 @@ describe("Billing Edge Cases", () => {
         })
 
         it("should skip already-processed events via atomic SET NX", async () => {
-            // SET NX returns null when key already exists (already claimed/processed)
+            // SET NX returns null when the key already exists
             mockRedisSet.mockResolvedValueOnce(null)
+            mockRedisGet.mockResolvedValueOnce("done")
 
             mockConstructEvent.mockReturnValue({
                 id: "evt_already_done",

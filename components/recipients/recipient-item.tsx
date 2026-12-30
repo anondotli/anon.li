@@ -181,14 +181,14 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
                                         {!recipient.verified && (
                                             <Badge
                                                 variant="outline"
-                                                className="shrink-0 border-amber-300 text-xs text-amber-600"
+                                                className="shrink-0 border-amber-300 text-xs text-warning"
                                             >
                                                 <Clock className="mr-1 h-3 w-3" />
                                                 Pending
                                             </Badge>
                                         )}
                                         {recipient.verified && recipient.pgpPublicKey && (
-                                            <Badge variant="secondary" className="shrink-0 text-xs text-green-600">
+                                            <Badge variant="secondary" className="shrink-0 text-xs text-success">
                                                 <ShieldCheck className="mr-1 h-3 w-3" />
                                                 PGP
                                             </Badge>
@@ -217,7 +217,7 @@ export function RecipientItem({ recipient }: RecipientItemProps) {
                             <div className="flex w-full shrink-0 flex-wrap items-center gap-2 pl-11 sm:w-auto sm:justify-end sm:pl-0">
                                 {/* Verification status */}
                                 {recipient.verified ? (
-                                    <Badge variant="outline" className="border-green-300 text-green-600">
+                                    <Badge variant="outline" className="border-green-300 text-success">
                                         <Check className="mr-1 h-3 w-3" />
                                         Verified
                                     </Badge>

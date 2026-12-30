@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress"
 import { personalScope } from "@/lib/auth/ownership"
 import { requireDashboardSession } from "@/lib/auth/page-guard"
-import { getDisplayPlanLimits, getDropLimits, getEffectiveTier, getFormLimitsAsync } from "@/lib/billing/limits"
+import { getDropLimits, getEffectiveTier, getFormLimitsAsync, getPlanLimits } from "@/lib/billing/limits"
 import { countAliasesByFormat } from "@/lib/data/alias"
 import { countDomains } from "@/lib/data/domain"
 import { getUserById } from "@/lib/data/user"
@@ -38,7 +38,7 @@ export default async function UsagePage() {
     ])
 
     // Get limits
-    const aliasLimits = getDisplayPlanLimits(user)
+    const aliasLimits = getPlanLimits(user)
     const dropLimits = getDropLimits(user)
     const tier = getEffectiveTier(user)
 
@@ -91,9 +91,7 @@ export default async function UsagePage() {
                         </div>
                         <Progress value={randomPercent} className="h-2" />
                         {aliasLimits.random !== -1 && randomPercent >= 80 && (
-                            <p
-                                className={`text-sm ${randomPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}
-                            >
+                            <p className={`text-sm ${randomPercent >= 100 ? "text-destructive" : "text-warning"}`}>
                                 {randomPercent >= 100
                                     ? "You've reached your random alias limit. Upgrade for more."
                                     : `You're using ${Math.round(randomPercent)}% of your random aliases.`}
@@ -124,9 +122,7 @@ export default async function UsagePage() {
                         </div>
                         <Progress value={customPercent} className="h-2" />
                         {aliasLimits.custom !== -1 && customPercent >= 80 && (
-                            <p
-                                className={`text-sm ${customPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}
-                            >
+                            <p className={`text-sm ${customPercent >= 100 ? "text-destructive" : "text-warning"}`}>
                                 {customPercent >= 100
                                     ? "You've reached your custom alias limit. Upgrade for more."
                                     : `You're using ${Math.round(customPercent)}% of your custom aliases.`}
@@ -162,9 +158,7 @@ export default async function UsagePage() {
                             <p className="text-xs text-muted-foreground">Upgrade to Plus to add custom domains.</p>
                         )}
                         {aliasLimits.domains > 0 && domainPercent >= 80 && (
-                            <p
-                                className={`text-sm ${domainPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}
-                            >
+                            <p className={`text-sm ${domainPercent >= 100 ? "text-destructive" : "text-warning"}`}>
                                 {domainPercent >= 100
                                     ? "You've reached your domain limit. Upgrade for more."
                                     : `You're using ${Math.round(domainPercent)}% of your custom domains.`}
@@ -195,9 +189,7 @@ export default async function UsagePage() {
                         </div>
                         <Progress value={storagePercent} className="h-2" />
                         {storageLimit > 0 && storagePercent >= 80 && (
-                            <p
-                                className={`text-sm ${storagePercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}
-                            >
+                            <p className={`text-sm ${storagePercent >= 100 ? "text-destructive" : "text-warning"}`}>
                                 {storagePercent >= 100
                                     ? "You've reached your storage limit. Upgrade for more."
                                     : `You're using ${Math.round(storagePercent)}% of your storage.`}
@@ -228,9 +220,7 @@ export default async function UsagePage() {
                         </div>
                         <Progress value={formsPercent} className="h-2" />
                         {formLimits.forms !== -1 && formsPercent >= 80 && (
-                            <p
-                                className={`text-sm ${formsPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}
-                            >
+                            <p className={`text-sm ${formsPercent >= 100 ? "text-destructive" : "text-warning"}`}>
                                 {formsPercent >= 100
                                     ? "You've reached your form limit. Upgrade for more."
                                     : `You're using ${Math.round(formsPercent)}% of your forms.`}
@@ -264,9 +254,7 @@ export default async function UsagePage() {
                         </div>
                         <Progress value={submissionsPercent} className="h-2" />
                         {formLimits.submissionsPerMonth !== -1 && submissionsPercent >= 80 && (
-                            <p
-                                className={`text-sm ${submissionsPercent >= 100 ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}
-                            >
+                            <p className={`text-sm ${submissionsPercent >= 100 ? "text-destructive" : "text-warning"}`}>
                                 {submissionsPercent >= 100
                                     ? "You've reached your submissions limit. Upgrade for more."
                                     : `You're using ${Math.round(submissionsPercent)}% of your monthly submissions.`}

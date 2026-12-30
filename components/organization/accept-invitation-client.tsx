@@ -69,38 +69,48 @@ export function AcceptInvitationClient({ invitationId }: { invitationId: string 
         }
     }, [invitationId])
 
+    const showError = (message: string) => {
+        setError(message)
+        toast.error(message)
+        setBusy(false)
+    }
+
     const accept = async () => {
         setBusy(true)
         setError(null)
-        const { data, error } = await authClient.organization.acceptInvitation({ invitationId })
-        if (error) {
-            const message = friendlyInvitationError(error.message, "Failed to accept invitation")
-            setError(message)
-            toast.error(message)
-            setBusy(false)
-            return
+        try {
+            const { data, error } = await authClient.organization.acceptInvitation({ invitationId })
+            if (error) {
+                showError(friendlyInvitationError(error.message, "Failed to accept invitation"))
+                return
+            }
+            const organizationId = data?.invitation?.organizationId
+            if (organizationId) {
+                // Accepting already made the team active on the server; this
+                // updates the client, and the invitation is used up either way.
+                await authClient.organization.setActive({ organizationId }).catch(() => undefined)
+            }
+            toast.success("You've joined the team")
+            router.push("/dashboard/team")
+            router.refresh()
+        } catch {
+            showError("Couldn't reach the server. Please try again.")
         }
-        const organizationId = data?.invitation?.organizationId
-        if (organizationId) {
-            await authClient.organization.setActive({ organizationId })
-        }
-        toast.success("You've joined the team")
-        router.push("/dashboard/team")
-        router.refresh()
     }
 
     const reject = async () => {
         setBusy(true)
         setError(null)
-        const { error } = await authClient.organization.rejectInvitation({ invitationId })
-        if (error) {
-            const message = error.message || "Failed to decline invitation"
-            setError(message)
-            toast.error(message)
-            setBusy(false)
-            return
+        try {
+            const { error } = await authClient.organization.rejectInvitation({ invitationId })
+            if (error) {
+                showError(error.message || "Failed to decline invitation")
+                return
+            }
+            router.push("/dashboard")
+        } catch {
+            showError("Couldn't reach the server. Please try again.")
         }
-        router.push("/dashboard")
     }
 
     if (loading) {
@@ -144,7 +154,10 @@ export function AcceptInvitationClient({ invitationId }: { invitationId: string 
             </CardHeader>
             <CardContent className="space-y-3">
                 {error && (
-                    <div className="flex items-start gap-2 rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
+                    <div
+                        role="alert"
+                        className="flex items-start gap-2 rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+                    >
                         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                         <span>{error}</span>
                     </div>

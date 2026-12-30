@@ -73,13 +73,17 @@ type DropAccessState = Prisma.DropGetPayload<{ select: typeof DROP_ACCESS_SELECT
 export function dropUnavailableReason(
     drop: Omit<DropAccessState, "id" | "restrictToRecipients"> | null,
 ): Exclude<DropUnavailableReason, "restricted"> | null {
-    if (!drop || drop.deletedAt) return "missing"
+    if (!drop) return "missing"
+    const limitReached = Boolean(drop.maxDownloads && drop.downloads >= drop.maxDownloads)
+    // The last allowed download soft-deletes the drop. No other deletion is
+    // told apart from a drop that never existed.
+    if (drop.deletedAt) return limitReached && !drop.takenDown ? "limit_reached" : "missing"
     if (drop.takenDown) return "taken_down"
     if (drop.disabled) return "disabled"
     // A completed form attachment stays private staging until the submission
     // that consumes its form-bound token is recorded.
     if (!drop.uploadComplete || drop.formStagingId || drop.uploadTokens.length > 0) return "not_ready"
-    if (drop.maxDownloads && drop.downloads >= drop.maxDownloads) return "limit_reached"
+    if (limitReached) return "limit_reached"
     if (drop.expiresAt && new Date() > drop.expiresAt) return "expired"
     return null
 }

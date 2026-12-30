@@ -158,7 +158,6 @@ describe("getAdminOrgDetail", () => {
                 actorId: "u1",
                 targetId: "u2",
                 metadata: null,
-                ip: null,
                 createdAt: new Date(),
             },
         ])

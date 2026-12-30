@@ -5,8 +5,6 @@ import { createContext, useContext } from "react"
 interface FileDropContextValue {
     droppedFiles: File[] | null
     setDroppedFiles: (files: File[] | null) => void
-    isDragging: boolean
-    isRefreshing?: boolean
 }
 
 export const FileDropContext = createContext<FileDropContextValue | undefined>(undefined)

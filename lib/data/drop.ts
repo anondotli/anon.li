@@ -48,3 +48,25 @@ export async function getDashboardDrops(scope: OwnerScope) {
         },
     })
 }
+
+/**
+ * Uploads in a scope that were started but not finished, newest first. The
+ * reserved bytes count against the owner's bandwidth until the upload finishes,
+ * is deleted, or is cleaned up (see staleUploadCondition).
+ */
+export async function getUnfinishedUploads(scope: OwnerScope) {
+    const drops = await prisma.drop.findMany({
+        where: {
+            ...standaloneDropWhere(scope),
+            uploadComplete: false,
+        },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, createdAt: true, files: { select: { size: true } } },
+    })
+
+    return drops.map(({ id, createdAt, files }) => ({
+        id,
+        createdAt,
+        reservedBytes: files.reduce((total, file) => total + file.size, BigInt(0)),
+    }))
+}

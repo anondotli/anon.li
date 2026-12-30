@@ -4,8 +4,8 @@ import { Key } from "lucide-react"
 
 import { DataTable, type Column } from "@/components/admin/data-table"
 import { UserLink } from "@/components/admin/entity-link"
+import { RelativeTime } from "@/components/admin/relative-time"
 import { VerificationBadge } from "@/components/admin/verification-badge"
-import { formatRelativeTime } from "@/lib/format"
 
 interface RecipientWithUser {
     id: string
@@ -50,7 +50,7 @@ export function RecipientsTable({ recipients, total, page, totalPages, search, f
             header: "PGP",
             accessor: (row) =>
                 row.pgpFingerprint ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-green-600 dark:text-green-400">
+                    <span className="inline-flex items-center gap-1 text-xs text-success">
                         <Key className="h-3 w-3" />
                         {row.pgpFingerprint.slice(-8)}
                     </span>
@@ -68,7 +68,7 @@ export function RecipientsTable({ recipients, total, page, totalPages, search, f
         },
         {
             header: "Created",
-            accessor: (row) => formatRelativeTime(row.createdAt),
+            accessor: (row) => <RelativeTime date={row.createdAt} />,
         },
     ]
 

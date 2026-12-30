@@ -14,11 +14,10 @@ import { buildOpenGraph } from "@/config/open-graph"
 export const metadata: Metadata = {
     title: "MCP Server",
     description:
-        "Connect Claude, Cursor, and other MCP-compatible AI agents to anon.li with OAuth. Manage aliases, recipients, and drop metadata without exposing encrypted content.",
+        "Connect Claude, Cursor, and other MCP-compatible AI agents to anon.li with OAuth. Manage aliases, recipients, drops, and forms without exposing encrypted content.",
     openGraph: buildOpenGraph({
         title: "anon.li MCP Server - Private AI Agent Access",
-        description:
-            "Connect AI agents to anon.li with OAuth and safely manage aliases, recipients, and encrypted drop metadata.",
+        description: "Connect AI agents to anon.li with OAuth and safely manage aliases, recipients, drops, and forms.",
         url: "https://anon.li/mcp",
     }),
     alternates: {
@@ -33,6 +32,9 @@ const toolRows = [
     ["list_recipients", "Check verified forwarding destinations"],
     ["list_drops", "Inspect encrypted drop metadata without file contents"],
     ["delete_drop", "Clean up old drops and reclaim storage quota"],
+    ["list_forms", "Check forms and submission counts without the responses"],
+    ["toggle_form", "Stop or resume new submissions to a form"],
+    ["delete_form", "Delete a form with its submissions and attachments"],
 ] as const
 
 export default function McpPage() {
@@ -44,7 +46,7 @@ export default function McpPage() {
                     background="minimal"
                     badge={<MarketingBadge href="/docs/api/mcp">OAuth MCP Server</MarketingBadge>}
                     title="Let an AI agent manage your aliases."
-                    subtitle="Connect Claude, Cursor, and MCP-compatible tools to manage aliases, recipients, and encrypted drop metadata through a standard OAuth flow."
+                    subtitle="Connect Claude, Cursor, and MCP-compatible tools to manage aliases, recipients, drops, and forms through a standard OAuth flow."
                 >
                     <McpConnectionPanel />
                     <div className="pt-10">
@@ -101,7 +103,7 @@ export default function McpPage() {
                         <FeatureCard
                             icon={<Lock className="h-6 w-6" />}
                             title="Encrypted Data Stays Private"
-                            description="Vault-encrypted notes, labels, drop names, and file contents remain unreadable to AI clients."
+                            description="Vault-encrypted notes, labels, drop names, file contents, and form responses remain unreadable to AI clients."
                         />
                     </div>
                 </div>
@@ -231,7 +233,7 @@ export default function McpPage() {
                             priceCurrency: "USD",
                         },
                         description:
-                            "OAuth-protected MCP server for managing anon.li aliases, recipients, and encrypted drop metadata from AI agents.",
+                            "OAuth-protected MCP server for managing anon.li aliases, recipients, drops, and forms from AI agents.",
                         url: "https://anon.li/mcp",
                         softwareVersion: "latest",
                         author: {

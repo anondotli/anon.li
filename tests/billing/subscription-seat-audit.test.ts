@@ -177,10 +177,21 @@ describe("upsertStripeSubscription — seat-change audit", () => {
         })
     })
 
-    it("establishes Form retention grace when an org subscription becomes inactive", async () => {
+    it("sets no Form deletion date for a team while Stripe is still retrying the payment", async () => {
         prisma.subscription.findUnique.mockResolvedValue({ seats: 5, organizationId: "org-9" })
 
         await upsertStripeSubscription("owner-1", makeSub({ status: "past_due" }))
+
+        expect(prisma.subscription.upsert).toHaveBeenCalledWith(
+            expect.objectContaining({ update: expect.objectContaining({ status: "past_due" }) }),
+        )
+        expect(prisma.organization.updateMany).not.toHaveBeenCalled()
+    })
+
+    it("gives a team fourteen days of Form retention grace when its subscription ends", async () => {
+        prisma.subscription.findUnique.mockResolvedValue({ seats: 5, organizationId: "org-9" })
+
+        await upsertStripeSubscription("owner-1", makeSub({ status: "canceled" }))
 
         expect(prisma.organization.updateMany).toHaveBeenCalledWith({
             where: {
@@ -195,6 +206,8 @@ describe("upsertStripeSubscription — seat-change audit", () => {
             },
             data: { formRetentionGraceUntil: expect.any(Date) },
         })
+        const deadline = prisma.organization.updateMany.mock.calls[0]![0].data.formRetentionGraceUntil as Date
+        expect((deadline.getTime() - Date.now()) / 86_400_000).toBeCloseTo(14, 2)
     })
 
     it("establishes grace during missed-webhook reconciliation", async () => {
@@ -207,7 +220,7 @@ describe("upsertStripeSubscription — seat-change audit", () => {
             },
         ])
         prisma.subscription.updateMany.mockResolvedValue({ count: 1 })
-        retrieveSubscription.mockResolvedValue(makeSub({ status: "past_due" }))
+        retrieveSubscription.mockResolvedValue(makeSub({ status: "canceled" }))
 
         await expect(reconcileStaleStripeSubscriptions()).resolves.toEqual({
             checked: 1,

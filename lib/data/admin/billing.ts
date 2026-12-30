@@ -29,7 +29,7 @@ type AdminSubscriptionRow = AdminSubscriptionSummary & {
     seats: number
     currentPeriodStart: Date | null
     updatedAt: Date
-    user: (UserRef & { paymentMethod: string }) | null
+    user: UserRef | null
     organization: { id: string; name: string; slug: string } | null
 }
 
@@ -145,7 +145,7 @@ export async function getAdminBilling(searchParams: SearchParams) {
             prisma.subscription.findMany({
                 where,
                 include: {
-                    user: { select: { id: true, email: true, name: true, paymentMethod: true } },
+                    user: { select: { id: true, email: true, name: true } },
                     organization: { select: { id: true, name: true, slug: true } },
                 },
                 orderBy: { createdAt: "desc" },

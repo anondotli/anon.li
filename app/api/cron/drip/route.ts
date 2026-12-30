@@ -2,7 +2,6 @@ import { cronRoute } from "@/lib/infra/cron-route"
 import { handleDripCron } from "@/lib/services/cron/drip"
 
 export const dynamic = "force-dynamic"
-export const maxDuration = 300
 
 const handler = cronRoute({
     scope: "drip",

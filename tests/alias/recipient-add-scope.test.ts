@@ -162,12 +162,32 @@ describe("RecipientService.addRecipient — scope-aware uniqueness", () => {
         sendRecipientVerificationEmail.mockResolvedValueOnce({ success: false, error: new Error("resend") })
         const { RecipientService } = await import("@/lib/services/recipient")
 
-        await expect(RecipientService.addRecipient(personalScope("user-1"), "friend@example.com")).rejects.toThrow(
-            "Failed to send verification email",
-        )
+        await expect(
+            RecipientService.addRecipient(personalScope("user-1"), "friend@example.com"),
+        ).rejects.toMatchObject({
+            message: expect.stringContaining("Failed to send verification email"),
+            statusCode: 503,
+        })
         expect(recipientDeleteMany).toHaveBeenCalledWith({
             where: { id: "rec-1", userId: "user-1", organizationId: null },
         })
+    })
+})
+
+describe("RecipientService.addRecipient — concurrent requests", () => {
+    it("retries a write conflict and sends the verification email once", async () => {
+        vi.clearAllMocks()
+        const { prisma } = await import("@/lib/prisma")
+        vi.mocked(prisma.$transaction).mockRejectedValueOnce(
+            new Prisma.PrismaClientKnownRequestError("Write conflict", { code: "P2034", clientVersion: "test" }),
+        )
+        const { RecipientService } = await import("@/lib/services/recipient")
+
+        await expect(
+            RecipientService.addRecipient(personalScope("user-1"), "friend@example.com"),
+        ).resolves.toMatchObject({ id: "rec-1" })
+        expect(prisma.$transaction).toHaveBeenCalledTimes(2)
+        expect(sendRecipientVerificationEmail).toHaveBeenCalledTimes(1)
     })
 })
 
@@ -183,8 +203,9 @@ describe("RecipientService.resendVerification", () => {
         sendRecipientVerificationEmail.mockResolvedValueOnce({ success: false, error: new Error("resend") })
         const { RecipientService } = await import("@/lib/services/recipient")
 
-        await expect(RecipientService.resendVerification(personalScope("user-1"), "rec-1")).rejects.toThrow(
-            "Failed to send verification email",
-        )
+        await expect(RecipientService.resendVerification(personalScope("user-1"), "rec-1")).rejects.toMatchObject({
+            message: expect.stringContaining("Failed to send verification email"),
+            statusCode: 503,
+        })
     })
 })

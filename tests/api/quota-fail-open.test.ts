@@ -19,7 +19,7 @@ vi.mock("@/lib/infra/rate-limit", () => {
     }
 })
 
-import { checkApiQuota, readApiRateLimit } from "@/lib/api/quota"
+import { checkApiQuota, readApiQuota } from "@/lib/api/quota"
 
 const freeUser = { subscriptions: [], referralPlusUntil: null }
 
@@ -36,10 +36,18 @@ describe("monthly API quota — Redis outage", () => {
         expect(result).toMatchObject({ success: true, limit: -1, remaining: -1 })
     })
 
+    it("fails open when Redis does not answer in time", async () => {
+        limit.mockResolvedValue({ success: true, limit: 0, remaining: 0, reset: 0, reason: "timeout" })
+
+        const result = await checkApiQuota("user-1", freeUser, "alias")
+
+        expect(result).toMatchObject({ success: true, limit: -1, remaining: -1 })
+    })
+
     it("fails open when the quota read throws", async () => {
         getRemaining.mockRejectedValue(new Error("upstash unreachable"))
 
-        const result = await readApiRateLimit("user-1", freeUser)
+        const result = await readApiQuota("user-1", freeUser, "alias")
 
         expect(result).toMatchObject({ success: true, limit: -1, remaining: -1 })
     })

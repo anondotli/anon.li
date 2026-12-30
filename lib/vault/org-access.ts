@@ -40,7 +40,7 @@ async function getOrgRole(userId: string, organizationId: string): Promise<OrgRo
 
 /**
  * True when the caller is at least an admin (admin or owner) of the org — the
- * shared gate for org-vault grant/seed/rotate/list operations (ORG-E2EE §10.5).
+ * shared gate for org-vault grant/seed/rotate/list operations.
  *
  * SECURITY: single source of truth for "may manage org keys". Every org-vault
  * route that mints, lists, or re-wraps key material must gate on this.

@@ -111,7 +111,7 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
                             </header>
 
                             {/* Content */}
-                            <div className="prose prose-lg dark:prose-invert prose-headings:font-serif prose-headings:font-medium prose-headings:scroll-mt-24 prose-p:font-light prose-p:leading-relaxed prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-code:before:content-none prose-code:after:content-none max-w-none">
+                            <div>
                                 <MDXContent source={file.content} />
                             </div>
 

@@ -2,7 +2,7 @@
 title: Privacy Policy
 summary: How we handle and protect your data at anon.li
 description: How we handle and protect your data at anon.li
-lastUpdated: "2026-12-23"
+lastUpdated: "2026-12-26"
 ---
 
 ## 1. Introduction
@@ -28,7 +28,7 @@ We adhere to the principle of data minimization. We only collect the information
 - **Email Aliases**: We store the aliases you create and their associated configurations (forwarding recipients, custom domains, and encrypted label/note metadata where configured). For each alias we also keep aggregate counters — the number of emails forwarded and blocked, and the time of the last email — which power your dashboard and plan limits.
 - **Forwarding Recipients & Custom Domains**: We store your forwarding addresses, their verification status, any PGP public keys you add, and the DNS verification and DKIM settings of your custom domains. DKIM private keys are encrypted at rest.
 - **Encrypted Files**: Files uploaded via anon.li Drop are encrypted in your browser before upload using AES-256-GCM. File names, titles, and messages are encrypted the same way. We store only encrypted data and cannot access the unencrypted content of your files; we do see technical metadata needed to store and serve them (file size, file type, upload time, expiry, and download counts).
-- **Drop Recipients & Access Logs**: If you share a Drop with named recipients, we store their email addresses and email each of them a personal link. That link never contains the decryption key. To show you who opened a Drop, we log each view and download with the time, the event type, the recipient (if any), the browser user agent, and a peppered one-way hash of the visitor's IP address. You never see the IP hash; we keep it only to detect abuse.
+- **Drop Recipients & Access Logs**: If you share a Drop with named recipients, we store their email addresses and email each of them a personal link. That link never contains the decryption key. To show you who downloaded a Drop, we log each download with the time, the event type, the recipient (if any), the browser user agent, and a peppered one-way hash of the visitor's IP address. You never see the IP hash; we keep it only to detect abuse.
 - **Encrypted Forms**: Form titles, descriptions, and field definitions are stored in plaintext, because anyone with the form link must be able to read them. Submissions are encrypted in the respondent's browser to a key only the form owner holds, so we cannot read responses or attached files. With each submission we store the time, a peppered one-way hash of the respondent's IP address (for abuse prevention), and, if the respondent submitted through the API while signed in, their account ID.
 
 ### 2.3. Email Traffic Data
@@ -52,7 +52,7 @@ We adhere to the principle of data minimization. We only collect the information
 
 ### 2.6. Technical Data
 
-- **Cookies**: We use only essential, first-party cookies to manage your authenticated session. We do not use third-party tracking or advertising cookies.
+- **Cookies**: We use only first-party cookies. Essential cookies manage your authenticated session. If you arrive through a referral link, we also store its referral code in a cookie for up to 30 days, so that the account that referred you can be credited. We do not use third-party tracking or advertising cookies.
 - **Analytics & product monitoring**: We use [PostHog](https://posthog.com/) (EU region) to understand aggregate usage and improve the product. Browser analytics are sent through our own domain and use **no cookies** (a pseudonymous identifier is stored in your browser's local storage). Session replay is **disabled**, and we honor the browser's **Do Not Track** signal. Automatic interaction tracking masks all on-screen text and element attributes, so the addresses and content on your screen are never captured. Before any event leaves your browser we strip URL fragments, which carry Drop decryption keys, and filter out resource identifiers. Analytics events are discarded on public Drop and Form links and on password-reset, recipient-verification, and 2FA pages. Our servers also send a small set of events, such as checkout and subscription activation, and record which MCP tools a connected app calls. The tools' inputs and outputs are removed before sending. After you sign in, events are linked to your account by an internal ID only, never your email.
 - **IP Addresses**: We process IP addresses for security purposes (rate limiting, fraud prevention, DDoS protection) but do not link them to your identity for tracking purposes. Where we keep a record tied to an IP address (abuse reports, form submissions, Drop access logs), we store only a peppered one-way hash, never the raw address.
 - **Session Metadata**: Active login sessions include device metadata such as user agent so you can review and manage signed-in devices from your dashboard. We do not store IP addresses in session records.
@@ -94,9 +94,10 @@ The same list is maintained at [anon.li/sub-processors](/sub-processors).
 - **Metadata Logs**: Automatically deleted after 7 days.
 - **Reply & Delivery-Failure Routing Data**: Automatically deleted after 7 days. The message IDs of replies you send are deleted after 180 days.
 - **Alias Counters**: Kept for as long as the alias exists.
+- **Deleted anon.li Addresses**: When an alias on `anon.li` is deleted, also as part of an account deletion, we keep a keyed one-way hash of its address, the deletion time, and the internal ID of the account or team that owned it, so that nobody else can take the address and receive its mail. The ID is removed when that account or team is deleted. The hash has no expiry.
 - **Encrypted Files**: Deleted according to your configured expiration settings, or immediately upon manual deletion.
 - **Drop Recipients & Access Logs**: Kept for as long as the Drop exists and deleted with it.
-- **Form Submissions**: Deleted automatically once they are older than your plan's retention window (30 days on Free, 90 days on Plus, 365 days on Pro and Business), or immediately when you delete them or the form. A content-free usage record of each accepted submission (its ID, owner, and time) is kept for 90 days for quota accounting and then deleted.
+- **Form Submissions**: Deleted automatically once they are older than your plan's retention window (30 days on Free, 90 days on Plus, 365 days on Pro and Business), or immediately when you delete them or the form. When your plan ends or changes to one with a shorter window, older submissions are kept until 14 days after we email you about it. A content-free usage record of each accepted submission (its ID, owner, and time) is kept for 90 days for quota accounting and then deleted.
 - **Sessions**: Kept until you sign out or the session expires; expired sessions are purged daily.
 - **Subscription Records**: Our own subscription records are deleted with your account. Stripe and NOWPayments retain invoices and transaction records as their own legal obligations require, and we keep the financial records that tax and accounting law require us to keep.
 - **Abuse Reports & Security Audit Log**: Retained after the related account or resource is deleted so we can investigate abuse, enforce our terms, and meet legal obligations. Audit entries reference internal IDs only.

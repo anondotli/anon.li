@@ -27,18 +27,9 @@ interface VaultAuthShellProps {
     children: React.ReactNode
     /** Optional links rendered below the body, inside the card content. */
     below?: React.ReactNode
-    /** Footer strip. Defaults to the zero-knowledge badge; pass `null` to hide. */
-    footer?: React.ReactNode
     /** Reduces the surrounding and card padding below the small breakpoint. */
     compactOnMobile?: boolean
 }
-
-const DEFAULT_FOOTER = (
-    <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-        <ShieldCheck className="h-3.5 w-3.5" />
-        End-to-end encrypted · Zero-knowledge
-    </p>
-)
 
 /**
  * Shared presentation shell for vault password screens (unlock, setup, reset).
@@ -53,7 +44,6 @@ export function VaultAuthShell({
     description,
     children,
     below,
-    footer = DEFAULT_FOOTER,
     compactOnMobile = false,
 }: VaultAuthShellProps) {
     return (
@@ -102,16 +92,17 @@ export function VaultAuthShell({
                     {below}
                 </CardContent>
 
-                {footer !== null && (
-                    <div
-                        className={cn(
-                            "border-t border-border/50 bg-muted/20 sm:px-9 sm:py-3.5",
-                            compactOnMobile ? "px-4 py-3" : "px-5 py-3.5",
-                        )}
-                    >
-                        {footer}
-                    </div>
-                )}
+                <div
+                    className={cn(
+                        "border-t border-border/50 bg-muted/20 sm:px-9 sm:py-3.5",
+                        compactOnMobile ? "px-4 py-3" : "px-5 py-3.5",
+                    )}
+                >
+                    <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        End-to-end encrypted · Zero-knowledge
+                    </p>
+                </div>
             </Card>
         </div>
     )

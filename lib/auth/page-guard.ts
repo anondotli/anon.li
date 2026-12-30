@@ -4,7 +4,7 @@ import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import { cache } from "react"
 
-import { requiresTwoFactorChallenge } from "@/lib/auth/access-policy"
+import { orgRequiresTwoFactorSetup, requiresTwoFactorChallenge } from "@/lib/auth/access-policy"
 import { sanitizeAuthCallbackUrl } from "@/lib/auth/safe-callback-url"
 import { getSession, type AppSession } from "@/lib/auth/session"
 import { getAdminAccessUser } from "@/lib/data/admin/users"
@@ -16,11 +16,15 @@ import { getAdminAccessUser } from "@/lib/data/admin/users"
  * segments the client says it lacks (`Next-Router-State-Tree`), so a request
  * that claims to have the layout already skips it and gets the page's data.
  *
- * tests/auth/page-guard.test.ts fails for a page without a guard. Both are
+ * tests/auth/page-guard.test.ts fails for a page without its guard. All are
  * cached, so the layout and its page share one check per request.
  */
 
-/** The signed-in session, past its 2FA challenge; otherwise redirects to complete either. */
+/**
+ * The signed-in session, past its 2FA challenge; otherwise redirects to complete
+ * either. On its own only for pages that show no team resources and that a
+ * member without 2FA needs when their team requires it, to enroll or leave.
+ */
 export const requireDashboardSession = cache(async (): Promise<AppSession> => {
     const session = await getSession()
 
@@ -29,6 +33,17 @@ export const requireDashboardSession = cache(async (): Promise<AppSession> => {
         redirect(session?.user?.id ? `/2fa?callbackUrl=${callbackUrl}` : `/login?callbackUrl=${callbackUrl}`)
     }
 
+    return session
+})
+
+/**
+ * The session for a page that shows the active workspace's resources. A member
+ * who hasn't set up the 2FA their team requires is sent to the settings, which
+ * must not use this guard: they enroll there, or switch team in the header.
+ */
+export const requireWorkspaceSession = cache(async (): Promise<AppSession> => {
+    const session = await requireDashboardSession()
+    if (orgRequiresTwoFactorSetup(session)) redirect("/dashboard/settings")
     return session
 })
 

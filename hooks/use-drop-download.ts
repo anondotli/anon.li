@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react"
 
 import { MAX_ZIP_SIZE, MIN_CHUNK_SIZE, AUTH_TAG_SIZE } from "@/lib/constants"
 import { cryptoService } from "@/lib/crypto/service.client"
-import { getDrop, recordDownload, type DropMetadata } from "@/lib/drop/actions.client"
+import { recordDownload, type DropMetadata } from "@/lib/drop/actions.client"
 import {
     MAX_IN_MEMORY_DOWNLOAD_SIZE,
     prepareDownloadDestination,
@@ -10,7 +10,7 @@ import {
 } from "@/lib/drop/download-destination.client"
 import { sanitizeArchivePath, sanitizeDownloadFilename, uniqueArchivePath } from "@/lib/drop/download-filename"
 import { fetchAuthorizedDropFile } from "@/lib/drop/download.client"
-import { normalizeDropKeyInput, parseDropShareFragment } from "@/lib/drop/link"
+import { parseDropKeyInput, parseDropShareFragment } from "@/lib/drop/link"
 import { plaintextSizeFromEncrypted } from "@/lib/drop/size"
 import { formatBytes } from "@/lib/format"
 
@@ -163,17 +163,15 @@ export interface DecryptedDrop {
 interface UseDropDownloadProps {
     dropId: string
     initialDrop?: DropMetadata | null
-    initialError?: string | null
 }
 
-export function useDropDownload({ dropId, initialDrop = null, initialError = null }: UseDropDownloadProps) {
-    const [rawDrop, setRawDrop] = useState<DropMetadata | null>(initialDrop)
+export function useDropDownload({ dropId, initialDrop: rawDrop = null }: UseDropDownloadProps) {
     const [drop, setDrop] = useState<DecryptedDrop | null>(null)
-    const [loading, setLoading] = useState(!initialDrop && !initialError)
-    const [error, setError] = useState<string | null>(initialError)
 
     const [keyString, setKeyString] = useState<string | null>(null)
-    const [hasKeyFromUrl, setHasKeyFromUrl] = useState(false)
+    // The server and the hydrating render cannot see the URL fragment. Until it
+    // has been read, a missing key does not mean the link has none.
+    const [fragmentChecked, setFragmentChecked] = useState(false)
     // Per-recipient bearer token from the URL fragment. Legacy `?r=` links are
     // accepted and immediately scrubbed from the address bar after reading.
     const [recipientToken, setRecipientToken] = useState<string | null>(null)
@@ -194,12 +192,11 @@ export function useDropDownload({ dropId, initialDrop = null, initialError = nul
     const downloadInProgressRef = useRef(false)
 
     useEffect(() => {
-        const timer = window.setTimeout(() => {
+        const readFragment = () => {
+            setFragmentChecked(true)
+
             const parsedFragment = parseDropShareFragment(window.location.hash)
-            if (parsedFragment.key) {
-                setKeyString(parsedFragment.key)
-                setHasKeyFromUrl(true)
-            }
+            if (parsedFragment.key) setKeyString(parsedFragment.key)
 
             if (parsedFragment.recipientToken) {
                 setRecipientToken(parsedFragment.recipientToken)
@@ -213,34 +210,23 @@ export function useDropDownload({ dropId, initialDrop = null, initialError = nul
                 url.searchParams.delete("r")
                 window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`)
             }
-        }, 0)
+        }
+
+        const timer = window.setTimeout(readFragment, 0)
+        // Pasting the full link over one that lost its key changes only the
+        // fragment, which does not reload the page.
+        window.addEventListener("hashchange", readFragment)
 
         return () => {
             window.clearTimeout(timer)
+            window.removeEventListener("hashchange", readFragment)
         }
     }, [])
 
-    useEffect(() => {
-        if (!dropId || initialDrop || initialError) {
-            return
-        }
-
-        const fetchDrop = async () => {
-            try {
-                const data = await getDrop(dropId)
-                setRawDrop(data)
-            } catch (err) {
-                setError(err instanceof Error ? err.message : "Failed to load drop")
-            } finally {
-                setLoading(false)
-            }
-        }
-
-        void fetchDrop()
-    }, [dropId, initialDrop, initialError])
-
     // Decrypt content when we have both drop and key
     useEffect(() => {
+        let cancelled = false
+
         const decryptContent = async () => {
             if (!rawDrop || !keyString) return
 
@@ -324,6 +310,7 @@ export function useDropDownload({ dropId, initialDrop = null, initialError = nul
                     }
                 }
 
+                if (cancelled) return
                 setDrop({
                     id: rawDrop.id,
                     title,
@@ -335,14 +322,18 @@ export function useDropDownload({ dropId, initialDrop = null, initialError = nul
                     files: decryptedFiles,
                 })
             } catch {
+                if (cancelled) return
                 // Wrong key — reset so user can try again
                 setKeyString(null)
-                setHasKeyFromUrl(false)
                 setDecryptionFailed(true)
             }
         }
 
         void decryptContent()
+
+        return () => {
+            cancelled = true
+        }
     }, [rawDrop, keyString])
 
     // Handle password submission
@@ -379,12 +370,14 @@ export function useDropDownload({ dropId, initialDrop = null, initialError = nul
 
     // Handle manual key submission
     const submitManualKey = useCallback(async () => {
+        setDecryptionFailed(false)
+
         if (!manualKeyInput.trim()) {
             setManualKeyError("Please enter a decryption key")
             return
         }
 
-        const key = normalizeDropKeyInput(manualKeyInput)
+        const { key, recipientToken: pastedToken } = parseDropKeyInput(manualKeyInput)
 
         if (!key) {
             setManualKeyError("Paste the full share link or the 43-character key from after #")
@@ -393,6 +386,8 @@ export function useDropDownload({ dropId, initialDrop = null, initialError = nul
 
         setManualKeyError(null)
         setKeyString(key)
+        // A bare key says nothing about access, so keep the token this page was opened with.
+        if (pastedToken) setRecipientToken(pastedToken)
     }, [manualKeyInput])
 
     // Download a single file
@@ -707,15 +702,11 @@ export function useDropDownload({ dropId, initialDrop = null, initialError = nul
 
     return {
         drop,
-        loading,
-        error,
-        setError,
 
         // Key state
         keyString,
-        hasKeyFromUrl,
         recipientToken,
-        needsKey: !keyString && !rawDrop?.customKey,
+        needsKey: fragmentChecked && !keyString && !rawDrop?.customKey,
         needsPassword: !keyString && rawDrop?.customKey,
 
         // Manual key input
@@ -743,7 +734,6 @@ export function useDropDownload({ dropId, initialDrop = null, initialError = nul
         downloadAll,
 
         // Utilities
-        getTotalSize,
         canDownloadAsZip: canDownloadAsZip(),
         // Limited drops too large to ZIP can still be fetched whole (as
         // separate files) under one download authorization.

@@ -4,6 +4,8 @@ import { APIError } from "@better-auth/core/error"
 
 import { revokeOrganizationMemberAccess } from "@/lib/auth/hooks"
 import { createLogger } from "@/lib/logger"
+import { prisma } from "@/lib/prisma"
+import { reserveDeletedAliases } from "@/lib/services/deleted-alias"
 import { DeletionService } from "@/lib/services/deletion"
 import { eraseOrgDrops } from "@/lib/services/erasure"
 
@@ -38,12 +40,28 @@ export async function assertInvitationSeatAvailable(organizationId: string): Pro
 }
 
 /**
+ * `beforeCancelInvitation`: better-auth cancels an invitation in any state. For
+ * one that was already accepted it would report success although the person has
+ * joined and stays a member.
+ */
+export function assertInvitationPending(invitation: { status: string }): void {
+    if (invitation.status === "pending") return
+    throw APIError.from("CONFLICT", {
+        message:
+            invitation.status === "accepted"
+                ? "This invitation was already accepted. Remove the member instead."
+                : "This invitation is no longer pending.",
+        code: "INVITATION_NOT_PENDING",
+    })
+}
+
+/**
  * `beforeDeleteOrganization`: stop the team's Stripe billing first — its
  * Subscription rows cascade with the org, which would otherwise leave Stripe
  * charging a deleted team with nothing left to cancel it from. Fails the delete
  * when a cancellation can't be confirmed (same policy as the admin org delete),
- * then erases org-owned Drop blobs best-effort before the cascade removes the
- * rows that point at them.
+ * then reserves the team's anon.li addresses and erases org-owned Drop blobs
+ * best-effort before the cascade removes the rows that point at them.
  */
 export async function prepareOrganizationDeletion(organizationId: string): Promise<void> {
     try {
@@ -59,6 +77,10 @@ export async function prepareOrganizationDeletion(organizationId: string): Promi
         })
     }
 
+    // If the delete fails after this, the aliases are still there and the
+    // reservation names the team as owner, so nothing is lost.
+    await reserveDeletedAliases(prisma, { organizationId })
+
     // Best-effort: failed keys are tracked as orphaned files for cron retry —
     // storage never blocks org deletion.
     try {
@@ -66,6 +88,9 @@ export async function prepareOrganizationDeletion(organizationId: string): Promi
     } catch (error) {
         logger.error("Failed to erase org drops before deletion", error, { organizationId })
     }
+
+    // Again, for aliases that a member created while the files were being erased.
+    await reserveDeletedAliases(prisma, { organizationId })
 }
 
 /**

@@ -21,6 +21,8 @@ interface LoginFormProps extends React.HTMLAttributes<HTMLDivElement> {
     mode?: "login" | "register"
     onEmailSentChange?: (sent: boolean) => void
     callbackUrl?: string
+    /** Shown until the visitor edits the form, e.g. why the last sign-in failed. */
+    initialError?: string | null
 }
 
 type NoticeState = { type: "magic-link"; email: string } | null
@@ -47,12 +49,19 @@ function getDefaultUserName() {
     return "anon.li user"
 }
 
-export function LoginForm({ className, mode = "login", onEmailSentChange, callbackUrl, ...props }: LoginFormProps) {
+export function LoginForm({
+    className,
+    mode = "login",
+    onEmailSentChange,
+    callbackUrl,
+    initialError = null,
+    ...props
+}: LoginFormProps) {
     const [notice, setNotice] = React.useState<NoticeState>(null)
     const [isLoading, setIsLoading] = React.useState(false)
     const [providerLoading, setProviderLoading] = React.useState<string | null>(null)
     const [email, setEmail] = React.useState("")
-    const [formError, setFormError] = React.useState<string | null>(null)
+    const [formError, setFormError] = React.useState<string | null>(initialError)
     const [resendCooldown, setResendCooldown] = React.useState(0)
     const [turnstileToken, setTurnstileToken] = React.useState<string | null>(null)
     const [turnstileRequested, setTurnstileRequested] = React.useState(false)
@@ -69,6 +78,9 @@ export function LoginForm({ className, mode = "login", onEmailSentChange, callba
     }, [resendCooldown])
 
     const destination = sanitizeAuthCallbackUrl(callbackUrl)
+    // Without this a failed link lands on the destination, which bounces the
+    // signed-out visitor to a login page that can't say what went wrong.
+    const errorDestination = `/login?callbackUrl=${encodeURIComponent(destination)}`
 
     const resetTurnstile = React.useCallback(() => {
         setTurnstileToken(null)
@@ -89,6 +101,7 @@ export function LoginForm({ className, mode = "login", onEmailSentChange, callba
             const result = await authClient.signIn.social({
                 provider,
                 callbackURL: destination,
+                errorCallbackURL: errorDestination,
             })
             if (result?.error) {
                 setFormError(mapAuthError(result.error))
@@ -118,6 +131,7 @@ export function LoginForm({ className, mode = "login", onEmailSentChange, callba
                 ...(mode === "register" ? { name: getDefaultUserName() } : {}),
                 callbackURL: destination,
                 newUserCallbackURL: destination,
+                errorCallbackURL: errorDestination,
                 fetchOptions: {
                     headers: { "x-captcha-response": tokenForSubmit },
                 },
@@ -203,7 +217,10 @@ export function LoginForm({ className, mode = "login", onEmailSentChange, callba
                 </div>
 
                 {formError && (
-                    <div className="rounded-2xl border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                    <div
+                        role="alert"
+                        className="rounded-2xl border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+                    >
                         {formError}
                     </div>
                 )}
@@ -213,7 +230,7 @@ export function LoginForm({ className, mode = "login", onEmailSentChange, callba
                         key={`notice-${turnstileRenderKey}`}
                         siteKey={turnstileSiteKey}
                         onVerify={handleTurnstileVerify}
-                        onError={resetTurnstile}
+                        onError={() => setTurnstileToken(null)}
                         onExpire={() => setTurnstileToken(null)}
                     />
                 )}
@@ -275,7 +292,10 @@ export function LoginForm({ className, mode = "login", onEmailSentChange, callba
                 </div>
 
                 {formError && (
-                    <div className="rounded-2xl border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                    <div
+                        role="alert"
+                        className="rounded-2xl border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+                    >
                         {formError}
                     </div>
                 )}
@@ -285,7 +305,7 @@ export function LoginForm({ className, mode = "login", onEmailSentChange, callba
                         key={`form-${turnstileRenderKey}`}
                         siteKey={turnstileSiteKey}
                         onVerify={handleTurnstileVerify}
-                        onError={resetTurnstile}
+                        onError={() => setTurnstileToken(null)}
                         onExpire={() => setTurnstileToken(null)}
                     />
                 )}

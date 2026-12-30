@@ -92,7 +92,7 @@ export function StatCard({
                     <p
                         className={cn(
                             "mt-1 text-xs",
-                            variant === "destructive" ? "text-destructive/80" : "text-muted-foreground",
+                            variant === "destructive" ? "text-destructive" : "text-muted-foreground",
                         )}
                     >
                         {description}

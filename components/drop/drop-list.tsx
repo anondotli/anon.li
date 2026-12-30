@@ -29,6 +29,7 @@ import { cryptoService } from "@/lib/crypto/service.client"
 import { buildDropShareUrl } from "@/lib/drop/share-url"
 import { formatBytes } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { isVaultRateLimited } from "@/lib/vault/api.client"
 import { exportKeyBase64Url } from "@/lib/vault/crypto"
 import { fetchWrappedDropKeys } from "@/lib/vault/drop-keys.client"
 
@@ -45,19 +46,23 @@ interface DropItem extends Omit<DropData, "files"> {
     files: DropFileItem[]
     decryptedTitle?: string
     keyString: string | null
+    keyError?: string
     keyUnavailable: boolean
 }
 
 interface ResolvedDropKeyMaterial {
     key: CryptoKey | null
     keyString: string | null
+    /** Why the key could not be loaded, if waiting helps. */
+    keyError?: string
 }
+
+const NO_KEY: ResolvedDropKeyMaterial = { key: null, keyString: null }
 
 interface DropListProps {
     initialDrops: DropData[]
     storage: StorageData
     onDropsChange?: () => void
-    isRefreshing?: boolean
     userTier?: "free" | "plus" | "pro" | string | null
 }
 
@@ -65,6 +70,8 @@ export function DropList({ initialDrops, storage, onDropsChange, userTier }: Dro
     const { unwrapDropKey, unwrapOrgManagedKey } = useVault()
     const [drops, setDrops] = useState<DropItem[]>([])
     const [loading, setLoading] = useState(true)
+    const [detailsFailed, setDetailsFailed] = useState(false)
+    const [loadAttempt, setLoadAttempt] = useState(0)
     const [deleteItem, setDeleteItem] = useState<DropItem | null>(null)
     const [recipientsDrop, setRecipientsDrop] = useState<ManagedDrop | null>(null)
     const [expandedDrops, setExpandedDrops] = useState<Set<string>>(new Set())
@@ -84,7 +91,7 @@ export function DropList({ initialDrops, storage, onDropsChange, userTier }: Dro
                 dropsToDecrypt.map(async (drop) => {
                     const wrappedKey = wrappedKeyMap.get(drop.id)
                     if (!wrappedKey) {
-                        return [drop.id, { key: null, keyString: null }] as const
+                        return [drop.id, NO_KEY] as const
                     }
 
                     try {
@@ -95,8 +102,9 @@ export function DropList({ initialDrops, storage, onDropsChange, userTier }: Dro
                             : await unwrapDropKey(wrappedKey.wrappedKey)
                         const keyString = await exportKeyBase64Url(key)
                         return [drop.id, { key, keyString }] as const
-                    } catch {
-                        return [drop.id, { key: null, keyString: null }] as const
+                    } catch (error) {
+                        const keyError = isVaultRateLimited(error) ? error.message : undefined
+                        return [drop.id, { key: null, keyString: null, keyError }] as const
                     }
                 }),
             )
@@ -115,7 +123,7 @@ export function DropList({ initialDrops, storage, onDropsChange, userTier }: Dro
 
                 const processedDrops = await Promise.all(
                     dropsToDecrypt.map(async (drop) => {
-                        const { key, keyString } = resolvedKeys.get(drop.id) ?? { key: null, keyString: null }
+                        const { key, keyString, keyError } = resolvedKeys.get(drop.id) ?? NO_KEY
 
                         let decryptedTitle: string | undefined
 
@@ -149,6 +157,7 @@ export function DropList({ initialDrops, storage, onDropsChange, userTier }: Dro
                             decryptedTitle,
                             files: processedFiles,
                             keyString,
+                            keyError,
                             keyUnavailable: !drop.customKey && !keyString,
                         }
                     }),
@@ -181,6 +190,7 @@ export function DropList({ initialDrops, storage, onDropsChange, userTier }: Dro
                 if (cancelled) return
                 if (failed) toast.error("Failed to load some drop details")
                 setDrops(processed)
+                setDetailsFailed(failed)
                 setLoading(false)
             })
         }, 0)
@@ -189,7 +199,7 @@ export function DropList({ initialDrops, storage, onDropsChange, userTier }: Dro
             cancelled = true
             window.clearTimeout(timer)
         }
-    }, [initialDrops, decryptDrops])
+    }, [initialDrops, decryptDrops, loadAttempt])
 
     const handleDelete = async (drop: DropItem) => {
         try {
@@ -218,13 +228,17 @@ export function DropList({ initialDrops, storage, onDropsChange, userTier }: Dro
 
     const handleToggleLink = (drop: DropItem) => {
         startTransition(async () => {
-            const result = await toggleDropAction(drop.id)
+            try {
+                const result = await toggleDropAction(drop.id)
 
-            if (result.error) {
-                toast.error(result.error)
-            } else {
-                toast.success(result.data?.disabled ? "Link disabled" : "Link enabled")
-                onDropsChange?.()
+                if (result.error) {
+                    toast.error(result.error)
+                } else {
+                    toast.success(result.data?.disabled ? "Link disabled" : "Link enabled")
+                    onDropsChange?.()
+                }
+            } catch {
+                toast.error("Couldn't reach the server. Please try again.")
             }
         })
     }
@@ -279,11 +293,20 @@ export function DropList({ initialDrops, storage, onDropsChange, userTier }: Dro
                         </div>
                         <Progress value={storagePercentage} />
                         {storagePercentage > 80 && (
-                            <p className="text-xs text-amber-600 dark:text-amber-400">
+                            <p className="text-xs text-warning">
                                 You&apos;re running low on storage. Consider upgrading your plan.
                             </p>
                         )}
                     </div>
+
+                    {detailsFailed && drops.length > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-warning">
+                            <p>File names and share links couldn&apos;t be loaded.</p>
+                            <Button variant="outline" size="sm" onClick={() => setLoadAttempt((n) => n + 1)}>
+                                Try again
+                            </Button>
+                        </div>
+                    )}
 
                     {/* Drop list */}
                     {drops.length === 0 ? (
@@ -383,7 +406,7 @@ export function DropList({ initialDrops, storage, onDropsChange, userTier }: Dro
                                                                     {drop.disabled && (
                                                                         <Badge
                                                                             variant="outline"
-                                                                            className="px-1.5 py-0 text-[10px] text-amber-600"
+                                                                            className="px-1.5 py-0 text-[10px] text-warning"
                                                                         >
                                                                             <Link2Off className="mr-1 h-2.5 w-2.5" />
                                                                             Disabled
@@ -407,6 +430,11 @@ export function DropList({ initialDrops, storage, onDropsChange, userTier }: Dro
                                                                         </Badge>
                                                                     )}
                                                                 </div>
+                                                                {drop.takenDown && drop.takedownReason && (
+                                                                    <p className="mt-1 max-w-[200px] text-xs break-words">
+                                                                        Reason: {drop.takedownReason}
+                                                                    </p>
+                                                                )}
                                                             </div>
                                                         </div>
                                                     </TableCell>
@@ -437,7 +465,6 @@ export function DropList({ initialDrops, storage, onDropsChange, userTier }: Dro
                                                             isPending={isPending}
                                                             linkUnavailableReason={linkUnavailableReason}
                                                             takenDown={drop.takenDown}
-                                                            title={displayName}
                                                             onCopyLink={() => handleCopyLink(drop)}
                                                             onDelete={() => setDeleteItem(drop)}
                                                             onDownload={() => handleDownload(drop)}
@@ -450,6 +477,7 @@ export function DropList({ initialDrops, storage, onDropsChange, userTier }: Dro
                                                                               id: drop.id,
                                                                               customKey: drop.customKey,
                                                                               keyString: drop.keyString,
+                                                                              keyError: drop.keyError,
                                                                               restrictToRecipients:
                                                                                   drop.restrictToRecipients,
                                                                           })

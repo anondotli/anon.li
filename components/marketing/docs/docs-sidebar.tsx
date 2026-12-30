@@ -12,7 +12,6 @@ interface SidebarSection {
     items: {
         title: string
         href: string
-        matchPath?: string
     }[]
 }
 

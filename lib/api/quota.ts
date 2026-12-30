@@ -80,6 +80,7 @@ async function checkTieredQuota(
     let result: Awaited<ReturnType<Ratelimit["limit"]>>
     try {
         result = await limiter.limit(userId)
+        if (result.reason === "timeout") throw new Error("Redis did not answer in time")
     } catch (error) {
         // Fail open like the per-request limiters (lib/infra/rate-limit.ts): a Redis
         // outage must not turn every API-key request into a 500.
@@ -126,16 +127,6 @@ async function readTieredQuota(
         remaining: result.remaining,
         reset: new Date(result.reset),
     }
-}
-
-export async function readApiRateLimit(userId: string, user: UserSubscription): Promise<RateLimitResult> {
-    const config = API_QUOTA_CONFIG.alias
-    return readTieredQuota(userId, user, "alias", config.limits, config.limiters)
-}
-
-export async function readDropApiRateLimit(userId: string, user: UserSubscription): Promise<RateLimitResult> {
-    const config = API_QUOTA_CONFIG.drop
-    return readTieredQuota(userId, user, "drop", config.limits, config.limiters)
 }
 
 /** Read (without consuming) the monthly quota of any product bucket. */

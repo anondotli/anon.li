@@ -293,6 +293,7 @@ export async function getAdminRecipients(searchParams: SearchParams) {
         prismaPayload<Promise<AdminRecipientRow[]>>(
             prisma.recipient.findMany({
                 where,
+                omit: { verificationToken: true, verificationExpiry: true },
                 include: {
                     user: { select: { id: true, email: true, name: true } },
                 },
@@ -476,6 +477,7 @@ export async function getAdminRecipientDetail(recipientId: string) {
     const recipient = prismaPayload<AdminRecipientDetailRow | null>(
         await prisma.recipient.findUnique({
             where: { id: recipientId },
+            omit: { verificationToken: true, verificationExpiry: true },
             include: {
                 user: { select: { id: true, email: true, name: true } },
                 aliases: {

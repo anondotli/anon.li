@@ -5,22 +5,19 @@ import type { Domain } from "@prisma/client"
 import { isWithinScope, ownerWhere, type OwnerScope } from "@/lib/auth/ownership"
 import { prisma } from "@/lib/prisma"
 
-/** Domains within an owner scope (personal: the user's; org: the org's). */
-export async function getDomains(scope: OwnerScope): Promise<Domain[]> {
-    return await prisma.domain.findMany({
-        where: ownerWhere(scope),
-    })
-}
-
 /** Number of domains within an owner scope, verified or not (what the domain limit counts). */
 export async function countDomains(scope: OwnerScope): Promise<number> {
     return await prisma.domain.count({ where: ownerWhere(scope) })
 }
 
-/** Domains within an owner scope, newest first. */
-export async function getDomainsNewestFirst(scope: OwnerScope): Promise<Domain[]> {
+/**
+ * Domains within an owner scope (personal: the user's; org: the org's), newest
+ * first. Only the mail server needs the DKIM private key, so it stays out.
+ */
+export async function getDomainsNewestFirst(scope: OwnerScope): Promise<Omit<Domain, "dkimPrivateKey">[]> {
     return await prisma.domain.findMany({
         where: ownerWhere(scope),
+        omit: { dkimPrivateKey: true },
         orderBy: { createdAt: "desc" },
     })
 }
@@ -32,7 +29,7 @@ export async function getDomainById(id: string, scope: OwnerScope): Promise<Doma
 }
 
 /** Domains anon.li runs shared aliases on. */
-const SHARED_ALIAS_DOMAINS: ReadonlySet<string> = new Set(["anon.li"])
+export const SHARED_ALIAS_DOMAINS: ReadonlySet<string> = new Set(["anon.li"])
 
 /**
  * Whether anon.li itself receives mail for this address: a shared alias domain,

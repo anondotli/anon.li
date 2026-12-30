@@ -35,7 +35,23 @@ describe("email delivery", () => {
             headers: { "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
         })
         expect(message.headers["List-Unsubscribe"]).toMatch(/^<https:\/\/anon\.li\/.+>$/)
-        expect(options).toEqual({ idempotencyKey: "drip-day-3/user_1" })
+        expect(options).toEqual({ idempotencyKey: "drip-day-3/user_1", signal: expect.any(AbortSignal) })
+    })
+
+    it("reports a failed send when Resend never answers", async () => {
+        // AbortSignal.timeout runs on its own clock; stand in for its 15 seconds.
+        const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(new Error("timed out")))
+        send.mockImplementation(async (_message, options: { signal: AbortSignal }) => {
+            options.signal.throwIfAborted()
+            return new Promise(() => {})
+        })
+        const { sendDomainDeletedEmail } = await import("@/lib/email/send")
+
+        await expect(sendDomainDeletedEmail("user@example.com", "example.com")).resolves.toMatchObject({
+            success: false,
+        })
+        expect(timeout).toHaveBeenCalledWith(15_000)
+        timeout.mockRestore()
     })
 
     it("returns API errors instead of throwing for ordinary notifications", async () => {

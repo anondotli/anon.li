@@ -20,6 +20,9 @@ vi.mock("@/lib/prisma", () => ({
         session: {
             deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
         },
+        oauthAccessToken: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
+        oauthRefreshToken: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
+        deletionRequest: { findMany: vi.fn().mockResolvedValue([]) },
     },
 }))
 

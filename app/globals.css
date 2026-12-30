@@ -21,18 +21,20 @@
     --secondary-foreground: 0 0% 5%;
 
     --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;
+    --muted-foreground: 0 0% 42%;
 
     --accent: 0 0% 96%; /* Light gray */
     --accent-foreground: 0 0% 5%;
 
-    --destructive: 0 84.2% 60.2%;
+    /* Status colors are used as text and as fills, so each must reach 4.5:1
+       on the page, on its own 10% tint, and under its foreground color. */
+    --destructive: 0 72% 42%;
     --destructive-foreground: 0 0% 98%;
 
-    --success: 142 70% 40%;
+    --success: 142 72% 26%;
     --success-foreground: 0 0% 98%;
 
-    --warning: 38 92% 50%;
+    --warning: 26 90% 34%;
     --warning-foreground: 0 0% 98%;
 
     --border: 0 0% 90%;
@@ -71,11 +73,11 @@
     --accent: 0 0% 15%; /* Dark gray */
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 84% 67%;
+    --destructive-foreground: 0 0% 5%;
 
     --success: 142 65% 45%;
-    --success-foreground: 0 0% 98%;
+    --success-foreground: 0 0% 5%;
 
     --warning: 38 90% 55%;
     --warning-foreground: 0 0% 5%;
@@ -151,12 +153,4 @@
   box-shadow:
     0 8px 24px -4px rgba(0, 0, 0, 0.15),
     0 4px 10px -4px rgba(0, 0, 0, 0.08);
-}
-
-@utility text-glow {
-  text-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
-}
-
-@utility border-glow {
-  box-shadow: 0 0 15px -3px rgba(255, 255, 255, 0.15);
 }

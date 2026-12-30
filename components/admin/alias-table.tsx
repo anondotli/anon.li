@@ -68,16 +68,21 @@ export function AliasTable({ aliases, total, page, totalPages, search, filter }:
         if (!deleteId) return
 
         setLoading(true)
-        const result = await deleteAlias(deleteId)
+        try {
+            const result = await deleteAlias(deleteId)
 
-        if (result.success) {
-            toast.success("Alias deleted successfully")
-            router.refresh()
-            setDeleteId(null)
-        } else if (result.error) {
-            toast.error(result.error)
+            if (result.success) {
+                toast.success("Alias deleted successfully")
+                router.refresh()
+                setDeleteId(null)
+            } else if (result.error) {
+                toast.error(result.error)
+            }
+        } catch {
+            toast.error("Failed to delete alias. Reload the page to check before you try again.")
+        } finally {
+            setLoading(false)
         }
-        setLoading(false)
     }
 
     const columns: Column<Alias>[] = [

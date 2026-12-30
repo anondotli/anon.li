@@ -5,8 +5,8 @@ import { Card } from "@/components/ui/card"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { meetsMinRole } from "@/lib/auth/ownership"
-import { requireDashboardSession } from "@/lib/auth/page-guard"
-import { getAuditUsers, getOrgAuditLogs } from "@/lib/data/audit"
+import { requireWorkspaceSession } from "@/lib/auth/page-guard"
+import { getAuditUsers, getOrgAuditLogs, type OrgAuditLogEntry } from "@/lib/data/audit"
 
 export const metadata = {
     title: "Audit log",
@@ -23,6 +23,8 @@ const ACTION_LABELS: Record<string, string> = {
     "org.billing.canceled": "Subscription canceled",
     "org.vault.grant": "Team key granted",
     "org.vault.rotate": "Team key rotated",
+    "form.retention_cut": "Shorter form retention",
+    "form.retention_notice": "Form deletion notice sent",
     "org.security.enforce_2fa_on": "2FA requirement enabled",
     "org.security.enforce_2fa_off": "2FA requirement disabled",
     "org.data.export": "Data exported",
@@ -41,14 +43,23 @@ const dateFmt = new Intl.DateTimeFormat("en-US", {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "UTC",
+    timeZoneName: "short",
 })
 
 function shorten(id: string): string {
     return id.length > 10 ? `${id.slice(0, 8)}…` : id
 }
 
+/** Nobody is the target of an invitation yet, so its row names the invited address instead. */
+function invitedEmail(log: OrgAuditLogEntry): string | null {
+    if (log.action !== "org.invitation.send" || !log.metadata) return null
+    const { email } = JSON.parse(log.metadata) as { email?: unknown }
+    return typeof email === "string" ? email : null
+}
+
 export default async function TeamAuditPage() {
-    const session = await requireDashboardSession()
+    const session = await requireWorkspaceSession()
 
     const orgId = session.activeOrganizationId
     const canView = Boolean(orgId) && meetsMinRole(session.activeOrgRole, "admin")
@@ -68,8 +79,10 @@ export default async function TeamAuditPage() {
     // Resolve actor/target user ids to display names (audit rows store raw ids).
     const ids = [...new Set(logs.flatMap((l) => [l.actorId, l.targetId]).filter((x): x is string => Boolean(x)))]
     const users = ids.length ? await getAuditUsers(ids) : []
-    const nameById = new Map(users.map((u) => [u.id, u.name || u.email || shorten(u.id)]))
+    // Everyone who signed up by email has the same placeholder name, so the address is always shown.
+    const nameById = new Map(users.map((u) => [u.id, u.name ? `${u.name} (${u.email})` : u.email]))
     const label = (id: string | null) => (id ? (nameById.get(id) ?? shorten(id)) : "—")
+    const targetLabel = (log: OrgAuditLogEntry) => invitedEmail(log) ?? label(log.targetId)
 
     return (
         <div className="flex flex-col gap-8">
@@ -91,7 +104,7 @@ export default async function TeamAuditPage() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="w-[180px]">When</TableHead>
+                                <TableHead className="w-[220px]">When</TableHead>
                                 <TableHead>Event</TableHead>
                                 <TableHead>Actor</TableHead>
                                 <TableHead>Target</TableHead>
@@ -111,8 +124,8 @@ export default async function TeamAuditPage() {
                                     <TableCell className="max-w-[200px] truncate" title={label(l.actorId)}>
                                         {label(l.actorId)}
                                     </TableCell>
-                                    <TableCell className="max-w-[200px] truncate" title={label(l.targetId)}>
-                                        {label(l.targetId)}
+                                    <TableCell className="max-w-[200px] truncate" title={targetLabel(l)}>
+                                        {targetLabel(l)}
                                     </TableCell>
                                 </TableRow>
                             ))}

@@ -1,12 +1,14 @@
 import "server-only"
 
-import { isOrgScope, ownerWhere, type OwnerScope } from "@/lib/auth/ownership"
+import type { Prisma } from "@prisma/client"
+
+import { ErrorCodes } from "@/lib/api/response"
+import { assertCanManage, isOrgScope, ownerWhere, type OwnerScope } from "@/lib/auth/ownership"
 import { getVaultIdentity } from "@/lib/data/vault"
-import { ConflictError, NotFoundError } from "@/lib/errors"
+import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors"
 import { prisma } from "@/lib/prisma"
-import { DropOwnerKeyConflictError, persistOwnedDropKey } from "@/lib/vault/drop-owner-keys"
-import { FormOwnerKeyConflictError, persistOwnedFormKey } from "@/lib/vault/form-owner-keys"
-import { requireVaultIdentity, vaultIdentityMessage } from "@/lib/vault/identity"
+import { DropOwnerKeyConflictError, persistOwnedDropKey, type OwnerKeyOrgBinding } from "@/lib/vault/drop-owner-keys"
+import { requireVaultIdentity } from "@/lib/vault/identity"
 import {
     getMemberOrgIds,
     getOrgKeyGeneration,
@@ -28,9 +30,7 @@ const KEY_SELECT = { wrappedKey: true, vaultGeneration: true, organizationId: tr
 
 const OWNER_KEY_STORES = {
     drop: {
-        idField: "dropId",
         notFound: "Drop key not found",
-        resourceNotFound: "Drop not found",
         findKey: (dropId: string) =>
             prisma.dropOwnerKey.findUnique({
                 where: { dropId },
@@ -47,16 +47,9 @@ const OWNER_KEY_STORES = {
                 orderBy: { updatedAt: "desc" },
                 select: { dropId: true, ...KEY_SELECT },
             }),
-        findPersonalResource: (userId: string, id: string) =>
-            prisma.drop.findFirst({ where: { id, userId, organizationId: null }, select: { id: true } }),
-        persist: (userId: string, id: string, wrappedKey: string, vaultGeneration: number) =>
-            persistOwnedDropKey(prisma, userId, id, wrappedKey, vaultGeneration),
-        isConflict: (error: unknown) => error instanceof DropOwnerKeyConflictError,
     },
     form: {
-        idField: "formId",
         notFound: "Form key not found",
-        resourceNotFound: "Form not found",
         findKey: (formId: string) =>
             prisma.formOwnerKey.findUnique({
                 where: { formId },
@@ -73,15 +66,10 @@ const OWNER_KEY_STORES = {
                 orderBy: { updatedAt: "desc" },
                 select: { formId: true, ...KEY_SELECT },
             }),
-        findPersonalResource: (userId: string, id: string) =>
-            prisma.form.findFirst({ where: { id, userId, organizationId: null }, select: { id: true } }),
-        persist: (userId: string, id: string, wrappedKey: string, vaultGeneration: number) =>
-            persistOwnedFormKey(prisma, userId, id, wrappedKey, vaultGeneration),
-        isConflict: (error: unknown) => error instanceof FormOwnerKeyConflictError,
     },
 } as const
 
-export type OwnerKeyKind = keyof typeof OWNER_KEY_STORES
+type OwnerKeyKind = keyof typeof OWNER_KEY_STORES
 
 /** One owner key the user may read (their own, or their team's). */
 export async function getMemberOwnerKey(kind: OwnerKeyKind, user: VaultUser, resourceId: string) {
@@ -109,46 +97,6 @@ export async function listMemberOwnerKeys(kind: OwnerKeyKind, user: VaultUser) {
     return OWNER_KEY_STORES[kind].listForMember(user.id, orgIds)
 }
 
-interface PersonalOwnerKeyInput {
-    resourceId: string
-    wrappedKey: string
-    vaultId: string
-    vaultGeneration: number
-}
-
-/**
- * Store the owner key of the user's personal Drop or Form, wrapped to their
- * current vault. With `skipMissingResource` (vault migration), a resource that
- * no longer exists is reported as skipped instead of failing.
- */
-export async function storePersonalOwnerKey(
-    kind: OwnerKeyKind,
-    userId: string,
-    input: PersonalOwnerKeyInput,
-    options: { skipMissingResource?: boolean } = {},
-) {
-    const store = OWNER_KEY_STORES[kind]
-    const [security, resource] = await Promise.all([
-        getVaultIdentity(userId),
-        store.findPersonalResource(userId, input.resourceId),
-    ])
-    if (!security) throw new NotFoundError(vaultIdentityMessage("missing"))
-    const stored = { [store.idField]: input.resourceId, vaultGeneration: input.vaultGeneration }
-    if (!resource) {
-        if (options.skipMissingResource) return { ...stored, skipped: true }
-        throw new NotFoundError(store.resourceNotFound)
-    }
-    requireVaultIdentity(security, input)
-
-    try {
-        await store.persist(userId, input.resourceId, input.wrappedKey, input.vaultGeneration)
-    } catch (error) {
-        if (store.isConflict(error)) throw new NotFoundError(store.notFound)
-        throw error
-    }
-    return stored
-}
-
 // ─── Scope-based access (REST API keys acting for a user or a team) ────────
 
 /** Every Drop owner key visible in an owner scope, newest first. */
@@ -170,51 +118,122 @@ export async function getScopedDropKey(scope: OwnerScope, dropId: string) {
     return key
 }
 
-export interface DropKeyOrgBinding {
-    organizationId: string
-    orgKeyGeneration: number
+/** A Drop's content key as the client wrapped it, and what it says it wrapped it to. */
+export interface NewDropOwnerKey {
+    wrappedKey: string
+    vaultId: string
+    vaultGeneration: number
+    /** Generation of the team key it is wrapped to: required in a team, refused in personal scope. */
+    orgKeyGeneration?: number
+}
+
+function orgKeyGenerationMismatch() {
+    return new ConflictError("Team encryption key changed — please retry", ErrorCodes.ORG_KEY_GENERATION_MISMATCH)
+}
+
+/**
+ * Refuse a dashboard write whose key was wrapped for another workspace than the
+ * one it would be stored in. The browser wraps for the team it shows; switching
+ * teams in another tab changes only the session. The generation can't tell two
+ * teams apart, since each starts at 1.
+ */
+export function assertWrappedForScope(scope: OwnerScope, orgKeyOrganizationId: string | undefined): void {
+    if ((orgKeyOrganizationId ?? null) !== scope.organizationId) {
+        // Not ORG_KEY_GENERATION_MISMATCH: its automatic retry would send the same team again.
+        throw new ConflictError("Your active team changed. Reload and try again.")
+    }
 }
 
 /**
  * Where a Drop owner key in this scope is bound. Team Drops are wrapped to the
- * team key, so the binding is the team's current generation (resolved here,
- * never trusted from the client). Personal Drops must be wrapped to the user's
- * current vault, so the claimed vault identity is checked instead.
+ * team key, so the binding is the team's current generation; a client that names
+ * another one, or none (its key is then wrapped to a personal vault), is
+ * refused, because no member could open the key.
+ * Personal Drops must be wrapped to the user's current vault, so the claimed
+ * vault identity is checked instead.
  */
 export async function resolveDropKeyBinding(
     scope: OwnerScope,
-    claimed: { vaultId: string; vaultGeneration: number },
-): Promise<DropKeyOrgBinding | undefined> {
+    claimed: Omit<NewDropOwnerKey, "wrappedKey">,
+): Promise<OwnerKeyOrgBinding | undefined> {
     if (isOrgScope(scope)) {
+        if (claimed.orgKeyGeneration === undefined) {
+            throw new ValidationError("A team drop's owner key needs org_key_generation")
+        }
         const orgKeyGeneration = await getOrgKeyGeneration(scope.organizationId)
         if (orgKeyGeneration < 1) throw new ConflictError("Team encryption key is not set up yet")
+        if (claimed.orgKeyGeneration !== orgKeyGeneration) throw orgKeyGenerationMismatch()
         return { organizationId: scope.organizationId, orgKeyGeneration }
+    }
+    if (claimed.orgKeyGeneration !== undefined) {
+        throw new ConflictError("This key is wrapped for a team, but no team is active. Reload and try again.")
     }
     requireVaultIdentity(await getVaultIdentity(scope.userId), claimed)
     return undefined
 }
 
-/** Store the owner key of an existing Drop in the caller's scope. */
-export async function storeScopedDropKey(scope: OwnerScope, actorUserId: string, input: PersonalOwnerKeyInput) {
+/**
+ * Store a Drop's owner key under the binding resolveDropKeyBinding returned.
+ * `assertMayReplace` runs before a team Drop's existing key is overwritten.
+ */
+export async function persistBoundDropKey(
+    actorUserId: string,
+    dropId: string,
+    key: NewDropOwnerKey,
+    orgBinding: OwnerKeyOrgBinding | undefined,
+    assertMayReplace?: () => void,
+): Promise<void> {
+    const write = (client: Prisma.TransactionClient) =>
+        persistOwnedDropKey(client, actorUserId, dropId, key.wrappedKey, key.vaultGeneration, orgBinding)
+    if (!orgBinding) return write(prisma)
+
+    await prisma.$transaction(async (tx) => {
+        // Drop before organization, like adding a file: the key's foreign key
+        // locks the drop too, and the other order deadlocks with an upload.
+        await tx.$queryRaw`SELECT "id" FROM "drops" WHERE "id" = ${dropId} FOR KEY SHARE`
+
+        // Hold the org row so a rotation cannot land between resolving the
+        // binding and storing the key. This has to be a real write, not SELECT
+        // ... FOR UPDATE: a rotation already waiting for the row took its
+        // snapshot before this key existed, and PostgreSQL only makes it fail
+        // (and retry) if the row changed.
+        const rows = await tx.$queryRaw<Array<{ orgKeyGeneration: number }>>`
+            UPDATE "organizations"
+            SET "org_key_generation" = "org_key_generation"
+            WHERE "id" = ${orgBinding.organizationId}
+            RETURNING "org_key_generation" AS "orgKeyGeneration"
+        `
+        if (rows[0]?.orgKeyGeneration !== orgBinding.orgKeyGeneration) throw orgKeyGenerationMismatch()
+
+        // Checked up front because a failed insert would abort the transaction.
+        const existing = await tx.dropOwnerKey.findUnique({ where: { dropId }, select: { organizationId: true } })
+        if (existing && existing.organizationId !== orgBinding.organizationId) throw new DropOwnerKeyConflictError()
+        if (existing) assertMayReplace?.()
+
+        await write(tx)
+    })
+}
+
+/**
+ * Store the owner key of an existing Drop in the caller's scope. The stored key
+ * is the team's only copy, so replacing it takes the same role as deleting the
+ * Drop, unless the caller created it.
+ */
+export async function storeScopedDropKey(scope: OwnerScope, dropId: string, key: NewDropOwnerKey) {
     const drop = await prisma.drop.findFirst({
-        where: { id: input.resourceId, ...ownerWhere(scope) },
-        select: { id: true },
+        where: { id: dropId, ...ownerWhere(scope) },
+        select: { userId: true, organizationId: true },
     })
     if (!drop) throw new NotFoundError("Drop not found")
 
-    const orgBinding = await resolveDropKeyBinding(scope, input)
+    const orgBinding = await resolveDropKeyBinding(scope, key)
     try {
-        await persistOwnedDropKey(
-            prisma,
-            actorUserId,
-            input.resourceId,
-            input.wrappedKey,
-            input.vaultGeneration,
-            orgBinding,
-        )
+        await persistBoundDropKey(scope.userId, dropId, key, orgBinding, () => {
+            if (drop.userId !== scope.userId) assertCanManage(drop, scope)
+        })
     } catch (error) {
         if (error instanceof DropOwnerKeyConflictError) throw new NotFoundError("Drop key not found")
         throw error
     }
-    return { dropId: input.resourceId, vaultGeneration: input.vaultGeneration, orgBinding }
+    return { dropId, vaultGeneration: key.vaultGeneration, orgBinding }
 }

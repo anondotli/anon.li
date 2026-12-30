@@ -1,5 +1,5 @@
 /**
- * Org vault key for shared-team E2EE (ORG-E2EE-DESIGN.md §3b).
+ * Org vault key for shared-team E2EE (docs/architecture/org-e2ee.md).
  *
  * The org vault key is a symmetric AES-256-GCM key shared across an org's
  * members. It is NEVER stored in plaintext — only sealed to each member's

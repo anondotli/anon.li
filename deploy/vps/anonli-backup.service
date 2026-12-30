@@ -1,0 +1,33 @@
+# Daily database dump into /srv/anonli/backups, started by anonli-backup.timer.
+# Linked into systemd from the checkout (systemctl link); see "Backups" in
+# docs/runbooks/vps-deployment.md. The dumps stay on this host.
+[Unit]
+Description=anon.li database backup
+After=postgresql.service
+OnFailure=anonli-alert@%n.service
+
+[Service]
+Type=oneshot
+# Owns the 0700 backup directory.
+User=deploy
+Group=deploy
+EnvironmentFile=/etc/anonli/anonli.env
+# From the checkout, like this unit: a release rolled back to may lack the script.
+ExecStart=/bin/sh /opt/anonli/deploy/vps/backup-db.sh /srv/anonli/backups
+TimeoutStartSec=1h
+Nice=10
+IOSchedulingClass=idle
+UMask=0077
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+# tmpfs, not yes: libpq gives up on TLS when it may not look into the home directory.
+ProtectHome=tmpfs
+ReadWritePaths=/srv/anonli/backups
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=

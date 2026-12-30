@@ -205,21 +205,26 @@ export default function DropProductPage() {
                                 Dropbox
                             </div>
 
-                            <ComparisonRow feature="E2E Encryption" anon={true} wetransfer={false} dropbox={false} />
-                            <ComparisonRow feature="Zero Knowledge" anon={true} wetransfer={false} dropbox={false} />
-                            <ComparisonRow feature="Free Account" anon={true} wetransfer={true} dropbox={false} />
-                            <ComparisonRow
-                                feature="Open Source Encryption"
-                                anon={true}
-                                wetransfer={false}
-                                dropbox={false}
-                            />
-                            <ComparisonRow feature="Download Limits" anon={true} wetransfer={false} dropbox={true} />
-                            <ComparisonRow feature="No Tracking/Ads" anon={true} wetransfer={false} dropbox={true} />
-                            <ComparisonRow feature="Auto Delete" anon={true} wetransfer={true} dropbox={false} />
-                            <ComparisonRow feature="GDPR Compliant" anon={true} wetransfer={true} dropbox={true} />
+                            <ComparisonRow feature="E2E Encryption" wetransfer={false} dropbox={false} />
+                            <ComparisonRow feature="Zero Knowledge" wetransfer={false} dropbox={false} />
+                            <ComparisonRow feature="Free Account" wetransfer={true} dropbox={true} />
+                            <ComparisonRow feature="Open Source Encryption" wetransfer={false} dropbox={false} />
+                            <ComparisonRow feature="Download Limits" wetransfer={false} dropbox={false} />
+                            <ComparisonRow feature="No Tracking/Ads" wetransfer={false} dropbox={true} />
+                            <ComparisonRow feature="Auto Delete" wetransfer={true} dropbox={false} />
+                            <ComparisonRow feature="GDPR Compliant" wetransfer={true} dropbox={true} />
                         </div>
                     </div>
+                    <p className="text-center text-sm text-muted-foreground">
+                        Details and sources:{" "}
+                        <Link href="/compare/wetransfer" className="font-medium text-primary hover:underline">
+                            anon.li vs WeTransfer
+                        </Link>
+                        {" and "}
+                        <Link href="/compare/dropbox" className="font-medium text-primary hover:underline">
+                            anon.li vs Dropbox
+                        </Link>
+                    </p>
                 </div>
             </section>
 
@@ -257,7 +262,7 @@ export default function DropProductPage() {
                         "@context": "https://schema.org",
                         "@type": "SoftwareApplication",
                         name: "anon.li Drop",
-                        applicationCategory: "FileTransferApplication",
+                        applicationCategory: "UtilitiesApplication",
                         operatingSystem: "Web",
                         offers: {
                             "@type": "Offer",
@@ -272,41 +277,37 @@ export default function DropProductPage() {
     )
 }
 
-function ComparisonRow({
-    feature,
-    anon,
-    wetransfer,
-    dropbox,
-}: {
-    feature: string
-    anon: boolean
-    wetransfer: boolean
-    dropbox: boolean
-}) {
+function ComparisonRow({ feature, wetransfer, dropbox }: { feature: string; wetransfer: boolean; dropbox: boolean }) {
     return (
         <>
             <div className="rounded-l-lg bg-muted/50 p-3 font-medium">{feature}</div>
-            <div className="bg-primary/5 p-3 text-center">
-                {anon ? (
-                    <CheckCircle2 className="mx-auto h-5 w-5 text-primary" />
-                ) : (
-                    <span className="text-muted-foreground">-</span>
-                )}
+            <div className="relative bg-primary/5 p-3 text-center">
+                <ComparisonMark value className="text-primary" />
             </div>
-            <div className="bg-muted/30 p-3 text-center">
-                {wetransfer ? (
-                    <CheckCircle2 className="mx-auto h-5 w-5 text-muted-foreground/50" />
-                ) : (
-                    <span className="text-muted-foreground">-</span>
-                )}
+            <div className="relative bg-muted/30 p-3 text-center">
+                <ComparisonMark value={wetransfer} className="text-muted-foreground" />
             </div>
-            <div className="rounded-r-lg bg-muted/30 p-3 text-center">
-                {dropbox ? (
-                    <CheckCircle2 className="mx-auto h-5 w-5 text-muted-foreground/50" />
-                ) : (
-                    <span className="text-muted-foreground">-</span>
-                )}
+            <div className="relative rounded-r-lg bg-muted/30 p-3 text-center">
+                <ComparisonMark value={dropbox} className="text-muted-foreground" />
             </div>
+        </>
+    )
+}
+
+// Cells are `relative` so the hidden text scrolls with the table instead of
+// widening the page on phones.
+function ComparisonMark({ value, className }: { value: boolean; className: string }) {
+    return value ? (
+        <>
+            <CheckCircle2 className={`mx-auto h-5 w-5 ${className}`} />
+            <span className="sr-only">Yes</span>
+        </>
+    ) : (
+        <>
+            <span aria-hidden className="text-muted-foreground">
+                -
+            </span>
+            <span className="sr-only">No</span>
         </>
     )
 }

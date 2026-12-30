@@ -80,6 +80,26 @@ describe("ResetPasswordContent", () => {
         expect(await screen.findByText("Check your inbox")).toBeTruthy()
     })
 
+    it("says so when the reset link was invalid or expired", async () => {
+        navigationMocks.useSearchParams.mockReturnValue(new URLSearchParams("error=INVALID_TOKEN"))
+        const { ResetPasswordContent } = await import("@/app/(auth)/reset/reset-password-content")
+
+        render(<ResetPasswordContent />)
+
+        const alert = screen.getByRole("alert")
+        expect(alert.textContent).toBe("This reset link is invalid or has expired. Request a new one below.")
+        expect(screen.getByLabelText("Email address")).toBeTruthy()
+    })
+
+    it("warns that a team key held by nobody else is lost with the vault", async () => {
+        navigationMocks.useSearchParams.mockReturnValue(new URLSearchParams("token=reset-token"))
+        const { ResetPasswordContent } = await import("@/app/(auth)/reset/reset-password-content")
+
+        render(<ResetPasswordContent />)
+
+        expect(screen.getByText(/the only member who holds a team's encryption key/)).toBeTruthy()
+    })
+
     it("resets a password when opened with a token", async () => {
         navigationMocks.useSearchParams.mockReturnValue(new URLSearchParams("token=reset-token"))
         const { ResetPasswordContent } = await import("@/app/(auth)/reset/reset-password-content")

@@ -191,7 +191,7 @@ export function ProductsSection() {
                         <div>
                             <p className="text-sm font-semibold">REST API</p>
                             <p className="text-xs text-muted-foreground">
-                                Automate aliases, drops, domains, and recipients
+                                Automate aliases, drops, forms, domains, and recipients
                             </p>
                         </div>
                     </Link>

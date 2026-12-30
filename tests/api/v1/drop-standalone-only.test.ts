@@ -11,7 +11,6 @@ const context = {
     requestId: "req-standalone",
     organizationId: null,
     orgRole: null,
-    rateLimitHeaders: null,
 }
 
 const deleteDrop = vi.fn()

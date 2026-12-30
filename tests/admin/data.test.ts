@@ -99,7 +99,6 @@ describe("admin data mappers", () => {
                 stripePriceId: null,
                 stripeCurrentPeriodEnd: null,
                 stripeCancelAtPeriodEnd: false,
-                paymentMethod: "crypto",
                 storageUsed: BigInt(1024),
                 createdAt: new Date("2026-04-17T10:00:00.000Z"),
                 updatedAt: new Date("2026-04-17T10:00:00.000Z"),

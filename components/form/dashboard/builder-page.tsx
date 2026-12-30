@@ -23,10 +23,10 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 
-import { createFormAction, updateFormAction } from "@/actions/form"
+import { createFormAction, updateFormAction, type CreateFormActionResult } from "@/actions/form"
 import { ClassicFlow } from "@/components/form/public/classic-flow"
 import { QuestionFrame } from "@/components/form/public/question-frame"
 import { useVisibleFormFields } from "@/components/form/use-visible-form-fields"
@@ -53,6 +53,8 @@ import {
 } from "@/lib/form/schema"
 import { cn } from "@/lib/utils"
 import { wrapVaultPayload, base64UrlToArrayBuffer } from "@/lib/vault/crypto"
+import { TEAM_KEY_MISSING_MESSAGE } from "@/lib/vault/messages"
+import { withOrgKeyGenerationRetry } from "@/lib/vault/org-vault.client"
 
 import { FormBlocksEditor } from "./blocks-editor"
 import { buildFormInput } from "./form-input"
@@ -146,8 +148,32 @@ export function FormBuilderPage({
             event.preventDefault()
             event.returnValue = ""
         }
+        // beforeunload doesn't fire for client-side navigation, so links in the
+        // dashboard around the builder are asked about here. The capture
+        // listener is on window because React's own listeners are on document.
+        const onLinkClick = (event: MouseEvent) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+            const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null
+            if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return
+            if (link.origin !== window.location.origin || link.pathname === window.location.pathname) return
+            if (window.confirm("You have unsaved changes. Leave without saving?")) return
+            event.preventDefault()
+            event.stopPropagation()
+        }
+        // Back and Forward. Browsers without the Navigation API leave without asking.
+        const onTraverse = (event: NavigateEvent) => {
+            if (event.navigationType !== "traverse" || !event.cancelable || event.hashChange) return
+            if (!window.confirm("You have unsaved changes. Leave without saving?")) event.preventDefault()
+        }
+        const navigation = "navigation" in window ? window.navigation : null
         window.addEventListener("beforeunload", onBeforeUnload)
-        return () => window.removeEventListener("beforeunload", onBeforeUnload)
+        window.addEventListener("click", onLinkClick, true)
+        navigation?.addEventListener("navigate", onTraverse)
+        return () => {
+            navigation?.removeEventListener("navigate", onTraverse)
+            window.removeEventListener("beforeunload", onBeforeUnload)
+            window.removeEventListener("click", onLinkClick, true)
+        }
     }, [hasChanges])
 
     const markChanged = useCallback(() => setHasChanges(true), [])
@@ -239,7 +265,8 @@ export function FormBuilderPage({
 
     const saveLabel = isEdit ? "Save changes" : "Create form"
     const disabled = submitting
-    const canSave = !disabled && title.trim().length > 0
+    // The JSON draft carries its own title; handleSave reports a missing one.
+    const canSave = !disabled && (editorMode === "json" || title.trim().length > 0)
 
     const handleSave = async () => {
         // In JSON mode the draft holds the authoritative title, description and
@@ -299,35 +326,32 @@ export function FormBuilderPage({
             const keypair = await generateKeypair()
             const privateKeyBytes = base64UrlToArrayBuffer(keypair.privateKey)
 
-            let wrappedPrivateKey: string
-            let orgKeyGeneration: number | undefined
-            if (organizationId) {
-                const handle = await vault.getOrgVaultKeyHandle(organizationId)
-                if (!handle) {
-                    toast.error(
-                        "You don't have access to this team's encryption key yet. Ask a team admin to grant access.",
-                    )
-                    return
-                }
-                wrappedPrivateKey = await wrapVaultPayload(privateKeyBytes, handle.key)
-                orgKeyGeneration = handle.generation
-            } else {
-                wrappedPrivateKey = await wrapVaultPayload(privateKeyBytes, vaultKey)
-            }
+            const vaultId = vault.vaultId
+            const vaultGeneration = vault.vaultGeneration
 
-            const result = await createFormAction({
-                ...input.data,
-                description: input.data.description ?? undefined,
-                salt: input.data.salt ?? undefined,
-                customKeyData: input.data.customKeyData ?? undefined,
-                customKeyIv: input.data.customKeyIv ?? undefined,
-                customKeyVerifier: input.data.customKeyVerifier ?? undefined,
-                publicKey: keypair.publicKey,
-                wrappedPrivateKey,
-                vaultGeneration: vault.vaultGeneration,
-                vaultId: vault.vaultId,
-                ...(orgKeyGeneration ? { orgKeyGeneration } : {}),
-            })
+            // Fetches the team key on every call, so a retry after a rotation on
+            // another device wraps the form key with the current one.
+            const create = async (): Promise<CreateFormActionResult> => {
+                const handle = organizationId ? await vault.getOrgVaultKeyHandle(organizationId) : null
+                if (organizationId && !handle) return { error: TEAM_KEY_MISSING_MESSAGE }
+
+                return createFormAction({
+                    ...input.data,
+                    description: input.data.description ?? undefined,
+                    salt: input.data.salt ?? undefined,
+                    customKeyData: input.data.customKeyData ?? undefined,
+                    customKeyIv: input.data.customKeyIv ?? undefined,
+                    customKeyVerifier: input.data.customKeyVerifier ?? undefined,
+                    publicKey: keypair.publicKey,
+                    wrappedPrivateKey: await wrapVaultPayload(privateKeyBytes, handle?.key ?? vaultKey),
+                    vaultGeneration,
+                    vaultId,
+                    ...(organizationId && handle
+                        ? { orgKeyGeneration: handle.generation, orgKeyOrganizationId: organizationId }
+                        : {}),
+                })
+            }
+            const result = organizationId ? await withOrgKeyGenerationRetry(organizationId, create) : await create()
 
             if (result.error) {
                 handleActionError(result.error, result.code, result.upgrade, setUpgradeDetails)
@@ -343,15 +367,6 @@ export function FormBuilderPage({
             setSubmitting(false)
         }
     }
-
-    const previewSchema = useMemo(() => {
-        if (editorMode !== "json") return schema
-        try {
-            return FormSchemaDoc.parse(JSON.parse(rawJson))
-        } catch {
-            return schema
-        }
-    }, [editorMode, rawJson, schema])
 
     const fieldCount = schema.fields.length
 
@@ -451,15 +466,7 @@ export function FormBuilderPage({
                         asChild
                         className="-ml-2 h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
                     >
-                        <Link
-                            href="/dashboard/form"
-                            onClick={(event) => {
-                                // beforeunload doesn't fire for client-side navigation.
-                                if (hasChanges && !window.confirm("You have unsaved changes. Leave without saving?")) {
-                                    event.preventDefault()
-                                }
-                            }}
-                        >
+                        <Link href="/dashboard/form">
                             <ArrowLeft className="h-4 w-4" />
                             All forms
                         </Link>
@@ -494,7 +501,7 @@ export function FormBuilderPage({
                 ) : null}
 
                 <div className="grid gap-0 px-4 pb-24 sm:px-6 lg:gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
-                    <main className="mx-auto w-full max-w-3xl min-w-0">
+                    <div className="mx-auto w-full max-w-3xl min-w-0">
                         <Tabs value={editorMode} onValueChange={handleEditorModeChange}>
                             <div className="mb-8">
                                 <TabsList className="h-9 bg-secondary/60">
@@ -542,7 +549,7 @@ export function FormBuilderPage({
                                 <PreviewPanel
                                     title={title}
                                     description={description}
-                                    schema={previewSchema}
+                                    schema={schema}
                                     answers={previewAnswers}
                                     onAnswersChange={setPreviewAnswers}
                                     step={previewStep}
@@ -565,6 +572,7 @@ export function FormBuilderPage({
                                         </span>
                                     </div>
                                     <Textarea
+                                        aria-label="Schema JSON"
                                         value={rawJson}
                                         onChange={(event) => {
                                             setRawJson(event.target.value)
@@ -585,11 +593,9 @@ export function FormBuilderPage({
                                 </div>
                             </TabsContent>
                         </Tabs>
-                    </main>
+                    </div>
 
-                    <aside className="mx-auto w-full max-w-3xl xl:mx-0 xl:max-w-none">
-                        <div className="xl:sticky">{settingsContent}</div>
-                    </aside>
+                    <aside className="mx-auto w-full max-w-3xl xl:mx-0 xl:max-w-none">{settingsContent}</aside>
                 </div>
             </div>
 
@@ -831,9 +837,13 @@ function SettingsPanel({
                                 className="resize-none text-sm"
                             />
                         </div>
-                        <SwitchRow label="Submission alerts" description="Notify your account email on each response.">
-                            <Switch checked={notifyOnSubmission} onCheckedChange={onNotifyChange} disabled={disabled} />
-                        </SwitchRow>
+                        <SwitchRow
+                            label="Submission alerts"
+                            description="Notify your account email on each response."
+                            checked={notifyOnSubmission}
+                            onCheckedChange={onNotifyChange}
+                            disabled={disabled}
+                        />
                     </div>
                 </SettingsSection>
 
@@ -947,8 +957,10 @@ function SettingsPanel({
                     <div className="space-y-2 rounded-lg border border-border/50 bg-background px-3 py-2.5">
                         <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0 space-y-0.5">
-                                <p className="text-xs font-medium">Hide anon.li</p>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p id="form-branding-toggle-label" className="text-xs font-medium">
+                                    Hide anon.li
+                                </p>
+                                <p id="form-branding-toggle-desc" className="text-[11px] text-muted-foreground">
                                     {removeBrandingAllowed ? "Removes the public footer." : "Requires Pro."}
                                 </p>
                             </div>
@@ -966,6 +978,8 @@ function SettingsPanel({
                                     onToggleHideBranding(checked)
                                 }}
                                 disabled={disabled || !removeBrandingAllowed}
+                                aria-labelledby="form-branding-toggle-label"
+                                aria-describedby="form-branding-toggle-desc"
                             />
                         </div>
                         {!removeBrandingAllowed ? (
@@ -1002,9 +1016,10 @@ function SettingsPanel({
                             description={
                                 formActive ? "Public link accepts submissions." : "Public link shows a paused notice."
                             }
-                        >
-                            <Switch checked={formActive} onCheckedChange={onActiveChange} disabled={disabled} />
-                        </SwitchRow>
+                            checked={formActive}
+                            onCheckedChange={onActiveChange}
+                            disabled={disabled}
+                        />
                     </SettingsSection>
                 ) : null}
             </div>
@@ -1017,33 +1032,21 @@ function SettingsSection({
     title,
     icon,
     children,
-    defaultOpen = false,
-    open: controlledOpen,
+    open,
     onToggle,
 }: {
-    id?: string
+    id: string
     title: string
     icon?: ReactNode
     children: ReactNode
-    defaultOpen?: boolean
-    open?: boolean
-    onToggle?: (id: string) => void
+    open: boolean
+    onToggle: (id: string) => void
 }) {
-    const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen)
-    const open = controlledOpen ?? uncontrolledOpen
-    const toggleOpen = () => {
-        if (id && onToggle) {
-            onToggle(id)
-            return
-        }
-        setUncontrolledOpen((value) => !value)
-    }
-
     return (
         <section className="px-1">
             <button
                 type="button"
-                onClick={toggleOpen}
+                onClick={() => onToggle(id)}
                 aria-expanded={open}
                 className="group flex w-full items-center gap-2 rounded-md px-3 py-3 text-left transition-colors hover:bg-secondary/30"
             >
@@ -1126,14 +1129,37 @@ function DisplayModeToggle({
     )
 }
 
-function SwitchRow({ label, description, children }: { label: string; description: string; children: ReactNode }) {
+function SwitchRow({
+    label,
+    description,
+    checked,
+    onCheckedChange,
+    disabled,
+}: {
+    label: string
+    description: string
+    checked: boolean
+    onCheckedChange: (checked: boolean) => void
+    disabled?: boolean
+}) {
+    const id = useId()
     return (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border/50 bg-background px-3 py-2.5">
             <div className="min-w-0 space-y-0.5">
-                <p className="text-xs font-medium">{label}</p>
-                <p className="text-[11px] text-muted-foreground">{description}</p>
+                <p id={`${id}-label`} className="text-xs font-medium">
+                    {label}
+                </p>
+                <p id={`${id}-desc`} className="text-[11px] text-muted-foreground">
+                    {description}
+                </p>
             </div>
-            {children}
+            <Switch
+                checked={checked}
+                onCheckedChange={onCheckedChange}
+                disabled={disabled}
+                aria-labelledby={`${id}-label`}
+                aria-describedby={`${id}-desc`}
+            />
         </div>
     )
 }
@@ -1214,7 +1240,6 @@ function PreviewPanel({
                     onAdvance={() => {
                         if (!isLast) onStepChange(clampedStep + 1)
                     }}
-                    presentation="spotlight"
                     disabled={disabled}
                     error={null}
                     index={clampedStep + 1}
@@ -1259,7 +1284,7 @@ function PreviewBadge({ label }: { label: string }) {
                 <Eye className="h-3 w-3" />
                 {label}
             </span>
-            <span className="font-mono tracking-normal text-muted-foreground/70 normal-case">Read-only</span>
+            <span className="font-mono tracking-normal text-muted-foreground normal-case">Read-only</span>
         </div>
     )
 }

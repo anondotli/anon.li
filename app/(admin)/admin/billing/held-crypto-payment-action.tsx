@@ -9,8 +9,10 @@ import { ConfirmDialog } from "@/components/admin/confirm-dialog"
 import { Button } from "@/components/ui/button"
 
 /**
- * "Activate held crypto payment" for a payment parked in `needs_review`
- * because the user still had a live card subscription.
+ * "Activate held crypto payment" for a payment parked in `needs_review`,
+ * either because the user still had a live card subscription or because they
+ * changed crypto plans and the old plan's price is unknown. The reason is only
+ * in the error log and PostHog, so the dialog has to explain both.
  */
 export function HeldCryptoPaymentAction({ paymentId }: { paymentId: string }) {
     const router = useRouter()
@@ -43,7 +45,23 @@ export function HeldCryptoPaymentAction({ paymentId }: { paymentId: string }) {
                 open={open}
                 onOpenChange={setOpen}
                 title="Activate Held Crypto Payment"
-                description="Only activate after the user's card subscription has been canceled (or set to cancel at period end) in Stripe — otherwise the user is billed twice. The crypto plan starts now, or after any running crypto period."
+                description={
+                    <>
+                        <span className="block">The error log and PostHog show why this payment was held.</span>
+                        <span className="mt-2 block">
+                            <code>subscription_conflict</code>: the user still had a card subscription. Cancel it in
+                            Stripe first, or set it to cancel at period end. Otherwise the user is billed twice.
+                        </span>
+                        <span className="mt-2 block">
+                            <code>plan_change_unpriced</code>: the user changed crypto plans and the price of the old
+                            plan is unknown. Activating keeps all of the remaining time on the new plan.
+                        </span>
+                        <span className="mt-2 block">
+                            The plan starts now. Time left on a running crypto plan is added to it, converted by price
+                            when the plan changed and both prices are known.
+                        </span>
+                    </>
+                }
                 confirmLabel="Activate"
                 variant="default"
                 onConfirm={handleActivate}

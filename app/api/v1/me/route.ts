@@ -10,13 +10,13 @@ import { snakeKeys } from "@/lib/api/wire"
 import { isOrgScope, personalScope } from "@/lib/auth/ownership"
 import {
     effectiveStorageLimit,
-    getDisplayPlanLimits,
     getDropLimits,
     getEffectiveTier,
     getFormLimitsAsync,
+    getPlanLimits,
     getProductTier,
 } from "@/lib/billing/limits"
-import { DAY_MS } from "@/lib/constants"
+import { isEntitlingSubscription } from "@/lib/billing/subscription-entitlement"
 import { countAliasesByFormat } from "@/lib/data/alias"
 import { getUserWithPersonalCounts } from "@/lib/data/user"
 import { hasVaultSecurity } from "@/lib/data/vault"
@@ -57,7 +57,7 @@ export const GET = withPolicy(
         // `tier` stays the highest tier across products (API contract); every
         // LIMIT below is resolved per product, exactly as enforcement does.
         const tier = getEffectiveTier(limitContext)
-        const aliasLimits = getDisplayPlanLimits(limitContext)
+        const aliasLimits = getPlanLimits(limitContext)
         const dropLimits = getDropLimits(limitContext)
         const storageLimit = effectiveStorageLimit(dropLimits.maxStorage, user.storageLimit)
         const apiRequests = {
@@ -65,11 +65,10 @@ export const GET = withPolicy(
             drop: DROP_LIMITS[getProductTier(limitContext, "drop")].apiRequests,
             form: FORM_LIMITS[getProductTier(limitContext, "form")].apiRequests,
         }
-        const now = Date.now()
         const product =
-            limitContext.subscriptions
-                .filter((s) => !s.currentPeriodEnd || s.currentPeriodEnd.getTime() + DAY_MS > now)
-                .find((s) => s.tier === "plus" || s.tier === "pro")?.product ?? null
+            limitContext.subscriptions.find(
+                (s) => isEntitlingSubscription(s) && (s.tier === "plus" || s.tier === "pro"),
+            )?.product ?? null
 
         return apiSuccess(
             {

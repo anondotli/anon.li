@@ -8,13 +8,23 @@ interface BlogPost extends FrontMatter {
     publishedAt?: string
 }
 
+interface DocPage extends FrontMatter {
+    lastUpdated?: string
+}
+
+/** Only for pages with a real date: search engines ignore dates that change on every deploy. */
+function lastModified(date: string | undefined): { lastModified?: string } {
+    return date ? { lastModified: new Date(date).toISOString() } : {}
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const blogs = await getAllFilesFrontMatter<BlogPost>("blog")
-    const docs = await getAllFilesFrontMatter("docs")
+    const docs = await getAllFilesFrontMatter<DocPage>("docs")
+    const lastUpdated = (docSlug: string) => docs.find((doc) => doc.slug === docSlug)?.lastUpdated
 
     const blogEntries = blogs.map((post) => ({
         url: `https://anon.li/blog/${post.slug}`,
-        lastModified: new Date(post.publishedAt || new Date()).toISOString(),
+        ...lastModified(post.publishedAt),
         changeFrequency: "weekly" as const,
         priority: 0.7,
     }))
@@ -23,14 +33,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // (/privacy, /terms) are listed once below under that canonical URL.
     const docEntries = getDocsRouteSlugs(docs.map((doc) => doc.slug)).map((slug) => ({
         url: `https://anon.li/docs/${slug.join("/")}`,
-        lastModified: new Date().toISOString(),
         changeFrequency: "monthly" as const,
         priority: 0.8,
     }))
 
     const comparisonEntries = comparisons.map((comparison) => ({
         url: `https://anon.li/compare/${comparison.slug}`,
-        lastModified: new Date(comparison.lastVerified).toISOString(),
+        ...lastModified(comparison.lastVerified),
         changeFrequency: "monthly" as const,
         priority: 0.7,
     }))
@@ -55,13 +64,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         { path: "/register", priority: 0.6, changeFrequency: "monthly" as const },
         { path: "/blog", priority: 0.7, changeFrequency: "weekly" as const },
         { path: "/docs", priority: 0.8, changeFrequency: "weekly" as const },
-        { path: "/privacy", priority: 0.4, changeFrequency: "yearly" as const },
-        { path: "/terms", priority: 0.4, changeFrequency: "yearly" as const },
+        {
+            path: "/privacy",
+            priority: 0.4,
+            changeFrequency: "yearly" as const,
+            lastUpdated: lastUpdated("legal/privacy"),
+        },
+        { path: "/terms", priority: 0.4, changeFrequency: "yearly" as const, lastUpdated: lastUpdated("legal/terms") },
         { path: "/sub-processors", priority: 0.4, changeFrequency: "yearly" as const },
         { path: "/report", priority: 0.3, changeFrequency: "yearly" as const },
     ].map((route) => ({
         url: `https://anon.li${route.path}`,
-        lastModified: new Date().toISOString(),
+        ...lastModified("lastUpdated" in route ? route.lastUpdated : undefined),
         changeFrequency: route.changeFrequency,
         priority: route.priority,
     }))

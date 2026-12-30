@@ -7,7 +7,6 @@ type TestContext = {
     organizationId: string | null
     orgRole: "member" | "admin" | "owner" | null
     user: { id: string; subscriptions: [] } | null
-    rateLimitHeaders: Headers | null
 }
 
 const context: TestContext = {
@@ -17,7 +16,6 @@ const context: TestContext = {
     organizationId: null,
     orgRole: null,
     user: { id: "user-1", subscriptions: [] },
-    rateLimitHeaders: null,
 }
 
 const prisma = {
@@ -27,7 +25,9 @@ const prisma = {
     userSecurity: { findUnique: vi.fn() },
     organization: { findUnique: vi.fn() },
     drop: { findFirst: vi.fn(), deleteMany: vi.fn() },
-    dropOwnerKey: { findFirst: vi.fn(), findMany: vi.fn() },
+    dropOwnerKey: { findFirst: vi.fn(), findMany: vi.fn(), findUnique: vi.fn() },
+    $queryRaw: vi.fn(),
+    $transaction: vi.fn(),
 }
 
 const createDrop = vi.fn()
@@ -64,7 +64,7 @@ vi.mock("@/lib/infra/rate-limit", () => ({
 vi.mock("@/lib/billing/limits", () => ({
     getDropLimits: vi.fn(),
     getEffectiveTier: vi.fn(),
-    getDisplayPlanLimits: vi.fn(),
+    getPlanLimits: vi.fn(),
 }))
 vi.mock("@/lib/data/user", () => ({ getUserBillingState }))
 vi.mock("@/lib/billing/stripe-prices", () => ({ getStripePriceId: vi.fn(() => "price-1") }))
@@ -88,7 +88,10 @@ function useOrgScope() {
     context.orgRole = "member"
 }
 
-function dropKeyRequest() {
+/** What a team API key sends with a key wrapped to the team's current key. */
+const TEAM_KEY = { org_key_generation: 7 }
+
+function dropKeyRequest(fields: Record<string, unknown> = {}) {
     return new Request("https://anon.li/api/v1/vault/drop-keys", {
         method: "POST",
         body: JSON.stringify({
@@ -96,11 +99,12 @@ function dropKeyRequest() {
             wrapped_key: WRAPPED_KEY,
             vault_id: VAULT_ID,
             vault_generation: 4,
+            ...fields,
         }),
     })
 }
 
-function createDropRequest() {
+function createDropRequest(ownerKeyFields: Record<string, unknown> = {}) {
     return new Request("https://anon.li/api/v1/drop", {
         method: "POST",
         body: JSON.stringify({
@@ -109,6 +113,7 @@ function createDropRequest() {
                 wrapped_key: WRAPPED_KEY,
                 vault_id: VAULT_ID,
                 vault_generation: 4,
+                ...ownerKeyFields,
             },
         }),
     })
@@ -123,9 +128,13 @@ beforeEach(() => {
 
     prisma.userSecurity.findUnique.mockResolvedValue({ id: VAULT_ID, vaultGeneration: 4 })
     prisma.organization.findUnique.mockResolvedValue({ orgKeyGeneration: 7 })
-    prisma.drop.findFirst.mockResolvedValue({ id: "drop-1" })
+    prisma.drop.findFirst.mockResolvedValue({ userId: "user-1", organizationId: null })
     prisma.drop.deleteMany.mockResolvedValue({ count: 1 })
     prisma.dropOwnerKey.findMany.mockResolvedValue([])
+    prisma.dropOwnerKey.findUnique.mockResolvedValue(null)
+    // The transaction hands out the same client, so key writes look alike in both scopes.
+    prisma.$transaction.mockImplementation((write: (tx: typeof prisma) => unknown) => write(prisma))
+    prisma.$queryRaw.mockResolvedValue([{ orgKeyGeneration: 7 }])
     prisma.subscription.findFirst.mockResolvedValue(null)
     createDrop.mockResolvedValue({ dropId: "drop-1", expiresAt: null })
     persistOwnedDropKey.mockResolvedValue(undefined)
@@ -171,16 +180,16 @@ describe("v1 drop-owner-key tenancy", () => {
         expect(response.status).toBe(404)
         expect(prisma.drop.findFirst).toHaveBeenCalledWith({
             where: { id: "drop-1", organizationId: "org-1" },
-            select: { id: true },
+            select: { userId: true, organizationId: true },
         })
         expect(persistOwnedDropKey).not.toHaveBeenCalled()
     })
 
-    it("stamps an organization key write with the server's current generation", async () => {
+    it("binds an organization key write to the team, not to the caller's vault", async () => {
         useOrgScope()
         const { POST } = await import("@/app/api/v1/vault/drop-keys/route")
 
-        const response = await POST(dropKeyRequest())
+        const response = await POST(dropKeyRequest(TEAM_KEY))
 
         expect(response.status).toBe(201)
         expect(prisma.userSecurity.findUnique).not.toHaveBeenCalled()
@@ -188,6 +197,128 @@ describe("v1 drop-owner-key tenancy", () => {
             organizationId: "org-1",
             orgKeyGeneration: 7,
         })
+    })
+
+    // Without it the key is wrapped to a personal vault, which no teammate can open.
+    it("refuses a team key write that does not name the team key generation", async () => {
+        useOrgScope()
+        const { POST: storeKey } = await import("@/app/api/v1/vault/drop-keys/route")
+        const { POST: createWithKey } = await import("@/app/api/v1/drop/route")
+
+        for (const response of [await storeKey(dropKeyRequest()), await createWithKey(createDropRequest())]) {
+            expect(response.status).toBe(400)
+            const { error } = await response.json()
+            expect(error).toMatchObject({ code: "VALIDATION_ERROR" })
+            expect(error.message).toContain("org_key_generation")
+        }
+        expect(createDrop).not.toHaveBeenCalled()
+        expect(persistOwnedDropKey).not.toHaveBeenCalled()
+    })
+
+    describe("replacing a team drop's stored key", () => {
+        const storeAs = async (userId: string, orgRole: TestContext["orgRole"]) => {
+            Object.assign(context, { userId, organizationId: "org-1", orgRole })
+            const { POST } = await import("@/app/api/v1/vault/drop-keys/route")
+            return (await POST(dropKeyRequest(TEAM_KEY))).status
+        }
+
+        beforeEach(() => {
+            prisma.drop.findFirst.mockResolvedValue({ userId: "creator", organizationId: "org-1" })
+            prisma.dropOwnerKey.findUnique.mockResolvedValue({ organizationId: "org-1" })
+        })
+
+        it("is refused to a member who did not create the drop", async () => {
+            expect(await storeAs("member-2", "member")).toBe(403)
+            expect(persistOwnedDropKey).not.toHaveBeenCalled()
+        })
+
+        it.each([
+            ["the drop's creator", "creator", "member"],
+            ["an admin", "admin-1", "admin"],
+        ] as const)("is allowed to %s", async (_name, userId, orgRole) => {
+            expect(await storeAs(userId, orgRole)).toBe(201)
+            expect(persistOwnedDropKey).toHaveBeenCalledTimes(1)
+        })
+
+        it("does not stop a member from storing the first key", async () => {
+            prisma.dropOwnerKey.findUnique.mockResolvedValue(null)
+            expect(await storeAs("member-2", "member")).toBe(201)
+        })
+    })
+
+    it("accepts the current org_key_generation and refuses any other", async () => {
+        useOrgScope()
+        const { POST: storeKey } = await import("@/app/api/v1/vault/drop-keys/route")
+        const { POST: createWithKey } = await import("@/app/api/v1/drop/route")
+
+        expect((await storeKey(dropKeyRequest({ org_key_generation: 7 }))).status).toBe(201)
+        expect((await createWithKey(createDropRequest({ org_key_generation: 7 }))).status).toBe(201)
+        expect(persistOwnedDropKey).toHaveBeenCalledTimes(2)
+
+        createDrop.mockClear()
+        for (const response of [
+            await storeKey(dropKeyRequest({ org_key_generation: 6 })),
+            await createWithKey(createDropRequest({ org_key_generation: 6 })),
+        ]) {
+            expect(response.status).toBe(409)
+            expect((await response.json()).error.code).toBe("ORG_KEY_GENERATION_MISMATCH")
+        }
+        expect(createDrop).not.toHaveBeenCalled()
+        expect(persistOwnedDropKey).toHaveBeenCalledTimes(2)
+    })
+
+    it("refuses a key for the old generation when a rotation lands before it is stored", async () => {
+        useOrgScope()
+        prisma.$queryRaw.mockResolvedValue([{ orgKeyGeneration: 8 }])
+        const { POST: storeKey } = await import("@/app/api/v1/vault/drop-keys/route")
+        const { POST: createWithKey } = await import("@/app/api/v1/drop/route")
+
+        const stored = await storeKey(dropKeyRequest(TEAM_KEY))
+        expect(stored.status).toBe(409)
+        expect((await stored.json()).error.code).toBe("ORG_KEY_GENERATION_MISMATCH")
+
+        const created = await createWithKey(createDropRequest(TEAM_KEY))
+        expect(created.status).toBe(409)
+        expect((await created.json()).error.code).toBe("ORG_KEY_GENERATION_MISMATCH")
+        expect(prisma.drop.deleteMany).toHaveBeenCalledWith({
+            where: { id: "drop-1", userId: "user-1", uploadComplete: false },
+        })
+
+        expect(persistOwnedDropKey).not.toHaveBeenCalled()
+        // The org row is written, not just read, so a waiting rotation has to retry.
+        // The drop comes first, as when a file is added: the other order deadlocks.
+        const statements = prisma.$queryRaw.mock.calls.slice(-2).map(([sql]) => (sql as TemplateStringsArray).join("?"))
+        expect(statements).toEqual([
+            expect.stringMatching(/FROM "drops".*FOR KEY SHARE/),
+            expect.stringContaining('UPDATE "organizations"'),
+        ])
+    })
+
+    it("refuses a key wrapped for a team in personal scope", async () => {
+        const { POST } = await import("@/app/api/v1/vault/drop-keys/route")
+
+        expect((await POST(dropKeyRequest({ org_key_generation: 7 }))).status).toBe(409)
+        expect(persistOwnedDropKey).not.toHaveBeenCalled()
+    })
+
+    it("refuses a personal key wrapped to another vault, or without a vault", async () => {
+        const { POST } = await import("@/app/api/v1/vault/drop-keys/route")
+
+        expect((await POST(dropKeyRequest({ vault_id: "cmau000000000000000000002" }))).status).toBe(409)
+        prisma.userSecurity.findUnique.mockResolvedValue(null)
+        expect((await POST(dropKeyRequest())).status).toBe(404)
+        expect(persistOwnedDropKey).not.toHaveBeenCalled()
+    })
+
+    it("hides a key that belongs to another owner behind a 404", async () => {
+        const { POST } = await import("@/app/api/v1/vault/drop-keys/route")
+        persistOwnedDropKey.mockRejectedValueOnce(new DropOwnerKeyConflictError())
+        expect((await POST(dropKeyRequest())).status).toBe(404)
+
+        useOrgScope()
+        prisma.dropOwnerKey.findUnique.mockResolvedValue({ organizationId: null })
+        expect((await POST(dropKeyRequest(TEAM_KEY))).status).toBe(404)
+        expect(persistOwnedDropKey).toHaveBeenCalledTimes(1)
     })
 
     it("keeps personal key writes explicitly personal", async () => {
@@ -198,7 +329,7 @@ describe("v1 drop-owner-key tenancy", () => {
         expect(response.status).toBe(201)
         expect(prisma.drop.findFirst).toHaveBeenCalledWith({
             where: { id: "drop-1", userId: "user-1", organizationId: null },
-            select: { id: true },
+            select: { userId: true, organizationId: true },
         })
         expect(persistOwnedDropKey).toHaveBeenCalledWith(prisma, "user-1", "drop-1", WRAPPED_KEY, 4, undefined)
     })
@@ -207,7 +338,7 @@ describe("v1 drop-owner-key tenancy", () => {
         useOrgScope()
         const { POST } = await import("@/app/api/v1/drop/route")
 
-        const response = await POST(createDropRequest())
+        const response = await POST(createDropRequest(TEAM_KEY))
 
         expect(response.status).toBe(201)
         expect(prisma.userSecurity.findUnique).not.toHaveBeenCalled()

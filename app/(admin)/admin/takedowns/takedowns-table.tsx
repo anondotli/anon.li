@@ -4,9 +4,9 @@ import Link from "next/link"
 
 import { DataTable, type Column } from "@/components/admin/data-table"
 import { UserLink } from "@/components/admin/entity-link"
+import { RelativeTime } from "@/components/admin/relative-time"
 import { Badge } from "@/components/ui/badge"
 import type { AdminTakedownRow } from "@/lib/data/admin/moderation"
-import { formatRelativeTime } from "@/lib/format"
 
 import { TakedownActions } from "./takedown-actions"
 
@@ -68,7 +68,7 @@ export function TakedownsTable({ takedowns, total, page, totalPages, search, typ
         },
         {
             header: "Taken Down",
-            accessor: (row) => (row.takenDownAt ? formatRelativeTime(row.takenDownAt) : "-"),
+            accessor: (row) => (row.takenDownAt ? <RelativeTime date={row.takenDownAt} /> : "-"),
         },
         {
             header: "Actions",

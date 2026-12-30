@@ -38,7 +38,7 @@ interface DropSettingsProps {
     config: DropConfig
     onUpdate: (updates: Partial<DropConfig>) => void
     showTitleInput: boolean
-    maxExpiry: number // -1 for unlimited
+    maxExpiry: number
     features: {
         noBranding: boolean
         downloadNotifications: boolean
@@ -48,10 +48,8 @@ interface DropSettingsProps {
 
 export function DropSettings({ config, onUpdate, showTitleInput, maxExpiry, features }: DropSettingsProps) {
     const [showAdvanced, setShowAdvanced] = useState(false)
-    const expiryLabel =
-        config.expiryDays === 0
-            ? "No auto-delete"
-            : `Deletes after ${config.expiryDays || maxExpiry} day${Number(config.expiryDays || maxExpiry) === 1 ? "" : "s"}`
+    const expiryDays = config.expiryDays || maxExpiry
+    const expiryLabel = `Deletes after ${expiryDays} day${Number(expiryDays) === 1 ? "" : "s"}`
     const downloadLabel = config.maxDownloads
         ? `${config.maxDownloads} download${config.maxDownloads === "1" ? "" : "s"} maximum`
         : "No download limit"
@@ -182,6 +180,7 @@ export function DropSettings({ config, onUpdate, showTitleInput, maxExpiry, feat
                                         <Input
                                             id="drop-password"
                                             type="password"
+                                            aria-label="Drop password"
                                             placeholder={`Set a password (min ${DROP_PASSWORD_MIN_LENGTH} characters)`}
                                             value={config.password}
                                             onChange={(e) => onUpdate({ password: e.target.value })}
@@ -196,7 +195,7 @@ export function DropSettings({ config, onUpdate, showTitleInput, maxExpiry, feat
                                         />
                                         {config.password.length > 0 &&
                                             config.password.length < DROP_PASSWORD_MIN_LENGTH && (
-                                                <p className="text-xs text-amber-600 dark:text-amber-400">
+                                                <p className="text-xs text-warning">
                                                     Password must be at least {DROP_PASSWORD_MIN_LENGTH} characters (
                                                     {DROP_PASSWORD_MIN_LENGTH - config.password.length} more needed)
                                                 </p>
@@ -226,43 +225,26 @@ export function DropSettings({ config, onUpdate, showTitleInput, maxExpiry, feat
                                             id="drop-expiry-days"
                                             type="number"
                                             min="1"
-                                            max={maxExpiry !== -1 ? maxExpiry : undefined}
-                                            placeholder={maxExpiry === -1 ? "∞" : String(maxExpiry)}
-                                            value={
-                                                config.expiryDays === 0 || config.expiryDays === null
-                                                    ? ""
-                                                    : config.expiryDays
-                                            }
+                                            max={maxExpiry}
+                                            placeholder={String(maxExpiry)}
+                                            value={config.expiryDays ?? ""}
                                             onChange={(e) => {
                                                 const val = e.target.value
                                                 if (val === "") {
                                                     onUpdate({ expiryDays: "" })
                                                 } else {
                                                     const num = parseInt(val, 10)
-                                                    // Clamp to maxExpiry if not unlimited
-                                                    if (maxExpiry !== -1 && num > maxExpiry) {
+                                                    if (num > maxExpiry) {
                                                         onUpdate({ expiryDays: maxExpiry })
                                                     } else if (num >= 1) {
                                                         onUpdate({ expiryDays: num })
                                                     }
                                                 }
                                             }}
-                                            disabled={maxExpiry === -1 && config.expiryDays === 0}
                                             className="h-10 flex-1 rounded-xl border-0 bg-secondary/30"
                                         />
                                         <span className="shrink-0 text-xs text-muted-foreground">days</span>
                                     </div>
-                                    {maxExpiry === -1 && (
-                                        <label className="flex cursor-pointer items-center gap-2">
-                                            <Switch
-                                                checked={config.expiryDays === 0}
-                                                onCheckedChange={(c) => onUpdate({ expiryDays: c ? 0 : 7 })}
-                                                className="scale-90"
-                                                aria-label="Disable automatic deletion"
-                                            />
-                                            <span className="text-xs text-muted-foreground">No auto-delete</span>
-                                        </label>
-                                    )}
                                 </div>
                                 <div className="space-y-2">
                                     <Label

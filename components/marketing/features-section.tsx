@@ -1,14 +1,11 @@
 import {
-    Ban,
     Bird,
-    BookOpenCheck,
     CheckSquare,
     ClipboardList,
     Code2,
     Download,
     EyeOff,
     FileKey,
-    FileUp,
     Fingerprint,
     Frame,
     Globe,
@@ -79,17 +76,14 @@ const HOME_TOOL_FEATURE_IDS = ["developer_mcp", "developer_rest_api", "developer
 const FEATURE_ICONS: Record<string, LucideIcon> = {
     alias_private_aliases: Mail,
     alias_reply_privately: MessageSquareReply,
-    alias_pause_block: Ban,
     alias_custom_domains: Globe,
     alias_recipients: Users,
     alias_pgp_forwarding: Key,
     alias_encrypted_metadata: Fingerprint,
     alias_tracker_removal: EyeOff,
-    alias_usage_stats: BookOpenCheck,
     drop_browser_encryption: Lock,
     drop_zero_knowledge_links: Shield,
     drop_no_account_download: Download,
-    drop_large_uploads: FileUp,
     drop_password_protection: KeyRound,
     drop_expiry_download_limits: FileKey,
     drop_link_controls: ShieldCheck,
@@ -102,11 +96,9 @@ const FEATURE_ICONS: Record<string, LucideIcon> = {
     form_submission_caps: CheckSquare,
     form_iframe_embed: Frame,
     trust_open_source: Code2,
-    trust_claim_transparency: BookOpenCheck,
     trust_no_logs: Trash2,
     trust_warrant_canary: Bird,
     trust_two_factor: ShieldCheck,
-    trust_data_control: Fingerprint,
     developer_rest_api: Code2,
     developer_cli: Terminal,
     developer_extension: Puzzle,
@@ -202,7 +194,7 @@ function FeatureLinkCard({ feature }: { feature: FeaturePresentation }) {
 function AdvancedGroup({ label, features }: { label: string; features: FeaturePresentation[] }) {
     return (
         <div>
-            <h4 className="text-xs font-medium tracking-wider text-muted-foreground/70 uppercase">{label}</h4>
+            <h4 className="text-xs font-medium tracking-wider text-muted-foreground uppercase">{label}</h4>
             <ul className="mt-3 space-y-1">
                 {features.map((feature) => {
                     const Icon = FEATURE_ICONS[feature.id] ?? Shield

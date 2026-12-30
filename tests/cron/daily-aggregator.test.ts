@@ -31,9 +31,7 @@ describe("daily cron aggregator", () => {
     beforeEach(() => {
         vi.stubEnv("CRON_SECRET", "test-cron-secret")
         vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://example.com")
-        vi.stubEnv("VERCEL_URL", undefined)
-        vi.stubEnv("VERCEL_ENV", undefined)
-        vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", undefined)
+        vi.stubEnv("CRON_DISPATCH_ORIGIN", undefined)
     })
 
     afterEach(() => {
@@ -111,40 +109,27 @@ describe("daily cron aggregator", () => {
         expect(body.results["business-snapshot"].ok).toBe(true)
     })
 
-    it("dispatches to the canonical URL in production, not the protected deployment URL", async () => {
-        vi.stubEnv("VERCEL_ENV", "production")
-        vi.stubEnv("VERCEL_URL", "anon-li-abc123.vercel.app")
+    it("prefers the configured dispatch origin over the public URL", async () => {
+        vi.stubEnv("CRON_DISPATCH_ORIGIN", "http://127.0.0.1:3000")
         const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { success: true }))
+        vi.stubGlobal("fetch", fetchMock)
+
+        await runDaily(authorizedRequest() as never)
+
+        expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(
+            DAILY_JOB_PATHS.map((url) => url.replace("https://example.com", "http://127.0.0.1:3000")),
+        )
+    })
+
+    it("dispatches nothing without a configured origin", async () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_URL", undefined)
+        const fetchMock = vi.fn()
         vi.stubGlobal("fetch", fetchMock)
 
         const response = await runDaily(authorizedRequest() as never)
 
-        expect(response.status).toBe(200)
-        expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(DAILY_JOB_PATHS)
-    })
-
-    it("falls back to the production project URL when no app URL is configured", async () => {
-        vi.stubEnv("VERCEL_ENV", "production")
-        vi.stubEnv("VERCEL_URL", "anon-li-abc123.vercel.app")
-        vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "anon.li")
-        vi.stubEnv("NEXT_PUBLIC_APP_URL", undefined)
-        const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { success: true }))
-        vi.stubGlobal("fetch", fetchMock)
-
-        await runDaily(authorizedRequest() as never)
-
-        expect(fetchMock.mock.calls[0]![0]).toBe("https://anon.li/api/cron/domains")
-    })
-
-    it("keeps preview deployments self-contained on their own deployment URL", async () => {
-        vi.stubEnv("VERCEL_ENV", "preview")
-        vi.stubEnv("VERCEL_URL", "anon-li-preview.vercel.app")
-        const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { success: true }))
-        vi.stubGlobal("fetch", fetchMock)
-
-        await runDaily(authorizedRequest() as never)
-
-        expect(fetchMock.mock.calls[0]![0]).toBe("https://anon-li-preview.vercel.app/api/cron/domains")
+        expect(response.status).toBe(500)
+        expect(fetchMock).not.toHaveBeenCalled()
     })
 
     it("dispatches all jobs concurrently so a slow job cannot starve later ones", async () => {

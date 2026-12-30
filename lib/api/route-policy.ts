@@ -103,8 +103,6 @@ export interface PolicyContext {
     organizationId: string | null
     /** Acting user's role in the active org, or null. */
     orgRole: OrgRole | null
-    /** Rate limit headers to include in the response */
-    rateLimitHeaders: Headers | null
 }
 
 type PolicyHandler<TRouteContext = void> = (ctx: PolicyContext, routeContext: TRouteContext) => Promise<Response>
@@ -291,7 +289,6 @@ async function runPolicy<TRouteContext>(
                             apiKeyId,
                             organizationId,
                             orgRole,
-                            rateLimitHeaders,
                         }
 
                         const rateLimited = await applyPolicyRateLimit(policy, ctx, routeContext)
@@ -387,7 +384,6 @@ async function runPolicy<TRouteContext>(
                 apiKeyId,
                 organizationId,
                 orgRole,
-                rateLimitHeaders,
             },
             routeContext,
         )
@@ -405,7 +401,6 @@ async function runPolicy<TRouteContext>(
             apiKeyId,
             organizationId,
             orgRole,
-            rateLimitHeaders,
         }
 
         const response = await handler(ctx, routeContext)

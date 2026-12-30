@@ -9,10 +9,11 @@ import { evaluateBan } from "@/lib/data/user-bans"
 import { ConflictError, ForbiddenError, ValidationError, type UpgradeRequiredDetails } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { FormService } from "@/lib/services/form/service"
+import { assertWrappedForScope } from "@/lib/services/vault/owner-keys"
 import { createFormSchema, updateFormSchema, FormId, SubmissionId } from "@/lib/validations/form"
 import { FormOwnerKeyConflictError } from "@/lib/vault/form-owner-keys"
 import { assertVaultIdentity } from "@/lib/vault/identity"
-import { vaultGenerationSchema, vaultIdSchema, wrappedFormKeySchema } from "@/lib/vault/validation"
+import { orgKeyFields, vaultGenerationSchema, vaultIdSchema, wrappedFormKeySchema } from "@/lib/vault/validation"
 
 const logger = createLogger("FormActions")
 
@@ -25,9 +26,9 @@ const createFormActionSchema = createFormSchema.and(
         vaultId: vaultIdSchema,
         vaultGeneration: vaultGenerationSchema,
         wrappedPrivateKey: wrappedFormKeySchema,
-        // Org-context forms: the wrappedPrivateKey is wrapped to the org vault key at
-        // this generation. The trusted scope (not this field) decides org-ownership.
-        orgKeyGeneration: z.number().int().positive().optional(),
+        // Org-context forms: the wrappedPrivateKey is wrapped to this org vault key.
+        // The trusted scope (not these fields) decides org-ownership.
+        ...orgKeyFields,
     }),
 )
 
@@ -61,7 +62,8 @@ export async function createFormAction(input: z.input<typeof createFormActionSch
         { schema: createFormActionSchema, data: input, rateLimitKey: "formCreate" },
         async (validated, scope): Promise<{ formId: string }> => {
             const userId = scope.userId
-            const { vaultId, ...formInput } = validated
+            const { vaultId, orgKeyOrganizationId, ...formInput } = validated
+            assertWrappedForScope(scope, orgKeyOrganizationId)
 
             const permission = await canCreateForm(userId)
             if (!permission.allowed) throw new ForbiddenError(permission.error)

@@ -19,20 +19,12 @@ import { useClipboard } from "@/hooks/use-clipboard"
 
 interface QRCodeShareProps {
     url: string
-    title?: string
-    variant?: "icon" | "button"
     disabled?: boolean
     /** Optional encryption key to include in URL hash (for E2E encrypted files) */
     encryptionKey?: string | null
 }
 
-export function QRCodeShare({
-    url,
-    title = "Share",
-    variant = "icon",
-    disabled = false,
-    encryptionKey,
-}: QRCodeShareProps) {
+export function QRCodeShare({ url, disabled = false, encryptionKey }: QRCodeShareProps) {
     const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>("")
     const { copied, copy } = useClipboard()
     const [isOpen, setIsOpen] = useState(false)
@@ -100,22 +92,9 @@ export function QRCodeShare({
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-                {variant === "icon" ? (
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Show QR code"
-                        className="h-8 w-8"
-                        disabled={disabled}
-                    >
-                        <QrCode className="h-4 w-4" />
-                    </Button>
-                ) : (
-                    <Button variant="outline" size="sm" disabled={disabled}>
-                        <QrCode className="mr-2 h-4 w-4" />
-                        {title}
-                    </Button>
-                )}
+                <Button variant="ghost" size="icon" aria-label="Show QR code" className="h-8 w-8" disabled={disabled}>
+                    <QrCode className="h-4 w-4" />
+                </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
@@ -148,7 +127,7 @@ export function QRCodeShare({
 
                     {/* Link */}
                     <div className="flex gap-2">
-                        <Input value={fullUrl || url} readOnly className="font-mono text-xs" />
+                        <Input value={fullUrl || url} readOnly aria-label="Share link" className="font-mono text-xs" />
                         <Button variant="outline" size="icon" aria-label="Copy link" onClick={handleCopy}>
                             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                         </Button>

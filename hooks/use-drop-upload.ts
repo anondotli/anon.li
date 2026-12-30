@@ -17,9 +17,10 @@ import {
 } from "@/lib/drop/actions.client"
 import { getUploadFilePath } from "@/lib/drop/file-selection"
 import { createGuestDrop, addFileToGuestDrop, finishGuestDrop, abortGuestFileUpload } from "@/lib/drop/guest-actions"
+import { safeUploadMimeType } from "@/lib/drop/mime"
 import type { UpgradeRequiredDetails } from "@/lib/errors"
 import { extractStoredKeyMaterial } from "@/lib/vault/crypto"
-import { upsertCachedWrappedDropKey } from "@/lib/vault/drop-keys.client"
+import { withOrgKeyGenerationRetry } from "@/lib/vault/org-vault.client"
 
 type UploadPhase = "idle" | "encrypting" | "uploading" | "finalizing" | "complete" | "error"
 
@@ -28,11 +29,8 @@ export interface UploadProgress {
     currentFileIndex: number
     totalFiles: number
     currentFileName: string
-    encryptedChunks: number
     uploadedChunks: number
     totalChunks: number
-    bytesUploaded: number
-    totalBytes: number
     error?: string
 }
 
@@ -52,6 +50,10 @@ interface UseDropUploadProps {
     remainingStorage?: number
     guest?: boolean
     onComplete?: (dropId: string, shareUrl: string) => void
+    /** A signed-in upload reserved its drop; the server lists it as unfinished from now on. */
+    onDropStarted?: (dropId: string) => void
+    /** That drop was given up and its cleanup requests have settled. */
+    onDropDiscarded?: (dropId: string) => void
     onUpgradeRequired?: (details: UpgradeRequiredDetails) => void
 }
 
@@ -59,7 +61,6 @@ interface ActiveUpload {
     dropId: string
     fileId: string
     s3UploadId: string
-    storageKey: string
 }
 
 interface FileChunkManifest {
@@ -74,12 +75,6 @@ interface PendingFinalization {
     files: FileChunkManifest[]
     keyString: string
     customKey: boolean
-    keyCache: {
-        wrappedKey: string
-        vaultGeneration: number
-        organizationId: string | null
-        orgKeyGeneration?: number
-    } | null
 }
 
 /**
@@ -89,32 +84,41 @@ interface PendingFinalization {
  * against the owner's incomplete-drop allowance. If that delete fails, and for
  * guest drops (no delete endpoint), each file reservation is aborted instead
  * (cron reaps the rest).
+ *
+ * This also runs while the page is closing or reloading, which cancels every
+ * request that isn't keepalive.
  */
 async function discardUnfinalizedUpload({
     guest,
+    isTeam,
     dropId,
     uploads,
     uploadToken,
 }: {
     guest: boolean
+    isTeam: boolean
     dropId: string | null
     uploads: ActiveUpload[]
     uploadToken: string | null
 }): Promise<void> {
+    let deletion: Promise<Response | null> | null = null
     if (!guest && dropId) {
-        const res = await fetch(`/api/v1/drop/${dropId}`, {
+        deletion = fetch(`/api/v1/drop/${dropId}`, {
             method: "DELETE",
             credentials: "include",
+            keepalive: true,
         }).catch(() => null)
-        if (res?.ok) return
-        // The drop delete can be refused (e.g. 403 for org members below
-        // admin, 429, 5xx). Fall through and abort each file reservation so
-        // its multipart upload and reserved quota are released now rather
-        // than when the cleanup cron runs.
+        // Team members below admin are always refused (403), and a closing page
+        // can't act on the answer, so in a team the aborts don't wait for it.
+        if (!isTeam && (await deletion)?.ok) return
+        // The drop delete can also fail with a 429 or 5xx. Fall through and
+        // abort each file reservation so its multipart upload and reserved
+        // quota are released now rather than when the cleanup cron runs.
     }
 
-    await Promise.allSettled(
-        uploads.map((upload) => {
+    await Promise.allSettled([
+        deletion,
+        ...uploads.map((upload) => {
             if (guest) {
                 return abortGuestFileUpload(upload.dropId, upload.fileId, upload.s3UploadId, uploadToken ?? "")
             }
@@ -123,11 +127,10 @@ async function discardUnfinalizedUpload({
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ upload_id: upload.s3UploadId }),
                 credentials: "include",
-            }).catch(() => {
-                // Ignore errors - best effort cleanup
+                keepalive: true,
             })
         }),
-    )
+    ])
 }
 
 export function useDropUpload({
@@ -135,6 +138,8 @@ export function useDropUpload({
     remainingStorage,
     guest = false,
     onComplete,
+    onDropStarted,
+    onDropDiscarded,
     onUpgradeRequired,
 }: UseDropUploadProps = {}) {
     const vault = useOptionalVault()
@@ -215,11 +220,26 @@ export function useDropUpload({
         finalizationInFlightRef.current = false
         setHasPendingFinalization(false)
 
-        await discardUnfinalizedUpload({ guest, dropId, uploads, uploadToken: token })
+        await discardUnfinalizedUpload({ guest, isTeam: organizationId !== null, dropId, uploads, uploadToken: token })
+        if (dropId && mountedRef.current) onDropDiscarded?.(dropId)
 
-        // Clear progress after cleanup completes so UI doesn't flash prematurely
-        setProgress(null)
-    }, [guest])
+        // Clear progress after cleanup completes so UI doesn't flash prematurely,
+        // unless another upload started meanwhile: the progress is then its own.
+        if (!abortControllerRef.current) setProgress(null)
+    }, [guest, organizationId, onDropDiscarded])
+
+    // Closing the tab frees the reserved bandwidth now instead of days later. A
+    // page kept in the back/forward cache (persisted) can still resume its
+    // upload, and once finalization was requested the drop may be committed.
+    useEffect(() => {
+        const handlePageHide = (event: PageTransitionEvent) => {
+            if (event.persisted || !activeDropIdRef.current || pendingFinalizationRef.current) return
+            void cancel()
+        }
+
+        window.addEventListener("pagehide", handlePageHide)
+        return () => window.removeEventListener("pagehide", handlePageHide)
+    }, [cancel])
 
     const prepareRetry = useCallback(() => {
         // Keep the selected File objects/configuration, but leave the error
@@ -247,25 +267,6 @@ export function useDropUpload({
             activeDropIdRef.current = null
             uploadTokenRef.current = null
             setHasPendingFinalization(false)
-
-            if (pending.keyCache) {
-                try {
-                    upsertCachedWrappedDropKey({
-                        dropId: pending.dropId,
-                        wrappedKey: pending.keyCache.wrappedKey,
-                        vaultGeneration: pending.keyCache.vaultGeneration,
-                        ...(pending.keyCache.organizationId
-                            ? {
-                                  organizationId: pending.keyCache.organizationId,
-                                  orgKeyGeneration: pending.keyCache.orgKeyGeneration,
-                              }
-                            : {}),
-                    })
-                } catch {
-                    // Finalization already succeeded. A cache miss is recoverable
-                    // from the server and must not turn success into another retry.
-                }
-            }
 
             const baseUrl = window.location.origin
             const url = pending.customKey
@@ -352,18 +353,13 @@ export function useDropUpload({
             abortControllerRef.current = controller
             const signal = controller.signal
 
-            const totalBytes = files.reduce((sum, f) => sum + f.size, 0)
-
             setProgress({
                 phase: "encrypting",
                 currentFileIndex: 0,
                 totalFiles: files.length,
                 currentFileName: files[0]?.name || "",
-                encryptedChunks: 0,
                 uploadedChunks: 0,
                 totalChunks: 0,
-                bytesUploaded: 0,
-                totalBytes,
             })
 
             analytics.dropUploadStarted(files.length)
@@ -371,18 +367,6 @@ export function useDropUpload({
             try {
                 const encryptionContext = await cryptoService.createEncryptionContext()
                 const { keyString, dropIvString, key, dropIv } = encryptionContext
-                let wrappedOwnerKey: string | null = null
-                let orgKeyGeneration: number | undefined
-                if (!guest) {
-                    const ownerKeyMaterial = extractStoredKeyMaterial(keyString)
-                    if (organizationId) {
-                        const wrapped = await vault!.wrapDropKeyForOrg(ownerKeyMaterial, organizationId)
-                        wrappedOwnerKey = wrapped.wrappedKey
-                        orgKeyGeneration = wrapped.orgKeyGeneration
-                    } else {
-                        wrappedOwnerKey = await vault!.wrapDropKey(ownerKeyMaterial)
-                    }
-                }
 
                 // Handle custom key protection
                 let customKey = false
@@ -439,19 +423,28 @@ export function useDropUpload({
                     expiresAt = guestResult.expiresAt
                     uploadTokenRef.current = guestResult.uploadToken
                 } else {
-                    const authResult = await createDrop(
-                        {
-                            ...commonDropFields,
-                            wrappedKey: wrappedOwnerKey!,
-                            vaultId: vault!.vaultId!,
-                            vaultGeneration: vault!.vaultGeneration!,
-                            ...(orgKeyGeneration ? { orgKeyGeneration } : {}),
-                        },
-                        signal,
-                    )
+                    const ownerKeyMaterial = extractStoredKeyMaterial(keyString)
+                    const createWithOwnerKey = async () => {
+                        const ownerKey = organizationId
+                            ? await vault!.wrapDropKeyForOrg(ownerKeyMaterial, organizationId)
+                            : { wrappedKey: await vault!.wrapDropKey(ownerKeyMaterial) }
+                        return createDrop(
+                            {
+                                ...commonDropFields,
+                                ...ownerKey,
+                                vaultId: vault!.vaultId!,
+                                vaultGeneration: vault!.vaultGeneration!,
+                            },
+                            signal,
+                        )
+                    }
+                    const authResult = organizationId
+                        ? await withOrgKeyGenerationRetry(organizationId, createWithOwnerKey)
+                        : await createWithOwnerKey()
                     dropId = authResult.dropId
                     expiresAt = authResult.expiresAt
                     activeDropIdRef.current = dropId
+                    if (mountedRef.current) onDropStarted?.(dropId)
                 }
 
                 // Server actions don't observe the abort signal, so a cancel while
@@ -505,7 +498,7 @@ export function useDropUpload({
                         size: encryptedSize, // Send encrypted size (includes GCM auth tags)
                         encryptedName,
                         iv: fileIvString,
-                        mimeType: file.type || "application/octet-stream",
+                        mimeType: safeUploadMimeType(file),
                         chunkCount,
                         chunkSize,
                     }
@@ -519,7 +512,6 @@ export function useDropUpload({
                         dropId,
                         fileId,
                         s3UploadId,
-                        storageKey: "", // Not needed for abort
                     })
                     // Same as above: a cancel during addFile must not leave this
                     // file's quota reservation and multipart upload behind.
@@ -548,17 +540,7 @@ export function useDropUpload({
                         const etag = await uploadChunk(presignedUrl, encryptedChunkData, signal)
 
                         totalUploadedChunks++
-                        setProgress((p) =>
-                            p
-                                ? {
-                                      ...p,
-                                      uploadedChunks: totalUploadedChunks,
-                                      bytesUploaded: Math.round(
-                                          (totalUploadedChunks / totalChunksAllFiles) * totalBytes,
-                                      ),
-                                  }
-                                : null,
-                        )
+                        setProgress((p) => (p ? { ...p, uploadedChunks: totalUploadedChunks } : null))
 
                         return { chunkIndex, etag }
                     })
@@ -576,14 +558,6 @@ export function useDropUpload({
                     files: fileChunkRecords,
                     keyString,
                     customKey,
-                    keyCache: guest
-                        ? null
-                        : {
-                              wrappedKey: wrappedOwnerKey!,
-                              vaultGeneration: vault!.vaultGeneration!,
-                              organizationId,
-                              ...(orgKeyGeneration ? { orgKeyGeneration } : {}),
-                          },
                 }
                 pendingFinalizationRef.current = pendingFinalization
                 setHasPendingFinalization(true)
@@ -606,9 +580,12 @@ export function useDropUpload({
                     if (uploads.length > 0 || abandonedDropId) {
                         void discardUnfinalizedUpload({
                             guest,
+                            isTeam: organizationId !== null,
                             dropId: abandonedDropId,
                             uploads,
                             uploadToken: token,
+                        }).then(() => {
+                            if (abandonedDropId && mountedRef.current) onDropDiscarded?.(abandonedDropId)
                         })
                     }
                 }
@@ -616,7 +593,8 @@ export function useDropUpload({
                 if (signal.aborted || (error instanceof Error && error.message === "Upload cancelled")) {
                     if (mountedRef.current) {
                         toast.info("Upload cancelled")
-                        setProgress(null)
+                        // As in cancel(): leave a newer upload's progress alone.
+                        if (!abortControllerRef.current) setProgress(null)
                     }
                 } else {
                     if (error instanceof UpgradeRequiredClientError && !pendingFinalizationRef.current) {
@@ -633,7 +611,17 @@ export function useDropUpload({
                 if (abortControllerRef.current === controller) abortControllerRef.current = null
             }
         },
-        [files, features, guest, onUpgradeRequired, vault, organizationId, finishPendingFinalization],
+        [
+            files,
+            features,
+            guest,
+            onDropStarted,
+            onDropDiscarded,
+            onUpgradeRequired,
+            vault,
+            organizationId,
+            finishPendingFinalization,
+        ],
     )
 
     return {

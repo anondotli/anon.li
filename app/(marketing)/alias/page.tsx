@@ -25,7 +25,6 @@ import { TrustIndicatorBar } from "@/components/marketing/trust-indicator-bar"
 import { Button } from "@/components/ui/button"
 import { buildOpenGraph } from "@/config/open-graph"
 import { siteConfig } from "@/config/site"
-import { getSession } from "@/lib/auth/session"
 
 export const metadata: Metadata = {
     title: siteConfig.alias.metadata?.title,
@@ -40,9 +39,7 @@ export const metadata: Metadata = {
     },
 }
 
-export default async function AliasLandingPage() {
-    const session = await getSession()
-
+export default function AliasLandingPage() {
     return (
         <>
             <PageHero
@@ -59,12 +56,10 @@ export default async function AliasLandingPage() {
                 actions={
                     <div className="flex w-full flex-row justify-center gap-3 sm:w-auto sm:gap-4">
                         <HomeCTA
-                            user={session?.user}
                             size="lg"
                             className="w-auto flex-1 rounded-full bg-primary px-4 text-sm font-medium whitespace-nowrap text-primary-foreground shadow-lg shadow-primary/10 transition-all duration-200 hover:bg-primary/90 sm:flex-none sm:px-6 sm:text-base"
                         >
-                            {session?.user ? "Go to Dashboard" : "Start for Free"}{" "}
-                            {!session?.user && <ArrowRight className="ml-2 h-4 w-4" />}
+                            Start for Free <ArrowRight className="ml-2 h-4 w-4" />
                         </HomeCTA>
                         <Button
                             variant="outline"
@@ -214,12 +209,11 @@ export default async function AliasLandingPage() {
             >
                 <div className="flex justify-center gap-3 pt-4">
                     <HomeCTA
-                        user={session?.user}
                         size="lg"
                         variant="secondary"
                         className="rounded-full border-none bg-background px-8 font-medium text-foreground transition-colors hover:bg-secondary"
                     >
-                        {session?.user ? "Go to Dashboard" : "Get Started for Free"}
+                        Get Started for Free
                     </HomeCTA>
                     <Button
                         asChild
@@ -240,7 +234,7 @@ export default async function AliasLandingPage() {
                         "@context": "https://schema.org",
                         "@type": "SoftwareApplication",
                         name: "anon.li Email Aliases",
-                        applicationCategory: "PrivacySecurityApplication",
+                        applicationCategory: "SecurityApplication",
                         operatingSystem: "Web",
                         offers: {
                             "@type": "Offer",

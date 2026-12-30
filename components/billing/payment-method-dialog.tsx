@@ -1,6 +1,7 @@
 "use client"
 
 import { CreditCard, Bitcoin } from "lucide-react"
+import { isRedirectError } from "next/dist/client/components/redirect-error"
 import { useTransition } from "react"
 import { toast } from "sonner"
 
@@ -15,21 +16,27 @@ interface PaymentMethodDialogProps {
     onOpenChange: (open: boolean) => void
     product: string
     tier: string
-    promoCode?: string
     /** Running promotion; its code is entered at Stripe (card) checkout only. */
     promotion?: Promotion | null
     /** Billing interval being purchased. Crypto supports both; defaults to yearly. */
     interval?: "monthly" | "yearly"
+    /**
+     * What the purchase does to a crypto plan that is still running. The server
+     * refuses card checkout until that plan ends, so only crypto is offered.
+     */
+    cryptoPlan?: "renew" | "change"
 }
+
+const CHECKOUT_FAILED = "Couldn't start checkout. Please try again."
 
 export function PaymentMethodDialog({
     open,
     onOpenChange,
     product,
     tier,
-    promoCode,
     promotion,
     interval = "yearly",
+    cryptoPlan,
 }: PaymentMethodDialogProps) {
     const [isCardPending, startCardTransition] = useTransition()
     const [isCryptoPending, startCryptoTransition] = useTransition()
@@ -41,13 +48,14 @@ export function PaymentMethodDialog({
                     product: product as "bundle" | "alias" | "drop" | "form",
                     tier: tier as "plus" | "pro",
                     frequency: interval,
-                    promoCode,
                 })
                 if (result?.error) {
                     toast.error(result.error)
                 }
-            } catch {
-                // Redirect handled by createCheckoutSession
+            } catch (error) {
+                // The redirect to Stripe also arrives as a rejection.
+                if (isRedirectError(error)) return
+                toast.error(CHECKOUT_FAILED)
             }
         })
     }
@@ -63,8 +71,10 @@ export function PaymentMethodDialog({
                 if (result?.error) {
                     toast.error(result.error)
                 }
-            } catch {
-                // Redirect handled by createCryptoCheckout
+            } catch (error) {
+                // The redirect to the invoice also arrives as a rejection.
+                if (isRedirectError(error)) return
+                toast.error(CHECKOUT_FAILED)
             }
         })
     }
@@ -75,10 +85,22 @@ export function PaymentMethodDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Choose payment method</DialogTitle>
-                    <DialogDescription>Select how you&apos;d like to pay for your {interval} plan.</DialogDescription>
+                    <DialogTitle>
+                        {cryptoPlan === "renew"
+                            ? "Renew with crypto"
+                            : cryptoPlan === "change"
+                              ? "Change plan"
+                              : "Choose payment method"}
+                    </DialogTitle>
+                    <DialogDescription>
+                        {cryptoPlan === "renew"
+                            ? `The next ${interval === "monthly" ? "month" : "year"} is added to the end of your current plan. You can pay by card once that plan has ended.`
+                            : cryptoPlan === "change"
+                              ? "The new plan starts when your payment is confirmed. The time left on your current plan is converted by price and added to it. You can pay by card once your current plan has ended."
+                              : `Select how you'd like to pay for your ${interval} plan.`}
+                    </DialogDescription>
                 </DialogHeader>
-                {promotion && (
+                {promotion && !cryptoPlan && (
                     <p className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm text-muted-foreground">
                         {promotion.name}: enter{" "}
                         <span className="font-mono font-semibold text-foreground">{promotion.code}</span> on the card
@@ -87,18 +109,22 @@ export function PaymentMethodDialog({
                     </p>
                 )}
                 <div className="grid gap-3 pt-2">
-                    <Button
-                        variant="outline"
-                        className="h-auto justify-start gap-4 p-4"
-                        onClick={handleCard}
-                        disabled={isPending}
-                    >
-                        <CreditCard className="h-5 w-5 shrink-0" />
-                        <div className="text-left">
-                            <p className="font-medium">{isCardPending ? "Loading..." : "Pay with Card"}</p>
-                            <p className="text-sm font-normal text-muted-foreground">Credit or debit card via Stripe</p>
-                        </div>
-                    </Button>
+                    {!cryptoPlan && (
+                        <Button
+                            variant="outline"
+                            className="h-auto justify-start gap-4 p-4"
+                            onClick={handleCard}
+                            disabled={isPending}
+                        >
+                            <CreditCard className="h-5 w-5 shrink-0" />
+                            <div className="text-left">
+                                <p className="font-medium">{isCardPending ? "Loading..." : "Pay with Card"}</p>
+                                <p className="text-sm font-normal text-muted-foreground">
+                                    Credit or debit card via Stripe
+                                </p>
+                            </div>
+                        </Button>
+                    )}
                     <Button
                         variant="outline"
                         className="h-auto justify-start gap-4 p-4"

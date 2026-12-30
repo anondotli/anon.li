@@ -24,7 +24,6 @@ vi.mock("@/lib/drop/download.client", () => ({
 }))
 
 vi.mock("@/lib/drop/actions.client", () => ({
-    getDrop: vi.fn(),
     recordDownload: mocks.recordDownload,
 }))
 

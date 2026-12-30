@@ -31,7 +31,6 @@ type AdminUserListRow = {
     banFileUpload: boolean
     banReason: string | null
     tosViolations: number
-    paymentMethod: string
     storageUsed: bigint
     createdAt: Date
     updatedAt: Date
@@ -79,7 +78,6 @@ type AdminUserDetailRow = {
     banReason: string | null
     tosViolations: number
     downgradedAt: Date | null
-    paymentMethod: string
     twoFactorEnabled: boolean
     aliases: Array<{
         id: string
@@ -203,7 +201,6 @@ export async function getAdminUsers(params: { search?: string; filter?: string; 
                     banFileUpload: true,
                     banReason: true,
                     tosViolations: true,
-                    paymentMethod: true,
                     storageUsed: true,
                     createdAt: true,
                     updatedAt: true,

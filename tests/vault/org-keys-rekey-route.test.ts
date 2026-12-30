@@ -1,7 +1,7 @@
 /**
  *
  * Server contract for the org-key ROTATION endpoint (app/api/vault/org-keys/rekey).
- * The POST performs the atomic re-key (ORG-E2EE §6): a single-winner generation
+ * The POST performs the atomic re-key: a single-winner generation
  * bump (conditional on the prior generation), an exact re-grant to every CURRENT
  * member, a re-wrap of every org-owned Drop/Form owner key, and clearing the
  * "rotation recommended" marker — all in ONE transaction. Stale/incomplete
@@ -16,7 +16,7 @@ const { getVaultSession, enforceVaultRequestGuards, audit, prisma } = vi.hoisted
     prisma: {
         member: { findUnique: vi.fn(), findMany: vi.fn() },
         // findUnique: org vault policy lookup (enforce2FA / suspension) — no policy by default.
-        organization: { updateMany: vi.fn(), findUnique: vi.fn(async () => null) },
+        organization: { updateMany: vi.fn(), findUnique: vi.fn() },
         organizationMemberKey: { upsert: vi.fn() },
         dropOwnerKey: { findMany: vi.fn(), updateMany: vi.fn() },
         formOwnerKey: { findMany: vi.fn(), updateMany: vi.fn() },
@@ -74,6 +74,7 @@ beforeEach(() => {
     prisma.member.findUnique.mockResolvedValue({ role: "owner" })
     prisma.member.findMany.mockResolvedValue([{ userId: "owner-1" }, { userId: "u2" }])
     prisma.organization.updateMany.mockResolvedValue({ count: 1 })
+    prisma.organization.findUnique.mockResolvedValue(null)
     prisma.organizationMemberKey.upsert.mockResolvedValue({})
     prisma.dropOwnerKey.findMany.mockResolvedValue([{ dropId: "d1" }, { dropId: "d2" }])
     prisma.dropOwnerKey.updateMany.mockResolvedValue({ count: 1 })
@@ -135,7 +136,11 @@ describe("POST /api/vault/org-keys/rekey", () => {
             data: { orgKeyGeneration: 2, keyRotationRecommendedAt: null },
         })
 
-        expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" })
+        expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+            isolationLevel: "Serializable",
+            timeout: 60_000,
+            maxWait: 10_000,
+        })
         expect(prisma.member.findMany).toHaveBeenCalledWith({
             where: {
                 organizationId: ORG,
@@ -143,12 +148,14 @@ describe("POST /api/vault/org-keys/rekey", () => {
             },
             select: { userId: true },
         })
+        // Keys below the replaced generation belong to a team key nobody holds;
+        // requiring them would block every rotation.
         expect(prisma.dropOwnerKey.findMany).toHaveBeenCalledWith({
-            where: { organizationId: ORG },
+            where: { organizationId: ORG, orgKeyGeneration: 1 },
             select: { dropId: true },
         })
         expect(prisma.formOwnerKey.findMany).toHaveBeenCalledWith({
-            where: { organizationId: ORG },
+            where: { organizationId: ORG, orgKeyGeneration: 1 },
             select: { formId: true },
         })
 
@@ -180,6 +187,38 @@ describe("POST /api/vault/org-keys/rekey", () => {
         const res = await POST(postReq(body))
         expect(res.status).toBe(409)
         expect(prisma.organizationMemberKey.upsert).not.toHaveBeenCalled()
+        expect(audit).not.toHaveBeenCalled()
+    })
+
+    it.each([
+        // A new Drop, Form or alias stopped it: the browser prepares it again.
+        ["the generation is unchanged", 1, "ROTATION_DATA_CHANGED"],
+        ["another rotation won", 2, "CONFLICT"],
+    ])("409 on a write conflict when %s", async (_case, orgKeyGeneration, code) => {
+        const { Prisma } = await import("@prisma/client")
+        prisma.$transaction.mockRejectedValue(
+            new Prisma.PrismaClientKnownRequestError("Write conflict", { code: "P2034", clientVersion: "test" }),
+        )
+        prisma.organization.findUnique.mockResolvedValue({ orgKeyGeneration })
+
+        const res = await POST(postReq(body))
+
+        expect(res.status).toBe(409)
+        expect((await res.json()).error.code).toBe(code)
+    })
+
+    it("409 instead of a 500 when the transaction runs out of time", async () => {
+        const { Prisma } = await import("@prisma/client")
+        prisma.$transaction.mockRejectedValue(
+            new Prisma.PrismaClientKnownRequestError("Transaction already closed", {
+                code: "P2028",
+                clientVersion: "test",
+            }),
+        )
+
+        const res = await POST(postReq(body))
+
+        expect(res.status).toBe(409)
         expect(audit).not.toHaveBeenCalled()
     })
 
@@ -289,6 +328,21 @@ describe("POST /api/vault/org-keys/rekey", () => {
 
 const ENVELOPE = (tag: string) =>
     JSON.stringify({ v: 1, alg: "AES-256-GCM", iv: "i".repeat(16), ct: tag.replace(/[^A-Za-z0-9_-]/g, "_") })
+
+describe("GET /api/vault/org-keys/rekey", () => {
+    it("lists only owner keys sealed to the current team key", async () => {
+        prisma.organization.findUnique.mockResolvedValue({ orgKeyGeneration: 3 })
+        prisma.dropOwnerKey.findMany.mockResolvedValue([{ dropId: "d1", wrappedKey: "w1" }])
+        prisma.formOwnerKey.findMany.mockResolvedValue([])
+
+        const res = await GET(new Request(`https://x/api/vault/org-keys/rekey?organizationId=${ORG}`))
+
+        expect((await res.json()).data.dropKeys).toEqual([{ id: "d1", wrappedKey: "w1" }])
+        const where = { organizationId: ORG, orgKeyGeneration: 3 }
+        expect(prisma.dropOwnerKey.findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
+        expect(prisma.formOwnerKey.findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
+    })
+})
 
 describe("org alias metadata in rotation", () => {
     const LABEL = ENVELOPE("old-label")

@@ -77,6 +77,7 @@ describe("LoginForm", () => {
                 email: "user@example.com",
                 callbackURL: "/dashboard/alias",
                 newUserCallbackURL: "/dashboard/alias",
+                errorCallbackURL: "/login?callbackUrl=%2Fdashboard%2Falias",
                 fetchOptions: {
                     headers: { "x-captcha-response": "captcha-token" },
                 },
@@ -108,6 +109,7 @@ describe("LoginForm", () => {
                 name: "anon.li user",
                 callbackURL: "/dashboard/drop",
                 newUserCallbackURL: "/dashboard/drop",
+                errorCallbackURL: "/login?callbackUrl=%2Fdashboard%2Fdrop",
                 fetchOptions: {
                     headers: { "x-captcha-response": "captcha-token" },
                 },
@@ -129,9 +131,22 @@ describe("LoginForm", () => {
             expect(authMocks.signInSocial).toHaveBeenCalledWith({
                 provider: "google",
                 callbackURL: "/dashboard/settings",
+                errorCallbackURL: "/login?callbackUrl=%2Fdashboard%2Fsettings",
             })
         })
         expect(analyticsMocks.loginStarted).toHaveBeenCalledWith("google")
+    })
+
+    it("announces a failed request", async () => {
+        authMocks.signInMagicLink.mockResolvedValueOnce({ data: null, error: { message: "Too many requests" } })
+        const { LoginForm } = await import("@/components/auth/login-form")
+
+        render(<LoginForm mode="login" />)
+        fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "user@example.com" } })
+        fireEvent.click(screen.getByRole("button", { name: "Send magic link" }))
+        fireEvent.click(screen.getByRole("button", { name: "Complete captcha" }))
+
+        expect((await screen.findByRole("alert")).textContent).toBe("Too many requests")
     })
 
     it("requires the captcha before sending a magic link", async () => {
@@ -155,6 +170,7 @@ describe("LoginForm", () => {
                 email: "user@example.com",
                 callbackURL: "/dashboard/alias",
                 newUserCallbackURL: "/dashboard/alias",
+                errorCallbackURL: "/login?callbackUrl=%2Fdashboard%2Falias",
                 fetchOptions: {
                     headers: { "x-captcha-response": "captcha-token" },
                 },

@@ -196,7 +196,7 @@ function FormPasswordDialogBody({
                                 aria-hidden
                                 className={cn(
                                     "absolute top-1/2 right-2 -translate-y-1/2",
-                                    matches ? "text-emerald-500" : "text-destructive",
+                                    matches ? "text-success" : "text-destructive",
                                 )}
                             >
                                 {matches ? <Check className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}

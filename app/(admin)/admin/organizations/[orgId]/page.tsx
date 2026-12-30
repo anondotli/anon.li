@@ -141,7 +141,7 @@ export default async function OrgDetailPage({ params }: OrgDetailPageProps) {
                     <CardContent>
                         <div className="text-2xl font-bold">{org.orgKeyGeneration}</div>
                         {org.keyRotationRecommendedAt && (
-                            <p className="text-xs text-orange-500">
+                            <p className="text-xs text-warning">
                                 rotate since {formatRelativeTime(org.keyRotationRecommendedAt)}
                             </p>
                         )}

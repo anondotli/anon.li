@@ -12,15 +12,15 @@ interface Props {
 export function ThankYouScreen({ message, onSubmitAnother }: Props) {
     return (
         <div className="flex flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:py-20">
-            <div className="w-full max-w-xl animate-in fade-in slide-in-from-bottom-4 duration-700">
-                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/5 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-emerald-600 animate-in zoom-in-50 duration-500 dark:text-emerald-400">
+            <div className="w-full max-w-xl duration-700 animate-in fade-in slide-in-from-bottom-4">
+                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/5 px-3 py-1 font-mono text-[11px] tracking-[0.18em] text-success uppercase duration-500 animate-in zoom-in-50 dark:text-success">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     Response received
                 </span>
-                <h2 className="mt-8 font-serif font-medium leading-[1.05] tracking-tight text-4xl sm:text-6xl">
+                <h2 className="mt-8 font-serif text-4xl leading-[1.05] font-medium tracking-tight sm:text-6xl">
                     Thank you
                 </h2>
-                <p className="mx-auto mt-6 max-w-md whitespace-pre-wrap text-base text-muted-foreground sm:text-lg">
+                <p className="mx-auto mt-6 max-w-md text-base whitespace-pre-wrap text-muted-foreground sm:text-lg">
                     {message ?? "Your response has been submitted securely."}
                 </p>
                 {onSubmitAnother ? (

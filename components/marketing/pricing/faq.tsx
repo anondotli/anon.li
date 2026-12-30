@@ -3,6 +3,12 @@
 import { Package, Mail, Shield, FileUp, Code, ChevronDown, Search, HelpCircle, Scale } from "lucide-react"
 import { useId, useState } from "react"
 
+import { PLAN_ENTITLEMENTS } from "@/config/plans"
+import {
+    DOWNGRADE_DELETION_DELAY_DAYS,
+    DOWNGRADE_SCHEDULING_DELAY_DAYS,
+    SUBSCRIPTION_GRACE_PERIOD_DAYS,
+} from "@/lib/constants"
 import { cn } from "@/lib/utils"
 
 interface FAQItem {
@@ -38,7 +44,7 @@ const FAQ_CATEGORIES: FAQCategory[] = [
             },
             {
                 question: "Can I change plans at any time?",
-                answer: "Upgrade or downgrade from your dashboard anytime. Upgrades are prorated; downgrades take effect at the end of your billing period.",
+                answer: "Upgrade or downgrade from your dashboard anytime. Upgrades are prorated; downgrades take effect at the end of your billing period. If you paid with crypto, email hi@anon.li to change your plan.",
             },
             {
                 question: "Do you offer annual billing?",
@@ -47,6 +53,10 @@ const FAQ_CATEGORIES: FAQCategory[] = [
             {
                 question: "What happens if I exceed my plan limits?",
                 answer: "We don't charge overage fees. You'll need to upgrade or delete existing items to create new ones. Your existing aliases and drops keep working.",
+            },
+            {
+                question: "What happens to my drops and form responses when a paid plan ends?",
+                answer: `Drops above the free storage limit are not deleted: they stay until they expire or you delete them. A drop without an expiry date expires ${SUBSCRIPTION_GRACE_PERIOD_DAYS} days after the plan ends. Form responses older than the free plan's ${PLAN_ENTITLEMENTS.form.free.retentionDays} days are kept for another ${DOWNGRADE_SCHEDULING_DELAY_DAYS + DOWNGRADE_DELETION_DELAY_DAYS} days, then deleted. This applies to personal and team plans.`,
             },
             {
                 question: "Do you offer discounts?",
@@ -82,7 +92,7 @@ const FAQ_CATEGORIES: FAQCategory[] = [
             },
             {
                 question: "How do I delete my account?",
-                answer: "Settings → Delete Account. This permanently removes all your data including aliases, drops, and domains. Cannot be undone.",
+                answer: "Settings → Delete Account. This permanently removes your aliases, drops, forms, and domains, and cannot be undone. We keep a keyed hash of each deleted anon.li address so nobody else can take it. The privacy policy lists what else we have to keep.",
             },
         ],
     },
@@ -150,7 +160,7 @@ const FAQ_CATEGORIES: FAQCategory[] = [
             },
             {
                 question: "Do you log email contents or drop data?",
-                answer: "No. Emails are processed in memory and forwarded immediately - nothing stored. Drops are encrypted client-side, so we only store encrypted data we can't read.",
+                answer: "We don't keep email contents. A message may be queued briefly while it is being delivered, and we log its sender, alias, and time for up to 7 days. To make replies work we also keep encrypted routing data; the privacy policy lists how long. Drops are encrypted in your browser, so we only store data we can't read.",
             },
         ],
     },
@@ -174,7 +184,7 @@ const FAQ_CATEGORIES: FAQCategory[] = [
             },
             {
                 question: "How much bandwidth do I get?",
-                answer: "Free: 5GB. Plus: 50GB. Pro: 250GB. Each upload counts toward your limit.",
+                answer: "Free: 5GB. Plus: 50GB. Pro: 250GB. This is the total size of your live drops, not a monthly allowance. Deleting a drop frees its space at once; an expired drop's space is freed by the next daily cleanup, usually within a day and a half.",
             },
             {
                 question: "Can recipients download without an account?",
@@ -357,6 +367,7 @@ export function PricingFAQ() {
                 <Search className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
                     type="text"
+                    aria-label="Search questions"
                     placeholder="Search questions..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}

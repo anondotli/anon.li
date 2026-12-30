@@ -18,10 +18,12 @@ import type { Prisma, Form, FormSubmission, FormOwnerKey } from "@prisma/client"
 import { customAlphabet } from "nanoid"
 
 import { trackServerEvent } from "@/lib/analytics/posthog.server"
+import { ErrorCodes } from "@/lib/api/response"
 import { ownerWhere, assertCanAccess, assertCanManage, personalScope, type OwnerScope } from "@/lib/auth/ownership"
 import { hashIp } from "@/lib/crypto/ip-hash"
 import { plaintextSizeFromEncrypted } from "@/lib/drop/size"
 import {
+    ConflictError,
     ValidationError,
     NotFoundError,
     ForbiddenError,
@@ -361,20 +363,26 @@ export class FormService {
         const form = await prisma.$transaction(async (tx) => {
             let orgBinding: OwnerKeyOrgBinding | undefined
             if (scope.organizationId) {
-                // Lock the authoritative generation so a rotation cannot land
-                // between validating the client's wrap and storing its stamp.
+                // Hold the org row so a rotation cannot land between validating
+                // the client's wrap and storing its stamp. This has to be a real
+                // write, not SELECT ... FOR UPDATE: a rotation already waiting
+                // for the row took its snapshot before this form existed, and
+                // PostgreSQL only makes it fail (and retry) if the row changed.
                 const rows = await tx.$queryRaw<Array<{ orgKeyGeneration: number }>>`
-                    SELECT "org_key_generation" AS "orgKeyGeneration"
-                    FROM "organizations"
+                    UPDATE "organizations"
+                    SET "org_key_generation" = "org_key_generation"
                     WHERE "id" = ${scope.organizationId}
-                    FOR UPDATE
+                    RETURNING "org_key_generation" AS "orgKeyGeneration"
                 `
                 const currentGeneration = rows[0]?.orgKeyGeneration ?? 0
                 if (currentGeneration < 1) {
                     throw new ValidationError("Team encryption key is not set up yet")
                 }
                 if (input.orgKeyGeneration !== currentGeneration) {
-                    throw new ValidationError("Team encryption key changed. Refresh and try again.")
+                    throw new ConflictError(
+                        "Team encryption key changed — please retry",
+                        ErrorCodes.ORG_KEY_GENERATION_MISMATCH,
+                    )
                 }
                 orgBinding = {
                     organizationId: scope.organizationId,
@@ -707,19 +715,24 @@ export class FormService {
     }
 
     static async deleteForm(formId: string, scope: OwnerScope): Promise<void> {
-        const form = await prisma.form.findUnique({
-            where: { id: formId },
-            include: {
-                submissions: { select: { id: true, attachedDropId: true } },
-            },
-        })
+        const form = await prisma.form.findUnique({ where: { id: formId } })
         if (!form || form.deletedAt) throw new NotFoundError("Form not found")
         // Deleting a shared org form + its submissions is destructive → admin+.
         assertCanManage(form, scope)
 
+        // Close the form before listing its attachments: recordSubmission
+        // re-checks deletedAt under the row lock, so no submission can land
+        // while the drops below are deleted and leave its own drop behind. If
+        // this is interrupted, cleanupDeletedForms finishes the deletion.
+        await prisma.form.update({ where: { id: formId }, data: { deletedAt: new Date() } })
+        const submissions = await prisma.formSubmission.findMany({
+            where: { formId },
+            select: { id: true, attachedDropId: true },
+        })
+
         // Staging Drops are not related through FormSubmission yet. Delete the
         // ones visible now; the durable formStagingId marker keeps any racing
-        // straggler private so the hourly cleanup can safely reap it later.
+        // straggler private so the daily cleanup can safely reap it later.
         const stagingDrops = await prisma.drop.findMany({
             where: { formStagingId: formId },
             select: { id: true },
@@ -744,7 +757,7 @@ export class FormService {
             }
         }
 
-        for (const sub of form.submissions) {
+        for (const sub of submissions) {
             if (sub.attachedDropId) {
                 try {
                     await DropService.deleteDrop(sub.attachedDropId, scope)
@@ -831,6 +844,15 @@ export class FormService {
         const submissionId = generateSubmissionId()
         const ipHash = context.submitterIp ? hashIp(context.submitterIp) : null
 
+        // Resolved before the transaction because it queries through the shared
+        // connection pool: doing that while holding a transaction's connection
+        // lets a burst of submissions take every connection and wait on each
+        // other. A form never changes owner, so this is still the right plan.
+        const { limits, tiers, subscribed } = await getFormOwnerEntitlements({
+            userId: form.userId,
+            organizationId: form.organizationId,
+        })
+
         const submission = await prisma.$transaction(async (tx) => {
             // Check the target owner's current moderation state before taking
             // the shared quota mutex. This query intentionally does not retain a
@@ -857,41 +879,33 @@ export class FormService {
             assertOwnerCanAccept(liveForm, Boolean(payload.attachedDropId))
             assertCustomKeyProof(liveForm, payload.customKeyProof)
 
-            const {
-                limits: liveLimits,
-                tiers: liveTiers,
-                subscribed: liveSubscribed,
-            } = await getFormOwnerEntitlements({
-                userId: liveForm.userId,
-                organizationId: liveForm.organizationId,
-            })
-            if (liveForm.organizationId && !liveSubscribed) {
+            if (liveForm.organizationId && !subscribed) {
                 throw new UpgradeRequiredError("This team form is paused until its Business subscription is active.", {
                     scope: "form_submissions",
                     currentTier: "free",
                     suggestedTier: "pro",
                 })
             }
-            if (liveForm.customKey && !liveLimits.customKey) {
+            if (liveForm.customKey && !limits.customKey) {
                 throw new UpgradeRequiredError("Password-protected forms require Form Plus or Pro.", {
                     scope: "form_custom_key",
-                    currentTier: liveTiers.form,
-                    suggestedTier: suggestedTierFor(liveTiers.form),
+                    currentTier: tiers.form,
+                    suggestedTier: suggestedTierFor(tiers.form),
                 })
             }
             if (payload.attachedDropId && !liveForm.allowFileUploads) {
                 throw new ValidationError("This form does not accept file uploads")
             }
 
-            if (liveLimits.submissionsPerMonth !== -1) {
+            if (limits.submissionsPerMonth !== -1) {
                 const recentCount = await countRecentOwnerSubmissions(tx, liveForm, startOfCurrentUtcMonth())
-                if (recentCount >= liveLimits.submissionsPerMonth) {
+                if (recentCount >= limits.submissionsPerMonth) {
                     throw new UpgradeRequiredError("This owner has reached its monthly submission cap.", {
                         scope: "form_submissions",
-                        currentTier: liveTiers.form,
-                        suggestedTier: suggestedTierFor(liveTiers.form),
+                        currentTier: tiers.form,
+                        suggestedTier: suggestedTierFor(tiers.form),
                         currentValue: recentCount,
-                        limitValue: liveLimits.submissionsPerMonth,
+                        limitValue: limits.submissionsPerMonth,
                     })
                 }
             }
@@ -949,7 +963,7 @@ export class FormService {
                     payload.attachmentManifest ?? [],
                     attachedDrop.files,
                 )
-                const attachmentLimit = effectiveFormFileCap(liveForm, liveLimits.maxSubmissionFileSize)
+                const attachmentLimit = effectiveFormFileCap(liveForm, limits.maxSubmissionFileSize)
                 const plaintextBytes = attachedDrop.files.reduce(
                     (sum, file) => sum + plaintextSizeFromEncrypted(Number(file.size), file.chunkCount ?? 1),
                     0,
@@ -957,8 +971,8 @@ export class FormService {
                 if (plaintextBytes > attachmentLimit) {
                     throw new UpgradeRequiredError("Attachment size exceeds this form's file upload limit.", {
                         scope: "form_file_uploads",
-                        currentTier: liveTiers.form,
-                        suggestedTier: suggestedTierFor(liveTiers.form),
+                        currentTier: tiers.form,
+                        suggestedTier: suggestedTierFor(tiers.form),
                         currentValue: plaintextBytes,
                         limitValue: attachmentLimit,
                     })

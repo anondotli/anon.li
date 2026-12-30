@@ -1,9 +1,9 @@
 /**
  * "Fresh session" window for sensitive account operations (vault setup,
- * password change, email change). Shared by the server gates
- * (lib/vault/server.ts, emailChangeBeforeHook in lib/auth/hooks.ts) and the
- * client, so the UI can ask the user to sign in again BEFORE they fill in a
- * form the server would reject.
+ * password change, email change, account deletion). Shared by the server gates
+ * (lib/vault/server.ts, emailChangeBeforeHook in lib/auth/hooks.ts,
+ * deleteAccountAction) and the client, so the UI can ask the user to sign in
+ * again BEFORE they fill in a form the server would reject.
  */
 const VAULT_FRESH_SESSION_MAX_AGE_MS = 4 * 60 * 60 * 1000
 

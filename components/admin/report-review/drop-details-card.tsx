@@ -1,6 +1,6 @@
 "use client"
 
-import { ExternalLink, FileBox, Lock, Download, CheckCircle, XCircle, Loader2 } from "lucide-react"
+import { ExternalLink, FileBox, Lock, Download, CheckCircle, XCircle } from "lucide-react"
 import Link from "next/link"
 
 import { Badge } from "@/components/ui/badge"
@@ -15,10 +15,9 @@ import { getDropStatus } from "./utils"
 interface DropDetailsCardProps {
     resourceId: string
     drop?: DropDetails | null
-    loading: boolean
 }
 
-export function DropDetailsCard({ resourceId, drop, loading }: DropDetailsCardProps) {
+export function DropDetailsCard({ resourceId, drop }: DropDetailsCardProps) {
     return (
         <Card>
             <CardHeader className="py-3">
@@ -36,11 +35,7 @@ export function DropDetailsCard({ resourceId, drop, loading }: DropDetailsCardPr
                 </CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
-                {loading ? (
-                    <div className="flex items-center justify-center py-4">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                    </div>
-                ) : drop ? (
+                {drop ? (
                     <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
                         <div>
                             <Label className="text-xs text-muted-foreground">Status</Label>

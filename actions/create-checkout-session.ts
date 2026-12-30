@@ -18,8 +18,6 @@ interface CheckoutParams {
     product: Product
     tier: Tier
     frequency: BillingFrequency
-    /** Optional promotion code to pre-apply */
-    promoCode?: string
 }
 
 /**
@@ -30,7 +28,7 @@ interface CheckoutParams {
 export async function createCheckoutSession(params: CheckoutParams) {
     const result = await runSecureAction<void, string>({ rateLimitKey: "stripeOps" }, async (_data, userId) => {
         // Server actions accept arbitrary input regardless of their TypeScript signature.
-        const { product, tier, frequency, promoCode } = params as Partial<Record<keyof CheckoutParams, unknown>>
+        const { product, tier, frequency } = params as Partial<Record<keyof CheckoutParams, unknown>>
         if (!isValidProduct(product) || !isValidTier(tier) || !isValidFrequency(frequency)) {
             throw new ValidationError("Invalid plan selection")
         }
@@ -39,7 +37,6 @@ export async function createCheckoutSession(params: CheckoutParams) {
             product,
             tier,
             frequency,
-            promoCode: typeof promoCode === "string" && promoCode.length <= 50 ? promoCode : undefined,
             flow: "personal",
         })
     })

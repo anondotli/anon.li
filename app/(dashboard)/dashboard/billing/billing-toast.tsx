@@ -1,45 +1,36 @@
 "use client"
 
-import { useSearchParams, useRouter } from "next/navigation"
-import { useEffect, useRef } from "react"
-import { toast } from "sonner"
+import { Loader2 } from "lucide-react"
 
-import { analytics } from "@/lib/analytics/events"
+import { useCheckoutReturn } from "@/hooks/use-checkout-return"
 
-export function BillingToast() {
-    const searchParams = useSearchParams()
-    const router = useRouter()
-    const toastShown = useRef(false)
+const ACTIVE_MESSAGE = {
+    title: "Your plan is active",
+    description: "Thank you for your purchase.",
+}
+const DELAYED_MESSAGE = {
+    title: "Payment received, but your plan is still activating",
+    description: "Refresh this page in a few minutes. You don't need to pay again.",
+}
 
-    useEffect(() => {
-        if (toastShown.current) return
+/** Handles the return from Stripe or the crypto checkout to /dashboard/billing. */
+export function BillingToast({ subscribed }: { subscribed: boolean }) {
+    const pending = useCheckoutReturn({
+        path: "/dashboard/billing",
+        subscribed,
+        activeMessage: ACTIVE_MESSAGE,
+        delayedMessage: DELAYED_MESSAGE,
+    })
 
-        if (searchParams.get("success") === "true") {
-            analytics.checkoutCompleted("card")
-            toast.success("Subscription updated!", {
-                description: "Thank you for your purchase. Your plan has been upgraded.",
-            })
-            toastShown.current = true
-            router.replace("/dashboard/billing")
-        }
+    if (!pending) return null
 
-        if (searchParams.get("crypto-success") === "true") {
-            analytics.checkoutCompleted("crypto")
-            toast.success("Plan activated via crypto payment!", {
-                description: "Your subscription is now active. Thank you!",
-            })
-            toastShown.current = true
-            router.replace("/dashboard/billing")
-        }
-
-        if (searchParams.get("canceled") === "true") {
-            toast.error("Checkout canceled", {
-                description: "Your payment was canceled. No charges were made.",
-            })
-            toastShown.current = true
-            router.replace("/dashboard/billing")
-        }
-    }, [searchParams, router])
-
-    return null
+    return (
+        <div
+            role="status"
+            className="mb-6 flex max-w-5xl items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm"
+        >
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
+            <span>Payment received. Your plan is activating. You don&apos;t need to pay again.</span>
+        </div>
+    )
 }

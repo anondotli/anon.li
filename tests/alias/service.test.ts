@@ -6,14 +6,28 @@
  * - reserved local parts (hard-coded + admin ReservedAlias table) apply only on
  *   the shared anon.li domain, not on users' own verified domains;
  * - re-routing / pausing a shared org alias is admin+, label edits are not;
- * - `active` is an idempotent set; duplicate recipient ids are deduped.
+ * - `active` is an idempotent set; duplicate recipient ids are deduped;
+ * - a deleted shared-domain address can only be created again by its former owner;
+ * - an alias taken down for abuse can't be deleted.
  */
+import { Prisma } from "@prisma/client"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => {
     const tx = {
         $queryRaw: vi.fn(),
-        alias: { findUnique: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn() },
+        alias: {
+            findUnique: vi.fn(),
+            findMany: vi.fn(),
+            count: vi.fn(),
+            create: vi.fn(),
+            update: vi.fn(),
+            delete: vi.fn(),
+            deleteMany: vi.fn(),
+        },
+        deletedAlias: { findUnique: vi.fn(), delete: vi.fn() },
+        $executeRaw: vi.fn(),
+        domain: { findFirst: vi.fn() },
         aliasRecipient: { createMany: vi.fn(), deleteMany: vi.fn(), create: vi.fn() },
     }
     return {
@@ -27,8 +41,10 @@ const mocks = vi.hoisted(() => {
         getAliasById: vi.fn(),
         getUserById: vi.fn(),
         getOrgLimitContext: vi.fn(),
-        getDomains: vi.fn(),
+        domainFindFirst: vi.fn(),
+        reservationFindUnique: vi.fn(),
         getDefaultRecipient: vi.fn(),
+        ensureDefaultRecipient: vi.fn(),
     }
 })
 
@@ -36,6 +52,8 @@ vi.mock("@/lib/prisma", () => ({
     prisma: {
         alias: { count: mocks.aliasCount, findUnique: mocks.aliasFindUnique, update: mocks.aliasUpdate },
         reservedAlias: { findMany: mocks.reservedFindMany },
+        deletedAlias: { findUnique: mocks.reservationFindUnique },
+        domain: { findFirst: mocks.domainFindFirst },
         recipient: { findMany: mocks.recipientFindMany },
         $transaction: mocks.transaction,
     },
@@ -44,11 +62,13 @@ vi.mock("@/lib/data/alias", () => ({
     getAliasById: mocks.getAliasById,
     getAliases: vi.fn(),
     countAliases: vi.fn(),
-    deleteAliasById: vi.fn(),
 }))
 vi.mock("@/lib/data/user", () => ({ getUserById: mocks.getUserById }))
 vi.mock("@/lib/data/auth", () => ({ getOrgLimitContext: mocks.getOrgLimitContext }))
-vi.mock("@/lib/data/domain", () => ({ getDomains: mocks.getDomains }))
+vi.mock("@/lib/data/domain", () => ({ SHARED_ALIAS_DOMAINS: new Set(["anon.li"]) }))
+vi.mock("@/lib/services/recipient", () => ({
+    RecipientService: { ensureDefaultRecipient: mocks.ensureDefaultRecipient },
+}))
 vi.mock("@/lib/data/recipient", () => ({
     getRecipientById: vi.fn(),
     getDefaultRecipient: mocks.getDefaultRecipient,
@@ -68,6 +88,7 @@ import { AliasService, clearReservedAliasCache } from "@/lib/services/alias"
 const freeUser = {
     id: "user-1",
     email: "user@example.com",
+    emailVerified: true,
     banned: false,
     banAliasCreation: false,
     limits: { random: 0, custom: 0, recipientsPerAlias: 1 },
@@ -85,8 +106,11 @@ describe("AliasService.createAlias", () => {
         mocks.aliasCount.mockResolvedValue(3)
         mocks.aliasFindUnique.mockResolvedValue(null)
         mocks.reservedFindMany.mockResolvedValue([])
-        mocks.getDomains.mockResolvedValue([{ domain: "acme.com", verified: true }])
+        mocks.domainFindFirst.mockResolvedValue({ verified: true })
+        mocks.reservationFindUnique.mockResolvedValue(null)
         mocks.tx.alias.findUnique.mockResolvedValue(null)
+        mocks.tx.deletedAlias.findUnique.mockResolvedValue(null)
+        mocks.tx.domain.findFirst.mockResolvedValue(null)
         mocks.tx.alias.count.mockResolvedValue(3)
         mocks.tx.alias.create.mockImplementation(async ({ data }) => ({ id: "alias-1", ...data }))
         mocks.transaction.mockImplementation(async (fn: (tx: typeof mocks.tx) => unknown) => fn(mocks.tx))
@@ -147,6 +171,245 @@ describe("AliasService.createAlias", () => {
             data: [{ aliasId: "alias-1", recipientId: "rec-a", ordinal: 0, isPrimary: true }],
         })
     })
+
+    it("answers 409 when a concurrent request creates the same address first", async () => {
+        mocks.tx.alias.create.mockRejectedValue(
+            new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+                code: "P2002",
+                clientVersion: "test",
+            }),
+        )
+
+        await expect(
+            AliasService.createAlias(orgScope("user-1", "org-1", "admin"), {
+                domain: "anon.li",
+                format: "CUSTOM",
+                localPart: "shop",
+            }),
+        ).rejects.toMatchObject({ statusCode: 409, message: "Alias already taken on this domain" })
+    })
+
+    it("retries when a concurrent transaction aborts this one", async () => {
+        mocks.transaction.mockRejectedValueOnce(
+            new Prisma.PrismaClientKnownRequestError("Write conflict", { code: "P2034", clientVersion: "test" }),
+        )
+
+        await expect(
+            AliasService.createAlias(orgScope("user-1", "org-1", "admin"), { domain: "anon.li", format: "RANDOM" }),
+        ).resolves.toMatchObject({ id: "alias-1" })
+        expect(mocks.transaction).toHaveBeenCalledTimes(2)
+    })
+
+    it("locks the org row without writing it while creating a labelled team alias", async () => {
+        mocks.tx.$queryRaw.mockResolvedValue([{ orgKeyGeneration: 3 }])
+
+        await AliasService.createAlias(orgScope("user-1", "org-1", "member"), {
+            domain: "anon.li",
+            format: "RANDOM",
+            encryptedLabel: "ct",
+            orgKeyGeneration: 3,
+        })
+
+        const sql = (mocks.tx.$queryRaw.mock.calls[0]![0] as TemplateStringsArray).join("?")
+        expect(sql).toContain("FOR UPDATE")
+        expect(sql).not.toContain('UPDATE "organizations"')
+    })
+
+    describe("deleted shared-domain addresses", () => {
+        const create = (scope: ReturnType<typeof personalScope>) =>
+            AliasService.createAlias(scope, { domain: "anon.li", format: "CUSTOM", localPart: "shop" })
+
+        beforeEach(() => {
+            mocks.getUserById.mockResolvedValue({ ...freeUser, limits: orgContext.limits })
+        })
+
+        it("refuses an address another account deleted", async () => {
+            mocks.tx.deletedAlias.findUnique.mockResolvedValue({
+                formerUserId: "someone-else",
+                formerOrganizationId: null,
+            })
+
+            await expect(create(personalScope("user-1"))).rejects.toMatchObject({
+                statusCode: 409,
+                message: "Alias already taken on this domain",
+            })
+            expect(mocks.tx.alias.create).not.toHaveBeenCalled()
+            expect(mocks.tx.deletedAlias.delete).not.toHaveBeenCalled()
+        })
+
+        it("lets the former owner create it again and clears the reservation", async () => {
+            mocks.tx.deletedAlias.findUnique.mockResolvedValue({ formerUserId: "user-1", formerOrganizationId: null })
+
+            await expect(create(personalScope("user-1"))).resolves.toMatchObject({ email: "shop@anon.li" })
+            expect(mocks.tx.deletedAlias.delete).toHaveBeenCalledTimes(1)
+        })
+
+        it("never generates a reserved random address", async () => {
+            mocks.reservationFindUnique.mockResolvedValueOnce({ formerUserId: "someone-else" })
+
+            await AliasService.createAlias(personalScope("user-1"), { domain: "anon.li", format: "RANDOM" })
+
+            const [first, second] = mocks.reservationFindUnique.mock.calls.map(([query]) => query.where.addressHash)
+            expect(second).toBeDefined()
+            expect(second).not.toBe(first)
+            // The transaction checks the address that was kept, not the reserved one.
+            expect(mocks.tx.deletedAlias.findUnique).toHaveBeenCalledWith({ where: { addressHash: second } })
+        })
+
+        it("does not look for reservations on a custom domain", async () => {
+            await AliasService.createAlias(personalScope("user-1"), {
+                domain: "acme.com",
+                format: "CUSTOM",
+                localPart: "shop",
+            })
+
+            expect(mocks.tx.deletedAlias.findUnique).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("an account without a default recipient", () => {
+        const create = (scope: Parameters<typeof AliasService.createAlias>[0]) =>
+            AliasService.createAlias(scope, { domain: "anon.li", format: "RANDOM" })
+
+        beforeEach(() => {
+            mocks.getUserById.mockResolvedValue({ ...freeUser, limits: orgContext.limits })
+            mocks.getDefaultRecipient.mockResolvedValue(null)
+            mocks.ensureDefaultRecipient.mockResolvedValue(defaultRecipient)
+        })
+
+        it("forwards to the account address, which becomes the default recipient", async () => {
+            await expect(create(personalScope("user-1"))).resolves.toMatchObject({ recipientId: "rec-1" })
+            expect(mocks.ensureDefaultRecipient).toHaveBeenCalledWith("user-1", "user@example.com")
+        })
+
+        it("never forwards to an unverified default recipient", async () => {
+            const unverified = { id: "rec-2", email: "other@example.com", verified: false }
+            mocks.getDefaultRecipient.mockResolvedValue(unverified)
+            mocks.ensureDefaultRecipient.mockResolvedValue(unverified)
+
+            await expect(create(personalScope("user-1"))).rejects.toBeInstanceOf(ValidationError)
+            expect(mocks.tx.alias.create).not.toHaveBeenCalled()
+        })
+
+        it("does not use an account address that was never verified", async () => {
+            mocks.getUserById.mockResolvedValue({ ...freeUser, emailVerified: false, limits: orgContext.limits })
+
+            await expect(create(personalScope("user-1"))).rejects.toBeInstanceOf(ValidationError)
+            expect(mocks.ensureDefaultRecipient).not.toHaveBeenCalled()
+        })
+
+        it("does not use a member's own address for a team alias", async () => {
+            await expect(create(orgScope("user-1", "org-1", "admin"))).rejects.toBeInstanceOf(ValidationError)
+            expect(mocks.ensureDefaultRecipient).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("an address the previous owner of a custom domain used", () => {
+        const leftover = {
+            id: "old-alias",
+            email: "shop@acme.com",
+            domain: "acme.com",
+            userId: "old-owner",
+            organizationId: null,
+            takenDownAt: null,
+        }
+        const create = (domain = "acme.com") =>
+            AliasService.createAlias(orgScope("user-1", "org-1", "admin"), {
+                domain,
+                format: "CUSTOM",
+                localPart: "shop",
+            })
+
+        beforeEach(() => {
+            mocks.tx.alias.findUnique.mockResolvedValue(leftover)
+            mocks.tx.domain.findFirst.mockResolvedValue({ id: "domain-1" })
+        })
+
+        it("is replaced for the new, verified owner", async () => {
+            await expect(create()).resolves.toMatchObject({ email: "shop@acme.com" })
+
+            expect(mocks.tx.domain.findFirst).toHaveBeenCalledWith({
+                where: { domain: "acme.com", verified: true, organizationId: "org-1" },
+                select: { id: true },
+            })
+            expect(mocks.tx.alias.delete).toHaveBeenCalledWith({ where: { id: "old-alias" } })
+        })
+
+        it.each([
+            ["it is the caller's own alias", { userId: "user-1", organizationId: "org-1" }],
+            ["it was taken down for abuse", { takenDownAt: new Date() }],
+        ])("stays taken when %s", async (_reason, overrides) => {
+            mocks.tx.alias.findUnique.mockResolvedValue({ ...leftover, ...overrides })
+
+            await expect(create()).rejects.toMatchObject({ statusCode: 409 })
+            expect(mocks.tx.alias.delete).not.toHaveBeenCalled()
+        })
+
+        it("stays taken when the caller's claim is no longer verified", async () => {
+            mocks.tx.domain.findFirst.mockResolvedValue(null)
+
+            await expect(create()).rejects.toMatchObject({ statusCode: 409 })
+            expect(mocks.tx.alias.delete).not.toHaveBeenCalled()
+        })
+
+        it("never replaces another account's alias on a shared domain", async () => {
+            mocks.tx.alias.findUnique.mockResolvedValue({ ...leftover, email: "shop@anon.li", domain: "anon.li" })
+
+            await expect(create("anon.li")).rejects.toMatchObject({ statusCode: 409 })
+            expect(mocks.tx.alias.delete).not.toHaveBeenCalled()
+        })
+    })
+})
+
+describe("AliasService.deleteAlias", () => {
+    const owner = personalScope("user-1")
+    const alias = { id: "alias-1", userId: "user-1", organizationId: null, takenDownAt: null }
+
+    beforeEach(() => {
+        vi.clearAllMocks()
+        mocks.getAliasById.mockResolvedValue(alias)
+        mocks.tx.alias.findMany.mockResolvedValue([
+            { email: "shop@anon.li", userId: "user-1", organizationId: null, takenDownAt: null },
+        ])
+        mocks.tx.alias.deleteMany.mockResolvedValue({ count: 1 })
+        mocks.transaction.mockImplementation(async (fn: (tx: typeof mocks.tx) => unknown) => fn(mocks.tx))
+    })
+
+    it("reserves the address before deleting the alias, in one transaction", async () => {
+        await AliasService.deleteAlias(owner, "alias-1")
+
+        expect(mocks.transaction).toHaveBeenCalledTimes(1)
+        expect(mocks.tx.$executeRaw).toHaveBeenCalledWith(expect.anything(), [expect.any(String)], ["user-1"], [null])
+        expect(mocks.tx.alias.deleteMany).toHaveBeenCalledWith({
+            where: { id: "alias-1", userId: "user-1", organizationId: null, takenDownAt: null },
+        })
+        expect(mocks.tx.alias.findMany.mock.invocationCallOrder[0]).toBeLessThan(
+            mocks.tx.alias.deleteMany.mock.invocationCallOrder[0]!,
+        )
+    })
+
+    it("refuses to delete an alias taken down for abuse", async () => {
+        mocks.getAliasById.mockResolvedValue({ ...alias, takenDownAt: new Date() })
+
+        await expect(AliasService.deleteAlias(owner, "alias-1")).rejects.toBeInstanceOf(ForbiddenError)
+        expect(mocks.transaction).not.toHaveBeenCalled()
+    })
+
+    it("refuses when the takedown lands between the check and the delete", async () => {
+        mocks.tx.alias.findMany.mockResolvedValue([])
+        mocks.tx.alias.deleteMany.mockResolvedValue({ count: 0 })
+        mocks.tx.alias.findUnique.mockResolvedValue({ id: "alias-1" })
+
+        await expect(AliasService.deleteAlias(owner, "alias-1")).rejects.toBeInstanceOf(ForbiddenError)
+    })
+
+    it("treats an alias another request already deleted as deleted", async () => {
+        mocks.tx.alias.findMany.mockResolvedValue([])
+        mocks.tx.alias.deleteMany.mockResolvedValue({ count: 0 })
+        mocks.tx.alias.findUnique.mockResolvedValue(null)
+
+        await expect(AliasService.deleteAlias(owner, "alias-1")).resolves.toBeUndefined()
+    })
 })
 
 describe("AliasService.updateAlias", () => {
@@ -198,7 +461,7 @@ describe("AliasService.updateAlias", () => {
         })
     })
 
-    it("locks the org row and rejects org ciphertext made with a stale team key generation", async () => {
+    it("writes the org row, so a waiting key rotation fails, and rejects a stale team key generation", async () => {
         await expect(
             AliasService.updateAlias(member, "alias-1", { encryptedLabel: "ct", orgKeyGeneration: 2 }),
         ).rejects.toMatchObject({
@@ -207,7 +470,9 @@ describe("AliasService.updateAlias", () => {
             message: "Team encryption key changed — please retry",
         })
         const sql = (mocks.tx.$queryRaw.mock.calls[0]![0] as TemplateStringsArray).join("?")
-        expect(sql).toContain("FOR UPDATE")
+        // A SELECT ... FOR UPDATE only delays a rotation, whose snapshot would
+        // then miss the label written here.
+        expect(sql).toContain('UPDATE "organizations"')
         expect(mocks.tx.alias.update).not.toHaveBeenCalled()
     })
 
@@ -315,7 +580,6 @@ describe("AliasService takedown lock", () => {
     })
 
     it("maps a lost race (P2025 on the conditional write) to ForbiddenError", async () => {
-        const { Prisma } = await import("@prisma/client")
         mocks.getAliasById.mockResolvedValue({ ...takenDown, takenDownAt: null })
         mocks.aliasUpdate.mockRejectedValue(
             new Prisma.PrismaClientKnownRequestError("Record not found", { code: "P2025", clientVersion: "test" }),

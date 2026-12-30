@@ -27,6 +27,16 @@ import { GET as runDomains } from "@/app/api/cron/domains/route"
 import { GET as runDrip } from "@/app/api/cron/drip/route"
 import { GET as runHeavyUserUpsell } from "@/app/api/cron/heavy-user-upsell/route"
 
+const billingResult = {
+    cryptoExpiry: { expired: 0, downgraded: 0, errors: 0 },
+    heldCryptoPayments: { checked: 0, activated: 0, errors: 0 },
+    referralPlusLapses: { processed: 0, errors: 0 },
+    scheduling: { processed: 0, errors: 0 },
+    deletion: { processed: 0, errors: 0 },
+    cryptoReminders: { sent: 0, errors: 0 },
+    reconciliation: { checked: 0, revoked: 0, refreshed: 0, errors: 0 },
+}
+
 const authorizedRequest = (path: string) =>
     new Request(`https://example.com${path}`, {
         headers: { authorization: "Bearer test-cron-secret" },
@@ -36,12 +46,7 @@ describe("dedicated cron routes", () => {
     beforeEach(() => {
         lockNames.length = 0
         vi.stubEnv("CRON_SECRET", "test-cron-secret")
-        billingCron.mockResolvedValue({
-            scheduling: { processed: 0, errors: 0 },
-            deletion: { processed: 0, errors: 0 },
-            cryptoReminders: { sent: 0, errors: 0 },
-            reconciliation: { checked: 0, revoked: 0, refreshed: 0, errors: 0 },
-        })
+        billingCron.mockResolvedValue(billingResult)
         cryptoRecoveryCron.mockResolvedValue({ remindersSent: 0, expired: 0, expiredEmailsSent: 0, errors: 0 })
         domainsCron.mockResolvedValue({
             cleanup: { deleted: 0, errors: 0 },
@@ -81,12 +86,7 @@ describe("dedicated cron routes", () => {
         [
             "billing",
             () => {
-                billingCron.mockResolvedValue({
-                    scheduling: { processed: 0, errors: 1 },
-                    deletion: { processed: 0, errors: 0 },
-                    cryptoReminders: { sent: 0, errors: 0 },
-                    reconciliation: { checked: 0, revoked: 0, refreshed: 0, errors: 0 },
-                })
+                billingCron.mockResolvedValue({ ...billingResult, scheduling: { processed: 0, errors: 1 } })
                 return runBilling(authorizedRequest("/api/cron/billing") as never)
             },
         ],
@@ -117,5 +117,13 @@ describe("dedicated cron routes", () => {
 
         expect(response.status).toBe(500)
         expect(body.success).toBe(false)
+    })
+
+    it.each(Object.keys(billingResult))("returns HTTP 500 when the billing task %s failed", async (task) => {
+        for (const result of [{ errors: 2 }, { error: "db down" }]) {
+            billingCron.mockResolvedValue({ ...billingResult, [task]: result })
+            const response = await runBilling(authorizedRequest("/api/cron/billing") as never)
+            expect(response.status).toBe(500)
+        }
     })
 })

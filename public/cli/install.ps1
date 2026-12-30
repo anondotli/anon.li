@@ -17,9 +17,10 @@ function Install-Anonli {
 
     $xdg = $env:XDG_CONFIG_HOME
     if ($xdg) {
-        $ConfigDir = Join-Path $xdg $PackageName
+        $ConfigFile = Join-Path $xdg "anonli.json"
     } else {
-        $ConfigDir = Join-Path $HOME ".config" $PackageName
+        # Nested, because Windows PowerShell 5.1 takes only two path parts.
+        $ConfigFile = Join-Path (Join-Path $HOME ".config") "anonli.json"
     }
 
     $Logo = @"
@@ -75,11 +76,11 @@ function Install-Anonli {
         Write-Host "  -Help, -h          Show this help message"
         Write-Host "  -Uninstall, -u     Remove anon.li and optionally its config"
         Write-Host "  -Yes, -y           Skip confirmation prompts"
-        Write-Host "  -Version, -V       Install a specific version (e.g. -Version 0.2.0)"
+        Write-Host "  -Version, -V       Install a specific version (e.g. -Version 1.1.0)"
         Write-Host ""
         Write-Host "Examples:"
         Write-Host "  .\install.ps1                       # Install or update"
-        Write-Host "  .\install.ps1 -Version 0.2.0        # Install specific version"
+        Write-Host "  .\install.ps1 -Version 1.1.0        # Install specific version"
         Write-Host "  .\install.ps1 -Uninstall             # Remove CLI"
         Write-Host "  irm https://anon.li/cli/install.ps1 | iex"
     }
@@ -187,7 +188,7 @@ function Install-Anonli {
             "^(-V|--version|-Version)$" {
                 $i++
                 if ($i -ge $args.Count) {
-                    Write-Err "--version requires a value (e.g. --version 0.2.0)"
+                    Write-Err "--version requires a value (e.g. --version 1.1.0)"
                     return
                 }
                 $TargetVersion = $args[$i]
@@ -204,7 +205,7 @@ function Install-Anonli {
 
     # ── Header ───────────────────────────────────────────────────────────
     Write-Host $Logo -ForegroundColor Cyan
-    Write-Host "  Encrypted drops & private aliases" -ForegroundColor DarkGray
+    Write-Host "  Encrypted drops, forms & anonymous aliases" -ForegroundColor DarkGray
     Write-Host ""
 
     # ── Uninstall mode ───────────────────────────────────────────────────
@@ -234,12 +235,12 @@ function Install-Anonli {
         Invoke-PmUninstall -PM $pm
         Write-Success "Removed anon.li."
 
-        if (Test-Path $ConfigDir) {
-            if (Confirm-Action "Also remove config directory (${ConfigDir})?") {
-                Remove-Item -Recurse -Force $ConfigDir
-                Write-Success "Removed ${ConfigDir}."
+        if (Test-Path -LiteralPath $ConfigFile -PathType Leaf) {
+            if (Confirm-Action "Also remove the CLI config (${ConfigFile})?") {
+                Remove-Item -LiteralPath $ConfigFile -Force
+                Write-Success "Removed ${ConfigFile}."
             } else {
-                Write-Info "Kept ${ConfigDir}."
+                Write-Info "Kept ${ConfigFile}."
             }
         }
 
@@ -259,7 +260,10 @@ function Install-Anonli {
 
     # Pre-flight: package manager
     Write-Info "Detecting package manager..."
-    $PM = Get-PackageManager
+    # Update with the manager that owns the installed copy; the other one would
+    # add a second copy next to it.
+    $PM = Get-InstalledPackageManager
+    if (-not $PM -or -not (Get-Command $PM -ErrorAction SilentlyContinue)) { $PM = Get-PackageManager }
     if (-not $PM) {
         Write-Err "No supported package manager found."
         Write-Host "  Install one of:"

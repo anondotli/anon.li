@@ -2,20 +2,32 @@
 
 import { Loader2, Plus, Copy, Check } from "lucide-react"
 import { useState } from "react"
+import { useFormStatus } from "react-dom"
 import { toast } from "sonner"
 
 import { createApiKeyAction } from "@/actions/api-key"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useTransientState } from "@/hooks/use-transient-state"
+import { useClipboard } from "@/hooks/use-clipboard"
+
+// A form action runs in a transition, so state set inside it only shows once
+// the action is done. useFormStatus reports the pending submit right away.
+function SubmitButton() {
+    const { pending } = useFormStatus()
+    return (
+        <Button type="submit" disabled={pending}>
+            {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+            Create New Key
+        </Button>
+    )
+}
 
 export function CreateApiKeyForm() {
-    const [isLoading, setIsLoading] = useState(false)
     const [newKey, setNewKey] = useState<string | null>(null)
+    const { copied, copy } = useClipboard()
 
     async function onSubmit(formData: FormData) {
-        setIsLoading(true)
         setNewKey(null)
 
         try {
@@ -28,31 +40,14 @@ export function CreateApiKeyForm() {
             }
         } catch {
             toast.error("An error occurred")
-        } finally {
-            setIsLoading(false)
         }
     }
 
-    const { value: hasCopied, setTransientValue: showCopied } = useTransientState(false)
     const copyToClipboard = async () => {
         if (!newKey) return
-        try {
-            if (navigator.clipboard && window.isSecureContext) {
-                await navigator.clipboard.writeText(newKey)
-            } else {
-                // Fallback for non-secure contexts
-                const textArea = document.createElement("textarea")
-                textArea.value = newKey
-                textArea.style.position = "fixed"
-                textArea.style.left = "-999999px"
-                document.body.appendChild(textArea)
-                textArea.select()
-                document.execCommand("copy")
-                document.body.removeChild(textArea)
-            }
-            showCopied(true, 2000)
+        if (await copy(newKey)) {
             toast.success("Copied to clipboard")
-        } catch {
+        } else {
             toast.error("Failed to copy to clipboard")
         }
     }
@@ -71,7 +66,7 @@ export function CreateApiKeyForm() {
                                 {newKey}
                             </code>
                             <Button size="icon" variant="ghost" aria-label="Copy API key" onClick={copyToClipboard}>
-                                {hasCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                             </Button>
                         </div>
                     </div>
@@ -83,10 +78,7 @@ export function CreateApiKeyForm() {
                     <Label htmlFor="label">Label</Label>
                     <Input id="label" name="label" placeholder="e.g. Personal Project" required />
                 </div>
-                <Button type="submit" disabled={isLoading}>
-                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
-                    Create New Key
-                </Button>
+                <SubmitButton />
             </form>
         </div>
     )

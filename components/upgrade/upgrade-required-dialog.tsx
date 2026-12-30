@@ -53,7 +53,7 @@ const SCOPE_COPY: Record<UpgradeRequiredDetails["scope"], { title: string; reaso
     },
     drop_bandwidth: {
         title: "Bandwidth limit reached",
-        reason: "More monthly bandwidth and longer expiry for your drops.",
+        reason: "More room for live drops and longer expiry.",
         highlight: "drop",
     },
     drop_expiry: {

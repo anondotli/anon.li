@@ -6,6 +6,7 @@ import { Ratelimit, type Duration } from "@upstash/ratelimit"
 import { headers } from "next/headers"
 import { NextResponse } from "next/server"
 
+import { ALIAS_LIMITS, DROP_LIMITS, FORM_LIMITS } from "@/config/plans"
 import { env } from "@/lib/env"
 import { createLogger } from "@/lib/logger"
 
@@ -23,23 +24,28 @@ const redis = getRedis()
 // endpoint only, so local rate limits (incl. fail-closed auth) actually work.
 const limiterRedis = isLoopbackRedisUrl(env.UPSTASH_REDIS_REST_URL) ? withStockRedisScripts(redis) : redis
 
-function createLimiter(prefix: string, limit: number, window: Duration, analytics = false): Ratelimit {
-    return new Ratelimit({ redis: limiterRedis, limiter: Ratelimit.slidingWindow(limit, window), prefix, analytics })
+function createLimiter(prefix: string, limit: number, window: Duration): Ratelimit {
+    return new Ratelimit({
+        redis: limiterRedis,
+        limiter: Ratelimit.slidingWindow(limit, window),
+        prefix,
+        // How long a request may wait for Redis. The library then resolves with
+        // `success: true, reason: "timeout"`, so callers must check the reason.
+        timeout: 2_000,
+    })
 }
 
-// Monthly API quota limiters (tier-based)
-// Used by api-rate-limit.ts for tracking monthly usage per subscription tier
-// Values must match ALIAS_LIMITS in config/plans.ts
+// Monthly API quota limiters, one per product and tier (see lib/api/quota.ts).
 export const monthlyApiLimiters = {
-    free: createLimiter("api:monthly:free", 500, "30 d", false),
-    plus: createLimiter("api:monthly:plus", 25000, "30 d", false),
-    pro: createLimiter("api:monthly:pro", 100000, "30 d", false),
-    dropFree: createLimiter("api:drop:monthly:free", 500, "30 d", false),
-    dropPlus: createLimiter("api:drop:monthly:plus", 25000, "30 d", false),
-    dropPro: createLimiter("api:drop:monthly:pro", 100000, "30 d", false),
-    formFree: createLimiter("api:form:monthly:free", 500, "30 d", false),
-    formPlus: createLimiter("api:form:monthly:plus", 25000, "30 d", false),
-    formPro: createLimiter("api:form:monthly:pro", 100000, "30 d", false),
+    free: createLimiter("api:monthly:free", ALIAS_LIMITS.free.apiRequests, "30 d"),
+    plus: createLimiter("api:monthly:plus", ALIAS_LIMITS.plus.apiRequests, "30 d"),
+    pro: createLimiter("api:monthly:pro", ALIAS_LIMITS.pro.apiRequests, "30 d"),
+    dropFree: createLimiter("api:drop:monthly:free", DROP_LIMITS.free.apiRequests, "30 d"),
+    dropPlus: createLimiter("api:drop:monthly:plus", DROP_LIMITS.plus.apiRequests, "30 d"),
+    dropPro: createLimiter("api:drop:monthly:pro", DROP_LIMITS.pro.apiRequests, "30 d"),
+    formFree: createLimiter("api:form:monthly:free", FORM_LIMITS.free.apiRequests, "30 d"),
+    formPlus: createLimiter("api:form:monthly:plus", FORM_LIMITS.plus.apiRequests, "30 d"),
+    formPro: createLimiter("api:form:monthly:pro", FORM_LIMITS.pro.apiRequests, "30 d"),
 }
 
 // Rate limiters for different endpoints (per-request abuse prevention)
@@ -58,10 +64,6 @@ export const rateLimiters = {
     apiKey: createLimiter("ratelimit:apikey", 30, "1 h"),
     api: createLimiter("ratelimit:api", 100, "1 m"),
     download: createLimiter("ratelimit:download", 200, "1 h"),
-    apiFileList: createLimiter("ratelimit:api:file:list", 60, "1 m"),
-    apiFileUpload: createLimiter("ratelimit:api:file:upload", 30, "1 h"),
-    apiFileDelete: createLimiter("ratelimit:api:file:delete", 60, "1 h"),
-    chunkUpload: createLimiter("ratelimit:chunk:upload", 500, "1 m"),
     loginRegister: createLimiter("ratelimit:login:register", 10, "60 s"),
     twoFactorVerify: createLimiter("ratelimit:2fa:verify", 10, "15 m"),
     // Per-IP ceiling for the 2FA verify endpoints, applied in the global before
@@ -90,6 +92,9 @@ export const rateLimiters = {
     userExport: createLimiter("ratelimit:user:export", 5, "1 h"),
     dropList: createLimiter("ratelimit:drop:list", 60, "1 m"),
     dropOps: createLimiter("ratelimit:drop:ops", 100, "1 h"),
+    // Adding Drop recipients with `notify` emails up to 50 arbitrary addresses
+    // per request; keyed by the acting user, like orgInvite.
+    dropShareEmail: createLimiter("ratelimit:drop:share-email", 20, "1 h"),
     // Upload retries create a fresh drop ID today, so the create budget needs to
     // tolerate flaky networks without forcing users to wait an hour.
     dropCreate: createLimiter("ratelimit:drop:create", 60, "1 h"),
@@ -122,12 +127,15 @@ export const rateLimiters = {
     connectedAppRevoke: createLimiter("ratelimit:connected-app:revoke", 30, "1 h"),
     vaultBootstrap: createLimiter("ratelimit:vault:bootstrap", 5, "1 m"),
     vaultSetup: createLimiter("ratelimit:vault:setup", 5, "1 h"),
+    // Also bounds guesses at the vault password (change-password, API-key unlock)
+    // and hands out the unlock material, so nothing automatic may spend it.
     vaultOps: createLimiter("ratelimit:vault:ops", 60, "1 h"),
+    // What the dashboard reads by itself on every page load, in every open tab.
+    vaultAutoRead: createLimiter("ratelimit:vault:auto-read", 120, "1 m"),
     vaultDropKeysRead: createLimiter("ratelimit:vault:drop-keys:read", 300, "1 h"),
     vaultFormKeysRead: createLimiter("ratelimit:vault:form-keys:read", 300, "1 h"),
     passwordReset: createLimiter("ratelimit:password:reset", 5, "1 h"),
     passwordResetEmail: createLimiter("ratelimit:password:reset:email", 3, "1 h"),
-    cspReport: createLimiter("ratelimit:csp:report", 20, "1 m"),
     mcpRegister: createLimiter("ratelimit:mcp:register", 20, "1 h"),
     mcpOAuth: createLimiter("ratelimit:mcp:oauth", 120, "1 m"),
     mcpToken: createLimiter("ratelimit:mcp:token", 60, "1 m"),
@@ -154,6 +162,7 @@ const FAIL_CLOSED_LIMITERS: ReadonlySet<RateLimitKey> = new Set([
     "emailResend",
     "emailChange",
     "orgInvite",
+    "dropShareEmail",
     "mcpRegister",
     "mcpOAuth",
     "mcpToken",
@@ -163,31 +172,20 @@ const FAIL_CLOSED_LIMITERS: ReadonlySet<RateLimitKey> = new Set([
 
 /**
  * Get client IP address from request headers.
- * Trust exactly one configured edge. Reading whichever forwarding header is
- * present lets a caller spoof Cloudflare's header through a directly reachable
- * Vercel/origin URL. Vercel is auto-detected; self-hosted Cloudflare origins
- * must opt in after restricting origin traffic to Cloudflare.
+ * Cloudflare's header is trusted only when TRUSTED_PROXY_PROVIDER says the
+ * origin accepts requests from Cloudflare alone; on a directly reachable origin
+ * any caller could forge it.
  */
 export async function getClientIp(): Promise<string> {
     const headersList = await headers()
-    const provider = process.env.VERCEL === "1" ? "vercel" : env.TRUSTED_PROXY_PROVIDER || undefined
-
-    let candidate: string | null = null
-
-    if (provider === "vercel") {
-        // Vercel documents this as its non-spoofable copy of x-forwarded-for,
-        // including when another proxy is placed in front of the deployment.
-        candidate = headersList.get("x-vercel-forwarded-for")
-    } else if (provider === "cloudflare") {
-        candidate = headersList.get("cf-connecting-ip")
-    }
+    const candidate = env.TRUSTED_PROXY_PROVIDER === "cloudflare" ? headersList.get("cf-connecting-ip") : null
 
     if (candidate) {
         const firstAddress = candidate.split(",", 1)[0]?.trim()
         if (firstAddress && isIP(firstAddress) !== 0) {
             return firstAddress
         }
-        throw new Error(`Trusted ${provider} proxy supplied an invalid client IP address`)
+        throw new Error("Trusted Cloudflare proxy supplied an invalid client IP address")
     }
 
     // No trusted proxy/header found in production indicates a direct-origin
@@ -203,15 +201,18 @@ export async function getClientIp(): Promise<string> {
 
 /**
  * Check rate limit for a given limiter and identifier
- * Returns null if rate limit passed, or a NextResponse if rate limited
+ * Returns null if rate limit passed, or a NextResponse if rate limited.
+ * `name` identifies the limiter in the outage log.
  */
 export async function checkRateLimit(
     limiter: Ratelimit,
     identifier: string,
     failClosed = false,
+    name?: string,
 ): Promise<NextResponse | null> {
     try {
-        const { success, limit, reset } = await limiter.limit(identifier)
+        const { success, limit, reset, reason } = await limiter.limit(identifier)
+        if (reason === "timeout") throw new Error("Redis did not answer in time")
 
         if (!success) {
             return NextResponse.json(
@@ -234,7 +235,9 @@ export async function checkRateLimit(
 
         return null
     } catch (error) {
-        logger.error("Rate limit check failed (Redis may be down)", error, { identifier, failClosed })
+        // Never the identifier: it is often the visitor's IP address, and error
+        // logs also go to PostHog.
+        logger.error("Rate limit check failed (Redis may be down)", error, { limiter: name, failClosed })
 
         // Auth-critical limiters fail closed: if we can't verify the limit, deny
         // rather than expose accounts to unlimited brute force during an outage.
@@ -271,5 +274,5 @@ export function isRateLimitOutage(limited: Response): boolean {
 export async function rateLimit(type: keyof typeof rateLimiters, identifier?: string): Promise<NextResponse | null> {
     const limiter = rateLimiters[type]
     const id = identifier || (await getClientIp())
-    return checkRateLimit(limiter, id, FAIL_CLOSED_LIMITERS.has(type))
+    return checkRateLimit(limiter, id, FAIL_CLOSED_LIMITERS.has(type), type)
 }

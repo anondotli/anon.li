@@ -24,7 +24,7 @@ const URL = "https://anon.li/sub-processors"
 const LAST_UPDATED = "November 25, 2026"
 
 export const metadata: Metadata = {
-    title: TITLE,
+    title: "Sub-processors",
     description: DESCRIPTION,
     openGraph: buildOpenGraph({ title: TITLE, description: DESCRIPTION, url: URL }),
     alternates: { canonical: URL },

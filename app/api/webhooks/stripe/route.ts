@@ -4,7 +4,7 @@ import type Stripe from "stripe"
 
 import { stripe } from "@/lib/billing/stripe"
 import { env } from "@/lib/env"
-import { webhookEventLedger } from "@/lib/infra/webhook-events"
+import { IN_PROGRESS_RETRY_AFTER_SECONDS, webhookEventLedger } from "@/lib/infra/webhook-events"
 import { createLogger } from "@/lib/logger"
 import { handleStripeEvent, PermanentWebhookError } from "@/lib/services/billing/stripe-webhook"
 
@@ -27,9 +27,16 @@ export async function POST(req: Request) {
     }
 
     // Atomically claim the event - prevents duplicate processing across workers
-    if (!(await events.claim(event.id))) {
-        logger.info(`Skipping already claimed/processed event`, { eventId: event.id })
+    const claim = await events.claim(event.id)
+    if (claim === "done") {
+        logger.info("Skipping already processed event", { eventId: event.id })
         return new NextResponse(null, { status: 200 })
+    }
+    if (claim === "in_progress") {
+        return new NextResponse(null, {
+            status: 503,
+            headers: { "Retry-After": String(IN_PROGRESS_RETRY_AFTER_SECONDS) },
+        })
     }
 
     try {

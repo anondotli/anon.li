@@ -5,16 +5,31 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { dropFindUnique, dropUpdate, userFindUnique, recipientCreate, recipientUpdateMany, recipientFindFirst, txn } =
-    vi.hoisted(() => ({
-        dropFindUnique: vi.fn(),
-        dropUpdate: vi.fn(),
-        userFindUnique: vi.fn(),
-        recipientCreate: vi.fn(),
-        recipientUpdateMany: vi.fn(),
-        recipientFindFirst: vi.fn(),
-        txn: vi.fn(),
-    }))
+const {
+    dropFindUnique,
+    dropUpdate,
+    userFindUnique,
+    recipientCreate,
+    recipientUpdateMany,
+    recipientFindFirst,
+    txn,
+    sendDropSharedEmail,
+} = vi.hoisted(() => ({
+    dropFindUnique: vi.fn(),
+    dropUpdate: vi.fn(),
+    userFindUnique: vi.fn(),
+    recipientCreate: vi.fn(),
+    recipientUpdateMany: vi.fn(),
+    recipientFindFirst: vi.fn(),
+    txn: vi.fn(),
+    sendDropSharedEmail: vi.fn(),
+}))
+
+vi.mock("@/lib/email/send", () => ({
+    sendDropAccessedEmail: vi.fn(),
+    sendDownloadLimitReachedEmail: vi.fn(),
+    sendDropSharedEmail,
+}))
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {
@@ -30,6 +45,7 @@ vi.mock("@/lib/prisma", () => ({
 }))
 
 import { personalScope } from "@/lib/auth/ownership"
+import { DropUnavailableError } from "@/lib/drop/availability"
 import { UpgradeRequiredError, NotFoundError } from "@/lib/errors"
 import { DropService } from "@/lib/services/drop/service"
 
@@ -43,6 +59,8 @@ function ownedDrop(overrides: Record<string, unknown> = {}) {
         organizationId: null,
         customKey: false,
         restrictToRecipients: false,
+        uploadComplete: true,
+        uploadTokens: [],
         ...overrides,
     }
 }
@@ -120,6 +138,79 @@ describe("DropService.addRecipients gating", () => {
         await expect(DropService.addRecipients(scope, "drop-1", [{ email: "a@example.com" }])).rejects.toBeInstanceOf(
             NotFoundError,
         )
+    })
+})
+
+describe("DropService.addRecipients emails", () => {
+    const people = (count: number) => Array.from({ length: count }, (_, i) => ({ email: `r${i}@example.com` }))
+
+    beforeEach(() => {
+        dropFindUnique.mockResolvedValue(ownedDrop())
+        userFindUnique.mockResolvedValue(userWithTier("plus"))
+        sendDropSharedEmail.mockResolvedValue({ success: true })
+    })
+
+    it.each([
+        ["taken down", { takenDown: true }],
+        ["disabled", { disabled: true }],
+        ["expired", { expiresAt: new Date(Date.now() - 1000) }],
+        ["still uploading", { uploadComplete: false }],
+        ["deleted", { deletedAt: new Date() }],
+    ])("refuses to email people about a drop that is %s, and adds nobody", async (_state, overrides) => {
+        dropFindUnique.mockResolvedValue(ownedDrop(overrides))
+
+        await expect(
+            DropService.addRecipients(scope, "drop-1", people(1), { restrict: true, notify: true }),
+        ).rejects.toBeInstanceOf(DropUnavailableError)
+        expect(recipientCreate).not.toHaveBeenCalled()
+        expect(dropUpdate).not.toHaveBeenCalled()
+        expect(sendDropSharedEmail).not.toHaveBeenCalled()
+    })
+
+    it("still manages recipients of an unavailable drop without emailing them", async () => {
+        dropFindUnique.mockResolvedValue(ownedDrop({ disabled: true }))
+
+        await expect(DropService.addRecipients(scope, "drop-1", people(1), { restrict: true })).resolves.toEqual([
+            expect.objectContaining({ email: "r0@example.com", notified: false }),
+        ])
+        await expect(DropService.addRecipients(scope, "drop-1", [], { restrict: true, notify: true })).resolves.toEqual(
+            [],
+        )
+        expect(sendDropSharedEmail).not.toHaveBeenCalled()
+    })
+
+    it("sends at most two emails at a time and reports the ones that failed", async () => {
+        let sending = 0
+        let mostSending = 0
+        sendDropSharedEmail.mockImplementation(async (email: string) => {
+            sending++
+            mostSending = Math.max(mostSending, sending)
+            await new Promise((resolve) => setTimeout(resolve, 1))
+            sending--
+            if (email === "r3@example.com") throw new Error("Too many requests")
+        })
+
+        const added = await DropService.addRecipients(scope, "drop-1", people(8), { notify: true })
+
+        expect(sendDropSharedEmail).toHaveBeenCalledTimes(8)
+        expect(mostSending).toBe(2)
+        expect(added.filter((r) => !r.notified).map((r) => r.email)).toEqual(["r3@example.com"])
+    })
+
+    it("stops sending when the provider is slow, so the one-time tokens still reach the owner", async () => {
+        const now = vi.spyOn(Date, "now")
+        const start = Date.now()
+        sendDropSharedEmail.mockImplementation(async () => {
+            now.mockReturnValue(start + 31_000)
+        })
+
+        try {
+            const added = await DropService.addRecipients(scope, "drop-1", people(5), { notify: true })
+            expect(added.every((r) => r.token.length > 0)).toBe(true)
+            expect(added.map((r) => r.notified)).toEqual([true, false, false, false, false])
+        } finally {
+            now.mockRestore()
+        }
     })
 })
 

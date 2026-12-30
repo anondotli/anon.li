@@ -6,6 +6,7 @@ import { BlogHeader } from "@/components/marketing/blog"
 import { MDXContent } from "@/components/shared/mdx-content"
 import { buildOpenGraph } from "@/config/open-graph"
 import { getFile, getFiles } from "@/lib/content/mdx"
+import { formatContentDate } from "@/lib/format"
 
 export async function generateStaticParams() {
     const files = await getFiles("blog")
@@ -72,7 +73,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                     summary={file.metadata.summary as string}
                 />
 
-                <div className="prose prose-lg dark:prose-invert prose-headings:font-serif prose-headings:font-medium prose-p:font-light prose-p:leading-relaxed prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-code:before:content-none prose-code:after:content-none max-w-none">
+                <div>
                     <MDXContent source={file.content} />
                 </div>
 
@@ -80,12 +81,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 <footer className="mt-16 border-t border-border/40 pt-8">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="text-sm text-muted-foreground">
-                            Published on{" "}
-                            {new Date(file.metadata.publishedAt as string).toLocaleDateString("en-US", {
-                                month: "long",
-                                day: "numeric",
-                                year: "numeric",
-                            })}
+                            Published on {formatContentDate(file.metadata.publishedAt as string)}
                         </div>
                         <Link
                             href="/blog"

@@ -18,11 +18,7 @@ const VALUE_SIZE = {
 
 /** A single labelled metric with a monospace, tabular numeral. */
 export function Stat({ label, value, accent, size = "lg", boxed, className }: StatProps) {
-  const valueClass = cn(
-    "font-mono font-medium tracking-tight tabular-nums",
-    VALUE_SIZE[size],
-    accent && "text-emerald-600 dark:text-emerald-400",
-  )
+  const valueClass = cn("font-mono font-medium tracking-tight tabular-nums", VALUE_SIZE[size], accent && "text-success")
   const labelClass = "text-[11px] uppercase tracking-wider text-muted-foreground"
   // "en-US" pinned: values are SSR'd, so a locale-dependent separator
   // ("1.000" in de-DE) would break React hydration for non-English visitors.

@@ -117,7 +117,8 @@ const membersWithIdentityKeys = (organizationId: string) =>
 /**
  * Members waiting for a grant: they have an identity key but no grant at the
  * current generation. There is no queue table; a missing or stale grant is the
- * pending state. `seeded` is false until an owner/admin seeds the team key.
+ * pending state. `seeded` is false while nobody holds the current team key, so
+ * an owner/admin's client has to seed one (seedOrgKey).
  */
 export async function listPendingGrants(user: VaultUser, organizationId: string) {
     await requireOrgKeyManager(user, organizationId)
@@ -138,7 +139,7 @@ export async function listPendingGrants(user: VaultUser, organizationId: string)
     )
     const pending = members.filter((m) => !currentGrantUserIds.has(m.userId))
 
-    return { pending, seeded: currentGeneration > 0, currentGeneration }
+    return { pending, seeded: currentGeneration > 0 && currentGrantUserIds.size > 0, currentGeneration }
 }
 
 /**
@@ -153,47 +154,67 @@ export async function listMemberIdentityKeys(user: VaultUser, organizationId: st
 class AlreadySeededError extends Error {}
 
 /**
- * Seed the team key: move the team from generation 0 to 1 and store the
+ * Seed the team key: advance the team's generation by one and store the
  * seeder's own grant, in one transaction. Single winner: when two admins race,
  * the loser gets a ConflictError and should fetch the winner's key instead.
+ *
+ * A team is seeded when it is new (generation 0), and again when nobody holds
+ * the current key any more, e.g. its only holder reset their password. That key
+ * is gone for good and what it encrypted stays unreadable, but without a new
+ * one the team could never encrypt anything again.
  */
 export async function seedOrgKey(user: VaultUser, input: { organizationId: string; wrappedOrgVaultKey: string }) {
     const { organizationId, wrappedOrgVaultKey } = input
     await requireOrgKeyManager(user, organizationId, { write: true })
 
-    // Any existing grant means the team key was already distributed. Never mint
-    // a second key (members would split across two keys at one generation).
+    const [currentGeneration, newestGrant] = await Promise.all([
+        getOrgKeyGeneration(organizationId),
+        prisma.organizationMemberKey.findFirst({
+            where: { organizationId },
+            select: { orgKeyGeneration: true },
+            orderBy: { orgKeyGeneration: "desc" },
+        }),
+    ])
+
+    // A current grant means the team key is in use. Never mint a second key
+    // (members would split across two keys at one generation).
     // Older data can have grants at generation N while the team sits at 0;
     // raise the team's generation to the highest grant (never lowering it) so
     // the caller's client fetches the real key instead of seeding again.
-    const existingKey = await prisma.organizationMemberKey.findFirst({
-        where: { organizationId },
-        select: { orgKeyGeneration: true },
-        orderBy: { orgKeyGeneration: "desc" },
-    })
-    if (existingKey) {
+    if (newestGrant && newestGrant.orgKeyGeneration >= currentGeneration) {
         const repaired = await prisma.organization.updateMany({
-            where: { id: organizationId, orgKeyGeneration: { lt: existingKey.orgKeyGeneration } },
-            data: { orgKeyGeneration: existingKey.orgKeyGeneration },
+            where: { id: organizationId, orgKeyGeneration: { lt: newestGrant.orgKeyGeneration } },
+            data: { orgKeyGeneration: newestGrant.orgKeyGeneration },
         })
         if (repaired.count > 0) {
             logger.warn("Repaired lagging org key generation on seed", {
                 organizationId,
-                generation: existingKey.orgKeyGeneration,
+                generation: newestGrant.orgKeyGeneration,
             })
         }
         throw new ConflictError(ALREADY_SEEDED)
     }
 
+    const orgKeyGeneration = currentGeneration + 1
     try {
         await prisma.$transaction(async (tx) => {
             const bumped = await tx.organization.updateMany({
-                where: { id: organizationId, orgKeyGeneration: 0 },
-                data: { orgKeyGeneration: 1 },
+                where: { id: organizationId, orgKeyGeneration: currentGeneration },
+                data: { orgKeyGeneration },
             })
             if (bumped.count === 0) throw new AlreadySeededError()
-            await tx.organizationMemberKey.create({
-                data: { organizationId, userId: user.id, wrappedOrgVaultKey, orgKeyGeneration: 1 },
+            // Look again now that the generation is locked: a seed or rotation
+            // that committed between the two reads above has left a holder.
+            const holder = await tx.organizationMemberKey.findFirst({
+                where: { organizationId, orgKeyGeneration: { gte: currentGeneration } },
+                select: { id: true },
+            })
+            if (holder) throw new AlreadySeededError()
+            // Upsert: the seeder may still have a grant from an older generation.
+            await tx.organizationMemberKey.upsert({
+                where: { organizationId_userId: { organizationId, userId: user.id } },
+                create: { organizationId, userId: user.id, wrappedOrgVaultKey, orgKeyGeneration },
+                update: { wrappedOrgVaultKey, orgKeyGeneration },
             })
         })
     } catch (error) {
@@ -205,15 +226,19 @@ export async function seedOrgKey(user: VaultUser, input: { organizationId: strin
         throw error
     }
 
+    const reseed = currentGeneration > 0
+    if (reseed) {
+        logger.warn("Seeded a new team key because nobody held the previous one", { organizationId, orgKeyGeneration })
+    }
     void audit({
         action: "org.vault.grant",
         actorId: user.id,
         targetId: user.id,
         organizationId,
-        metadata: { orgKeyGeneration: 1, seed: true },
+        metadata: { orgKeyGeneration, seed: true, ...(reseed ? { reseed: true } : {}) },
     })
 
-    return { organizationId, orgKeyGeneration: 1 }
+    return { organizationId, orgKeyGeneration }
 }
 
 interface OwnGrantRelease {

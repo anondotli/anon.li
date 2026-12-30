@@ -11,7 +11,7 @@ name: anonli
 
 services:
   postgres:
-    image: docker.io/library/postgres:17.11-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+    image: docker.io/library/postgres:18.7-alpine@sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79
     environment:
       POSTGRES_USER: anonli
       POSTGRES_PASSWORD: anonli
@@ -19,7 +19,8 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      # PostgreSQL 18 images keep each major version in its own subdirectory.
+      - postgres-18-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U anonli -d anonli"]
       interval: 5s
@@ -82,6 +83,6 @@ services:
       - "127.0.0.1:8079:80"
 
 volumes:
-  postgres-data:
+  postgres-18-data:
   minio-data:
   redis-data:

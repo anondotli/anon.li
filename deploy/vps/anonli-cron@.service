@@ -4,6 +4,7 @@
 [Unit]
 Description=anon.li cron job: %i
 After=anonli.service
+OnFailure=anonli-alert@%n.service
 
 [Service]
 Type=oneshot

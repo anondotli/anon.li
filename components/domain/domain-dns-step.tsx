@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils"
 import { RecordRow } from "./record-row"
 
 interface DomainDnsStepProps {
-    domainId: string
     dnsVerified: boolean
     mxVerified: boolean
     spfVerified: boolean
@@ -56,7 +55,7 @@ export function DomainDnsStep({
                 <div
                     className={cn(
                         "mt-1 rounded-lg p-2",
-                        dnsVerified ? "bg-green-500/10 text-green-600" : "bg-blue-500/10 text-blue-600",
+                        dnsVerified ? "bg-green-500/10 text-success" : "bg-blue-500/10 text-blue-600",
                     )}
                 >
                     <Globe className="h-5 w-5" />
@@ -72,14 +71,14 @@ export function DomainDnsStep({
                         {dnsVerified ? (
                             <Badge
                                 variant="outline"
-                                className="shrink-0 border-green-500/20 bg-green-500/5 text-green-600"
+                                className="shrink-0 border-green-500/20 bg-green-500/5 text-success"
                             >
                                 Verified
                             </Badge>
                         ) : (
                             <Badge
                                 variant="outline"
-                                className="shrink-0 border-blue-500/20 bg-blue-500/5 text-blue-600"
+                                className="shrink-0 border-blue-500/20 bg-blue-500/5 text-blue-700"
                             >
                                 Required
                             </Badge>

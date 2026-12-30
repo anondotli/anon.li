@@ -107,47 +107,47 @@ export default function CliPage() {
                                 <div>
                                     <span className="text-muted-foreground select-none">$ </span>
                                     <span className="text-primary">anonli auth</span>
-                                    <span className="text-muted-foreground/60"> # Authenticate with your account</span>
+                                    <span className="text-muted-foreground"> # Authenticate with your account</span>
                                 </div>
                                 <div>
                                     <span className="text-muted-foreground select-none">$ </span>
                                     <span className="text-primary">anonli alias new</span>
-                                    <span className="text-muted-foreground/60"> # Create an email alias</span>
+                                    <span className="text-muted-foreground"> # Create an email alias</span>
                                 </div>
                                 <div>
                                     <span className="text-muted-foreground select-none">$ </span>
                                     <span className="text-primary">anonli alias list</span>
-                                    <span className="text-muted-foreground/60"> # List all your aliases</span>
+                                    <span className="text-muted-foreground"> # List all your aliases</span>
                                 </div>
                                 <div>
                                     <span className="text-muted-foreground select-none">$ </span>
                                     <span className="text-primary">anonli alias toggle</span>
-                                    <span className="text-muted-foreground/60"> # Enable or disable an alias</span>
+                                    <span className="text-muted-foreground"> # Enable or disable an alias</span>
                                 </div>
                                 <div>
                                     <span className="text-muted-foreground select-none">$ </span>
                                     <span className="text-primary">anonli drop upload .</span>
-                                    <span className="text-muted-foreground/60"> # Upload encrypted files</span>
+                                    <span className="text-muted-foreground"> # Upload encrypted files</span>
                                 </div>
                                 <div>
                                     <span className="text-muted-foreground select-none">$ </span>
                                     <span className="text-primary">anonli drop list</span>
-                                    <span className="text-muted-foreground/60"> # List your drops</span>
+                                    <span className="text-muted-foreground"> # List your drops</span>
                                 </div>
                                 <div>
                                     <span className="text-muted-foreground select-none">$ </span>
                                     <span className="text-primary">anonli drop download</span>
-                                    <span className="text-muted-foreground/60"> # Download and decrypt a drop</span>
+                                    <span className="text-muted-foreground"> # Download and decrypt a drop</span>
                                 </div>
                                 <div>
                                     <span className="text-muted-foreground select-none">$ </span>
                                     <span className="text-primary">anonli recipient list</span>
-                                    <span className="text-muted-foreground/60"> # List recipients</span>
+                                    <span className="text-muted-foreground"> # List recipients</span>
                                 </div>
                                 <div>
                                     <span className="text-muted-foreground select-none">$ </span>
                                     <span className="text-primary">anonli whoami</span>
-                                    <span className="text-muted-foreground/60"> # Check account status</span>
+                                    <span className="text-muted-foreground"> # Check account status</span>
                                 </div>
                             </div>
                         </div>

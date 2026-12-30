@@ -63,9 +63,9 @@ describe("updateReport side effects", () => {
     it("takes down and audit-logs an alias takedown on a pending report", async () => {
         mocks.service.getReportWithContext.mockResolvedValue(reportContext({}))
 
-        await updateReport("rep_1", { status: "resolved", actionTaken: "takedown", takedownReason: "Phishing" })
+        await updateReport("rep_1", { status: "resolved", actionTaken: "takedown", ownerReason: "Phishing" })
 
-        expect(mocks.service.takedownAlias).toHaveBeenCalledWith("bad@anon.li")
+        expect(mocks.service.takedownAlias).toHaveBeenCalledWith("bad@anon.li", "Phishing")
         expect(mocks.audit).toHaveBeenCalledWith(
             expect.objectContaining({
                 action: "alias.takedown",
@@ -75,6 +75,21 @@ describe("updateReport side effects", () => {
             }),
         )
     })
+
+    it.each(["takedown", "warning", "ban"])(
+        "never shows the internal notes to the owner on a %s",
+        async (actionTaken) => {
+            mocks.service.getReportWithContext.mockResolvedValue(reportContext({}))
+
+            await updateReport("rep_1", { status: "resolved", actionTaken, notes: "Reported by jane@example.com" })
+
+            const { takedownAlias, sendWarningEmail, banUser: ban } = mocks.service
+            const sent = JSON.stringify([takedownAlias, sendWarningEmail, ban].map((fn) => fn.mock.calls))
+            expect(sent).toMatch(/Reported content violation|flagged for review|Banned due to abuse report/)
+            expect(sent).not.toContain("jane@example.com")
+            expect(mocks.service.resolveReport.mock.calls[0]).toContain("Reported by jane@example.com")
+        },
+    )
 
     it("does not audit a takedown that was already in place", async () => {
         mocks.service.getReportWithContext.mockResolvedValue(
@@ -99,6 +114,21 @@ describe("updateReport side effects", () => {
         expect(mocks.service.resolveReport).toHaveBeenCalledWith("rep_1", "resolved", "closing", "warning", "admin_1")
     })
 
+    it.each([
+        ["reviewed", "resolved", 1],
+        ["resolved", "dismissed", 1],
+        ["resolved", "resolved", 0],
+        ["dismissed", "dismissed", 0],
+        ["resolved", "reviewed", 0],
+    ])("saving a %s report as %s emails the reporter %i time(s)", async (stored, saved, emails) => {
+        mocks.service.getReportWithContext.mockResolvedValue(reportContext({ status: stored }))
+
+        await updateReport("rep_1", { status: saved, notes: "internal note" })
+
+        expect(mocks.service.resolveReport).toHaveBeenCalled()
+        expect(mocks.service.notifyReporter).toHaveBeenCalledTimes(emails)
+    })
+
     it("runs a newly chosen action on an already-reviewed report", async () => {
         mocks.service.getReportWithContext.mockResolvedValue(
             reportContext({ status: "reviewed", actionTaken: "warning" }),
@@ -112,7 +142,7 @@ describe("updateReport side effects", () => {
     it("report-driven ban is audit-logged like the direct ban", async () => {
         mocks.service.getReportWithContext.mockResolvedValue(reportContext({}))
 
-        await updateReport("rep_1", { status: "resolved", actionTaken: "ban", notes: "spam" })
+        await updateReport("rep_1", { status: "resolved", actionTaken: "ban", ownerReason: "spam" })
 
         expect(mocks.audit).toHaveBeenCalledWith(
             expect.objectContaining({

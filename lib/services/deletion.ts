@@ -12,9 +12,11 @@ import "server-only"
 import type { Prisma } from "@prisma/client"
 
 import { stripe } from "@/lib/billing/stripe"
+import { HOUR_MS } from "@/lib/constants"
 import { ServiceUnavailableError, ValidationError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
+import { BULK_ALIAS_TRANSACTION, reserveDeletedAliases } from "@/lib/services/deleted-alias"
 import { eraseUserDrops } from "@/lib/services/erasure"
 import { purgePersonalVaultKeysOps } from "@/lib/vault/personal-purge"
 
@@ -22,6 +24,9 @@ const logger = createLogger("DeletionService")
 
 /** Subscription states in which Stripe may still bill the customer. */
 const BILLABLE_SUBSCRIPTION_STATUSES = ["active", "trialing", "past_due", "unpaid", "incomplete"]
+
+/** Interrupted deletions finished per cleanup run. */
+const RESUME_BATCH_SIZE = 20
 
 function isStripeResourceMissing(error: unknown): boolean {
     return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "resource_missing"
@@ -179,7 +184,8 @@ export class DeletionService {
         logger.info("Deletion requested", { userId, requestId: request.id })
 
         // Process and complete immediately. If either step fails, the request
-        // row remains as an access-blocking retry marker for admins.
+        // row remains as an access-blocking retry marker for the daily cleanup
+        // and for admins.
         await this.processDeletion(request.id)
         await this.completeDeletion(request.id)
 
@@ -220,7 +226,10 @@ export class DeletionService {
 
             // Step 1: Delete aliases
             if (!request.aliasesDeleted) {
-                await prisma.alias.deleteMany({ where: { userId, organizationId: null } })
+                await prisma.$transaction(async (tx) => {
+                    await reserveDeletedAliases(tx, { userId, organizationId: null })
+                    await tx.alias.deleteMany({ where: { userId, organizationId: null } })
+                }, BULK_ALIAS_TRANSACTION)
                 await prisma.deletionRequest.update({
                     where: { id: requestId },
                     data: { aliasesDeleted: true },
@@ -307,6 +316,44 @@ export class DeletionService {
             logger.error("Deletion processing failed", error, { userId, requestId })
             throw error
         }
+    }
+
+    /**
+     * Finish deletions that a restart or an error left half done. The person is
+     * already signed out and can't sign in to retry, so nothing else would. The
+     * one-hour wait keeps this away from a deletion that is still running.
+     */
+    static async resumeInterruptedDeletions(): Promise<{ found: number; deleted: number; errors: string[] }> {
+        const requests = await prisma.deletionRequest.findMany({
+            where: { requestedAt: { lt: new Date(Date.now() - HOUR_MS) } },
+            select: { id: true, userId: true },
+            orderBy: { requestedAt: "asc" },
+            take: RESUME_BATCH_SIZE,
+        })
+
+        let deleted = 0
+        const errors: string[] = []
+        for (const request of requests) {
+            try {
+                // The other owner of a team may have left since the request was
+                // made. Leave that case to an admin instead of orphaning the team.
+                const soleOwnerOrgs = await this.findSoleOwnerOrganizations(request.userId)
+                if (soleOwnerOrgs.length > 0) {
+                    throw new ValidationError("User has become the sole owner of a team")
+                }
+                await this.processDeletion(request.id)
+                await this.completeDeletion(request.id)
+                deleted++
+            } catch (error) {
+                logger.error("Failed to resume account deletion", error, {
+                    requestId: request.id,
+                    userId: request.userId,
+                })
+                errors.push(`accountDeletion:${request.id}`)
+            }
+        }
+
+        return { found: requests.length, deleted, errors }
     }
 
     /**

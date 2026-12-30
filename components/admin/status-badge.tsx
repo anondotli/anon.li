@@ -29,16 +29,13 @@ const statusBadgeVariants = cva(
 interface StatusBadgeProps extends VariantProps<typeof statusBadgeVariants> {
     label: string
     icon?: LucideIcon
-    /** Render a leading dot instead of an icon. */
-    dot?: boolean
     className?: string
 }
 
-export function StatusBadge({ label, icon: Icon, dot, tone, className }: StatusBadgeProps) {
+export function StatusBadge({ label, icon: Icon, tone, className }: StatusBadgeProps) {
     return (
         <span className={cn(statusBadgeVariants({ tone }), className)}>
             {Icon && <Icon className="h-3 w-3" />}
-            {!Icon && dot && <span className="h-1.5 w-1.5 rounded-full bg-current" />}
             {label}
         </span>
     )

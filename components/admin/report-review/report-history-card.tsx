@@ -4,8 +4,9 @@ import { History } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { formatRelativeTime, getReportStatusInfo, getReasonLabel } from "@/lib/format"
+import { getReportStatusInfo, getReasonLabel } from "@/lib/format"
 
+import { RelativeTime } from "../relative-time"
 import type { PreviousReport } from "./types"
 
 interface ReportHistoryCardProps {
@@ -53,7 +54,7 @@ export function ReportHistoryCard({ previousReports }: ReportHistoryCardProps) {
                                     )}
                                 </div>
                                 <span className="text-xs text-muted-foreground">
-                                    {formatRelativeTime(prev.createdAt)}
+                                    <RelativeTime date={prev.createdAt} />
                                 </span>
                             </div>
                         )

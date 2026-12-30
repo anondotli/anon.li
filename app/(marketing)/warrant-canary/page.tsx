@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { buildOpenGraph } from "@/config/open-graph"
 import { loadCanaryData } from "@/lib/content/canary"
+import { formatContentDate } from "@/lib/format"
 
 // Staleness (now > nextUpdate) must be re-evaluated after deploy, not frozen at
 // build time — otherwise an overdue canary keeps showing "All Clear".
@@ -24,12 +25,8 @@ export default function WarrantCanaryPage() {
     const canary = loadCanaryData()
 
     // Fallback if canary.json doesn't exist yet
-    const lastUpdated = canary?.lastUpdated
-        ? new Date(canary.lastUpdated).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
-        : "Not available"
-    const nextUpdate = canary?.nextUpdate
-        ? new Date(canary.nextUpdate).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
-        : "Not available"
+    const lastUpdated = canary?.lastUpdated ? formatContentDate(canary.lastUpdated) : "Not available"
+    const nextUpdate = canary?.nextUpdate ? formatContentDate(canary.nextUpdate) : "Not available"
 
     const allClear = canary?.statements.every((s) => s.status === "clear") ?? false
     const isStale = canary?.isStale ?? true
@@ -40,12 +37,12 @@ export default function WarrantCanaryPage() {
                 <div className="container mx-auto max-w-4xl px-6">
                     <div className="mb-16 text-center">
                         {allClear && !isStale ? (
-                            <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-green-500/10 px-4 py-2 text-sm font-medium text-green-600 dark:text-green-400">
+                            <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-success/10 px-4 py-2 text-sm font-medium text-success">
                                 <Shield className="h-4 w-4" />
                                 <span>All Clear</span>
                             </div>
                         ) : isStale ? (
-                            <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-amber-500/10 px-4 py-2 text-sm font-medium text-amber-600 dark:text-amber-400">
+                            <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-warning/10 px-4 py-2 text-sm font-medium text-warning">
                                 <ShieldAlert className="h-4 w-4" />
                                 <span>Update Overdue</span>
                             </div>
@@ -92,9 +89,9 @@ export default function WarrantCanaryPage() {
                                 {canary?.statements.map((statement, i) => (
                                     <li key={i} className="flex items-start gap-3">
                                         {statement.status === "clear" ? (
-                                            <span className="mt-1 text-green-600 dark:text-green-400">✓</span>
+                                            <span className="mt-1 text-success">✓</span>
                                         ) : (
-                                            <span className="mt-1 text-red-600 dark:text-red-400">✗</span>
+                                            <span className="mt-1 text-destructive">✗</span>
                                         )}
                                         <span>{statement.text}</span>
                                     </li>
@@ -115,12 +112,6 @@ export default function WarrantCanaryPage() {
                                     Next update: <strong className="text-foreground">{nextUpdate}</strong>
                                 </span>
                             </div>
-                            {canary?.signaturePresent && (
-                                <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
-                                    <Shield className="h-4 w-4" />
-                                    <span>Signature file present</span>
-                                </div>
-                            )}
                         </div>
                     </div>
 

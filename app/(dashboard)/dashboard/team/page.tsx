@@ -16,17 +16,20 @@ export default async function TeamPage() {
     // authClient. Switching teams calls router.refresh(), which re-runs this
     // for the new active org.
     const orgId = session.activeOrganizationId
-    const { subscription, organization } = orgId
+    const { subscription, pastDue, organization } = orgId
         ? await getTeamOverview(orgId)
-        : { subscription: null, organization: null }
+        : { subscription: null, pastDue: null, organization: null }
 
     return (
         <>
             {/* Stripe returns here (?success / ?canceled) from team checkout. */}
             <TeamCheckoutReturn subscribed={Boolean(subscription)} />
             <TeamManagement
+                key={orgId ?? "none"}
                 currentUserId={session.user.id}
+                organizationId={orgId ?? null}
                 plan={subscription}
+                pastDue={pastDue}
                 seatLimit={subscription ? Math.max(subscription.seats, 1) : FREE_TEAM_MEMBER_LIMIT}
                 keyRotationRecommended={Boolean(organization?.keyRotationRecommendedAt)}
                 enforce2FA={Boolean(organization?.enforce2FA)}

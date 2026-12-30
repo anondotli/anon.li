@@ -205,6 +205,54 @@ describe("form response history and CSV safety", () => {
         )
     })
 
+    it("names the files of each file question", () => {
+        const file = (fieldId: string, fileId: string, name: string) => ({
+            fieldId,
+            fileId,
+            name,
+            size: 1,
+            mimeType: "text/plain",
+        })
+        const rows: DecryptedSubmission[] = [
+            {
+                id: "submission_1",
+                createdAt: "2026-07-15T10:00:00.000Z",
+                answers: { cv: ["id_1", "id_2"], photo: ["id_3"], removed: ["id_4"] },
+                attachments: {
+                    dropId: "drop_1",
+                    key: "key",
+                    files: [
+                        file("cv", "id_1", "cv.pdf"),
+                        file("cv", "id_2", "letter, signed.pdf"),
+                        file("photo", "id_3", "=cmd.png"),
+                        file("removed", "id_4", "old.txt"),
+                    ],
+                },
+            },
+            {
+                id: "submission_2",
+                createdAt: "2026-07-16T10:00:00.000Z",
+                answers: { cv: [], removed: "Typed answer" },
+                attachments: null,
+            },
+        ]
+
+        const csv = buildCsv(
+            [
+                { id: "cv", label: "CV", type: "file" },
+                { id: "photo", label: "Photo", type: "file" },
+            ],
+            rows,
+        )
+        expect(csv).toBe(
+            [
+                "submission_id,created_at,CV,Photo,removed,attachments",
+                'submission_1,2026-07-15T10:00:00.000Z,"cv.pdf; letter, signed.pdf",\'=cmd.png,old.txt,"cv.pdf; letter, signed.pdf; =cmd.png; old.txt"',
+                "submission_2,2026-07-16T10:00:00.000Z,,,Typed answer,",
+            ].join("\r\n"),
+        )
+    })
+
     it("forces formula-like headers, answers, and attachment names to plain text", () => {
         const rows: DecryptedSubmission[] = [
             {

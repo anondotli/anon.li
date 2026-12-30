@@ -4,7 +4,6 @@ import { readApiData } from "@/lib/api/client"
 
 interface AuthorizedDropFileOptions {
     recipientToken?: string | null
-    preview?: boolean
     signal?: AbortSignal
 }
 
@@ -18,8 +17,7 @@ export async function fetchAuthorizedDropFile(
     fileId: string,
     options: AuthorizedDropFileOptions = {},
 ): Promise<Response> {
-    const query = options.preview ? "?preview=1" : ""
-    const authorization = await fetch(`/api/v1/drop/${dropId}/file/${fileId}${query}`, {
+    const authorization = await fetch(`/api/v1/drop/${dropId}/file/${fileId}`, {
         headers: {
             Accept: "application/json",
             ...(options.recipientToken ? { "X-Drop-Recipient": options.recipientToken } : {}),

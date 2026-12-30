@@ -4,8 +4,8 @@ import { CheckCircle2, Ban } from "lucide-react"
 
 import { DataTable, type Column } from "@/components/admin/data-table"
 import { UserLink } from "@/components/admin/entity-link"
+import { RelativeTime } from "@/components/admin/relative-time"
 import { StatusBadge } from "@/components/admin/status-badge"
-import { formatRelativeTime } from "@/lib/format"
 
 import { OauthAppActions } from "./[appId]/oauth-app-actions"
 
@@ -54,7 +54,7 @@ export function OauthAppsTable({ apps, total, page, totalPages, search, filter }
         },
         { header: "Active grants", accessor: (row) => row.usage.tokens },
         { header: "Consents", accessor: (row) => row.usage.consents },
-        { header: "Created", accessor: (row) => formatRelativeTime(row.createdAt) },
+        { header: "Created", accessor: (row) => <RelativeTime date={row.createdAt} /> },
     ]
 
     return (

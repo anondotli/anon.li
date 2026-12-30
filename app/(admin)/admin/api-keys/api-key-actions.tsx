@@ -47,6 +47,7 @@ export function ApiKeyActions({ apiKey }: { apiKey: ApiKey }) {
                     e.stopPropagation()
                     setShowRevokeDialog(true)
                 }}
+                aria-label={`Revoke API key ${apiKey.keyPrefix}`}
             >
                 <Trash2 className="h-4 w-4" />
             </Button>

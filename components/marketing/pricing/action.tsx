@@ -1,5 +1,6 @@
 "use client"
 
+import { isRedirectError } from "next/dist/client/components/redirect-error"
 import Link from "next/link"
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
@@ -11,51 +12,33 @@ import type { Promotion } from "@/config/promotions"
 import { analytics } from "@/lib/analytics/events"
 import type { AppSession } from "@/lib/auth/session"
 
-function getTierDisplayName(planId: string): string {
-    const tier = planId.includes("_") ? planId.split("_")[1] : planId
-    if (tier === "free") return "Free"
-    if (tier === "plus") return "Plus"
-    if (tier === "pro") return "Pro"
-    return tier || planId
-}
+const TIER_NAMES: Record<string, string> = { free: "Free", plus: "Plus", pro: "Pro" }
 
 interface PricingActionProps {
     user: AppSession["user"] | null | undefined
+    /** Full plan ID, e.g. "bundle_plus" */
     planId: string
     isYearly?: boolean
     className?: string
-    /** Optional promotion/coupon code to pre-apply at checkout */
-    promoCode?: string
     /** Full plan ID of the user's current plan (e.g. "bundle_plus") */
     currentPlanId?: string | null
     /** Running promotion to remind the buyer about in the payment-method dialog */
     promotion?: Promotion | null
 }
 
-export function PricingAction({
-    user,
-    planId,
-    isYearly,
-    className,
-    promoCode,
-    currentPlanId,
-    promotion,
-}: PricingActionProps) {
+export function PricingAction({ user, planId, isYearly, className, currentPlanId, promotion }: PricingActionProps) {
     const [isPending, startTransition] = useTransition()
     const [showPaymentDialog, setShowPaymentDialog] = useState(false)
 
-    // Parse plan ID into product and tier (e.g., "bundle_plus" -> { product: "bundle", tier: "plus" })
-    const [product, tier] = planId.includes("_") ? (planId.split("_") as [string, string]) : ["bundle", planId] // Legacy fallback
-
-    const displayName = getTierDisplayName(planId)
+    const [product, tier] = planId.split("_") as [string, string]
+    const displayName = TIER_NAMES[tier] ?? tier
     const isFree = tier === "free"
 
     // Not logged in: Redirect to register with product intent
     if (!user) {
-        const registerUrl = product ? `/register?from=${product}` : "/register"
         return (
             <Button variant={isFree ? "outline" : "default"} size="lg" className={className} asChild>
-                <Link href={registerUrl}>Start with {displayName}</Link>
+                <Link href={`/register?from=${product}`}>Start with {displayName}</Link>
             </Button>
         )
     }
@@ -96,8 +79,10 @@ export function PricingAction({
                         if (result?.status === "error") {
                             toast.error(result.message)
                         }
-                    } catch {
-                        // Success path redirects server-side.
+                    } catch (error) {
+                        // The redirect to Stripe also arrives as a rejection.
+                        if (isRedirectError(error)) return
+                        toast.error("Couldn't start the plan change. Please try again.")
                     }
                 })
             }
@@ -126,7 +111,6 @@ export function PricingAction({
                     onOpenChange={setShowPaymentDialog}
                     product={product}
                     tier={tier}
-                    promoCode={promoCode}
                     promotion={promotion}
                     interval={isYearly ? "yearly" : "monthly"}
                 />

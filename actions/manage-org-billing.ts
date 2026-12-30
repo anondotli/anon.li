@@ -6,7 +6,7 @@ import { z } from "zod"
 import { runOrgScopedAction, type ActionState } from "@/lib/api/safe-action"
 import { stripe } from "@/lib/billing/stripe"
 import { countOrgMembers, countPendingOrgInvitations } from "@/lib/data/organization"
-import { getActiveOrgStripeSubscription } from "@/lib/data/subscription"
+import { getActiveOrgStripeSubscription, getManageableOrgStripeSubscription } from "@/lib/data/subscription"
 import { ValidationError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
 import { publicEnv } from "@/lib/public-env"
@@ -15,7 +15,8 @@ const logger = createLogger("OrgBilling")
 
 /**
  * Open the Stripe Customer Portal scoped to the ORG's subscription customer so an
- * owner can update the payment method, view invoices, and cancel the team plan.
+ * owner can update the payment method (also after a failed payment), view
+ * invoices, and cancel the team plan.
  * Owner-only (runScopedAction minRole "owner" also guarantees an org context).
  */
 export async function createOrgPortalSession(): Promise<ActionState> {
@@ -23,7 +24,7 @@ export async function createOrgPortalSession(): Promise<ActionState> {
         { rateLimitKey: "stripeOps", minRole: "owner" },
         async (_data, scope) => {
             const { organizationId } = scope
-            const sub = await getActiveOrgStripeSubscription(organizationId)
+            const sub = await getManageableOrgStripeSubscription(organizationId)
             if (!sub?.providerCustomerId) {
                 throw new ValidationError("No active team subscription to manage.")
             }

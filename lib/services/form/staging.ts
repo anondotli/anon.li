@@ -17,8 +17,12 @@ import { validateFormUploadManifest } from "./upload"
  * consumes the token is recorded.
  */
 
-/** Uploads in flight per form; bounds what one form's visitors can reserve. */
-const MAX_LIVE_FORM_STAGING_DROPS = 10
+/**
+ * Uploads in flight per form; bounds what one form's visitors can reserve. An
+ * abandoned upload holds its slot until its token expires, so this has to leave
+ * room for respondents who close the page part-way.
+ */
+const MAX_LIVE_FORM_STAGING_DROPS = 50
 
 /**
  * Cheap check before bot verification: the form exists, isn't taken down,

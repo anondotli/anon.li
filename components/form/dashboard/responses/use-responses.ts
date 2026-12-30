@@ -8,6 +8,7 @@ import { decryptFromSubmission } from "@/lib/crypto/asymmetric"
 import { aesGcmIvSchema } from "@/lib/validations/encoding"
 import { unwrapVaultPayload, arrayBufferToBase64Url } from "@/lib/vault/crypto"
 import { fetchWrappedFormKey } from "@/lib/vault/form-keys.client"
+import { TEAM_KEY_MISSING_MESSAGE } from "@/lib/vault/messages"
 
 import {
     parseDecryptedSubmissionPayload,
@@ -31,11 +32,7 @@ async function recoverFormPrivateKeyBytes(
 ): Promise<ArrayBuffer> {
     if (wrapped.organizationId) {
         const handle = await vault.getOrgVaultKeyHandle(wrapped.organizationId)
-        if (!handle) {
-            throw new Error(
-                "You don't have access to this team's encryption key yet. Ask a team admin to grant access.",
-            )
-        }
+        if (!handle) throw new Error(TEAM_KEY_MISSING_MESSAGE)
         return unwrapVaultPayload(wrapped.wrappedKey, handle.key)
     }
     const vaultKey = vault.getVaultKey()
@@ -111,7 +108,7 @@ export type DecodedState =
     | { status: "error"; error: string }
 
 function toMessage(err: unknown): string {
-    return err instanceof Error ? err.message : "Failed to decrypt"
+    return (err instanceof Error && err.message) || "Failed to decrypt"
 }
 
 function metaOf(row: PayloadRow): SubmissionMeta {
@@ -159,7 +156,7 @@ async function mapPool<T, R>(items: T[], limit: number, fn: (item: T) => Promise
 export interface UseResponsesResult {
     submissions: SubmissionMeta[]
     decoded: Record<string, DecodedState>
-    /** Recovering the per-form key failed (e.g. missing org grant). Affects all rows. */
+    /** Recovering the form key or loading a page failed; loadMore tries again. */
     keyError: string | null
     /** Rows still awaiting decryption. */
     pendingCount: number
@@ -246,9 +243,9 @@ export function useResponses(
         if (loadingRef.current) return
         loadingRef.current = true
         setLoadingMore(true)
+        setKeyError(null)
         try {
             const privateKey = await ensureKey()
-            setKeyError(null)
             const offset = loadedOffsetRef.current
             const { rows, total: pageTotal } = await fetchPayloadPage(offset)
             if (abortRef.current?.signal.aborted) return

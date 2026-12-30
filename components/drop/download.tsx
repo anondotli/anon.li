@@ -18,8 +18,6 @@ interface DropDownloadPageProps {
 export function DropDownloadPage({ fileId, initialDrop, initialError }: DropDownloadPageProps) {
     const {
         drop,
-        error,
-        loading,
         keyString,
         recipientToken,
         needsKey,
@@ -45,10 +43,9 @@ export function DropDownloadPage({ fileId, initialDrop, initialError }: DropDown
         canDownloadAllSeparately,
         isLimitedDrop,
         formatBytes,
-    } = useDropDownload({ dropId: fileId, initialDrop, initialError })
+    } = useDropDownload({ dropId: fileId, initialDrop })
 
-    if (loading) return <LoadingView />
-    if (error) return <ErrorView error={error} />
+    if (initialError) return <ErrorView error={initialError} />
 
     // If password required, show password input
     if (needsPassword) {
@@ -75,7 +72,7 @@ export function DropDownloadPage({ fileId, initialDrop, initialError }: DropDown
         )
     }
 
-    // Key/password accepted; metadata is still being decrypted.
+    // The key is still being read from the link, or the metadata decrypted with it.
     if (!drop) return <LoadingView />
 
     return (

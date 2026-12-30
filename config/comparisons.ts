@@ -15,12 +15,6 @@ interface ComparisonFeatureSection {
     items: ComparisonFeatureItem[]
 }
 
-interface ComparisonPricingRow {
-    tier: string
-    anonli: string
-    competitor: string
-}
-
 export interface ComparisonEntry {
     id: string
     slug: string
@@ -35,7 +29,6 @@ export interface ComparisonEntry {
     sourceName: string
     comparisonData: {
         features: ComparisonFeatureSection[]
-        pricing: ComparisonPricingRow[]
     }
     bottomLine: string
     anonliPros: string[]
@@ -157,7 +150,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "Choose Dropbox if you need persistent cloud storage, desktop sync, and team collaboration. Choose anon.li when the job is a private transfer with an expiring link, client-side encryption, and optional aliases in the same account.",
@@ -297,7 +289,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "Proton is stronger if you want to move your whole digital life into one encrypted ecosystem. anon.li is a better fit if you want aliases and encrypted drops without switching your email, VPN, calendar, or password manager.",
@@ -414,7 +405,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "Google Drive wins for collaborative documents and long-lived cloud folders. anon.li wins when you need a compact private transfer page, download limits, and aliases without putting the file into a larger ad-supported account ecosystem.",
@@ -522,7 +512,7 @@ export const comparisons: ComparisonEntry[] = [
                         },
                         {
                             feature: "Download tracking",
-                            anonli: "Aggregate count",
+                            anonli: "Count on every plan, log of each download on Pro",
                             competitor: true,
                             source: "https://help.wetransfer.com/hc/en-us/articles/26059761836306-How-to-Track-Your-Downloads-with-Access-Control",
                             sourceLabel: "WeTransfer Access Control",
@@ -565,7 +555,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "WeTransfer is stronger for familiar creative delivery, 1TB transfers, requests, previews, and native mobile workflows. anon.li is the better pick when the provider itself must be unable to decrypt the transfer, or when anonymous sending and privacy automation matter.",
@@ -694,7 +683,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "SimpleLogin is still the more mature dedicated alias product. anon.li is better if you want a lower-cost independent alias service that also handles encrypted file transfers in the same dashboard.",
@@ -826,7 +814,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "addy.io is excellent if alias forwarding is the entire job and you can work within its bandwidth model. anon.li is the more complete option when aliases and encrypted file sharing need to live together.",
@@ -946,7 +933,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "Firefox Relay is polished for browser-based masking, especially for Firefox users and phone masking. anon.li is stronger when you want more free email aliases plus encrypted file transfers in the same privacy account.",
@@ -1049,7 +1035,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "DuckDuckGo is hard to beat for a free tracker-removing forwarding address. anon.li is the better fit if you need managed alias limits, custom domains, an API, or encrypted file drops alongside email privacy.",
@@ -1163,7 +1148,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "Hide My Email is the smoothest choice inside Apple forms and Mail. anon.li is stronger if you need platform-neutral aliases, API access, custom names, or encrypted file drops.",
@@ -1270,7 +1254,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "Fastmail is better if you want to pay for a complete, polished mailbox with masked email built in. anon.li is better if you want aliases that forward to your existing inbox plus encrypted drops.",
@@ -1399,7 +1382,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "StartMail is better if you want a full private mailbox and unlimited aliases under that mailbox. anon.li is better if you want to keep your inbox and add aliases plus encrypted file transfers.",
@@ -1513,7 +1495,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "Burner Mail is a straightforward disposable-address product. anon.li is stronger if you want more free aliases, open-source transparency, and encrypted file sharing in the same privacy workflow.",
@@ -1617,7 +1598,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "33Mail is cheaper if all you need is lightweight alias forwarding with small bandwidth needs. anon.li is the better modern privacy suite because aliases, API access, and encrypted drops are all built into one product.",
@@ -1749,7 +1729,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "Forward Email is better if you are mainly setting up email for domains. anon.li is better if you want personal alias privacy plus encrypted file transfers without needing to own a domain.",
@@ -1884,7 +1863,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "Proton Drive is better encrypted storage. anon.li Drop is better for privacy-first handoff links where expiry, download limits, and alias support matter more than storage sync.",
@@ -2002,7 +1980,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "Tresorit Send is a strong free encrypted transfer option at 5GB. anon.li is better when you need larger transfers, longer account-managed controls, aliases, and programmatic workflows.",
@@ -2121,7 +2098,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "SwissTransfer wins on free file size and no-registration convenience. anon.li is better when browser-side encryption, source transparency, aliases, and API-driven workflows are the priority.",
@@ -2232,7 +2208,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "Wormhole is one of the closest privacy matches for quick encrypted transfers. anon.li is better if you need bigger paid drops, download limits, password controls, aliasing, or API automation.",
@@ -2336,7 +2311,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "pCloud Transfer is useful for quick free transfers, especially when no account is desired. anon.li is more complete for sensitive files because encryption is the default Drop model and paid plans add larger sizes and controls.",
@@ -2454,7 +2428,6 @@ export const comparisons: ComparisonEntry[] = [
                     ],
                 },
             ],
-            pricing: [],
         },
         bottomLine:
             "Internxt Send is a credible encrypted 5GB transfer option. anon.li is better if your transfer workflow also needs aliases, download limits, APIs, or file sizes above 5GB.",

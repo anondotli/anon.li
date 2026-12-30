@@ -19,9 +19,9 @@ Two accounts:
 | Path | Purpose |
 | --- | --- |
 | `/opt/anonli` | Git checkout, owned by `deploy`. The systemd units are linked from `deploy/vps/` here. |
-| `/srv/anonli/releases/<UTC time>-<sha>/` | Built copies; the newest three are kept |
+| `/srv/anonli/releases/<UTC time>-<sha>/` | Built copies; the newest three and the previously live one are kept |
 | `/srv/anonli/current` | Symlink to the live copy |
-| `/srv/anonli/backups/*.dump` | Pre-migration database dumps; the newest ten are kept |
+| `/srv/anonli/backups/*.dump` | Daily and pre-migration database dumps, deleted after 29 days; see [Backups](#backups) |
 | `/etc/anonli/anonli.env` | Production environment, root-only (`0600`) |
 
 `deploy/vps/deploy.sh` does the following:
@@ -31,13 +31,16 @@ Two accounts:
 3. Runs `bun install` and `bun run build` in the new directory, then `prisma migrate deploy`. The live app keeps serving the previous copy throughout.
 4. Repoints `current` and restarts the app.
 
-Each build step runs in a transient systemd unit. That unit loads `/etc/anonli/anonli.env` the same way the service does, caps the step's RAM, and gives it idle I/O priority, so PostgreSQL and the mail server stay responsive. If the app does not answer `/api/health/ready` within about 90 seconds, the script restores the previous copy. Migrations are not reverted.
+Each build step runs in a transient systemd unit. That unit loads `/etc/anonli/anonli.env` the same way the service does, caps the step's RAM, and gives it idle I/O priority, so PostgreSQL and the mail server stay responsive. If the app does not answer `/api/health/ready` within about 90 seconds, the script restores the previous copy, deletes the failed one, and reports whether the previous copy came back. Migrations are not reverted. Only one deploy can run at a time.
 
 | File in `deploy/vps/` | Role |
 | --- | --- |
 | `anonli.service` | Next.js server: loopback, sandboxed, memory-capped |
 | `anonli-cron@.service`, `anonli-cron-*.timer`, `cron.sh` | Cron schedules; see [cron operations](../cron-operations.md) |
-| `deploy.sh`, `backup-db.sh` | Deploys and the pre-migration dump |
+| `anonli-backup.service`, `anonli-backup.timer`, `backup-db.sh` | Daily database dump; `deploy.sh` uses the same script |
+| `anonli-alert@.service`, `alert.sh` | Message when a unit fails; see [Alerts](#alerts) |
+| `journald-retention.conf` | Six-day log retention for the whole host |
+| `deploy.sh` | Deploys |
 | `cloudflared.yml` | Tunnel ingress template |
 
 ## First-time setup
@@ -126,10 +129,12 @@ sudo nano /etc/anonli/anonli.env
 
 Edits:
 
-- `DATABASE_URL`: point the host at `127.0.0.1`. Loopback connects without TLS (`lib/infra/database-ssl.ts`). If `pg_hba.conf` only allows TLS, append `?sslmode=require`.
+- `DATABASE_URL`: point the host at `127.0.0.1`. Loopback connects without TLS (`lib/infra/database-ssl.ts`). If `pg_hba.conf` only allows TLS, append `?sslmode=require&uselibpqcompat=true`; without the second parameter the app also verifies the certificate and rejects a self-signed one.
 - `NEXT_PUBLIC_APP_URL="https://anon.li"`.
 - `TRUSTED_PROXY_PROVIDER="cloudflare"`.
-- No `VERCEL*` lines. `VERCEL=1` would make the app read client IPs from a header that does not exist here, and the deploy refuses to run while any are present.
+- No `VERCEL*` lines. They are left over from the previous hosting, and the deploy refuses to run while any are present.
+- `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`: generate it once with `openssl rand -base64 32` and keep it. Without it, every build uses a new key, and pages that were open during a deploy fail on save until they are reloaded.
+- `ALERT_WEBHOOK_URL`: optional; see [Alerts](#alerts).
 - Do not add `NODE_ENV`; the service sets it.
 - **Never generate new values** for `AUTH_SECRET` (sessions, 2FA secrets, vault HMACs, unsubscribe links), `DKIM_ENCRYPTION_KEY` (stored DKIM private keys), `REPORT_ENCRYPTION_KEY` (stored abuse reports), `IP_HASH_PEPPER`, or the Stripe/NOWPayments webhook secrets. Each must match production, or existing data becomes unreadable.
 
@@ -152,6 +157,12 @@ ss -tlnp | grep ':3000'
 ```
 
 The readiness check must report `database` and `redis` as `ok`. The home page must return `200`. `ss` must show `127.0.0.1:3000`, never `0.0.0.0` or `*`.
+
+At startup the app logs one warning that names the settings whose absence switches a feature off (error tracking, crypto payments, GitHub/Google login, Stripe prices). Check that it lists nothing you expect to work:
+
+```bash
+journalctl -u anonli --since -10min | grep 'Features are off'
+```
 
 ### 6. Cloudflare Tunnel
 
@@ -188,16 +199,18 @@ The tunnel runs on its credentials file alone. `cert.pem` can create and delete 
 
 The mail server keeps calling `https://anon.li`. Do not point it at `127.0.0.1:3000`: requests without `cf-connecting-ip` fail wherever the app needs the client IP.
 
-### 8. Enable the cron timers
+### 8. Enable the timers
 
 ```bash
-sudo systemctl enable --now /opt/anonli/deploy/vps/anonli-cron-daily.timer /opt/anonli/deploy/vps/anonli-cron-weekly.timer
+sudo systemctl link /opt/anonli/deploy/vps/anonli-alert@.service /opt/anonli/deploy/vps/anonli-backup.service
+sudo systemctl enable --now /opt/anonli/deploy/vps/anonli-cron-daily.timer /opt/anonli/deploy/vps/anonli-cron-weekly.timer /opt/anonli/deploy/vps/anonli-backup.timer
 systemctl list-timers 'anonli-*'
+sudo systemctl start anonli-backup.service && ls -l /srv/anonli/backups
 sudo systemctl start anonli-cron@daily.service
 journalctl -u anonli-cron@daily.service -n 20 --no-pager
 ```
 
-The manual start is optional. It catches up on jobs missed while the site was down and proves the cron path end to end.
+The manual starts are optional. They catch up on jobs missed while the site was down and prove both paths end to end.
 
 ### 9. Restrict PostgreSQL to loopback
 
@@ -212,7 +225,20 @@ ss -tlnp | grep ':5432'
 
 For access from a workstation afterwards, use an SSH tunnel: `ssh -N -L 5433:127.0.0.1:5432 deploy@<vps>`. If PostgreSQL runs in a container instead, publish its port as `127.0.0.1:5432:5432`.
 
-### 10. Retire Vercel
+### 10. Limit log retention
+
+The privacy policy promises that logs are deleted after 7 days, and journald keeps them until they fill a disk quota unless told otherwise. Check what is configured, then install the limit:
+
+```bash
+systemd-analyze cat-config systemd/journald.conf | grep -v '^#'
+sudo install -D -m 0644 /opt/anonli/deploy/vps/journald-retention.conf /etc/systemd/journald.conf.d/anonli.conf
+sudo systemctl restart systemd-journald
+journalctl --list-boots; journalctl --disk-usage
+```
+
+This applies to every log in the journal, including SSH logins, and deletes entries older than six days. It is a copy, so repeat the `install` if the file in the repository changes. Two other places can keep logs longer: `/var/log/syslog` if rsyslog is installed, and the mail server's container, whose Docker `local` driver rotates by size. Set that container's log driver to `journald` to bring it under the same limit.
+
+### 11. Retire Vercel
 
 Delete the Vercel project, or at least remove its domain and disconnect Git. Otherwise an unpaused deployment could run the cron schedules a second time against the same database.
 
@@ -230,6 +256,18 @@ A deploy takes several minutes on a small host. Run it inside `tmux` (`sudo apt-
 
 Units are linked from the checkout, and every deploy reloads systemd, so changes to existing unit files apply on the next deploy. A **new** unit file must be linked or enabled once, as in steps 5 and 8.
 
+### Alerts
+
+`anonli.service`, every cron job, and the backup start `anonli-alert@.service` when they fail. It posts one line, `<unit> failed on <host>`, to `ALERT_WEBHOOK_URL`, at most three times an hour per unit. **Choose a destination and set that variable in `/etc/anonli/anonli.env`**; until then a failure is only noted in the journal. Any service that accepts a plain-text POST works, for example an [ntfy](https://ntfy.sh) topic with an unguessable name. Test it with:
+
+```bash
+sudo systemctl start anonli-alert@test.service && journalctl -u anonli-alert@test.service -n 5 --no-pager
+```
+
+These alerts come from the host itself, so they cannot report that the host or the tunnel is down, and older systemd versions stay silent while a crashing app keeps being restarted. Point an external uptime monitor at `https://anon.li/api/health/ready`, which answers 503 and names the dependency when PostgreSQL or Redis is down.
+
+### Roll back
+
 Roll back to an earlier copy. Migrations stay applied, so only roll back across schema changes that are backward compatible:
 
 ```bash
@@ -237,19 +275,63 @@ ls /srv/anonli/releases
 ln -sfn /srv/anonli/releases/<release> /srv/anonli/current && sudo systemctl restart anonli
 ```
 
-Restore a pre-migration dump. Stop the app first; this overwrites data written since the dump:
+## Backups
+
+`anonli-backup.timer` dumps the database every day at 00:15 UTC as `<UTC time>-daily.dump`, before the cron jobs delete expired data. Every deploy adds `<release>.dump`, taken before its build, so writes made during the build and migration are not in it. Each run deletes dumps older than 29 days, because the privacy policy allows backups 30 days; that only holds while the timer is enabled. Check the space they take with `du -sh /srv/anonli/backups`.
+
+**Open step: these dumps are on the same disk as the database.** Losing the host loses both. Until one of these exists, there is no disaster recovery:
+
+- a provider snapshot schedule for the VPS that keeps nothing longer than 30 days, or
+- a copy of `/srv/anonli/backups` on another host or in a bucket with a 30-day expiry. Encrypt it before it leaves the host, with a key that is not stored only here: a dump holds email addresses, alias routing, and wrapped vault keys.
+
+Record the choice here. The keys in `/etc/anonli/anonli.env` are not in the dump and need their own copy; without them, parts of a restored database cannot be decrypted.
+
+### Test a restore
+
+Do this once after setup and then every few months. It does not touch the live database:
 
 ```bash
-sudo systemctl stop anonli
-sudo -u postgres pg_restore --clean --if-exists --no-owner --dbname=<database> < /srv/anonli/backups/<release>.dump
+sudo -u postgres createdb -T template0 anonli_restore_test
+sudo -u postgres pg_restore --no-owner --single-transaction --dbname=anonli_restore_test < "$(ls /srv/anonli/backups/*.dump | tail -n 1)"
+sudo -u postgres psql -d anonli_restore_test -c 'SELECT count(*), max("createdAt") FROM users'
+sudo -u postgres dropdb anonli_restore_test
 ```
 
-The dump is fed on stdin because `/srv/anonli/backups` is readable only by `deploy`.
+### Restore
+
+This discards everything written since the dump. `<app role>` is the user in `DATABASE_URL`.
+
+1. Stop the app **and** the mail server (`docker compose stop` in its checkout), which uses the same database. Sending servers keep retrying mail in the meantime.
+
+   ```bash
+   sudo systemctl stop anonli-cron-daily.timer anonli-cron-weekly.timer anonli-backup.timer anonli
+   ```
+
+2. Move the damaged database aside and restore into a new one. Restoring over the old one would leave behind any tables that the failed migration created, and the next deploy would stop on them.
+
+   ```bash
+   sudo -u postgres psql -c 'ALTER DATABASE "<database>" RENAME TO "<database>_damaged"'
+   sudo -u postgres createdb -T template0 -O <app role> <database>
+   sudo -u postgres pg_restore --no-owner --role=<app role> --single-transaction --dbname=<database> < /srv/anonli/backups/<dump>
+   ```
+
+   `--role` makes the app own its tables. If the mail server connects as a different role, repeat that role's grants. `--single-transaction` stops at the first error and leaves the new database empty. The dump is fed on stdin because `/srv/anonli/backups` is readable only by `deploy`.
+
+3. Point `current` at the code that matches the dump. For `<release>.dump` that is the release **before** `<release>`, because the dump was taken before its migrations; for a daily dump, the release that was live then. Only the newest few releases are kept: if that one is gone, leave `current` alone and run `bash /opt/anonli/deploy/vps/deploy.sh` instead of the commands below. It migrates the restored database to the newest code and starts the app.
+
+   ```bash
+   ls /srv/anonli/releases
+   ln -sfn /srv/anonli/releases/<matching release> /srv/anonli/current
+   sudo systemctl start anonli
+   curl -s http://127.0.0.1:3000/api/health/ready; echo
+   ```
+
+4. Start the mail server and the three timers again. Once everything works, delete the damaged copy within 30 days: `sudo -u postgres dropdb '<database>_damaged'`.
 
 ## Troubleshooting
 
 - **Build OOM-killed.** Add swap (step 2).
 - **`pg_dump` version mismatch.** Install the matching client (step 1).
-- **A daily sub-job reports status 524.** The aggregator dispatches sub-jobs through `https://anon.li`, and Cloudflare closes origin responses after 100 seconds. The job keeps running in the app and is still bounded by its Redis lock. Check its own log lines.
-- **Cron sub-jobs blocked by Cloudflare.** If Bot Fight Mode or a WAF rule challenges the host's own requests to `/api/cron/*`, add a WAF skip rule for that path. Requests without a valid `CRON_SECRET` are rejected by the app anyway.
+- **A daily sub-job reports status 524 or is blocked by Cloudflare.** The aggregator is dispatching through `https://anon.li` instead of loopback. `systemctl show anonli -p Environment` must list `CRON_DISPATCH_ORIGIN=http://127.0.0.1:3000`, and `/etc/anonli/anonli.env` must not override it.
+- **A daily sub-job reports `timed out after 270s`.** The job keeps running in the app and is still bounded by its Redis lock. Check its own log lines.
 - **502 from Cloudflare.** The app is not running or not ready: `systemctl status anonli` and `journalctl -u anonli -n 100`.

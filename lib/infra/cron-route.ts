@@ -19,7 +19,8 @@ interface CronJob<T extends object> {
     run: () => Promise<T>
     /**
      * Failures inside a run that otherwise completed. Any count above zero
-     * responds 500, so the scheduler retries and monitoring alerts.
+     * responds 500, so the systemd unit fails. Timers do not retry; the error
+     * goes to the logger and its error sink.
      */
     errorCount?: (result: T) => number
 }

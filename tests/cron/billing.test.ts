@@ -33,6 +33,9 @@ vi.mock("@/lib/prisma", () => ({
         subscription: {
             findMany: vi.fn().mockResolvedValue([]),
         },
+        cryptoPayment: {
+            findMany: vi.fn().mockResolvedValue([]),
+        },
     },
 }))
 
@@ -60,6 +63,7 @@ vi.mock("@/lib/services/billing/downgrade", () => ({
     BillingDowngradeService: {
         processSchedulingBatch: vi.fn().mockResolvedValue({ processed: 0, errors: 0 }),
         processDeletionBatch: vi.fn().mockResolvedValue({ processed: 0, errors: 0 }),
+        processReferralPlusLapses: vi.fn().mockResolvedValue({ recorded: 0, skipped: 0, errors: 0 }),
     },
 }))
 

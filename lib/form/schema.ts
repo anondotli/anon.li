@@ -308,7 +308,8 @@ export function textAnswerMaxLength(field: FormField): number | undefined {
     }
 }
 
-function isEmptyAnswer(value: unknown): boolean {
+/** True when a respondent left the question blank, whatever its answer type. */
+export function isEmptyAnswer(value: unknown): boolean {
     if (value === undefined || value === null) return true
     if (typeof value === "string") return value.trim() === ""
     if (Array.isArray(value)) return value.length === 0

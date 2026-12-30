@@ -106,10 +106,16 @@ describe("stageFormUpload", () => {
     })
 
     it("caps the uploads in flight per form", async () => {
-        prisma.uploadToken.count.mockResolvedValue(10)
+        prisma.uploadToken.count.mockResolvedValue(50)
 
         await expect(stageFormUpload("form-1", request)).rejects.toMatchObject({ name: "ValidationError" })
         expect(createDrop).not.toHaveBeenCalled()
+    })
+
+    it("keeps accepting uploads while a handful of abandoned ones wait to expire", async () => {
+        prisma.uploadToken.count.mockResolvedValue(49)
+
+        await expect(stageFormUpload("form-1", request)).resolves.toMatchObject({ dropId: "drop-1" })
     })
 
     it("deletes the staging drop when the token can't be bound", async () => {

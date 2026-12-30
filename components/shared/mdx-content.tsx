@@ -16,7 +16,7 @@ interface VideoProps {
 
 function Video({ src, title, poster, captions }: VideoProps) {
     return (
-        <figure className="not-prose my-10 overflow-hidden rounded-2xl border border-border/60 bg-black shadow-sm">
+        <figure className="my-10 overflow-hidden rounded-2xl border border-border/60 bg-black shadow-sm">
             {/* eslint-disable-next-line jsx-a11y/media-has-caption -- The caption track is rendered conditionally from `captions`, which the rule can't see. */}
             <video className="block aspect-video h-auto w-full" controls playsInline preload="metadata" poster={poster}>
                 <source src={src} />
@@ -69,7 +69,7 @@ function Callout({ type = "info", title, children }: CalloutProps) {
     return (
         <div className={cn("my-6 flex gap-3 rounded-xl border p-4", container)}>
             <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", iconColor)} />
-            <div className="flex-1 space-y-1">
+            <div className="min-w-0 flex-1 space-y-1">
                 {title && <p className="text-sm font-medium">{title}</p>}
                 <div className="text-sm [&>p]:m-0">{children}</div>
             </div>
@@ -79,18 +79,19 @@ function Callout({ type = "info", title, children }: CalloutProps) {
 
 // Step component for tutorials
 interface StepProps {
-    step: number
+    /** A string: next-mdx-remote drops `{…}` props from MDX. */
+    step: string
     title: string
     children: React.ReactNode
 }
 
 function Step({ step, title, children }: StepProps) {
     return (
-        <div className="not-prose my-8 flex gap-4">
+        <div className="my-8 flex gap-4">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground">
                 {step}
             </div>
-            <div className="flex-1 pt-0.5">
+            <div className="min-w-0 flex-1 pt-0.5">
                 <h4 className="mb-2 font-medium">{title}</h4>
                 <div className="text-muted-foreground [&>p]:m-0">{children}</div>
             </div>

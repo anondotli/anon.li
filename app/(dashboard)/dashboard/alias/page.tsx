@@ -10,20 +10,20 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { DASHBOARD_FEATURE_PROMPTS } from "@/config/features"
 import { meetsMinRole } from "@/lib/auth/ownership"
-import { requireDashboardSession } from "@/lib/auth/page-guard"
+import { requireWorkspaceSession } from "@/lib/auth/page-guard"
 import { scopeFromSession } from "@/lib/auth/session"
-import { getDisplayPlanLimits } from "@/lib/billing/limits"
+import { getPlanLimits } from "@/lib/billing/limits"
 import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
 import { countAliasesByFormat, getDashboardAliasList } from "@/lib/data/alias"
 import { getOrgLimitContext, isOrgSubscribed } from "@/lib/data/auth"
-import { getDomains } from "@/lib/data/domain"
+import { getDomainsNewestFirst } from "@/lib/data/domain"
 import { getUserById } from "@/lib/data/user"
 import { publicEnv } from "@/lib/public-env"
 import { RecipientService } from "@/lib/services/recipient"
 import { getReferralStats, REFERRAL_REWARD_DAYS } from "@/lib/services/referral"
 
 export default async function DashboardPage() {
-    const session = await requireDashboardSession()
+    const session = await requireWorkspaceSession()
 
     const user = await getUserById(session.user.id)
 
@@ -58,7 +58,7 @@ export default async function DashboardPage() {
     const randomCount = aliasCounts.random
 
     const limitContext = scope.organizationId ? await getOrgLimitContext(scope.organizationId) : user
-    const { random: randomLimit, custom: customLimit } = getDisplayPlanLimits(limitContext)
+    const { random: randomLimit, custom: customLimit } = getPlanLimits(limitContext)
 
     // Calculate percentages
     const randomPercent = randomLimit === -1 ? 0 : Math.min((randomCount / randomLimit) * 100, 100)
@@ -68,7 +68,7 @@ export default async function DashboardPage() {
     // active) so members can create aliases on the team's verified domains.
     let domains: { id: string; domain: string; verified: boolean }[] = []
     try {
-        domains = (await getDomains(scope)).map((d) => ({
+        domains = (await getDomainsNewestFirst(scope)).map((d) => ({
             id: d.id,
             domain: d.domain,
             verified: d.verified,
@@ -92,6 +92,10 @@ export default async function DashboardPage() {
     const referral = await getReferralStats(user.id)
     const referralLink = `${publicEnv.NEXT_PUBLIC_APP_URL}/?ref=${referral.code}`
 
+    // Switching teams keeps client state. As a key, this drops choices and
+    // filters that belong to the previous workspace.
+    const workspace = scope.organizationId ?? "personal"
+
     return (
         <div className="flex flex-col gap-8">
             <div className="flex flex-col gap-4 border-b border-border/40 pb-6 sm:flex-row sm:items-center sm:justify-between">
@@ -106,7 +110,7 @@ export default async function DashboardPage() {
                             Recipients
                         </Link>
                     </Button>
-                    <CreateAliasDialog domains={allDomains} recipients={recipients} />
+                    <CreateAliasDialog key={workspace} domains={allDomains} recipients={recipients} />
                 </div>
             </div>
 
@@ -150,7 +154,7 @@ export default async function DashboardPage() {
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     <div>
                         <p className="font-medium">Your account has been downgraded to the free tier.</p>
-                        <p className="mt-1 text-destructive/80">
+                        <p className="mt-1">
                             Excess resources will be scheduled for removal {DOWNGRADE_SCHEDULING_DELAY_DAYS} days after
                             downgrade and permanently deleted {DOWNGRADE_DELETION_DELAY_DAYS} days later.{" "}
                             <Link href="/dashboard/billing" className="font-medium text-destructive underline">
@@ -168,7 +172,7 @@ export default async function DashboardPage() {
                     className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${
                         randomCount / randomLimit >= 1
                             ? "border border-destructive/20 bg-destructive/10 text-destructive"
-                            : "border border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                            : "border border-amber-500/20 bg-amber-500/10 text-warning"
                     }`}
                 >
                     <span>
@@ -184,7 +188,7 @@ export default async function DashboardPage() {
                     className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${
                         customCount / customLimit >= 1
                             ? "border border-destructive/20 bg-destructive/10 text-destructive"
-                            : "border border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                            : "border border-amber-500/20 bg-amber-500/10 text-warning"
                     }`}
                 >
                     <span>
@@ -205,11 +209,11 @@ export default async function DashboardPage() {
                         You haven&apos;t created any aliases yet. Create one to start protecting your identity.
                     </p>
                     <div className="scale-110">
-                        <CreateAliasDialog domains={allDomains} recipients={recipients} />
+                        <CreateAliasDialog key={workspace} domains={allDomains} recipients={recipients} />
                     </div>
                 </div>
             ) : (
-                <AliasList aliases={aliases} recipients={recipients} canManage={canManageAliases} />
+                <AliasList key={workspace} aliases={aliases} recipients={recipients} canManage={canManageAliases} />
             )}
         </div>
     )

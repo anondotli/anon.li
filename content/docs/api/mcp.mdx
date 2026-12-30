@@ -1,6 +1,6 @@
 ---
 title: "MCP Server"
-summary: "Connect AI agents (Claude, Cursor, MCP Inspector) to anon.li with OAuth and manage aliases, recipients, and drops."
+summary: "Connect AI agents (Claude, Cursor, MCP Inspector) to anon.li with OAuth and manage aliases, recipients, drops, and forms."
 ---
 
 The anon.li **Model Context Protocol** server lets AI agents read and modify
@@ -89,8 +89,8 @@ results are ordered newest first with a stable tie-breaker, so paging with
 |------|--------------|
 | `list_aliases` | List the aliases on the account, newest first, 50 per page (`limit` up to 100, `offset` to page). Returns `total` plus `id`, `email`, `active`, forwarded/blocked counters, and timestamps. **Encrypted labels and notes are intentionally omitted** — they are vault-encrypted client-side and unreadable to a third-party client. |
 | `create_alias` | Create an alias. Pass `local_part` for a custom address (`format` defaults to `"custom"` when it is given); omit it — or pass `format: "random"` — to auto-generate the local part. `local_part` with `format: "random"` is rejected. Optional `recipient_ids` **or** `recipient_email` (not both) chooses the forwarding destination — defaults to your primary recipient. Labels/notes cannot be set here; edit them from the web UI after creation. |
-| `toggle_alias` | Set an alias's state: `active: true` forwards mail, `active: false` silently discards it. Accepts an alias ID **or** the full email address. Flagged destructive (disabling drops incoming mail) and idempotent. Re-activating an alias an administrator took down fails with `FORBIDDEN`. |
-| `delete_alias` | Permanently delete an alias. Future mail to that address is rejected. |
+| `toggle_alias` | Set an alias's state: `active: true` forwards mail, `active: false` rejects it, and the sender gets a bounce. Accepts an alias ID **or** the full email address. Flagged destructive (disabling stops incoming mail) and idempotent. Re-activating an alias an administrator took down fails with `FORBIDDEN`. |
+| `delete_alias` | Permanently delete an alias. Future mail to that address is rejected. A deleted `anon.li` address stays reserved: only its former owner can create it again. Deleting an alias an administrator took down fails with `FORBIDDEN`. |
 
 ### Recipients
 
@@ -198,6 +198,7 @@ Error codes mirror the REST API's, so one error table covers both:
 | `BAN_ALIAS_CREATION` | Alias creation is disabled for this account (`create_alias`). | |
 | `NOT_FOUND`, `FORBIDDEN`, `CONFLICT` | The request itself was rejected (unknown ID, insufficient org role or admin takedown, duplicate). | |
 | `INVALID_TOKEN`, `ACCOUNT_NOT_ACTIVE` | The token has no subject, or the account no longer exists. | |
+| `SERVICE_UNAVAILABLE` | A dependency is unavailable, or too many changes happened at once. Try again shortly. | |
 | `INTERNAL_ERROR` | Unexpected server error. The call was not retried — check its effect before repeating it. | |
 
 ### Missing scopes (step-up)

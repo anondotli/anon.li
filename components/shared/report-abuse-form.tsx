@@ -190,7 +190,11 @@ export function ReportAbuseForm() {
                                 </Button>
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                Save this token to check the status of your report later.
+                                Save this token. To check the status of your report later, enter it at{" "}
+                                <a href="#report-status" className="text-primary hover:underline">
+                                    anon.li/report
+                                </a>
+                                .
                             </p>
                         </div>
                     )}
@@ -412,7 +416,7 @@ export function ReportAbuseForm() {
                             key={turnstileRenderKey}
                             siteKey={turnstileSiteKey}
                             onVerify={handleTurnstileVerify}
-                            onError={resetTurnstile}
+                            onError={() => setTurnstileToken(null)}
                             onExpire={() => setTurnstileToken(null)}
                         />
                     )}

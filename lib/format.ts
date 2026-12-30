@@ -34,12 +34,15 @@ export function formatStorageCompact(bytes: number): string {
     return gb >= 1 ? `${gb}GB` : `${Math.round(bytes / (1024 * 1024))}MB`
 }
 
-/** Format a date as DD/MM/YYYY (en-GB). */
+/**
+ * Format a date as DD/MM/YYYY (en-GB) in UTC. Client components render on the
+ * server first, so the zone must not depend on where the code runs.
+ */
 export function formatDate(date: Date | string | number): string {
-    return new Date(date).toLocaleDateString("en-GB")
+    return new Date(date).toLocaleDateString("en-GB", { timeZone: "UTC" })
 }
 
-/** Format a date and time as DD/MM/YYYY, HH:MM (en-GB). */
+/** Format a date and time as DD/MM/YYYY, HH:MM UTC (en-GB), for the admin panel. */
 export function formatDateTime(date: Date | string | number): string {
     return new Date(date).toLocaleString("en-GB", {
         day: "2-digit",
@@ -47,7 +50,22 @@ export function formatDateTime(date: Date | string | number): string {
         year: "numeric",
         hour: "2-digit",
         minute: "2-digit",
+        timeZone: "UTC",
+        timeZoneName: "short",
     })
+}
+
+/**
+ * Format a date-only value from site content (frontmatter, claims, comparisons,
+ * the canary), e.g. "December 11, 2026". Such a value parses as midnight UTC, so
+ * the time zone is pinned: anywhere west of UTC it would show the day before, and
+ * the server and the visitor's browser could disagree.
+ */
+export function formatContentDate(
+    value: string,
+    options: Intl.DateTimeFormatOptions = { year: "numeric", month: "long", day: "numeric" },
+): string {
+    return new Date(value).toLocaleDateString("en-US", { ...options, timeZone: "UTC" })
 }
 
 const RELATIVE_INTERVALS: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -87,7 +105,7 @@ export function getReportStatusInfo(status: string): {
 } {
     switch (status) {
         case "pending":
-            return { variant: "outline", label: "Pending", className: "text-yellow-500 border-yellow-500" }
+            return { variant: "outline", label: "Pending", className: "border-warning/50 text-warning" }
         case "reviewed":
             return { variant: "secondary", label: "Reviewed" }
         case "resolved":

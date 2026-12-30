@@ -6,6 +6,7 @@ import { notFound } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { comparisons, getComparison, type ComparisonEntry } from "@/config/comparisons"
 import { buildOpenGraph } from "@/config/open-graph"
+import { formatContentDate } from "@/lib/format"
 
 interface PageProps {
     params: Promise<{
@@ -71,14 +72,8 @@ export default async function ComparisonPage({ params }: PageProps) {
                     <p className="mx-auto max-w-2xl text-lg leading-relaxed font-light text-muted-foreground">
                         {comparison.description}
                     </p>
-                    <p className="mt-4 text-xs text-muted-foreground/70">
-                        Fact-checked against public sources on{" "}
-                        {new Date(comparison.lastVerified).toLocaleDateString("en-US", {
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                        })}
-                        .
+                    <p className="mt-4 text-xs text-muted-foreground">
+                        Fact-checked against public sources on {formatContentDate(comparison.lastVerified)}.
                     </p>
                 </div>
 
@@ -87,24 +82,22 @@ export default async function ComparisonPage({ params }: PageProps) {
                     <h2 className="mb-6 font-serif text-2xl font-medium">Key Differences</h2>
                     <div className="grid gap-6 md:grid-cols-2">
                         <div className="space-y-4">
-                            <h3 className="font-medium text-green-600 dark:text-green-400">anon.li advantages:</h3>
+                            <h3 className="font-medium text-success">anon.li advantages:</h3>
                             <ul className="space-y-3 text-muted-foreground">
                                 {comparison.anonliPros.map((pro, i) => (
                                     <li key={i} className="flex items-start gap-3">
-                                        <Check className="mt-0.5 h-5 w-5 shrink-0 text-green-600 dark:text-green-400" />
+                                        <Check className="mt-0.5 h-5 w-5 shrink-0 text-success" />
                                         <span>{pro}</span>
                                     </li>
                                 ))}
                             </ul>
                         </div>
                         <div className="space-y-4">
-                            <h3 className="font-medium text-amber-600 dark:text-amber-400">
-                                {comparison.competitorName} advantages:
-                            </h3>
+                            <h3 className="font-medium text-warning">{comparison.competitorName} advantages:</h3>
                             <ul className="space-y-3 text-muted-foreground">
                                 {comparison.competitorPros.map((pro, i) => (
                                     <li key={i} className="flex items-start gap-3">
-                                        <Check className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                                        <Check className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
                                         <span>{pro}</span>
                                     </li>
                                 ))}
@@ -210,37 +203,6 @@ export default async function ComparisonPage({ params }: PageProps) {
                     </div>
                 ))}
 
-                {/* Pricing Comparison */}
-                {comparison.comparisonData.pricing.length > 0 && (
-                    <div className="mb-16">
-                        <h2 className="mb-6 font-serif text-xl font-medium">Pricing Comparison</h2>
-                        <div className="overflow-hidden rounded-2xl border border-border/50 bg-card">
-                            <table className="w-full">
-                                <thead>
-                                    <tr className="border-b border-border/50">
-                                        <th className="p-4 text-left font-medium text-muted-foreground">
-                                            What you get
-                                        </th>
-                                        <th className="p-4 text-center font-medium text-primary">anon.li</th>
-                                        <th className="p-4 text-center font-medium text-muted-foreground">
-                                            {comparison.competitorName}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {comparison.comparisonData.pricing.map((row, i) => (
-                                        <tr key={i} className="border-b border-border/50 last:border-0">
-                                            <td className="p-4 text-muted-foreground">{row.tier}</td>
-                                            <td className="p-4 text-center font-medium">{row.anonli}</td>
-                                            <td className="p-4 text-center text-muted-foreground">{row.competitor}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                )}
-
                 {/* Sources */}
                 <SourcesSection comparison={comparison} />
 
@@ -248,13 +210,8 @@ export default async function ComparisonPage({ params }: PageProps) {
                 <div className="mb-12 rounded-[2rem] bg-secondary/30 p-8 md:p-12">
                     <h2 className="mb-4 font-serif text-2xl font-medium">The Bottom Line</h2>
                     <p className="mb-4 leading-relaxed text-muted-foreground">{comparison.bottomLine}</p>
-                    <p className="text-xs text-muted-foreground/60">
-                        Last verified:{" "}
-                        {new Date(comparison.lastVerified).toLocaleDateString("en-US", {
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                        })}
+                    <p className="text-xs text-muted-foreground">
+                        Last verified: {formatContentDate(comparison.lastVerified)}
                         {" · "}
                         <a
                             href={comparison.sourceUrl}
@@ -334,11 +291,15 @@ function SourcesSection({ comparison }: { comparison: ComparisonEntry }) {
 function FeatureValue({ value, highlight = false }: { value: boolean | string; highlight?: boolean }) {
     if (typeof value === "boolean") {
         return value ? (
-            <Check
-                className={`mx-auto h-5 w-5 ${highlight ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
-            />
+            <>
+                <Check className={`mx-auto h-5 w-5 ${highlight ? "text-success" : "text-muted-foreground"}`} />
+                <span className="sr-only">Yes</span>
+            </>
         ) : (
-            <X className="mx-auto h-5 w-5 text-muted-foreground/40" />
+            <>
+                <X className="mx-auto h-5 w-5 text-muted-foreground" />
+                <span className="sr-only">No</span>
+            </>
         )
     }
 

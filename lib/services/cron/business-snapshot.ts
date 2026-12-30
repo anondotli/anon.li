@@ -27,8 +27,9 @@ export async function handleBusinessSnapshotCron(): Promise<{
                 // A prepaid crypto period that lapsed (past the one-day access
                 // grace) is not revenue even before the billing cron expires it.
                 OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: new Date(Date.now() - DAY_MS) } }],
+                NOT: { user: { isAdmin: true } },
             },
-            select: { product: true, tier: true, seats: true, providerPriceId: true },
+            select: { provider: true, product: true, tier: true, seats: true, providerPriceId: true },
         }),
         // Distinct owners of aliases that received mail in the last 30 days.
         prisma.alias.groupBy({
@@ -41,7 +42,9 @@ export async function handleBusinessSnapshotCron(): Promise<{
         prisma.user.count(),
     ])
 
-    const mrrUsd = Math.round(activeSubs.reduce((sum, sub) => sum + monthlyListPriceUsd(sub), 0) * 100) / 100
+    // Manual grants give access but bring in no recurring revenue.
+    const mrr = activeSubs.reduce((sum, sub) => sum + (sub.provider === "manual" ? 0 : monthlyListPriceUsd(sub)), 0)
+    const mrrUsd = Math.round(mrr * 100) / 100
 
     const snapshot = {
         mrr_usd: mrrUsd,

@@ -2,9 +2,8 @@ import "server-only"
 
 import { isWithinScope, type OwnerScope } from "@/lib/auth/ownership"
 import { ForbiddenError, NotFoundError } from "@/lib/errors"
-import { abortMultipartUpload, deleteObject } from "@/lib/infra/storage"
 import { prisma } from "@/lib/prisma"
-import { deletePendingDropFileAndReleaseQuota } from "@/lib/services/drop/storage"
+import { deleteClaimedStorage, deletePendingDropFileAndReleaseQuota } from "@/lib/services/drop/storage"
 
 /**
  * Abort a file upload that hasn't finished: release its quota reservation,
@@ -39,15 +38,7 @@ export async function abortFileUpload(
     const claimed = await deletePendingDropFileAndReleaseQuota(fileId)
     if (!claimed) return
 
-    if (claimed.s3UploadId) {
-        await abortMultipartUpload(claimed.storageKey, claimed.s3UploadId).catch(() => {
-            // It may already have completed; the object is deleted below.
-        })
-    }
-
-    // A multipart completion can reach storage before its database update.
-    // Delete any such object, or record it for retry if storage is down.
-    await deleteObject(claimed.storageKey).catch(async () => {
-        await prisma.orphanedFile.create({ data: { storageKey: claimed.storageKey } }).catch(() => undefined)
-    })
+    // This also deletes the object: a multipart completion can reach storage
+    // before its database update.
+    await deleteClaimedStorage([claimed])
 }

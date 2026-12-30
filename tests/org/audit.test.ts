@@ -40,7 +40,6 @@ describe("audit() — org events", () => {
                 targetId: "u2",
                 organizationId: "org-9",
                 metadata: JSON.stringify({ orgKeyGeneration: 2 }),
-                ip: null,
             },
         })
     })
@@ -55,7 +54,6 @@ describe("audit() — org events", () => {
                 targetId: null,
                 organizationId: null,
                 metadata: null,
-                ip: null,
             },
         })
     })

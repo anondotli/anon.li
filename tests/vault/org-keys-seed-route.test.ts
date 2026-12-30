@@ -2,8 +2,9 @@
  *
  * Server contract for the org-key SEED endpoint (app/api/vault/org-keys/seed):
  * owner/admin gating, and SINGLE-WINNER seeding — the conditional generation
- * bump (0 -> 1) means a concurrent second seeder loses with a 409 instead of
- * establishing a second, conflicting org vault key (split-brain).
+ * bump means a concurrent second seeder loses with a 409 instead of
+ * establishing a second, conflicting org vault key (split-brain). A team whose
+ * current key nobody holds can be seeded again.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -13,9 +14,9 @@ const { getVaultSession, enforceVaultRequestGuards, audit, prisma } = vi.hoisted
     audit: vi.fn(),
     prisma: {
         member: { findUnique: vi.fn() },
-        // findUnique: org vault policy lookup (enforce2FA / suspension) — no policy by default.
-        organization: { updateMany: vi.fn(), findUnique: vi.fn(async () => null) },
-        organizationMemberKey: { create: vi.fn(), findFirst: vi.fn() },
+        // findUnique: the org vault policy (enforce2FA / suspension) and current generation.
+        organization: { updateMany: vi.fn(), findUnique: vi.fn() },
+        organizationMemberKey: { upsert: vi.fn(), findFirst: vi.fn() },
         $transaction: vi.fn(),
     },
 }))
@@ -49,15 +50,19 @@ function runTx(impl: (tx: typeof prisma) => Promise<unknown>) {
     return impl(prisma)
 }
 
+const teamAtGeneration = (orgKeyGeneration: number) =>
+    prisma.organization.findUnique.mockResolvedValue({ orgKeyGeneration, enforce2FA: false, suspendedAt: null })
+
 beforeEach(() => {
     vi.clearAllMocks()
     enforceVaultRequestGuards.mockResolvedValue(null)
     getVaultSession.mockResolvedValue({ user: { id: "owner-1" } })
     prisma.member.findUnique.mockResolvedValue({ role: "owner" })
     prisma.$transaction.mockImplementation(runTx)
-    prisma.organizationMemberKey.create.mockResolvedValue({})
+    prisma.organizationMemberKey.upsert.mockResolvedValue({})
     // Default: no key distributed yet -> genuine unseeded seed path.
-    prisma.organizationMemberKey.findFirst.mockResolvedValue(null)
+    teamAtGeneration(0)
+    prisma.organizationMemberKey.findFirst.mockReset().mockResolvedValue(null)
 })
 
 describe("POST /api/vault/org-keys/seed", () => {
@@ -79,23 +84,87 @@ describe("POST /api/vault/org-keys/seed", () => {
             where: { id: ORG, orgKeyGeneration: 0 },
             data: { orgKeyGeneration: 1 },
         })
-        expect(prisma.organizationMemberKey.create).toHaveBeenCalled()
+        expect(prisma.organizationMemberKey.upsert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                create: {
+                    organizationId: ORG,
+                    userId: "owner-1",
+                    wrappedOrgVaultKey: "sealed-blob",
+                    orgKeyGeneration: 1,
+                },
+            }),
+        )
+        expect((await res.json()).data).toEqual({ organizationId: ORG, orgKeyGeneration: 1 })
+    })
+
+    it("seeds the next generation when nobody holds the current key any more", async () => {
+        teamAtGeneration(3)
+        prisma.organization.updateMany.mockResolvedValue({ count: 1 })
+
+        const res = await POST(postReq(body))
+
+        expect(res.status).toBe(200)
+        expect((await res.json()).data).toEqual({ organizationId: ORG, orgKeyGeneration: 4 })
+        expect(prisma.organization.updateMany).toHaveBeenCalledWith({
+            where: { id: ORG, orgKeyGeneration: 3 },
+            data: { orgKeyGeneration: 4 },
+        })
+        expect(prisma.organizationMemberKey.upsert).toHaveBeenCalledWith({
+            where: { organizationId_userId: { organizationId: ORG, userId: "owner-1" } },
+            create: {
+                organizationId: ORG,
+                userId: "owner-1",
+                wrappedOrgVaultKey: "sealed-blob",
+                orgKeyGeneration: 4,
+            },
+            update: { wrappedOrgVaultKey: "sealed-blob", orgKeyGeneration: 4 },
+        })
+        expect(audit).toHaveBeenCalledWith(
+            expect.objectContaining({ metadata: { orgKeyGeneration: 4, seed: true, reseed: true } }),
+        )
+    })
+
+    it("re-seeds past a grant left over from an older generation", async () => {
+        teamAtGeneration(2)
+        prisma.organizationMemberKey.findFirst.mockResolvedValueOnce({ orgKeyGeneration: 1 })
+        prisma.organization.updateMany.mockResolvedValue({ count: 1 })
+
+        const res = await POST(postReq(body))
+
+        expect(res.status).toBe(200)
+        expect((await res.json()).data.orgKeyGeneration).toBe(3)
+    })
+
+    it("409 when a holder of the current key appears before the generation is locked", async () => {
+        teamAtGeneration(2)
+        // Stale first read (a rotation is committing), current grant inside the transaction.
+        prisma.organizationMemberKey.findFirst
+            .mockResolvedValueOnce({ orgKeyGeneration: 1 })
+            .mockResolvedValueOnce({ id: "grant-1" })
+        prisma.organization.updateMany.mockResolvedValue({ count: 1 })
+
+        const res = await POST(postReq(body))
+
+        expect(res.status).toBe(409)
+        expect(prisma.organizationMemberKey.upsert).not.toHaveBeenCalled()
+        expect(audit).not.toHaveBeenCalled()
     })
 
     it("409 single-winner: a concurrent second seeder loses (already seeded)", async () => {
         prisma.organization.updateMany.mockResolvedValue({ count: 0 }) // someone else already bumped 0 -> 1
         const res = await POST(postReq(body))
         expect(res.status).toBe(409)
-        expect(prisma.organizationMemberKey.create).not.toHaveBeenCalled()
+        expect(prisma.organizationMemberKey.upsert).not.toHaveBeenCalled()
     })
 
     it("409 + no new key when keys already exist (never mints a second org vault key)", async () => {
+        teamAtGeneration(1)
         prisma.organizationMemberKey.findFirst.mockResolvedValue({ orgKeyGeneration: 1 })
         prisma.organization.updateMany.mockResolvedValue({ count: 0 }) // org already at gen 1, nothing to repair
         const res = await POST(postReq(body))
         expect(res.status).toBe(409)
         expect(prisma.$transaction).not.toHaveBeenCalled()
-        expect(prisma.organizationMemberKey.create).not.toHaveBeenCalled()
+        expect(prisma.organizationMemberKey.upsert).not.toHaveBeenCalled()
     })
 
     it("self-heals a lagging org generation: keys at gen N but org at 0 -> repairs to N and 409s", async () => {
@@ -112,6 +181,6 @@ describe("POST /api/vault/org-keys/seed", () => {
         })
         // Crucially: no second key minted, no single-winner transaction run.
         expect(prisma.$transaction).not.toHaveBeenCalled()
-        expect(prisma.organizationMemberKey.create).not.toHaveBeenCalled()
+        expect(prisma.organizationMemberKey.upsert).not.toHaveBeenCalled()
     })
 })

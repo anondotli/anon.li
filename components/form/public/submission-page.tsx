@@ -13,7 +13,9 @@ import { Turnstile } from "@/components/ui/turnstile"
 import { readApiData } from "@/lib/api/client"
 import { encryptForForm } from "@/lib/crypto/asymmetric"
 import { cryptoService } from "@/lib/crypto/service.client"
+import { safeUploadMimeType } from "@/lib/drop/mime"
 import { collectFormFieldErrors } from "@/lib/form/answer-validation"
+import { isFile, mimeAllowed } from "@/lib/form/file-types"
 import {
     revokeFormAttachmentUpload,
     uploadFormAttachments,
@@ -21,7 +23,8 @@ import {
     type SelectedFormFile,
     type UploadedFormFile,
 } from "@/lib/form/file-upload.client"
-import { type FormField, type FormSchemaDoc as FormSchemaDocument ,
+import {
+    type FormSchemaDoc as FormSchemaDocument,
     FormSchemaDoc as FormSchemaValidator,
     MAX_FORM_SUBMISSION_FILES,
     isFieldVisible,
@@ -35,7 +38,6 @@ import { Notice } from "./notice"
 import { OneQuestionFlow } from "./one-question-flow"
 import { ThankYouScreen } from "./thank-you-screen"
 import { WelcomeScreen } from "./welcome-screen"
-
 
 const turnstileSiteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
@@ -56,10 +58,7 @@ interface PublicFormData {
     allowFileUploads: boolean
 }
 
-type Phase =
-    | { kind: "welcome" }
-    | { kind: "questions" }
-    | { kind: "thanks" }
+type Phase = { kind: "welcome" } | { kind: "questions" } | { kind: "thanks" }
 
 type View =
     | { state: "idle" }
@@ -80,9 +79,7 @@ export function FormSubmissionPage({ form }: Props) {
         form.customKey || focusedMode ? { kind: "welcome" } : { kind: "questions" },
     )
     const [view, setView] = useState<View>({ state: "idle" })
-    const [pastClose, setPastClose] = useState(() => Boolean(
-        form.closesAt && form.closesAt.getTime() <= Date.now(),
-    ))
+    const [pastClose, setPastClose] = useState(() => Boolean(form.closesAt && form.closesAt.getTime() <= Date.now()))
     const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
     const [turnstileRequested, setTurnstileRequested] = useState(false)
     const [turnstileRenderKey, setTurnstileRenderKey] = useState(0)
@@ -119,184 +116,191 @@ export function FormSubmissionPage({ form }: Props) {
 
     useEffect(() => () => uploadAbortRef.current?.abort(), [])
 
-    const handleAnswersChange = useCallback((next: Record<string, unknown>) => {
-        const changedIds = new Set([...Object.keys(answers), ...Object.keys(next)])
-        for (const id of [...changedIds]) {
-            if (Object.is(answers[id], next[id])) changedIds.delete(id)
-        }
-        setAnswers(next)
-        setFieldErrors((previous) => Object.fromEntries(
-            Object.entries(previous).filter(([id]) => !changedIds.has(id)),
-        ))
-    }, [answers])
-
-    const onSubmit = useCallback(async (verifiedTurnstileToken?: string) => {
-        if (!schema) {
-            setView({ state: "error", message: "Unlock the form before submitting." })
-            return
-        }
-        const errors = collectFormFieldErrors(schema, answers)
-        if (Object.keys(errors).length > 0) {
-            setFieldErrors(errors)
-            setTurnstileRequested(false)
-            setView((current) => (current.state === "error" ? { state: "idle" } : current))
-            if (typeof document !== "undefined") {
-                const firstId = schema.fields.find((f) => errors[f.id])?.id
-                if (firstId) {
-                    const node = document.querySelector(`[data-field-id="${firstId}"]`)
-                    node?.scrollIntoView({ behavior: "smooth", block: "center" })
-                }
+    const handleAnswersChange = useCallback(
+        (next: Record<string, unknown>) => {
+            const changedIds = new Set([...Object.keys(answers), ...Object.keys(next)])
+            for (const id of [...changedIds]) {
+                if (Object.is(answers[id], next[id])) changedIds.delete(id)
             }
-            return
-        }
-        setFieldErrors({})
+            setAnswers(next)
+            setFieldErrors((previous) =>
+                Object.fromEntries(Object.entries(previous).filter(([id]) => !changedIds.has(id))),
+            )
+        },
+        [answers],
+    )
 
-        const tokenForSubmit = verifiedTurnstileToken ?? turnstileToken
-        if (!tokenForSubmit) {
-            setTurnstileRequested(true)
-            setView((current) => current.state === "error" ? { state: "idle" } : current)
-            return
-        }
-        if (form.customKey && !customKeyProof) {
-            setView({ state: "error", message: "Unlock the form before submitting." })
-            return
-        }
-        if (submissionInFlightRef.current) return
-        submissionInFlightRef.current = true
-        setView({ state: "submitting" })
-        // Set once attachments are uploaded; revoked if the submit then fails
-        // so the abandoned upload stops counting against the form's cap.
-        let pendingUpload: { uploadToken: string } | null = null
-        try {
-            const selectedFiles = collectSelectedFiles(schema, answers)
-            // Validate everything except file ids (not known yet) before any
-            // bytes are encrypted/uploaded, so a bad answer fails fast.
-            validateAnswersAgainstSchema(schema, withPlaceholderFileIds(schema, answers))
-            const answerDraft = { ...answers }
-            let attachedDropId: string | null = null
-            let attachmentUploadToken: string | null = null
-            let attachmentManifest: { fieldId: string; fileId: string; size: number; mimeType: string }[] = []
-            let uploadedFiles: UploadedFormFile[] = []
-            let dropKey: string | null = null
-
-            if (selectedFiles.length > 0) {
-                if (!form.allowFileUploads) throw new Error("This form does not accept file uploads")
-                const controller = new AbortController()
-                uploadAbortRef.current = controller
-                let upload
-                try {
-                    upload = await uploadFormAttachments({
-                        formId: form.id,
-                        files: selectedFiles,
-                        turnstileToken: tokenForSubmit,
-                        customKeyProof,
-                        signal: controller.signal,
-                        onProgress: (progress) => setView({ state: "uploading", progress }),
-                    })
-                } finally {
-                    if (uploadAbortRef.current === controller) uploadAbortRef.current = null
-                }
-                pendingUpload = { uploadToken: upload.uploadToken }
-                attachedDropId = upload.dropId
-                attachmentUploadToken = upload.uploadToken
-                uploadedFiles = upload.files
-                dropKey = upload.keyString
-                attachmentManifest = upload.files.map((f) => ({
-                    fieldId: f.fieldId,
-                    fileId: f.fileId,
-                    size: f.encryptedSize,
-                    mimeType: f.mimeType,
-                }))
-                for (const field of schema.fields) {
-                    if (field.type !== "file") continue
-                    const ids = upload.files.filter((f) => f.fieldId === field.id).map((f) => f.fileId)
-                    if (ids.length > 0) answerDraft[field.id] = ids
-                }
+    const onSubmit = useCallback(
+        async (verifiedTurnstileToken?: string) => {
+            if (!schema) {
+                setView({ state: "error", message: "Unlock the form before submitting." })
+                return
             }
+            const errors = collectFormFieldErrors(schema, answers)
+            if (Object.keys(errors).length > 0) {
+                setFieldErrors(errors)
+                setTurnstileRequested(false)
+                setView((current) => (current.state === "error" ? { state: "idle" } : current))
+                if (typeof document !== "undefined") {
+                    const firstId = schema.fields.find((f) => errors[f.id])?.id
+                    if (firstId) {
+                        const node = document.querySelector(`[data-field-id="${firstId}"]`)
+                        node?.scrollIntoView({ behavior: "smooth", block: "center" })
+                    }
+                }
+                return
+            }
+            setFieldErrors({})
 
+            const tokenForSubmit = verifiedTurnstileToken ?? turnstileToken
+            if (!tokenForSubmit) {
+                setTurnstileRequested(true)
+                setView((current) => (current.state === "error" ? { state: "idle" } : current))
+                return
+            }
+            if (form.customKey && !customKeyProof) {
+                setView({ state: "error", message: "Unlock the form before submitting." })
+                return
+            }
+            if (submissionInFlightRef.current) return
+            submissionInFlightRef.current = true
             setView({ state: "submitting" })
-            const cleaned = validateAnswersAgainstSchema(schema, answerDraft)
-            const plaintext = JSON.stringify({
-                version: 1,
-                answers: cleaned,
-                attachments:
-                    attachedDropId && dropKey
-                        ? {
-                              dropId: attachedDropId,
-                              key: dropKey,
-                              files: uploadedFiles.map((f) => ({
-                                  fieldId: f.fieldId,
-                                  fieldLabel: f.fieldLabel,
-                                  fileId: f.fileId,
-                                  name: f.originalName,
-                                  size: f.originalSize,
-                                  mimeType: f.mimeType,
-                              })),
-                          }
-                        : null,
-            })
-            const encrypted = await encryptForForm(form.publicKey, plaintext)
+            // Set once attachments are uploaded; revoked if the submit then fails
+            // so the abandoned upload stops counting against the form's cap.
+            let pendingUpload: { uploadToken: string } | null = null
+            try {
+                const selectedFiles = collectSelectedFiles(schema, answers)
+                // Validate everything except file ids (not known yet) before any
+                // bytes are encrypted/uploaded, so a bad answer fails fast.
+                validateAnswersAgainstSchema(schema, withPlaceholderFileIds(schema, answers))
+                const answerDraft = { ...answers }
+                let attachedDropId: string | null = null
+                let attachmentUploadToken: string | null = null
+                let attachmentManifest: { fieldId: string; fileId: string; size: number; mimeType: string }[] = []
+                let uploadedFiles: UploadedFormFile[] = []
+                let dropKey: string | null = null
 
-            const res = await fetch(`/api/v1/form/${form.id}/submit`, {
-                method: "POST",
-                credentials: "omit",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    ephemeral_pub_key: encrypted.ephemeralPubKey,
-                    iv: encrypted.iv,
-                    encrypted_payload: encrypted.encryptedPayload,
-                    ...(attachedDropId ? { attached_drop_id: attachedDropId } : {}),
-                    ...(attachmentUploadToken ? { attachment_upload_token: attachmentUploadToken } : {}),
-                    ...(attachmentManifest.length > 0
-                        ? {
-                              attachment_manifest: attachmentManifest.map((entry) => ({
-                                  field_id: entry.fieldId,
-                                  file_id: entry.fileId,
-                                  size: entry.size,
-                                  mime_type: entry.mimeType,
-                              })),
-                          }
-                        : {}),
-                    ...(!attachedDropId && tokenForSubmit ? { turnstile_token: tokenForSubmit } : {}),
-                    ...(customKeyProof ? { custom_key_proof: customKeyProof } : {}),
-                }),
-            })
-            await readApiData(res, "Submission failed")
-            pendingUpload = null
-            setView({ state: "idle" })
-            setPhase({ kind: "thanks" })
-        } catch (err) {
-            if (pendingUpload) void revokeFormAttachmentUpload(form.id, pendingUpload.uploadToken)
-            resetTurnstile()
-            const aborted = err instanceof Error
-                && (err.name === "AbortError" || err.message === "Upload cancelled")
-            setView(aborted
-                ? { state: "idle" }
-                : { state: "error", message: readableSubmitError(err) })
-        } finally {
-            submissionInFlightRef.current = false
-        }
-    }, [
-        answers,
-        form.allowFileUploads,
-        form.customKey,
-        form.id,
-        form.publicKey,
-        schema,
-        customKeyProof,
-        turnstileToken,
-        resetTurnstile,
-    ])
+                if (selectedFiles.length > 0) {
+                    if (!form.allowFileUploads) throw new Error("This form does not accept file uploads")
+                    const controller = new AbortController()
+                    uploadAbortRef.current = controller
+                    let upload
+                    try {
+                        upload = await uploadFormAttachments({
+                            formId: form.id,
+                            files: selectedFiles,
+                            turnstileToken: tokenForSubmit,
+                            customKeyProof,
+                            signal: controller.signal,
+                            onProgress: (progress) => setView({ state: "uploading", progress }),
+                        })
+                    } finally {
+                        if (uploadAbortRef.current === controller) uploadAbortRef.current = null
+                    }
+                    pendingUpload = { uploadToken: upload.uploadToken }
+                    attachedDropId = upload.dropId
+                    attachmentUploadToken = upload.uploadToken
+                    uploadedFiles = upload.files
+                    dropKey = upload.keyString
+                    attachmentManifest = upload.files.map((f) => ({
+                        fieldId: f.fieldId,
+                        fileId: f.fileId,
+                        size: f.encryptedSize,
+                        mimeType: f.mimeType,
+                    }))
+                    for (const field of schema.fields) {
+                        if (field.type !== "file") continue
+                        const ids = upload.files.filter((f) => f.fieldId === field.id).map((f) => f.fileId)
+                        if (ids.length > 0) answerDraft[field.id] = ids
+                    }
+                }
+
+                setView({ state: "submitting" })
+                const cleaned = validateAnswersAgainstSchema(schema, answerDraft)
+                const plaintext = JSON.stringify({
+                    version: 1,
+                    answers: cleaned,
+                    attachments:
+                        attachedDropId && dropKey
+                            ? {
+                                  dropId: attachedDropId,
+                                  key: dropKey,
+                                  files: uploadedFiles.map((f) => ({
+                                      fieldId: f.fieldId,
+                                      fieldLabel: f.fieldLabel,
+                                      fileId: f.fileId,
+                                      name: f.originalName,
+                                      size: f.originalSize,
+                                      mimeType: f.mimeType,
+                                  })),
+                              }
+                            : null,
+                })
+                const encrypted = await encryptForForm(form.publicKey, plaintext)
+
+                const res = await fetch(`/api/v1/form/${form.id}/submit`, {
+                    method: "POST",
+                    credentials: "omit",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        ephemeral_pub_key: encrypted.ephemeralPubKey,
+                        iv: encrypted.iv,
+                        encrypted_payload: encrypted.encryptedPayload,
+                        ...(attachedDropId ? { attached_drop_id: attachedDropId } : {}),
+                        ...(attachmentUploadToken ? { attachment_upload_token: attachmentUploadToken } : {}),
+                        ...(attachmentManifest.length > 0
+                            ? {
+                                  attachment_manifest: attachmentManifest.map((entry) => ({
+                                      field_id: entry.fieldId,
+                                      file_id: entry.fileId,
+                                      size: entry.size,
+                                      mime_type: entry.mimeType,
+                                  })),
+                              }
+                            : {}),
+                        ...(!attachedDropId && tokenForSubmit ? { turnstile_token: tokenForSubmit } : {}),
+                        ...(customKeyProof ? { custom_key_proof: customKeyProof } : {}),
+                    }),
+                })
+                await readApiData(res, "Submission failed")
+                pendingUpload = null
+                setView({ state: "idle" })
+                setPhase({ kind: "thanks" })
+            } catch (err) {
+                if (pendingUpload) void revokeFormAttachmentUpload(form.id, pendingUpload.uploadToken)
+                resetTurnstile()
+                const aborted =
+                    err instanceof Error && (err.name === "AbortError" || err.message === "Upload cancelled")
+                setView(aborted ? { state: "idle" } : { state: "error", message: readableSubmitError(err) })
+            } finally {
+                submissionInFlightRef.current = false
+            }
+        },
+        [
+            answers,
+            form.allowFileUploads,
+            form.customKey,
+            form.id,
+            form.publicKey,
+            schema,
+            customKeyProof,
+            turnstileToken,
+            resetTurnstile,
+        ],
+    )
 
     const cancelUpload = useCallback(() => {
         uploadAbortRef.current?.abort()
     }, [])
 
-    const handleTurnstileVerify = useCallback((token: string) => {
-        setTurnstileToken(token)
-        setTurnstileRequested(false)
-        void onSubmit(token)
-    }, [onSubmit])
+    const handleTurnstileVerify = useCallback(
+        (token: string) => {
+            setTurnstileToken(token)
+            setTurnstileRequested(false)
+            void onSubmit(token)
+        },
+        [onSubmit],
+    )
 
     const submitAnother = useCallback(() => {
         setAnswers({})
@@ -351,9 +355,11 @@ export function FormSubmissionPage({ form }: Props) {
                             )
                             setCustomKeyProof(proof)
                             setSchema(unlockedSchema)
-                            setPhase(unlockedSchema.displayMode === "one_question"
-                                ? { kind: "welcome" }
-                                : { kind: "questions" })
+                            setPhase(
+                                unlockedSchema.displayMode === "one_question"
+                                    ? { kind: "welcome" }
+                                    : { kind: "questions" },
+                            )
                         }}
                     />
                 </WelcomeScreen>
@@ -392,7 +398,7 @@ export function FormSubmissionPage({ form }: Props) {
                             turnstileRequested={turnstileRequested}
                             turnstileRenderKey={turnstileRenderKey}
                             onVerify={handleTurnstileVerify}
-                            onTurnstileError={resetTurnstile}
+                            onTurnstileError={() => setTurnstileToken(null)}
                             onTurnstileExpire={() => setTurnstileToken(null)}
                             showBranding={!form.hideBranding}
                             onCancelUpload={cancelUpload}
@@ -417,7 +423,7 @@ export function FormSubmissionPage({ form }: Props) {
                             turnstileToken={turnstileToken}
                             turnstileRenderKey={turnstileRenderKey}
                             onVerify={handleTurnstileVerify}
-                            onTurnstileError={resetTurnstile}
+                            onTurnstileError={() => setTurnstileToken(null)}
                             onTurnstileExpire={() => setTurnstileToken(null)}
                             onSubmit={onSubmit}
                             showBranding={!form.hideBranding}
@@ -437,10 +443,7 @@ function readableSubmitError(err: unknown): string {
 }
 
 /** Stand-in file ids so answers can be validated before files are uploaded. */
-function withPlaceholderFileIds(
-    schema: FormSchemaDocument,
-    answers: Record<string, unknown>,
-): Record<string, unknown> {
+function withPlaceholderFileIds(schema: FormSchemaDocument, answers: Record<string, unknown>): Record<string, unknown> {
     const draft = { ...answers }
     for (const field of schema.fields) {
         if (field.type !== "file") continue
@@ -462,7 +465,7 @@ function collectSelectedFiles(schema: FormSchemaDocument, answers: Record<string
             throw new Error(`"${field.label}" allows at most ${field.maxFiles} files`)
         }
         for (const file of files) {
-            if (!mimeAllowed(file.type || "application/octet-stream", field.acceptedMimeTypes)) {
+            if (!mimeAllowed(safeUploadMimeType(file), field.acceptedMimeTypes)) {
                 throw new Error(`"${file.name}" is not an allowed file type for "${field.label}"`)
             }
             if (field.maxFileSize && file.size > field.maxFileSize) {
@@ -477,21 +480,6 @@ function collectSelectedFiles(schema: FormSchemaDocument, answers: Record<string
         )
     }
     return out
-}
-
-function isFile(v: unknown): v is File {
-    return typeof File !== "undefined" && v instanceof File
-}
-
-function mimeAllowed(mimeType: string, accepted?: Extract<FormField, { type: "file" }>["acceptedMimeTypes"]): boolean {
-    if (!accepted || accepted.length === 0) return true
-    const m = mimeType.toLowerCase()
-    return accepted.some((p) => {
-        const pat = p.trim().toLowerCase()
-        if (!pat) return false
-        if (pat.endsWith("/*")) return m.startsWith(pat.slice(0, -1))
-        return m === pat
-    })
 }
 
 interface FocusedFooterProps {
@@ -520,7 +508,10 @@ function FocusedFooter({
     return (
         <div className="space-y-4">
             {view.state === "error" ? (
-                <div role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+                <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+                >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{view.message}</span>
                 </div>
@@ -529,7 +520,7 @@ function FocusedFooter({
                 <AttachmentProgress progress={view.progress} onCancel={onCancelUpload} />
             ) : null}
             {view.state === "submitting" ? (
-                <div className="inline-flex items-center gap-2 mr-4 text-sm text-muted-foreground">
+                <div className="mr-4 inline-flex items-center gap-2 text-sm text-muted-foreground">
                     <Loader2 className="h-4 w-4 animate-spin" />
                     Encrypting…
                 </div>
@@ -546,7 +537,15 @@ function FocusedFooter({
             <p className="text-xs text-muted-foreground">
                 <Shield className="mr-1.5 inline-block h-3 w-3 align-[-0.125em]" />
                 Encrypted in your browser before it leaves your device.
-                {showBranding ? <> Powered by <Link href="/form" target="_blank" rel="noopener noreferrer">anon.li Form.</Link></> : null}
+                {showBranding ? (
+                    <>
+                        {" "}
+                        Powered by{" "}
+                        <Link href="/form" target="_blank" rel="noopener noreferrer">
+                            anon.li Form.
+                        </Link>
+                    </>
+                ) : null}
             </p>
         </div>
     )
@@ -585,7 +584,10 @@ function ClassicFooter({
     return (
         <div className="space-y-4">
             {view.state === "error" ? (
-                <div role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+                <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+                >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{view.message}</span>
                 </div>
@@ -628,19 +630,21 @@ function ClassicFooter({
             <p className="w-full text-center text-xs text-muted-foreground">
                 <Shield className="mr-1.5 inline-block h-3 w-3 align-[-0.125em]" />
                 Encrypted in your browser before it leaves your device.
-                {showBranding ? <> Powered by <Link href="/form" target="_blank" rel="noopener noreferrer">anon.li Form.</Link></> : null}
+                {showBranding ? (
+                    <>
+                        {" "}
+                        Powered by{" "}
+                        <Link href="/form" target="_blank" rel="noopener noreferrer">
+                            anon.li Form.
+                        </Link>
+                    </>
+                ) : null}
             </p>
         </div>
     )
 }
 
-function AttachmentProgress({
-    progress,
-    onCancel,
-}: {
-    progress: FormAttachmentProgress
-    onCancel: () => void
-}) {
+function AttachmentProgress({ progress, onCancel }: { progress: FormAttachmentProgress; onCancel: () => void }) {
     const pct =
         progress.totalChunks > 0
             ? Math.round((progress.uploadedChunks / progress.totalChunks) * 100)
@@ -709,8 +713,7 @@ function PasswordGate({
     if (!ready) {
         return (
             <Notice tone="lock" title="This form is password-protected" className="mt-8">
-                The password material is missing or corrupted. Please ask the form owner to re-set
-                the password.
+                The password material is missing or corrupted. Please ask the form owner to re-set the password.
             </Notice>
         )
     }
@@ -718,10 +721,10 @@ function PasswordGate({
     return (
         <form
             onSubmit={onSubmit}
-            className="mt-10 max-w-md space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500"
+            className="mt-10 max-w-md space-y-4 duration-500 animate-in fade-in slide-in-from-bottom-2"
             aria-busy={submitting}
         >
-            <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-muted-foreground">
+            <div className="flex items-center gap-2 text-[11px] tracking-wider text-muted-foreground uppercase">
                 <Lock className="h-3.5 w-3.5" />
                 Password-protected form
             </div>
@@ -758,7 +761,7 @@ function PasswordGate({
                         disabled={submitting}
                         aria-label={reveal ? "Hide password" : "Show password"}
                         aria-pressed={reveal}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                        className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {reveal ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -790,8 +793,7 @@ function PasswordGate({
                 )}
             </Button>
             <p className="pt-1 text-[11px] text-muted-foreground">
-                Lost the password? It can&apos;t be recovered — ask the form owner to share it again
-                or set a new one.
+                Lost the password? It can&apos;t be recovered — ask the form owner to share it again or set a new one.
             </p>
         </form>
     )

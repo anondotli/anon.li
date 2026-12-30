@@ -14,6 +14,7 @@ import {
     type Tier,
     type BillingFrequency,
 } from "@/lib/billing/stripe-prices"
+import { getUserSubscriptionPlan } from "@/lib/billing/subscription"
 import { getPersonalStripeSubscription } from "@/lib/data/subscription"
 import { getUserBillingState } from "@/lib/data/user"
 import { ValidationError } from "@/lib/errors"
@@ -73,10 +74,17 @@ export async function createSubscriptionChangeSession(params: {
             throw new ValidationError("Invalid plan selection")
         }
 
-        const billing = await getUserBillingState(userId)
-        if (!billing?.stripeCustomerId) {
-            // Crypto subscribers have no Stripe customer — they manage changes elsewhere.
-            throw new ValidationError("No card subscription to change. Manage your plan from the billing page.")
+        // Stripe can only change a card subscription. A former card customer who
+        // now pays with crypto still has a Stripe customer, but its portal has
+        // nothing left to change.
+        const [billing, plan] = await Promise.all([
+            getUserBillingState(userId),
+            getUserSubscriptionPlan({ id: userId }),
+        ])
+        if (!billing?.stripeCustomerId || plan.provider === "crypto") {
+            throw new ValidationError(
+                "This plan can't be changed online. Email hi@anon.li and we'll switch it for you.",
+            )
         }
 
         const targetPriceId = getStripePriceId(params.product, params.tier, params.frequency)
@@ -87,8 +95,8 @@ export async function createSubscriptionChangeSession(params: {
         const returnUrl = `${publicEnv.NEXT_PUBLIC_APP_URL}/dashboard/billing`
 
         try {
-            // Target ONLY the user's personal subscription. The owner's org Business
-            // subscription shares the same Stripe customer, so a blind "first active
+            // Target ONLY the user's personal subscription. A team's Business
+            // subscription also carries its buyer's user id, so a blind "first active
             // sub" lookup could rewrite the org sub to quantity:1 and collapse its
             // seats. Resolve the personal sub from our canonical table (organizationId
             // null) and act on exactly that Stripe subscription.

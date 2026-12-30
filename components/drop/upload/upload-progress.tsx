@@ -79,7 +79,7 @@ export function UploadProgress({ progress, pct, passwordProtected, onCancel, onR
             </div>
             {/* The password becomes a key before the first chunk is encrypted. */}
             <SlowKeyNotice
-                active={passwordProtected && progress.phase === "encrypting" && progress.encryptedChunks === 0}
+                active={passwordProtected && progress.phase === "encrypting" && progress.uploadedChunks === 0}
             />
             <div className="space-y-2">
                 <Progress value={pct} className="h-1.5" />

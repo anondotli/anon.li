@@ -197,11 +197,10 @@ export function SetupPasswordPageContent({
                         size="lg"
                         className="h-12 w-full rounded-xl text-sm font-medium"
                         onClick={() =>
+                            // The dashboard sends an account without a vault back here.
                             signOutWithVaultCleanup(
                                 "setup-password-reauth",
-                                `/login?callbackUrl=${encodeURIComponent(
-                                    `/setup?callbackUrl=${encodeURIComponent(callbackUrl)}`,
-                                )}`,
+                                `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`,
                             )
                         }
                     >
@@ -290,7 +289,10 @@ export function SetupPasswordPageContent({
                     />
 
                     {error && (
-                        <div className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive duration-200 animate-in fade-in slide-in-from-top-1">
+                        <div
+                            role="alert"
+                            className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive duration-200 animate-in fade-in slide-in-from-top-1"
+                        >
                             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                             <span>{error}</span>
                         </div>

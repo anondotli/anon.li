@@ -1,6 +1,6 @@
 import "server-only"
 
-import { getDisplayPlanLimits, getDropLimits, getEffectiveTier } from "@/lib/billing/limits"
+import { getDropLimits, getEffectiveTier, getPlanLimits } from "@/lib/billing/limits"
 import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
 import { prisma } from "@/lib/prisma"
 
@@ -61,6 +61,10 @@ export async function buildUserDataExport(userId: string) {
                     select: {
                         email: true,
                     },
+                },
+                aliasRecipients: {
+                    orderBy: { ordinal: "asc" },
+                    select: { recipient: { select: { email: true } } },
                 },
                 createdAt: true,
                 updatedAt: true,
@@ -148,7 +152,7 @@ export async function buildUserDataExport(userId: string) {
     ])
 
     // Get plan info
-    const aliasLimits = getDisplayPlanLimits(user)
+    const aliasLimits = getPlanLimits(user)
     const dropLimits = getDropLimits(user)
     const tier = getEffectiveTier(user)
     const primarySub = user.subscriptions[0] ?? null
@@ -188,16 +192,23 @@ export async function buildUserDataExport(userId: string) {
             dropCount: drops.length,
             formCount: forms.length,
         },
-        aliases: aliases.map((alias) => ({
-            email: alias.email,
-            localPart: alias.localPart,
-            domain: alias.domain,
-            active: alias.active,
-            format: alias.format,
-            recipient: alias.recipient?.email || null,
-            createdAt: alias.createdAt.toISOString(),
-            updatedAt: alias.updatedAt.toISOString(),
-        })),
+        aliases: aliases.map((alias) => {
+            const primary = alias.recipient?.email || null
+            const recipients = alias.aliasRecipients.map(({ recipient }) => recipient.email)
+            return {
+                email: alias.email,
+                localPart: alias.localPart,
+                domain: alias.domain,
+                active: alias.active,
+                format: alias.format,
+                recipient: primary,
+                // Every address it forwards to, primary first. Old aliases have
+                // only the single recipient.
+                recipients: recipients.length > 0 ? recipients : primary ? [primary] : [],
+                createdAt: alias.createdAt.toISOString(),
+                updatedAt: alias.updatedAt.toISOString(),
+            }
+        }),
         domains: domains.map((domain) => ({
             ...domain,
             createdAt: domain.createdAt.toISOString(),

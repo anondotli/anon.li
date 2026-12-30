@@ -2,10 +2,11 @@
 
 import { DataTable, type Column } from "@/components/admin/data-table"
 import { UserLink } from "@/components/admin/entity-link"
+import { RelativeTime } from "@/components/admin/relative-time"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { formatDateTime, formatRelativeTime } from "@/lib/format"
+import { formatDateTime } from "@/lib/format"
 
 interface ReferralRow {
     id: string
@@ -63,7 +64,7 @@ export function ReferralsTable({ referrals, total, page, totalPages, search, sta
             header: "Claimed",
             accessor: (row) =>
                 row.referralClaimedAt ? (
-                    formatRelativeTime(row.referralClaimedAt)
+                    <RelativeTime date={row.referralClaimedAt} />
                 ) : (
                     <span className="text-muted-foreground">—</span>
                 ),

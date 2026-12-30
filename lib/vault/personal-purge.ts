@@ -17,7 +17,9 @@ import { prisma } from "@/lib/prisma"
  * sealed to the member's identity public key. That key lives (wrapped) on the
  * `userSecurity` row being deleted, so those grants can never be opened again;
  * dropping them makes the member show up as "pending" so an admin re-grants to
- * their next identity key instead of the stale grant counting as current.
+ * their next identity key instead of the stale grant counting as current. When
+ * nobody else holds the team key, it is lost and the next owner or admin to open
+ * the team page seeds a new one (seedOrgKey in lib/services/vault/org-keys.ts).
  *
  * Returned as un-awaited Prisma operations so callers can splice them into a
  * single `$transaction` alongside their own deletes. This is the single source

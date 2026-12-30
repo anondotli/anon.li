@@ -19,7 +19,7 @@ function AdminNavGroup({ group }: { group: NavGroup }) {
         <div className="mb-4">
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-semibold tracking-wider text-muted-foreground/70 uppercase transition-colors hover:text-muted-foreground"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase transition-colors hover:text-foreground"
             >
                 {isOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                 {group.title}

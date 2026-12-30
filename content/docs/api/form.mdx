@@ -38,7 +38,7 @@ https://anon.li/api/v1
 1. **Create keypair** — Generate a P-256 keypair locally. Wrap the private key with your vault key.
 2. **Publish** — Send the public key and a vault-wrapped private key when creating the form.
 3. **Submit** — Submitters derive a shared secret with the form's public key and encrypt their answers client-side.
-4. **Decrypt** — Unlock your vault, unwrap the private key, and decrypt submissions in your dashboard or CLI.
+4. **Decrypt** — Unlock your vault, unwrap the private key, and decrypt submissions in your dashboard.
 
 Form metadata (title, description, field schema) is stored in plaintext. An unprotected form serves that schema to anyone with its link; a password-protected form withholds the schema until the visitor supplies a valid password-derived witness. Only submission payloads are end-to-end encrypted.
 
@@ -118,7 +118,7 @@ Request and response fields are snake_case and every response uses the [standard
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form</code>
 </div>
 
 **Query parameters**
@@ -127,7 +127,7 @@ Request and response fields are snake_case and every response uses the [standard
 | :--- | :--- | :--- | :--- |
 | `limit` | integer | No | Page size, 1–100 (default: 50) |
 | `offset` | integer | No | Number of forms to skip (default: 0) |
-| `include_deleted` | `true` \| `false` | No | Include soft-deleted forms |
+| `include_deleted` | `true` \| `false` | No | Also list forms whose deletion hasn't finished yet. A deleted form is normally removed at once |
 
 Returns a page of forms (`id`, `title`, `description`, `active`, `disabled_by_user`, `taken_down`, `allow_file_uploads`, `submissions_count`, `max_submissions`, `closes_at`, `hide_branding`, `notify_on_submission`, `created_at`, `updated_at`), with plan caps in `meta.plan` (`forms_limit`, `submissions_per_month`, `submissions_used_current_month`, `retention_days`).
 
@@ -136,8 +136,8 @@ Returns a page of forms (`id`, `title`, `description`, `active`, `disabled_by_us
 ### Create Form
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form</code>
 </div>
 
 Creating a form requires a vault-unlocked caller. Clients using API-key authentication must first call `POST /api/v1/vault/unlock` to obtain vault material, then wrap the form's private key locally before sending it here.
@@ -153,7 +153,7 @@ Creating a form requires a vault-unlocked caller. Clients using API-key authenti
 | `wrapped_private_key` | string | Yes | Vault-wrapped P-256 private key (PKCS#8 inside AES-GCM) |
 | `vault_generation` | integer | Yes | Generation of the key the private key is wrapped to |
 | `vault_id` | string | Personal forms | Caller's current vault identity |
-| `org_key_generation` | integer | Team forms | Team key generation the private key is wrapped to |
+| `org_key_generation` | integer | Team forms | Team key generation the private key is wrapped to. If it is no longer current, the request returns `409 ORG_KEY_GENERATION_MISMATCH` |
 | `allow_file_uploads` | boolean | No | Enable file-attachment fields (default `false`) |
 | `max_file_size_override` | integer \| null | No | Per-upload byte cap override |
 | `max_submissions` | integer \| null | No | Stop accepting submissions after this many |
@@ -185,7 +185,7 @@ Returns `402 UPGRADE_REQUIRED` if the caller is over their active-form cap for t
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form/:id</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form/:id</code>
 </div>
 
 Returns public metadata needed to render the form and encrypt a submission. No authentication required; requests are rate-limited per IP. A disabled, closed, or over-quota form is returned with `active: false`; an unknown form returns `404`, and a taken-down form returns `410 TAKEN_DOWN`.
@@ -243,7 +243,7 @@ For a password-protected form, `schema` is `null`. Decrypt the password witness 
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-3 py-1 rounded-md font-mono text-sm font-bold">PATCH</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form/:id</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form/:id</code>
 </div>
 
 Partial update (also `?action=update`). Pass any subset of `title`, `description`, `schema`, `active`, `disabled_by_user`, `allow_file_uploads`, `max_file_size_override`, `max_submissions`, `closes_at`, `hide_branding`, `notify_on_submission`, `custom_key`, `salt`, `custom_key_data`, `custom_key_iv` and `custom_key_verifier`; an empty body changes nothing. Returns `{ "id", "updated_at" }`.
@@ -256,18 +256,18 @@ To disable or re-enable the form, call `PATCH /api/v1/form/:id?action=toggle` wi
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-3 py-1 rounded-md font-mono text-sm font-bold">DELETE</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form/:id</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form/:id</code>
 </div>
 
-Deletes the form, its submissions, its vault-wrapped private key, and any paired drops. Returns `{ "id", "deleted": true }`.
+Closes the form at once, then deletes it with its submissions, its vault-wrapped private key, and any paired drops. Returns `{ "id", "deleted": true }`.
 
 ---
 
 ### Submit (Public)
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form/:id/submit</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form/:id/submit</code>
 </div>
 
 Posts an encrypted submission. No authentication is required by default. Attachment storage is always billed to the form owner and constrained by the owner's Form attachment entitlement.
@@ -301,8 +301,8 @@ Submission payloads are returned as ciphertext. Decryption requires ECDH between
 ## Upload Tokens
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form/:id/upload-token</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/form/:id/upload-token</code>
 </div>
 
 When a form allows file uploads, this endpoint validates the planned files and mints a form-scoped Drop upload token. Send `iv`, `files` (up to the form's attachment cap, each `{ field_id, size, mime_type }`), `turnstile_token`, and `custom_key_proof` for a password-protected form. It answers `201` with `{ "drop_id", "upload_token", "expires_at" }`; upload the files with the [Drop file endpoints](/docs/api/drop#add-file-to-drop), sending the token as `X-Upload-Token`. Storage is metered against the form owner using the owner's Form attachment limit, and concurrent staging is capped per form.
@@ -343,7 +343,7 @@ const plaintext = await crypto.subtle.decrypt(
 | Form operations | 100 requests/hour |
 | Public submission or attachment preparation | 20 requests/hour/IP (strict, including authenticated respondents) |
 | Authenticated public route ceiling | 200 requests/hour/account, in addition to the IP limit |
-| Attachment staging for one Form | 60 preparations/hour/Form and at most 10 live staging Drops |
+| Attachment staging for one Form | 60 preparations/hour/Form, counted after the Turnstile check, and at most 50 uploads in progress |
 
 Monthly Form API quotas for API-key requests are 500 on Free, 25,000 on Plus, and 100,000 on Pro.
 
@@ -357,6 +357,8 @@ Monthly Form API quotas for API-key requests are 500 on Free, 25,000 on Plus, an
 | Password protection | — | Yes | Yes |
 | Remove branding | — | — | Yes |
 | File attachments cap | 100 MB | 5 GB | 50 GB |
+
+Submissions older than the retention period are deleted automatically, with their attached files. If your plan ends or changes to one with a shorter period, we email you first and start deleting older submissions 14 days after that email.
 
 ## Error Responses
 

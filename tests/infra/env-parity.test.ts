@@ -12,7 +12,7 @@ import { describe, it, expect } from "vitest"
  */
 
 // Variables managed by Next.js/Node.js runtime — not ours to validate
-const FRAMEWORK_VARS = new Set(["NODE_ENV", "NEXT_RUNTIME", "NEXT_PHASE", "VERCEL", "VERCEL_ENV", "VERCEL_URL", "CI"])
+const FRAMEWORK_VARS = new Set(["NODE_ENV", "NEXT_RUNTIME", "NEXT_PHASE", "CI"])
 
 // Build-time switches read only by next.config.ts
 const BUILD_VARS = new Set(["VPS_BUILD"])

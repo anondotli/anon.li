@@ -16,13 +16,20 @@ import {
     getVerifiedRecipients as dbGetVerifiedRecipients,
     getRecipientById,
     getRecipientByIdWithAliasCount,
-    getRecipientByScopeAndEmail,
     getRecipientByVerificationToken,
     getDefaultRecipient,
 } from "@/lib/data/recipient"
 import { getUserById } from "@/lib/data/user"
 import { sendRecipientVerificationEmail } from "@/lib/email/send"
-import { NotFoundError, ValidationError, ConflictError, UpgradeRequiredError, suggestedTierFor } from "@/lib/errors"
+import {
+    NotFoundError,
+    ValidationError,
+    ConflictError,
+    ServiceUnavailableError,
+    UpgradeRequiredError,
+    suggestedTierFor,
+} from "@/lib/errors"
+import { runSerializable } from "@/lib/infra/serializable"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 
@@ -120,52 +127,49 @@ export class RecipientService {
         const verificationExpiry = new Date(Date.now() + DAY_MS) // 24 hours
 
         // Use a serializable transaction to prevent TOCTOU race on the recipient limit
-        const recipient = await prisma.$transaction(
-            async (tx) => {
-                const existing = await tx.recipient.findFirst({
-                    where: { ...ownerWhere(scope), email: normalizedEmail },
+        const recipient = await runSerializable(async (tx) => {
+            const existing = await tx.recipient.findFirst({
+                where: { ...ownerWhere(scope), email: normalizedEmail },
+            })
+            if (existing) {
+                throw new ConflictError("This email is already in your recipients list")
+            }
+
+            const currentCount = await tx.recipient.count({ where: ownerWhere(scope) })
+            const limit = getRecipientLimit(limitContext)
+            if (currentCount >= limit) {
+                // A plan limit, not bad input: 402 UPGRADE_REQUIRED (REST) /
+                // UPGRADE_REQUIRED (MCP), like the alias and domain limits.
+                const currentTier = getEffectiveTier(limitContext)
+                throw new UpgradeRequiredError(`Recipient limit reached (${limit}). Upgrade to add more.`, {
+                    scope: "alias_recipients",
+                    currentTier,
+                    suggestedTier: suggestedTierFor(currentTier),
+                    currentValue: currentCount,
+                    limitValue: limit,
                 })
-                if (existing) {
+            }
+
+            try {
+                return await tx.recipient.create({
+                    data: {
+                        userId: scope.userId,
+                        organizationId: scope.organizationId,
+                        email: normalizedEmail,
+                        verified: false,
+                        isDefault: false,
+                        verificationToken,
+                        verificationExpiry,
+                    },
+                })
+            } catch (error) {
+                // Backstop for a concurrent insert that slipped past the check above.
+                if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
                     throw new ConflictError("This email is already in your recipients list")
                 }
-
-                const currentCount = await tx.recipient.count({ where: ownerWhere(scope) })
-                const limit = getRecipientLimit(limitContext)
-                if (currentCount >= limit) {
-                    // A plan limit, not bad input: 402 UPGRADE_REQUIRED (REST) /
-                    // UPGRADE_REQUIRED (MCP), like the alias and domain limits.
-                    const currentTier = getEffectiveTier(limitContext)
-                    throw new UpgradeRequiredError(`Recipient limit reached (${limit}). Upgrade to add more.`, {
-                        scope: "alias_recipients",
-                        currentTier,
-                        suggestedTier: suggestedTierFor(currentTier),
-                        currentValue: currentCount,
-                        limitValue: limit,
-                    })
-                }
-
-                try {
-                    return await tx.recipient.create({
-                        data: {
-                            userId: scope.userId,
-                            organizationId: scope.organizationId,
-                            email: normalizedEmail,
-                            verified: false,
-                            isDefault: false,
-                            verificationToken,
-                            verificationExpiry,
-                        },
-                    })
-                } catch (error) {
-                    // Backstop for a concurrent insert that slipped past the check above.
-                    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-                        throw new ConflictError("This email is already in your recipients list")
-                    }
-                    throw error
-                }
-            },
-            { isolationLevel: "Serializable" },
-        )
+                throw error
+            }
+        })
 
         // Send verification email. The helper reports failure via
         // `{ success: false }` rather than throwing, so check both paths.
@@ -180,7 +184,7 @@ export class RecipientService {
             // Roll back so the user can retry instead of being stuck with an
             // unverifiable pending recipient.
             await deleteRecipientById(recipient.id, scope)
-            throw new ValidationError("Failed to send verification email. Please try again.")
+            throw new ServiceUnavailableError("Failed to send verification email. Please try again.")
         }
 
         return recipient
@@ -211,7 +215,7 @@ export class RecipientService {
         // Send verification email; surface delivery failure to the caller.
         const result = await sendRecipientVerificationEmail(recipient.email, verificationToken)
         if (!result.success) {
-            throw new ValidationError("Failed to send verification email. Please try again.")
+            throw new ServiceUnavailableError("Failed to send verification email. Please try again.")
         }
 
         return { success: true }
@@ -265,7 +269,21 @@ export class RecipientService {
             )
         }
 
-        return await deleteRecipientById(recipientId, scope)
+        // Re-checked in the delete itself: its forwarding rows cascade, so an
+        // alias routed here since the read above would lose this recipient.
+        const { count } = await prisma.recipient.deleteMany({
+            where: {
+                id: recipientId,
+                ...ownerWhere(scope),
+                isDefault: false,
+                aliasRecipients: { none: {} },
+                // Aliases without forwarding rows still use their own recipientId.
+                aliases: { none: { aliasRecipients: { none: {} } } },
+            },
+        })
+        if (count === 0) {
+            throw new ValidationError("This recipient is now in use. Remove or reassign its aliases first.")
+        }
     }
 
     /**
@@ -389,27 +407,34 @@ export class RecipientService {
     }
 
     /**
-     * Ensure user has a default recipient (called after user creation).
-     * Only creates a default if no default exists - does NOT override user's choice.
+     * Ensure user has a default recipient: their own account address, which
+     * needs no verification email. Called wherever one is first needed.
+     * Only sets a default if none exists - does NOT override user's choice.
      */
     static async ensureDefaultRecipient(userId: string, userEmail: string) {
         const scope = personalScope(userId)
+        const email = userEmail.toLowerCase()
         const existingDefault = await getDefaultRecipient(scope)
-        if (existingDefault) {
-            // User already has a default recipient, don't override their choice
+        // An unverified default that is the account address gets verified below.
+        if (existingDefault && (existingDefault.verified || existingDefault.email !== email)) {
             return existingDefault
         }
 
-        // No default exists - check if user's email is already a recipient
-        const existing = await getRecipientByScopeAndEmail(scope, userEmail.toLowerCase())
-        if (existing) {
-            // Make the existing account email recipient the default
-            await setDefaultRecipient(scope, existing.id)
-            return existing
-        }
+        // Serializable, because no unique index covers personal recipients: two
+        // first requests at once would each create a default.
+        return await runSerializable(async (tx) => {
+            const currentDefault = await tx.recipient.findFirst({ where: { ...ownerWhere(scope), isDefault: true } })
+            if (currentDefault && currentDefault.email !== email) return currentDefault
 
-        // No recipients at all - create the default with user's email
-        return await createDefaultRecipientForUser(userId, userEmail.toLowerCase())
+            const existing = await tx.recipient.findFirst({ where: { ...ownerWhere(scope), email } })
+            if (existing) {
+                return await tx.recipient.update({
+                    where: { id: existing.id },
+                    data: { ...NOW_VERIFIED, isDefault: true },
+                })
+            }
+            return await tx.recipient.create({ data: { userId, email, verified: true, isDefault: true } })
+        })
     }
 }
 
@@ -450,15 +475,13 @@ function deleteRecipientById(id: string, scope: OwnerScope) {
     return prisma.recipient.deleteMany({ where: { id, ...ownerWhere(scope) } })
 }
 
-/** Mark a recipient verified by id (from a verified token lookup) and spend the token. */
-function verifyRecipient(id: string) {
-    return prisma.recipient.update({
-        where: { id },
-        data: { verified: true, verificationToken: null, verificationExpiry: null },
-    })
-}
+/**
+ * The token stays, so opening the emailed link again answers "already verified"
+ * instead of "invalid". It can't do anything else on a verified recipient.
+ */
+const NOW_VERIFIED = { verified: true, verificationExpiry: null }
 
-/** The account's own email as its first, pre-verified, default recipient (personal scope). */
-function createDefaultRecipientForUser(userId: string, email: string): Promise<Recipient> {
-    return prisma.recipient.create({ data: { userId, email: email.toLowerCase(), verified: true, isDefault: true } })
+/** Mark a recipient verified by id (from a verified token lookup). */
+function verifyRecipient(id: string) {
+    return prisma.recipient.update({ where: { id }, data: NOW_VERIFIED })
 }

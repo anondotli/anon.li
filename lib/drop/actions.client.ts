@@ -4,17 +4,13 @@ import {
     createDropAction,
     addFileToDropAction,
     finishDropAction,
-    getDropAction,
     recordDownloadAction,
     type CreateDropActionResult,
     type AddFileActionResult,
     type FinishDropActionResult,
-    type GetDropActionResult,
     type RecordDownloadActionResult,
 } from "@/actions/drop"
 import type { UpgradeRequiredDetails } from "@/lib/errors"
-
-import type { DropMetadata } from "./api.client"
 
 // Re-export uploadChunk from drop.client.ts - this still needs direct S3 upload
 export { uploadChunk } from "./api.client"
@@ -52,6 +48,7 @@ export async function createDrop(
         vaultId: string
         vaultGeneration: number
         orgKeyGeneration?: number
+        orgKeyOrganizationId?: string
     },
     signal?: AbortSignal,
 ): Promise<{ dropId: string; expiresAt: string | null }> {
@@ -66,7 +63,8 @@ export async function createDrop(
         if (result.code === "UPGRADE_REQUIRED" && result.upgrade) {
             throw new UpgradeRequiredClientError(result.error, result.upgrade)
         }
-        throw new Error(result.error)
+        // withOrgKeyGenerationRetry recognizes a rotated team key by its code.
+        throw Object.assign(new Error(result.error), { code: result.code })
     }
 
     return {
@@ -137,25 +135,8 @@ export async function finishDrop(
 }
 
 // ============================================================================
-// Download Flow (server action wrappers)
+// Download Flow (server action wrapper)
 // ============================================================================
-
-/**
- * Get drop metadata for the download page using server action
- */
-export async function getDrop(dropId: string, signal?: AbortSignal): Promise<DropMetadata> {
-    if (signal?.aborted) {
-        throw new Error("Request cancelled")
-    }
-
-    const result: GetDropActionResult = await getDropAction(dropId)
-
-    if (result.error) {
-        throw new Error(result.error)
-    }
-
-    return result.drop! as DropMetadata
-}
 
 /**
  * Record a download and get signed URLs using server action

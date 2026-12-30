@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 
 import { isNowPaymentsPaymentStatus } from "@/lib/billing/crypto-payment-status"
 import { NOWPaymentsClient } from "@/lib/billing/nowpayments"
-import { webhookEventLedger } from "@/lib/infra/webhook-events"
+import { IN_PROGRESS_RETRY_AFTER_SECONDS, webhookEventLedger } from "@/lib/infra/webhook-events"
 import { createLogger } from "@/lib/logger"
 import { handleNowPaymentsIpn } from "@/lib/services/billing/crypto-ipn"
 
@@ -40,9 +40,16 @@ export async function POST(req: Request) {
 
     // Atomically claim the IPN — prevents duplicate processing across workers
     const key = ipnKey(paymentId, paymentStatus)
-    if (!(await ipnEvents.claim(key))) {
-        logger.info("Skipping already claimed/processed IPN", { paymentId, paymentStatus })
+    const claim = await ipnEvents.claim(key)
+    if (claim === "done") {
+        logger.info("Skipping already processed IPN", { paymentId, paymentStatus })
         return new NextResponse(null, { status: 200 })
+    }
+    if (claim === "in_progress") {
+        return new NextResponse(null, {
+            status: 503,
+            headers: { "Retry-After": String(IN_PROGRESS_RETRY_AFTER_SECONDS) },
+        })
     }
 
     let outcome: "processed" | "retry"

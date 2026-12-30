@@ -44,6 +44,7 @@ export function OauthAppActions({ app, variant = "compact" }: OauthAppActionsPro
                 <Button
                     variant={isFull ? "outline" : "ghost"}
                     size="sm"
+                    aria-label={isFull ? undefined : `${app.disabled ? "Enable" : "Disable"} ${app.name}`}
                     onClick={(e) => {
                         e.stopPropagation()
                         setShowToggle(true)
@@ -56,6 +57,7 @@ export function OauthAppActions({ app, variant = "compact" }: OauthAppActionsPro
                     variant={isFull ? "destructive" : "ghost"}
                     size="sm"
                     className={isFull ? undefined : "text-destructive hover:text-destructive"}
+                    aria-label={isFull ? undefined : `Delete ${app.name}`}
                     // CIMD clients re-register from their metadata URL on the next
                     // authorize, so deleting them is pointless — disable instead.
                     disabled={app.discovered}

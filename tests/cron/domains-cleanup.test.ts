@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 
 const {
     domainFindMany,
+    domainCount,
     txDomainDeleteMany,
     txAliasDeleteMany,
     transaction,
@@ -23,6 +24,7 @@ const {
     }
     return {
         domainFindMany: vi.fn(),
+        domainCount: vi.fn(),
         txDomainDeleteMany,
         txAliasDeleteMany,
         transaction: vi.fn(async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
@@ -33,7 +35,7 @@ const {
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {
-        domain: { findMany: domainFindMany },
+        domain: { findMany: domainFindMany, count: domainCount },
         $transaction: transaction,
     },
 }))
@@ -45,7 +47,8 @@ vi.mock("@/lib/email/send", () => ({
 
 vi.mock("@/lib/data/organization", () => ({ getOrgAdminEmails }))
 
-import { cleanupStaleDomains, REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/services/cron/domains"
+import { REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/constants"
+import { cleanupStaleDomains, handleDomainsCron } from "@/lib/services/cron/domains"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -151,5 +154,28 @@ describe("cleanupStaleDomains", () => {
         const results = await cleanupStaleDomains()
 
         expect(results).toEqual({ deleted: 1, errors: 1 })
+    })
+
+    it("counts a failed address lookup as an error and still notifies the next owner", async () => {
+        domainFindMany.mockResolvedValue([staleDomain(1, { organizationId: "org-1" }), staleDomain(2)])
+        getOrgAdminEmails.mockRejectedValue(new Error("db down"))
+
+        const results = await cleanupStaleDomains()
+
+        expect(results).toEqual({ deleted: 2, errors: 1 })
+        expect(sendDomainDeletedEmail).toHaveBeenCalledWith("user-2@example.com", "test-2.com")
+    })
+})
+
+describe("handleDomainsCron", () => {
+    it("re-verifies domains even when the cleanup fails", async () => {
+        vi.clearAllMocks()
+        domainFindMany.mockRejectedValueOnce(new Error("db down")).mockResolvedValue([])
+        domainCount.mockResolvedValue(1)
+
+        const results = await handleDomainsCron()
+
+        expect(results.cleanup).toEqual({ deleted: 0, errors: 1 })
+        expect(domainFindMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { verified: true } }))
     })
 })

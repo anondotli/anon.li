@@ -6,22 +6,16 @@ const progress: {
     currentFileIndex: number
     totalFiles: number
     currentFileName: string
-    encryptedChunks: number
     uploadedChunks: number
     totalChunks: number
-    bytesUploaded: number
-    totalBytes: number
     error: string
 } = {
     phase: "error",
     currentFileIndex: 0,
     totalFiles: 1,
     currentFileName: "hello.txt",
-    encryptedChunks: 0,
     uploadedChunks: 1,
     totalChunks: 1,
-    bytesUploaded: 5,
-    totalBytes: 5,
     error: "Network request failed",
 }
 

@@ -10,7 +10,7 @@ export const THEME_INIT_SCRIPT =
 
 // SHA-256 of THEME_INIT_SCRIPT, base64-encoded. Pinned in script-src in
 // strict-mode CSP so the inline <script> executes without a nonce (the layout
-// is shared with edge-cached marketing pages that have no per-request nonce).
+// is shared with prerendered marketing pages that have no per-request nonce).
 // Regenerate with:
-//   node -e "const c=require('crypto');const {THEME_INIT_SCRIPT}=require('./lib/theme-init');console.log(c.createHash('sha256').update(THEME_INIT_SCRIPT).digest('base64'))"
+//   bun -e 'import { THEME_INIT_SCRIPT } from "./lib/ui/theme-init"; console.log(new Bun.CryptoHasher("sha256").update(THEME_INIT_SCRIPT).digest("base64"))'
 export const THEME_INIT_SCRIPT_SHA256 = "xsYa/WSNJCIX2x2WVd5Ht2LAAgtLDuD7AgFR4bM/29k="

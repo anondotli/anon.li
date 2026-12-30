@@ -20,7 +20,10 @@ const turnstileSiteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
 function ErrorBanner({ message }: { message: string }) {
     return (
-        <div className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive duration-200 animate-in fade-in slide-in-from-top-1">
+        <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive duration-200 animate-in fade-in slide-in-from-top-1"
+        >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{message}</span>
         </div>
@@ -36,7 +39,10 @@ export function ResetPasswordContent() {
     const [isSubmitting, setIsSubmitting] = React.useState(false)
     const [success, setSuccess] = React.useState(false)
     const [requestSent, setRequestSent] = React.useState(false)
-    const [error, setError] = React.useState<string | null>(null)
+    // Expired and already used links come back here as `?error=INVALID_TOKEN`.
+    const [error, setError] = React.useState<string | null>(
+        searchParams.get("error") ? "This reset link is invalid or has expired. Request a new one below." : null,
+    )
     const [turnstileToken, setTurnstileToken] = React.useState<string | null>(null)
     const [turnstileRequested, setTurnstileRequested] = React.useState(false)
     const [turnstileRenderKey, setTurnstileRenderKey] = React.useState(0)
@@ -191,7 +197,7 @@ export function ResetPasswordContent() {
                             key={turnstileRenderKey}
                             siteKey={turnstileSiteKey}
                             onVerify={handleTurnstileVerify}
-                            onError={resetTurnstile}
+                            onError={() => setTurnstileToken(null)}
                             onExpire={() => setTurnstileToken(null)}
                         />
                     )}
@@ -241,8 +247,9 @@ export function ResetPasswordContent() {
                     <div className="space-y-1 text-sm">
                         <p className="font-medium text-warning">Your encrypted vault will be destroyed</p>
                         <p className="text-muted-foreground">
-                            Resetting your password makes previously encrypted data permanently inaccessible. After
-                            signing back in, you will need to create a new vault.
+                            Resetting your password makes previously encrypted data permanently inaccessible. If you are
+                            the only member who holds a team&apos;s encryption key, that team&apos;s encrypted data is
+                            lost too. After signing back in, you will need to create a new vault.
                         </p>
                     </div>
                 </div>

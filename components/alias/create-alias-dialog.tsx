@@ -45,7 +45,7 @@ interface Recipient {
     email: string
     verified: boolean
     isDefault: boolean
-    pgpPublicKey: string | null
+    pgpFingerprint: string | null
 }
 
 interface CreateAliasDialogProps {
@@ -137,6 +137,15 @@ export function CreateAliasDialog({ domains, recipients }: CreateAliasDialogProp
 
     const selectedRecipient = recipients.find((r) => r.id === recipientId)
 
+    // Radix reports only user-driven changes, so closing from code has to clear
+    // the fields itself or the next alias starts with this one's label.
+    const closeAndReset = () => {
+        setOpen(false)
+        setMode("quick")
+        setLocalPart("")
+        setLabel("")
+    }
+
     const handleCreate = async (e?: React.FormEvent) => {
         e?.preventDefault()
         setLoading(true)
@@ -184,7 +193,7 @@ export function CreateAliasDialog({ domains, recipients }: CreateAliasDialogProp
 
                 analytics.aliasCreated(mode === "quick" ? "random" : "custom")
                 toast.success("Alias created! Ready to use.")
-                setOpen(false)
+                closeAndReset()
                 router.refresh()
             }
         } catch {
@@ -208,12 +217,8 @@ export function CreateAliasDialog({ domains, recipients }: CreateAliasDialogProp
             <Dialog
                 open={open}
                 onOpenChange={(isOpen) => {
-                    setOpen(isOpen)
-                    if (!isOpen) {
-                        setMode("quick")
-                        setLocalPart("")
-                        setLabel("")
-                    }
+                    if (isOpen) setOpen(true)
+                    else closeAndReset()
                 }}
             >
                 <DialogTrigger asChild>
@@ -265,6 +270,7 @@ export function CreateAliasDialog({ domains, recipients }: CreateAliasDialogProp
                                     <div className="flex items-stretch rounded-md border ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
                                         <Input
                                             placeholder="myalias"
+                                            aria-label="Alias name"
                                             value={localPart}
                                             onChange={(e) =>
                                                 setLocalPart(e.target.value.toLowerCase().replace(/[^a-z0-9.]/g, ""))
@@ -304,8 +310,8 @@ export function CreateAliasDialog({ domains, recipients }: CreateAliasDialogProp
                         <div className="space-y-2">
                             <Label className="flex items-center justify-between text-xs text-muted-foreground">
                                 <span>Forward to</span>
-                                {selectedRecipient?.pgpPublicKey && (
-                                    <span className="flex items-center gap-1 text-green-600">
+                                {selectedRecipient?.pgpFingerprint && (
+                                    <span className="flex items-center gap-1 text-success">
                                         <ShieldCheck className="h-3 w-3" />
                                         PGP Encrypted
                                     </span>
@@ -323,7 +329,7 @@ export function CreateAliasDialog({ domains, recipients }: CreateAliasDialogProp
                                 </div>
                             ) : hasMultipleRecipients ? (
                                 <Select value={recipientId} onValueChange={setRecipientId}>
-                                    <SelectTrigger className="h-10">
+                                    <SelectTrigger className="h-10" aria-label="Forward to">
                                         <SelectValue placeholder="Select recipient" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -334,7 +340,7 @@ export function CreateAliasDialog({ domains, recipients }: CreateAliasDialogProp
                                                     {r.isDefault && (
                                                         <span className="text-xs text-muted-foreground">(Default)</span>
                                                     )}
-                                                    {r.pgpPublicKey && (
+                                                    {r.pgpFingerprint && (
                                                         <ShieldCheck className="h-3 w-3 text-green-600" />
                                                     )}
                                                 </div>
@@ -345,7 +351,9 @@ export function CreateAliasDialog({ domains, recipients }: CreateAliasDialogProp
                             ) : (
                                 <div className="flex items-center justify-between rounded-lg border p-2 text-sm">
                                     <span>{recipients[0]?.email}</span>
-                                    {recipients[0]?.pgpPublicKey && <ShieldCheck className="h-4 w-4 text-green-600" />}
+                                    {recipients[0]?.pgpFingerprint && (
+                                        <ShieldCheck className="h-4 w-4 text-green-600" />
+                                    )}
                                 </div>
                             )}
                         </div>

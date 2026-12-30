@@ -6,8 +6,9 @@ import { vaultResourceIdSchema } from "@/lib/vault/validation"
 
 /**
  * POST seeds a team's key: an owner/admin's client generates the team key,
- * seals it to its own identity key, and stores that grant at generation 1.
- * Single winner; a client that loses the race gets 409 and fetches the
+ * seals it to its own identity key, and stores that grant. Returns the key's
+ * generation: 1 for a new team, higher when nobody holds the previous key any
+ * more. Single winner; a client that loses the race gets 409 and fetches the
  * winner's key.
  */
 

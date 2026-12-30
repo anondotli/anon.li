@@ -12,6 +12,20 @@ import { navGroups } from "./nav-config"
 /** Window event the header button dispatches to open the palette. */
 export const OPEN_COMMAND_PALETTE_EVENT = "admin:open-command-palette"
 
+/**
+ * cmdk's fuzzy default matches scattered letters, and its groups stay in menu
+ * order, so a weak match in an earlier group would be the one Enter opens.
+ */
+function matchesEveryWord(title: string, search: string, keywords: string[] = []): number {
+    const text = [title, ...keywords].join(" ").toLowerCase()
+    return search
+        .toLowerCase()
+        .split(/\s+/)
+        .every((word) => text.includes(word))
+        ? 1
+        : 0
+}
+
 export function AdminCommandPalette() {
     const router = useRouter()
     const [open, setOpen] = useState(false)
@@ -46,7 +60,8 @@ export function AdminCommandPalette() {
                 <DialogTitle className="sr-only">Admin command palette</DialogTitle>
                 <Command
                     loop
-                    className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-muted-foreground/70 [&_[cmdk-group-heading]]:uppercase"
+                    filter={matchesEveryWord}
+                    className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-heading]]:uppercase"
                 >
                     <div className="flex items-center gap-2 border-b px-3">
                         <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -65,7 +80,8 @@ export function AdminCommandPalette() {
                                 {group.items.map((item) => (
                                     <Command.Item
                                         key={item.href}
-                                        value={`${item.title} ${item.href} ${(item.keywords ?? []).join(" ")}`}
+                                        value={item.title}
+                                        keywords={item.keywords}
                                         onSelect={() => go(item.href)}
                                         className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground aria-selected:bg-muted"
                                     >

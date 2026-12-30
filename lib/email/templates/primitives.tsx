@@ -78,20 +78,11 @@ export const emailTextStyles = {
 interface EmailHeaderProps {
     icon: string
     iconBgColor?: string
-    imageSrc?: string
     title: string
     subtitle?: React.ReactNode
-    titleSize?: "default" | "large"
 }
 
-export function EmailHeader({
-    icon,
-    iconBgColor = emailColors.cardBg,
-    imageSrc,
-    title,
-    subtitle,
-    titleSize = "default",
-}: EmailHeaderProps) {
+export function EmailHeader({ icon, iconBgColor = emailColors.cardBg, title, subtitle }: EmailHeaderProps) {
     return (
         <tr>
             <td style={{ padding: "48px 48px 32px", textAlign: "center" }}>
@@ -109,25 +100,14 @@ export function EmailHeader({
                                     fontSize: "28px",
                                 }}
                             >
-                                {imageSrc ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                        src={imageSrc}
-                                        alt=""
-                                        width="32"
-                                        height="32"
-                                        style={{ display: "inline-block", border: 0 }}
-                                    />
-                                ) : (
-                                    icon
-                                )}
+                                {icon}
                             </td>
                         </tr>
                     </tbody>
                 </table>
                 <h1
                     style={{
-                        ...(titleSize === "large" ? emailTextStyles.headingLarge : emailTextStyles.heading),
+                        ...emailTextStyles.heading,
                         marginBottom: subtitle ? "16px" : 0,
                     }}
                 >
@@ -236,11 +216,9 @@ export function EmailCTA({ href, text, children, variant = "primary" }: EmailCTA
 interface EmailCTAInlineProps {
     href: string
     text: string
-    variant?: "primary" | "secondary"
 }
 
-export function EmailCTAInline({ href, text, variant = "primary" }: EmailCTAInlineProps) {
-    const isPrimary = variant === "primary"
+export function EmailCTAInline({ href, text }: EmailCTAInlineProps) {
     return (
         <tr>
             <td style={{ padding: "16px 48px 48px", textAlign: "center" }}>
@@ -249,14 +227,13 @@ export function EmailCTAInline({ href, text, variant = "primary" }: EmailCTAInli
                     style={{
                         display: "inline-block",
                         padding: "16px 40px",
-                        backgroundColor: isPrimary ? emailColors.text : emailColors.secondaryBtnBg,
-                        color: isPrimary ? emailColors.background : emailColors.text,
+                        backgroundColor: emailColors.text,
+                        color: emailColors.background,
                         textDecoration: "none",
                         fontWeight: 600,
                         fontSize: "14px",
                         borderRadius: "100px",
                         letterSpacing: "0.3px",
-                        ...(variant === "secondary" && { border: `1px solid ${emailColors.secondaryBtnBorder}` }),
                     }}
                 >
                     {text}
@@ -272,21 +249,11 @@ export function EmailCTAInline({ href, text, variant = "primary" }: EmailCTAInli
 interface FileInfoCardProps {
     icon: string
     iconBgColor?: string
-    imageSrc?: string
     title: string
-    description?: React.ReactNode
     subtitle?: React.ReactNode
 }
 
-export function FileInfoCard({
-    icon,
-    iconBgColor = emailColors.iconBg,
-    imageSrc,
-    title,
-    description,
-    subtitle,
-}: FileInfoCardProps) {
-    const descriptionContent = description || subtitle
+export function FileInfoCard({ icon, iconBgColor = emailColors.iconBg, title, subtitle }: FileInfoCardProps) {
     return (
         <tr>
             <td style={{ padding: "0 48px 32px" }}>
@@ -312,18 +279,7 @@ export function FileInfoCard({
                                                                     fontSize: "18px",
                                                                 }}
                                                             >
-                                                                {imageSrc ? (
-                                                                    // eslint-disable-next-line @next/next/no-img-element
-                                                                    <img
-                                                                        src={imageSrc}
-                                                                        alt=""
-                                                                        width="20"
-                                                                        height="20"
-                                                                        style={{ display: "inline-block", border: 0 }}
-                                                                    />
-                                                                ) : (
-                                                                    icon
-                                                                )}
+                                                                {icon}
                                                             </td>
                                                         </tr>
                                                     </tbody>
@@ -339,7 +295,7 @@ export function FileInfoCard({
                                                 >
                                                     {title}
                                                 </strong>
-                                                {descriptionContent && (
+                                                {subtitle && (
                                                     <p
                                                         style={{
                                                             margin: "6px 0 0",
@@ -348,7 +304,7 @@ export function FileInfoCard({
                                                             lineHeight: 1.5,
                                                         }}
                                                     >
-                                                        {descriptionContent}
+                                                        {subtitle}
                                                     </p>
                                                 )}
                                             </td>
@@ -528,13 +484,12 @@ export function FooterNote({ children }: FooterNoteProps) {
  */
 interface FeatureRowProps {
     icon: string
-    imageSrc?: string
     title: string
     description: string
     isLast?: boolean
 }
 
-export function FeatureRow({ icon, imageSrc, title, description, isLast = false }: FeatureRowProps) {
+export function FeatureRow({ icon, title, description, isLast = false }: FeatureRowProps) {
     return (
         <table
             role="presentation"
@@ -564,18 +519,7 @@ export function FeatureRow({ icon, imageSrc, title, description, isLast = false 
                                                             fontSize: "18px",
                                                         }}
                                                     >
-                                                        {imageSrc ? (
-                                                            // eslint-disable-next-line @next/next/no-img-element
-                                                            <img
-                                                                src={imageSrc}
-                                                                alt=""
-                                                                width="20"
-                                                                height="20"
-                                                                style={{ display: "inline-block", border: 0 }}
-                                                            />
-                                                        ) : (
-                                                            icon
-                                                        )}
+                                                        {icon}
                                                     </td>
                                                 </tr>
                                             </tbody>

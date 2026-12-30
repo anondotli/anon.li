@@ -40,8 +40,8 @@ Bitwarden then calls `POST https://anon.li/api/v1/aliases` to create a random al
 Quickly generate a random alias.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/alias?generate=true</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/alias?generate=true</code>
 </div>
 
 **Body Parameters**
@@ -87,7 +87,7 @@ Retrieve all your active and inactive aliases.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/alias</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/alias</code>
 </div>
 
 **Query Parameters**
@@ -140,19 +140,21 @@ curl https://anon.li/api/v1/alias \
 Create a new email alias that forwards to your inbox.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
-    <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/alias</code>
+    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 px-3 py-1 rounded-md font-mono text-sm font-bold">POST</span>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/alias</code>
 </div>
 
 **Body Parameters**
 
 | Field | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `local_part` | string | For custom | The part before the @ (e.g., `netflix` in `alias@anon.li`). Required when format is `custom`. |
+| `local_part` | string | For custom | The part before the @ (e.g., `netflix` in `netflix@anon.li`). Required when format is `custom`. Up to 64 lowercase letters and digits, with single dots between them (`^[a-z0-9]+(\.[a-z0-9]+)*$`). |
 | `domain` | string | No | The domain for the alias (default: `anon.li`). |
 | `format` | string | No | Alias format: `random_characters`, `random_words`, `uuid`, or `custom`. Default: `random_characters`. |
 | `recipient_ids` | string[] | No | Array of verified [recipient](/docs/api/recipient) IDs for multi-recipient routing. The first ID is primary. Limits are 1 on Free, 3 on Plus, and 5 on Pro. |
 | `recipient_email` | string | No | Alternatively, specify a verified recipient by email address. |
+
+Without a recipient, the alias forwards to your default recipient, or to your account's own verified address if you have no recipients yet.
 
 Alias labels and notes are vault-encrypted. Plaintext metadata fields (`description`, `label`, and `note`) are not accepted by the API. Create the alias first, then update `encrypted_label` or `encrypted_note` with ciphertext produced by a compatible vault client.
 
@@ -208,7 +210,7 @@ Retrieve a single alias by ID.
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-md font-mono text-sm font-bold">GET</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/alias/:id</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/alias/:id</code>
 </div>
 
 **Example Request**
@@ -246,7 +248,7 @@ Update an existing alias. You can toggle the active status, update vault-encrypt
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-3 py-1 rounded-md font-mono text-sm font-bold">PATCH</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/alias/:id</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/alias/:id</code>
 </div>
 
 **Body Parameters**
@@ -317,11 +319,11 @@ curl -X PATCH https://anon.li/api/v1/alias/cuid... \
 
 ### Delete Alias
 
-Permanently delete an alias.
+Permanently delete an alias. A deleted `anon.li` address stays reserved: only its former owner can create it again. An alias that was disabled for abuse can't be deleted (`403`).
 
 <div className="flex items-center gap-2 mt-6 mb-4">
     <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-3 py-1 rounded-md font-mono text-sm font-bold">DELETE</span>
-    <code className="text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/alias/:id</code>
+    <code className="break-all text-sm bg-secondary px-2 py-1 rounded">https://anon.li/api/v1/alias/:id</code>
 </div>
 
 **Example Request**
@@ -352,11 +354,12 @@ curl -X DELETE https://anon.li/api/v1/alias/cuid... \
 | `400` | Bad Request (`VALIDATION_ERROR`) - Invalid parameters; `error.details` lists each field |
 | `401` | Unauthorized - Invalid or missing API key |
 | `402` | Upgrade Required (`UPGRADE_REQUIRED`) - Plan limit reached (alias count, custom domains, recipients). `error.details.upgrade` names the limit and the suggested plan |
-| `403` | Forbidden - Domain not associated with your account, or alias creation is banned |
+| `403` | Forbidden - Domain not associated with your account, alias creation is banned, or the alias was disabled for abuse and can't be deleted |
 | `404` | Not Found - Alias doesn't exist |
-| `409` | Conflict - Alias already exists |
+| `409` | Conflict - Alias already exists, or the address is reserved for the owner who deleted it |
 | `429` | Too Many Requests - Rate limit exceeded |
 | `500` | Internal Server Error |
+| `503` | Service Unavailable (`SERVICE_UNAVAILABLE`) - Too many changes at once; try again |
 
 A plan-limit error looks like this:
 

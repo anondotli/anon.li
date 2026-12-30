@@ -55,7 +55,7 @@ export function AdminHeader() {
                         className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                     >
                         <LogOut className="size-4 text-destructive" />
-                        <span className="hidden font-semibold sm:inline">Exit Admin</span>
+                        <span className="sr-only font-semibold sm:not-sr-only">Exit Admin</span>
                     </Link>
                 </div>
             </div>

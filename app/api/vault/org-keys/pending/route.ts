@@ -6,6 +6,7 @@ import { organizationIdParam, vaultRoute } from "@/lib/vault/route"
  * identity keys, so an owner/admin's client can seal the key to each and POST
  * the grants. Owner/admin only.
  */
-export const GET = vaultRoute({ name: "vault-org-keys-pending" }, ({ request, session }) =>
-    listPendingGrants(session.user, organizationIdParam(request)),
+export const GET = vaultRoute(
+    { name: "vault-org-keys-pending", rateLimitKey: "vaultAutoRead" },
+    ({ request, session }) => listPendingGrants(session.user, organizationIdParam(request)),
 )

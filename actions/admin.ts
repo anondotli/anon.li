@@ -343,8 +343,10 @@ const updateReportSchema = z.object({
     reportId: z.string().min(1),
     status: z.enum(["reviewed", "resolved", "dismissed"]),
     actionTaken: z.string().optional().nullable(),
+    /** For admins only. */
     notes: z.string().optional(),
-    takedownReason: z.string().optional(),
+    /** Emailed or shown to the owner of the reported resource. */
+    ownerReason: z.string().optional(),
 })
 
 export async function processDeletionRequest(requestId: string) {
@@ -371,12 +373,14 @@ export async function cleanupOrphanedFiles() {
 
 export async function updateReport(
     reportId: string,
-    data: { status: string; actionTaken?: string | null; notes?: string; takedownReason?: string },
+    data: { status: string; actionTaken?: string | null; notes?: string; ownerReason?: string },
 ) {
     return runAdminAction({ schema: updateReportSchema, data: { reportId, ...data } }, async (validated, adminId) => {
         const { report: reportData } = await AdminService.getReportWithContext(validated.reportId)
         const { serviceType, resourceId } = reportData
         const actionTaken = validated.actionTaken || null
+        // Never the notes, which may name the reporter.
+        const ownerReason = validated.ownerReason?.trim()
 
         // Side effects (takedown / warning / ban) run only when the action is
         // new: re-saving a report (e.g. reviewed -> resolved, notes edit)
@@ -387,14 +391,14 @@ export async function updateReport(
             (reportData.status === "pending" || actionTaken !== reportData.actionTaken)
 
         if (runSideEffects && actionTaken === "takedown") {
-            const takedownReason = validated.takedownReason || validated.notes || "Reported content violation"
+            const takedownReason = ownerReason || "Reported content violation"
             let result: { violations: number; banned: boolean; alreadyTakenDown?: boolean } | null = null
             let auditAction: "drop.takedown" | "alias.takedown" | "form.takedown" | null = null
             if (serviceType === "drop") {
                 result = await AdminService.takedownDrop(resourceId, takedownReason)
                 auditAction = "drop.takedown"
             } else if (serviceType === "alias") {
-                result = await AdminService.takedownAlias(resourceId)
+                result = await AdminService.takedownAlias(resourceId, takedownReason)
                 auditAction = "alias.takedown"
             } else if (serviceType === "form") {
                 result = await AdminService.takedownForm(resourceId, takedownReason)
@@ -419,10 +423,7 @@ export async function updateReport(
         if (runSideEffects && actionTaken === "warning") {
             const userId = await AdminService.getResourceOwnerUserId(serviceType, resourceId)
             if (userId) {
-                await AdminService.sendWarningEmail(
-                    userId,
-                    validated.notes || "Your content has been flagged for review.",
-                )
+                await AdminService.sendWarningEmail(userId, ownerReason || "Your content has been flagged for review.")
                 await audit({
                     action: "admin.warning_sent",
                     actorId: adminId,
@@ -435,7 +436,7 @@ export async function updateReport(
         if (runSideEffects && actionTaken === "ban") {
             const userId = await AdminService.getResourceOwnerUserId(serviceType, resourceId)
             if (userId) {
-                const reason = validated.notes || "Banned due to abuse report"
+                const reason = ownerReason || "Banned due to abuse report"
                 const banOptions =
                     serviceType === "drop" || serviceType === "form"
                         ? { fileUpload: true, reason }
@@ -453,7 +454,12 @@ export async function updateReport(
             adminId,
         )
 
-        if (validated.status === "resolved" || validated.status === "dismissed") {
+        // Only a new outcome is news to the reporter; saving notes on a closed
+        // report must not email them again.
+        if (
+            validated.status !== reportData.status &&
+            (validated.status === "resolved" || validated.status === "dismissed")
+        ) {
             await AdminService.notifyReporter(reportId, validated.status)
         }
 

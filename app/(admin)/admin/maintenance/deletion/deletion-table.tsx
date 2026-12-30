@@ -9,9 +9,10 @@ import { processDeletionRequest } from "@/actions/admin"
 import { ConfirmDialog } from "@/components/admin/confirm-dialog"
 import { DataTable, type Column } from "@/components/admin/data-table"
 import { UserLink } from "@/components/admin/entity-link"
+import { RelativeTime } from "@/components/admin/relative-time"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { formatDateTime, formatRelativeTime } from "@/lib/format"
+import { formatDateTime } from "@/lib/format"
 
 interface DeletionRequestRow {
     id: string
@@ -60,16 +61,21 @@ export function DeletionTable({ requests, total, page, totalPages, search, statu
         if (!dialog) return
 
         setLoading(true)
-        const result = await processDeletionRequest(dialog.request.id)
+        try {
+            const result = await processDeletionRequest(dialog.request.id)
 
-        if (result.success) {
-            toast.success("Deletion request retried")
-            setDialog(null)
-            router.refresh()
-        } else {
-            toast.error(result.error ?? "Operation failed")
+            if (result.success) {
+                toast.success("Deletion request retried")
+                setDialog(null)
+                router.refresh()
+            } else {
+                toast.error(result.error ?? "Operation failed")
+            }
+        } catch {
+            toast.error("Failed to retry the deletion. Reload the page to check its status before you try again.")
+        } finally {
+            setLoading(false)
         }
-        setLoading(false)
     }
 
     const columns: Column<DeletionRequestRow>[] = [
@@ -103,7 +109,9 @@ export function DeletionTable({ requests, total, page, totalPages, search, statu
             header: "Requested",
             accessor: (row) => (
                 <div>
-                    <div>{formatRelativeTime(row.requestedAt)}</div>
+                    <div>
+                        <RelativeTime date={row.requestedAt} />
+                    </div>
                     <div className="text-xs text-muted-foreground">{formatDateTime(row.requestedAt)}</div>
                 </div>
             ),

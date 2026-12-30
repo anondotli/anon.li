@@ -15,7 +15,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 import { NodeHttpHandler } from "@smithy/node-http-handler"
 
 import { pMapLimit } from "@/lib/async-utils"
-import { AUTH_TAG_SIZE, MAX_CHUNKS_PER_FILE, MIN_MULTIPART_PART_SIZE } from "@/lib/constants"
+import { AUTH_TAG_SIZE, MAX_CHUNKS_PER_FILE, MAX_MULTIPART_PART_SIZE, MIN_MULTIPART_PART_SIZE } from "@/lib/constants"
 import { env } from "@/lib/env"
 import { ServiceUnavailableError } from "@/lib/errors"
 import { createLogger } from "@/lib/logger"
@@ -30,6 +30,21 @@ interface StorageEnv {
         secretAccessKey: string
     }
 }
+
+/** How long R2 may take to start answering one request. */
+const REQUEST_TIMEOUT_MS = 30_000
+
+/**
+ * Limits for the two calls that finish an upload while holding a database
+ * transaction. They cover every SDK attempt together, and their sum has to stay
+ * below FILE_FINALIZATION_TRANSACTION_TIMEOUT_MS in lib/services/drop/service.ts.
+ *
+ * R2 assembles thousands of parts before it answers CompleteMultipartUpload, so
+ * that call gets one long wait instead of three short ones: giving up early and
+ * asking again would make a slow success look like a failure.
+ */
+const COMPLETE_UPLOAD_TIMEOUT_MS = 85_000
+const OBJECT_METADATA_TIMEOUT_MS = 20_000
 
 let storageEnvCache: StorageEnv | null = null
 let r2Client: S3Client | null = null
@@ -101,7 +116,9 @@ function getR2Client(): S3Client {
         forcePathStyle: true,
         requestHandler: new NodeHttpHandler({
             connectionTimeout: 5_000,
-            requestTimeout: 30_000,
+            requestTimeout: REQUEST_TIMEOUT_MS,
+            // Without this the SDK only logs a warning and keeps waiting.
+            throwOnRequestTimeout: true,
         }),
     })
 
@@ -130,7 +147,6 @@ const DOWNLOAD_PRESIGNED_URL_EXPIRES = 3600 // 1 hour
 // impossible on ordinary connections.
 const UPLOAD_PRESIGNED_URL_EXPIRES = 7 * 24 * 60 * 60
 export const UPLOAD_URL_SIGNING_CONCURRENCY = 32
-const MAX_MULTIPART_PART_SIZE = 5 * 1024 * 1024 * 1024
 
 export interface MultipartUploadPart {
     partNumber: number
@@ -279,7 +295,10 @@ export async function completeMultipartUpload(
         },
     })
 
-    await getR2Client().send(command)
+    await getR2Client().send(command, {
+        requestTimeout: COMPLETE_UPLOAD_TIMEOUT_MS,
+        abortSignal: AbortSignal.timeout(COMPLETE_UPLOAD_TIMEOUT_MS),
+    })
 }
 
 /**
@@ -342,7 +361,9 @@ export async function getObjectMetadata(storageKey: string): Promise<{
             Key: storageKey,
         })
 
-        const response = await getR2Client().send(command)
+        const response = await getR2Client().send(command, {
+            abortSignal: AbortSignal.timeout(OBJECT_METADATA_TIMEOUT_MS),
+        })
 
         return {
             contentLength: response.ContentLength || 0,

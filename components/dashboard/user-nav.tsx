@@ -26,7 +26,7 @@ export function UserNav({ user }: UserNavProps) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                <Button variant="ghost" className="relative h-8 w-8 rounded-full" aria-label="Account menu">
                     <Avatar className="h-8 w-8">
                         <AvatarImage src={user?.image || ""} alt={user?.name || ""} referrerPolicy="no-referrer" />
                         <AvatarFallback>{user?.name?.[0]?.toUpperCase() || "U"}</AvatarFallback>
@@ -56,7 +56,7 @@ export function UserNav({ user }: UserNavProps) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                     onClick={() => {
-                        signOutWithVaultCleanup("user-nav")
+                        void signOutWithVaultCleanup("user-nav")
                     }}
                 >
                     Log out

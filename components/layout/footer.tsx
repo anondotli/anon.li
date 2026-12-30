@@ -150,7 +150,7 @@ export function SiteFooter() {
 
                 {/* Bottom */}
                 <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-border/40 pt-6 text-sm text-muted-foreground sm:flex-row">
-                    <p>&copy; 2026 anon.li. All rights reserved.</p>
+                    <p>&copy; {new Date().getUTCFullYear()} anon.li. All rights reserved.</p>
                     <div className="flex gap-6">
                         <Link href="/terms" className="transition-colors hover:text-foreground">
                             Terms

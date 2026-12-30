@@ -32,11 +32,12 @@ vi.mock("@/lib/data/admin/users", () => ({
 vi.mock("@/components/admin/user-table", () => ({ UserTable: () => null }))
 
 import UsersPage from "@/app/(admin)/admin/users/page"
-import { requireAdminPage, requireDashboardSession } from "@/lib/auth/page-guard"
+import { requireAdminPage, requireDashboardSession, requireWorkspaceSession } from "@/lib/auth/page-guard"
 
-const session = (twoFactorEnabled: boolean, twoFactorVerified: boolean) => ({
+const session = (twoFactorEnabled: boolean, twoFactorVerified: boolean, activeOrgEnforce2FA = false) => ({
     user: { id: "u1", twoFactorEnabled },
     twoFactorVerified,
+    activeOrgEnforce2FA,
 })
 const usersPage = () => UsersPage({ searchParams: Promise.resolve({}) })
 
@@ -55,15 +56,22 @@ describe("every page checks access before it reads anything", () => {
         expect(firstStatement(readFileSync(file, "utf8"))).toBe("await requireAdminPage()")
     })
 
+    // Account pages show no team resources. A member without the 2FA their team
+    // requires still needs them: to enroll (settings) or to leave (team).
+    const accountPages = ["billing", "billing/crypto-success", "settings", "team", "usage"]
+    const pagePath = (page: string) => `app/(dashboard)/dashboard/${page}/page.tsx`
+
+    it.each(accountPages)("%s stays open to a member locked out of the team", (page) => {
+        expect(firstStatement(readFileSync(pagePath(page), "utf8"))).toMatch(
+            /^(const session = )?await requireDashboardSession\(\)$/,
+        )
+    })
+
     // /dashboard itself only redirects.
-    it.each(globSync("app/(dashboard)/**/page.tsx").filter((file) => file !== "app/(dashboard)/dashboard/page.tsx"))(
-        "%s",
-        (file) => {
-            expect(firstStatement(readFileSync(file, "utf8"))).toMatch(
-                /^(const session = )?await requireDashboardSession\(\)$/,
-            )
-        },
-    )
+    const otherPages = ["app/(dashboard)/dashboard/page.tsx", ...accountPages.map(pagePath)]
+    it.each(globSync("app/(dashboard)/**/page.tsx").filter((file) => !otherPages.includes(file)))("%s", (file) => {
+        expect(firstStatement(readFileSync(file, "utf8"))).toBe("const session = await requireWorkspaceSession()")
+    })
 
     it("finds the pages", () => {
         expect(globSync("app/(admin)/**/page.tsx").length).toBeGreaterThan(20)
@@ -117,5 +125,27 @@ describe("requireDashboardSession", () => {
     ])("returns a session %s", async (_name, current) => {
         mocks.getSession.mockResolvedValue(current)
         await expect(requireDashboardSession()).resolves.toBe(current)
+    })
+})
+
+describe("requireWorkspaceSession", () => {
+    it("sends a member without the 2FA their team requires to the settings", async () => {
+        mocks.getSession.mockResolvedValue(session(false, false, true))
+        await expect(requireWorkspaceSession()).rejects.toThrow("REDIRECT:/dashboard/settings")
+        // The settings use this guard, so they must let the same session in.
+        await expect(requireDashboardSession()).resolves.toBeTruthy()
+    })
+
+    it("sends a session that still owes 2FA to /2fa first", async () => {
+        mocks.getSession.mockResolvedValue(session(true, false, true))
+        await expect(requireWorkspaceSession()).rejects.toThrow("REDIRECT:/2fa?")
+    })
+
+    it.each([
+        ["with 2FA in a team that requires it", session(true, true, true)],
+        ["without 2FA in a team or workspace that doesn't", session(false, false)],
+    ])("returns a session %s", async (_name, current) => {
+        mocks.getSession.mockResolvedValue(current)
+        await expect(requireWorkspaceSession()).resolves.toBe(current)
     })
 })

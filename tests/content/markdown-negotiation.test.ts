@@ -121,6 +121,34 @@ describe("markdown negotiation", () => {
         expect(response.headers.get("x-robots-tag")).toBeNull()
     })
 
+    it("keeps table columns apart and decodes entities in the page metadata", async () => {
+        vi.spyOn(globalThis, "fetch").mockResolvedValue(
+            new Response(
+                `<html>
+                    <head>
+                        <title>File Sharing &amp; Forms</title>
+                        <meta name="description" content="anon.li&#x27;s &quot;limits&quot; &amp;lt; yours">
+                    </head>
+                    <body><main><table>
+                        <thead><tr><th>Feature</th><th>Free</th><th>Plus</th></tr></thead>
+                        <tbody><tr><td>Bandwidth</td><td>5 GB</td><td>50 GB</td></tr></tbody>
+                    </table></main></body>
+                </html>`,
+                { headers: { "content-type": "text/html" } },
+            ),
+        )
+
+        const { GET } = await import("@/app/%5F%5Fmarkdown/route")
+        const response = await GET(new Request("http://localhost/__markdown?target=%2Fdocs%2Fapi%2Fdrop"))
+        const body = await response.text()
+
+        expect(body).toMatch(/^Feature +Free +Plus$/m)
+        expect(body).toMatch(/^Bandwidth +5 GB +50 GB$/m)
+        expect(body).toContain('title: "File Sharing & Forms"')
+        // Decoded once: an escaped entity stays an entity.
+        expect(body).toContain(String.raw`description: "anon.li's \"limits\" &lt; yours"`)
+    })
+
     it("marks direct hits on the internal converter path as noindex", async () => {
         vi.spyOn(globalThis, "fetch").mockResolvedValue(
             new Response("<html><body><main><h1>Docs</h1></main></body></html>", {

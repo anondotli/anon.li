@@ -1,11 +1,11 @@
-import { LazyFileDropProvider } from "@/components/drop/lazy-provider"
+import { FileDropProvider } from "@/components/drop/provider"
 import { SiteFooter } from "@/components/layout/footer"
 import { SiteHeader } from "@/components/layout/header"
 import { MarketingPromoBar } from "@/components/promotions/marketing-promo-bar"
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
     return (
-        <LazyFileDropProvider>
+        <FileDropProvider>
             {/* overflow-x-clip (not -hidden): hidden creates a scroll container,
                 which breaks position:sticky in descendants (docs sidebar/TOC). */}
             <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
@@ -16,6 +16,6 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
                 </main>
                 <SiteFooter />
             </div>
-        </LazyFileDropProvider>
+        </FileDropProvider>
     )
 }

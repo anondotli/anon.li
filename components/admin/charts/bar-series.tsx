@@ -2,6 +2,8 @@
 
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts"
 
+import { formatContentDate } from "@/lib/format"
+
 interface BarSeriesDef {
     key: string
     label: string
@@ -16,9 +18,14 @@ interface BarSeriesProps {
     stacked?: boolean
 }
 
+/** `value` is a UTC day, YYYY-MM-DD. */
 function formatDay(value: string) {
-    const d = new Date(value)
-    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+    return formatContentDate(value, { month: "short", day: "numeric" })
+}
+
+/** The lighter series colors are too faint for text; the marker keeps the color. */
+function legendLabel(label: string) {
+    return <span className="text-foreground">{label}</span>
 }
 
 const tooltipStyle = {
@@ -53,7 +60,7 @@ export function BarSeries({ data, xKey, series, height = 280, stacked }: BarSeri
                     labelFormatter={(label) => formatDay(String(label))}
                     cursor={{ fill: "hsl(var(--muted))", opacity: 0.4 }}
                 />
-                {series.length > 1 && <Legend wrapperStyle={{ fontSize: "0.75rem" }} />}
+                {series.length > 1 && <Legend wrapperStyle={{ fontSize: "0.75rem" }} formatter={legendLabel} />}
                 {series.map((s) => (
                     <Bar
                         key={s.key}

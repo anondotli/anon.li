@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useVault } from "@/components/vault/vault-provider"
 import { authClient } from "@/lib/auth/client"
-import { readVaultApiData, signOutWithVaultCleanup, VaultApiError } from "@/lib/vault/api.client"
+import { isVaultRateLimited, readVaultApiData, signOutWithVaultCleanup, VaultApiError } from "@/lib/vault/api.client"
 import {
     base64UrlToArrayBuffer,
     arrayBufferToBase64Url,
@@ -146,9 +146,11 @@ export function PasswordSettings() {
 
             try {
                 await unlockWithPassword(newPassword)
-            } catch {
+            } catch (error) {
                 toast.warning(
-                    "Password changed but vault re-lock failed. Please unlock manually with your new password.",
+                    isVaultRateLimited(error)
+                        ? `Password changed, but your vault is locked. ${error.message}`
+                        : "Password changed, but your vault is locked. Unlock it with your new password.",
                 )
             }
 

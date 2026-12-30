@@ -1,90 +1,25 @@
 import "server-only"
 
-import dns from "dns"
-import util from "util"
-
 import { DAY_MS, REVOKED_DOMAIN_GRACE_DAYS } from "@/lib/constants"
-import { getOrgAdminEmails } from "@/lib/data/organization"
+import { resolveTxt } from "@/lib/email/dns-lookup"
 import { ownershipTxtValue } from "@/lib/email/dns-records"
 import { sendDomainDeletedEmail, sendDomainUnverifiedEmail } from "@/lib/email/send"
 import { createLogger } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
+import { notifyDomainOwners } from "@/lib/services/domain-notifications"
 
 const logger = createLogger("CronDomains")
-const resolveTxt = util.promisify(dns.resolveTxt)
-const DNS_TIMEOUT_MS = 10_000
 const STALE_CLEANUP_BATCH_SIZE = 100
 const REVERIFICATION_BATCH_SIZE = 50
 /** Never-verified claims are abandoned after this long. */
 const NEVER_VERIFIED_TTL_MS = DAY_MS
-// Days a revoked (previously verified) domain survives before cleanup. Lives in
-// lib/constants so the "verification lost" email can state it.
-export { REVOKED_DOMAIN_GRACE_DAYS }
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error("DNS lookup timed out")), timeoutMs)
-        promise.then(
-            (value) => {
-                clearTimeout(timer)
-                resolve(value)
-            },
-            (error: unknown) => {
-                clearTimeout(timer)
-                reject(error)
-            },
-        )
-    })
-}
-
-/**
- * Resolve who to notify about a domain event and send to each.
- * Org domains → the org's owners/admins (the creator may have left, and
- * `Domain.userId` is SET NULL on user deletion, so org notices must come from
- * membership — not the row's `user`). Personal domains → the owning user.
- * Returns the number of sends that failed (for the cron's error tally).
- */
-async function notifyDomainOwners(
-    domain: { domain: string; organizationId: string | null; user?: { email: string | null } | null },
-    send: (email: string, domainName: string) => Promise<unknown>,
-): Promise<number> {
-    const recipients = domain.organizationId
-        ? await getOrgAdminEmails(domain.organizationId)
-        : domain.user?.email
-          ? [domain.user.email]
-          : []
-
-    let failures = 0
-    await Promise.allSettled(
-        recipients.map(async (email) => {
-            try {
-                const result = await send(email, domain.domain)
-                // The lib/email/send senders swallow errors and report them as
-                // `{ success: false }` rather than throwing — count those too.
-                if (isFailedSend(result)) {
-                    failures++
-                    logger.warn("Domain notification send failed", { domain: domain.domain })
-                }
-            } catch (error) {
-                failures++
-                logger.error("Error sending domain notification", error, { domain: domain.domain })
-            }
-        }),
-    )
-    return failures
-}
-
-function isFailedSend(result: unknown): boolean {
-    return (
-        typeof result === "object" &&
-        result !== null &&
-        "success" in result &&
-        (result as { success: unknown }).success === false
-    )
-}
 
 export async function handleDomainsCron() {
-    const cleanupResults = await cleanupStaleDomains()
+    // Independent jobs: a failed cleanup must not skip the day's re-verification.
+    const cleanupResults = await cleanupStaleDomains().catch((error: unknown) => {
+        logger.error("Error cleaning up stale domains", error)
+        return { deleted: 0, errors: 1 }
+    })
     const reverifyResults = await reverifyActiveDomains()
     return { cleanup: cleanupResults, reverify: reverifyResults }
 }
@@ -114,7 +49,7 @@ export async function cleanupStaleDomains() {
                 { unverifiedAt: { lt: revokedThreshold } },
             ],
         },
-        include: { user: true },
+        include: { user: { select: { email: true } } },
         orderBy: { createdAt: "asc" },
         take: STALE_CLEANUP_BATCH_SIZE,
     })
@@ -173,7 +108,7 @@ export async function reverifyActiveDomains() {
 
     const activeDomains = await prisma.domain.findMany({
         where: { verified: true },
-        include: { user: true },
+        include: { user: { select: { email: true } } },
         orderBy: { id: "asc" },
         skip: page * REVERIFICATION_BATCH_SIZE,
         take: REVERIFICATION_BATCH_SIZE,
@@ -199,7 +134,7 @@ export async function reverifyActiveDomains() {
                 results.errors += await notifyDomainOwners(domain, sendDomainUnverifiedEmail)
             }
         } catch (error) {
-            logger.error("Error re-verifying domain", error, { domain: domain.domain })
+            logger.error("Error re-verifying domain", error, { domainId: domain.id })
             results.errors++
         }
     }
@@ -208,18 +143,9 @@ export async function reverifyActiveDomains() {
 }
 
 async function verifyDomainOwnership(domain: string, token: string): Promise<boolean> {
-    let txtRecords: string[][]
-    try {
-        txtRecords = await withTimeout(resolveTxt(domain), DNS_TIMEOUT_MS)
-    } catch (error) {
-        const code = (error as NodeJS.ErrnoException).code
-        if (code === "ENODATA" || code === "ENOTFOUND" || code === "ENODOMAIN") {
-            return false
-        }
-        // Timeouts and resolver/server failures are inconclusive. Surface them
-        // to the per-domain error tally instead of revoking a valid domain.
-        throw error
-    }
+    // An inconclusive lookup throws, which the caller counts as an error
+    // instead of revoking a valid domain.
+    const txtRecords = await resolveTxt(domain)
     const expectedOwnershipTxt = ownershipTxtValue(token)
 
     return txtRecords.some((record) => {

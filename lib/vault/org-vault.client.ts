@@ -1,7 +1,7 @@
 import "client-only"
 
 /**
- * Client orchestration for org shared-team E2EE (ORG-E2EE-DESIGN.md §3b/§5/§9).
+ * Client orchestration for org shared-team E2EE (docs/architecture/org-e2ee.md).
  *
  * Glue between the proven crypto primitives ([lib/vault/org-vault-key.ts],
  * [lib/vault/identity-keypair.ts]) and the server endpoints
@@ -41,7 +41,9 @@ import {
     ROTATION_DATA_CHANGED_CODE,
 } from "@/lib/vault/error-codes"
 import { recoverIdentityPrivateKey } from "@/lib/vault/identity-keypair"
+import { ensureIdentityKeypair } from "@/lib/vault/identity-keys.client"
 import { generateOrgVaultKey, unwrapOrgVaultKeyForMember, wrapOrgVaultKeyForMember } from "@/lib/vault/org-vault-key"
+import { getVaultRuntime } from "@/lib/vault/runtime"
 import { broadcastVaultMessage } from "@/lib/vault/sync"
 
 import { readVaultApiData, VaultApiError } from "./api.client"
@@ -114,6 +116,9 @@ export const ORG_KEY_UNRECOVERABLE_MESSAGE =
 // mirroring the in-memory vault runtime key. Keyed by organizationId.
 const orgVaultKeyCache = new Map<string, OrgVaultKeyHandle>()
 
+// Lookups under way, so that a list of team Drops asks the server once.
+const orgVaultKeyLookups = new Map<string, Promise<OrgVaultKeyResult>>()
+
 // Orgs whose grant this page released as unopenable. After the release the
 // server just reports "no grant", so remember why to keep the message accurate
 // until a fresh grant arrives.
@@ -127,8 +132,13 @@ const unrecoverableOrgIds = new Set<string>()
  * VAULT_ORG_ROTATED broadcast).
  */
 export function clearOrgVaultKeyCache(organizationId?: string): void {
-    if (organizationId) orgVaultKeyCache.delete(organizationId)
-    else orgVaultKeyCache.clear()
+    if (organizationId) {
+        orgVaultKeyCache.delete(organizationId)
+        orgVaultKeyLookups.delete(organizationId)
+    } else {
+        orgVaultKeyCache.clear()
+        orgVaultKeyLookups.clear()
+    }
 }
 
 /**
@@ -239,14 +249,26 @@ async function grant(orgId: string, targetUserId: string, wrapped: SealedBox, ge
  * invalidate it). On a cache miss it consults the authoritative generation: a
  * missing or stale-generation member key is NOT granted.
  */
-async function resolveOrgVaultKey(
+async function resolveOrgVaultKey(orgId: string, vaultKey: CryptoKey): Promise<OrgVaultKeyResult> {
+    const cached = orgVaultKeyCache.get(orgId)
+    if (cached) return { status: "granted", handle: cached }
+
+    let lookup = orgVaultKeyLookups.get(orgId)
+    if (!lookup) {
+        const started = lookUpOrgVaultKey(orgId, vaultKey).finally(() => {
+            if (orgVaultKeyLookups.get(orgId) === started) orgVaultKeyLookups.delete(orgId)
+        })
+        orgVaultKeyLookups.set(orgId, started)
+        lookup = started
+    }
+    return lookup
+}
+
+async function lookUpOrgVaultKey(
     orgId: string,
     vaultKey: CryptoKey,
     retryOnGrantChange = true,
 ): Promise<OrgVaultKeyResult> {
-    const cached = orgVaultKeyCache.get(orgId)
-    if (cached) return { status: "granted", handle: cached }
-
     const { memberKey, currentGeneration } = await fetchOwnMemberKey(orgId)
 
     // No usable grant: org unseeded, no key, or a key from before a rotation.
@@ -285,7 +307,7 @@ async function resolveOrgVaultKey(
             }
             // The grant changed under us (e.g. an admin just re-granted): look again.
             if (isConflict(releaseError) && retryOnGrantChange) {
-                return resolveOrgVaultKey(orgId, vaultKey, false)
+                return lookUpOrgVaultKey(orgId, vaultKey, false)
             }
             throw releaseError
         }
@@ -316,31 +338,35 @@ export async function getOrgKeyAccessState(orgId: string, vaultKey: CryptoKey): 
 }
 
 /**
- * Seed a freshly-created org with a new org vault key and self-grant it to the
- * creator. Goes through the single-winner `/seed` endpoint: if two admins race,
- * only one wins and the loser gets a 409 (swallowed — the winner's key will be
- * granted to them on the next reconcile). Requires the caller's identity keypair
- * to be published (provisioned fail-open on every vault unlock).
+ * Seed an org whose key nobody holds (a new org, or one whose last holder lost
+ * the key) with a new org vault key and self-grant it. Goes through the
+ * single-winner `/seed` endpoint: if two admins race, only one wins and the
+ * loser gets a 409 (swallowed — the winner's key will be granted to them on the
+ * next reconcile). Needs an unlocked vault; publishes the caller's identity
+ * keypair first when that hasn't happened yet, as on a first visit.
  */
 export async function seedOrgVaultKey(orgId: string): Promise<void> {
     const { memberKey, currentGeneration } = await fetchOwnMemberKey(orgId)
     if (memberKey && currentGeneration > 0 && memberKey.orgKeyGeneration >= currentGeneration) return
 
-    const material = await fetchIdentityMaterial()
-    if (!material.identityPublicKey) {
-        throw new Error("Identity keypair not provisioned — unlock your vault and retry")
-    }
+    const { key: vaultKey, vaultGeneration, vaultId } = getVaultRuntime()
+    if (!vaultKey || !vaultGeneration || !vaultId) throw new Error("Vault is locked")
+    const identityPublicKey = await ensureIdentityKeypair(vaultKey, vaultGeneration, vaultId)
 
     const orgVaultKey = await generateOrgVaultKey()
-    const wrapped = await wrapOrgVaultKeyForMember(orgVaultKey, material.identityPublicKey)
+    const wrapped = await wrapOrgVaultKeyForMember(orgVaultKey, identityPublicKey)
     try {
-        await readVaultApiData("/api/vault/org-keys/seed", {
-            method: "POST",
-            body: JSON.stringify({ organizationId: orgId, wrappedOrgVaultKey: serializeSealedBox(wrapped) }),
-        })
+        const seeded = await readVaultApiData(
+            "/api/vault/org-keys/seed",
+            {
+                method: "POST",
+                body: JSON.stringify({ organizationId: orgId, wrappedOrgVaultKey: serializeSealedBox(wrapped) }),
+            },
+            parseVaultData(z.object({ organizationId: z.string(), orgKeyGeneration: z.number().int().positive() })),
+        )
         // The recovered handle is now valid; cache it so the creator can
         // immediately wrap org-owned resources without a second round-trip.
-        orgVaultKeyCache.set(orgId, { key: orgVaultKey, generation: 1 })
+        orgVaultKeyCache.set(orgId, { key: orgVaultKey, generation: seeded.orgKeyGeneration })
     } catch (error) {
         // Lost the seed race — another admin already established a (different)
         // org vault key. Drop our local key so the next read fetches the real one.
@@ -351,11 +377,10 @@ export async function seedOrgVaultKey(orgId: string): Promise<void> {
 
 /**
  * Owner/admin reconcile: grant the org vault key to every member who has
- * published an identity public key but holds no CURRENT-generation key yet
- * (decision §10.3). Seals at the org's authoritative current generation, and
- * only when the caller themselves holds that current generation (so we never
- * seal a stale key to others). Returns the number of members newly granted.
- * Fail-soft per member.
+ * published an identity public key but holds no CURRENT-generation key yet.
+ * Seals at the org's authoritative current generation, and only when the caller
+ * themselves holds that current generation (so we never seal a stale key to
+ * others). Returns the number of members newly granted. Fail-soft per member.
  */
 async function reconcileOrgGrants(orgId: string, vaultKey: CryptoKey): Promise<number> {
     const handle = await getOrgVaultKey(orgId, vaultKey)
@@ -454,8 +479,15 @@ interface AliasMetadataRotationItem {
     encryptedNote?: string
 }
 
+interface OrgKeyRotationResult {
+    generation: number
+    members: number
+    rekeyed: number
+    unreadable: number
+}
+
 /**
- * Rotate the org vault key (owner/admin) — true revocation (ORG-E2EE-DESIGN §6).
+ * Rotate the org vault key (owner/admin) — true revocation.
  * Builds the new key, ALL member re-grants, and ALL re-wrapped Drop/Form owner
  * keys client-side, then commits them in a SINGLE atomic `/rekey` POST (the
  * server bumps the generation single-winner and applies grants + re-wraps in one
@@ -465,11 +497,11 @@ interface AliasMetadataRotationItem {
  * If the server reports ROTATION_DATA_CHANGED (a member joined/left, a resource
  * or an org alias label changed between preparing and committing), nothing was
  * committed; the whole rotation is re-prepared from fresh data and retried once.
+ *
+ * `unreadable` counts the Drop and Form keys that didn't open with the current
+ * team key and so could not be re-encrypted.
  */
-export async function rotateOrgVaultKey(
-    orgId: string,
-    vaultKey: CryptoKey,
-): Promise<{ generation: number; members: number; rekeyed: number }> {
+export async function rotateOrgVaultKey(orgId: string, vaultKey: CryptoKey): Promise<OrgKeyRotationResult> {
     try {
         return await attemptOrgVaultKeyRotation(orgId, vaultKey)
     } catch (error) {
@@ -478,10 +510,7 @@ export async function rotateOrgVaultKey(
     }
 }
 
-async function attemptOrgVaultKeyRotation(
-    orgId: string,
-    vaultKey: CryptoKey,
-): Promise<{ generation: number; members: number; rekeyed: number }> {
+async function attemptOrgVaultKeyRotation(orgId: string, vaultKey: CryptoKey): Promise<OrgKeyRotationResult> {
     const current = await getOrgVaultKey(orgId, vaultKey)
     if (!current) {
         throw new Error("You must hold the team key before rotating it")
@@ -536,19 +565,37 @@ async function attemptOrgVaultKeyRotation(
         ),
     )
 
+    // An owner key that doesn't open with the team key is sent back unchanged:
+    // no member could open it before either, and stopping here would let anyone
+    // who stored such a key keep their access to everything else.
+    let unreadable = 0
+    const openOwnerKey = async (open: () => Promise<ArrayBuffer>): Promise<ArrayBuffer | null> => {
+        try {
+            return await open()
+        } catch {
+            unreadable++
+            return null
+        }
+    }
+
     // Drop owner keys are raw AES content keys (AES-KW via wrapVaultManagedKey).
     const reDrop: { id: string; wrappedKey: string }[] = []
     for (const rec of dropKeys) {
-        const raw = await crypto.subtle.exportKey("raw", await unwrapVaultManagedKey(rec.wrappedKey, current.key))
-        reDrop.push({ id: rec.id, wrappedKey: await wrapVaultManagedKey(raw, newOrgVaultKey) })
+        const raw = await openOwnerKey(async () =>
+            crypto.subtle.exportKey("raw", await unwrapVaultManagedKey(rec.wrappedKey, current.key)),
+        )
+        reDrop.push({ id: rec.id, wrappedKey: raw ? await wrapVaultManagedKey(raw, newOrgVaultKey) : rec.wrappedKey })
     }
     // Form owner keys are PKCS#8 private keys wrapped as an AES-GCM payload
     // (wrapVaultPayload, AAD = the form owner-key context) — NOT AES-KW. Using
     // the managed-key path here would corrupt every org form's key on rotation.
     const reForm: { id: string; wrappedKey: string }[] = []
     for (const rec of formKeys) {
-        const bytes = await unwrapVaultPayload(rec.wrappedKey, current.key)
-        reForm.push({ id: rec.id, wrappedKey: await wrapVaultPayload(new Uint8Array(bytes), newOrgVaultKey) })
+        const bytes = await openOwnerKey(() => unwrapVaultPayload(rec.wrappedKey, current.key))
+        reForm.push({
+            id: rec.id,
+            wrappedKey: bytes ? await wrapVaultPayload(new Uint8Array(bytes), newOrgVaultKey) : rec.wrappedKey,
+        })
     }
 
     // Org alias labels/notes are encrypted directly with the org vault key.
@@ -603,5 +650,10 @@ async function attemptOrgVaultKeyRotation(
         timestamp: Date.now(),
         source: "org-rotate",
     })
-    return { generation: nextGeneration, members: memberGrants.length, rekeyed: reDrop.length + reForm.length }
+    return {
+        generation: nextGeneration,
+        members: memberGrants.length,
+        rekeyed: reDrop.length + reForm.length - unreadable,
+        unreadable,
+    }
 }

@@ -7,16 +7,16 @@ import { TeamWorkspaceLocked } from "@/components/dashboard/team/team-workspace-
 import { DropDashboardClient, DismissibleUpgradeCard } from "@/components/drop"
 import { Button } from "@/components/ui/button"
 import { DASHBOARD_FEATURE_PROMPTS } from "@/config/features"
-import { requireDashboardSession } from "@/lib/auth/page-guard"
+import { meetsMinRole } from "@/lib/auth/ownership"
+import { requireWorkspaceSession } from "@/lib/auth/page-guard"
 import { scopeFromSession } from "@/lib/auth/session"
 import { getEffectiveTier, getDropLimits } from "@/lib/billing/limits"
-import { DOWNGRADE_DELETION_DELAY_DAYS, DOWNGRADE_SCHEDULING_DELAY_DAYS } from "@/lib/constants"
 import { getOrgLimitContext, isOrgSubscribed } from "@/lib/data/auth"
-import { getDashboardDrops } from "@/lib/data/drop"
+import { getDashboardDrops, getUnfinishedUploads } from "@/lib/data/drop"
 import { getUserById } from "@/lib/data/user"
 
 export default async function DropDashboardPage() {
-    const session = await requireDashboardSession()
+    const session = await requireWorkspaceSession()
 
     // Scope drops to the active context: personal = the user's own drops; org =
     // the team's shared drops. Purchase-first Teams: an unsubscribed team is a
@@ -47,37 +47,29 @@ export default async function DropDashboardPage() {
     const limits = getDropLimits(limitContext)
 
     // Fetch drops with files in a single query
-    const drops = await getDashboardDrops(scope)
+    const [drops, unfinishedUploads] = await Promise.all([getDashboardDrops(scope), getUnfinishedUploads(scope)])
 
     // Transform to serializable format
-    const dropsData: DropData[] = drops.map((drop) => {
-        const totalSize = drop.files.reduce((sum, f) => sum + (f.size || BigInt(0)), BigInt(0))
-        return {
-            id: drop.id,
-            encryptedTitle: drop.encryptedTitle,
-            iv: drop.iv,
-            downloads: drop.downloads,
-            maxDownloads: drop.maxDownloads,
-            expiresAt: drop.expiresAt?.toISOString() || null,
-            customKey: drop.customKey,
-            hideBranding: drop.hideBranding,
-            disabled: drop.disabled,
-            takenDown: drop.takenDown,
-            takedownReason: drop.takedownReason,
-            uploadComplete: drop.uploadComplete,
-            restrictToRecipients: drop.restrictToRecipients,
-            createdAt: drop.createdAt.toISOString(),
-            files: drop.files.map((f) => ({
-                id: f.id,
-                encryptedName: f.encryptedName ?? "",
-                size: f.size?.toString() || "0",
-                mimeType: f.mimeType ?? "",
-                iv: f.iv,
-            })),
-            fileCount: drop.files.length,
-            totalSize: totalSize.toString(),
-        }
-    })
+    const dropsData: DropData[] = drops.map((drop) => ({
+        id: drop.id,
+        encryptedTitle: drop.encryptedTitle,
+        iv: drop.iv,
+        downloads: drop.downloads,
+        maxDownloads: drop.maxDownloads,
+        expiresAt: drop.expiresAt?.toISOString() || null,
+        customKey: drop.customKey,
+        disabled: drop.disabled,
+        takenDown: drop.takenDown,
+        takedownReason: drop.takedownReason,
+        restrictToRecipients: drop.restrictToRecipients,
+        files: drop.files.map((f) => ({
+            id: f.id,
+            encryptedName: f.encryptedName ?? "",
+            size: f.size?.toString() || "0",
+            mimeType: f.mimeType ?? "",
+            iv: f.iv,
+        })),
+    }))
 
     const storageData: StorageData = {
         used: (orgLimitContext?.storageUsed ?? user?.storageUsed ?? BigInt(0)).toString(),
@@ -109,13 +101,12 @@ export default async function DropDashboardPage() {
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     <div>
                         <p className="font-medium">Your account has been downgraded to the free tier.</p>
-                        <p className="mt-1 text-destructive/80">
-                            Excess resources will be scheduled for removal {DOWNGRADE_SCHEDULING_DELAY_DAYS} days after
-                            downgrade and permanently deleted {DOWNGRADE_DELETION_DELAY_DAYS} days later.{" "}
+                        <p className="mt-1">
+                            Your existing drops are kept until they expire, but new ones must fit your current limits.{" "}
                             <Link href="/dashboard/billing" className="font-medium text-destructive underline">
                                 Renew your subscription
                             </Link>{" "}
-                            to keep all your resources.
+                            to get your previous limits back.
                         </p>
                     </div>
                 </div>
@@ -127,7 +118,7 @@ export default async function DropDashboardPage() {
                     className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${
                         storagePercent >= 100
                             ? "border border-destructive/20 bg-destructive/10 text-destructive"
-                            : "border border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                            : "border border-amber-500/20 bg-amber-500/10 text-warning"
                     }`}
                 >
                     <span>
@@ -149,7 +140,18 @@ export default async function DropDashboardPage() {
             />
 
             {/* Upload and file list - client component for refresh coordination */}
-            <DropDashboardClient userTier={tier} initialDrops={dropsData} initialStorage={storageData} />
+            <DropDashboardClient
+                userTier={tier}
+                initialDrops={dropsData}
+                initialStorage={storageData}
+                unfinishedUploads={unfinishedUploads.map((upload) => ({
+                    id: upload.id,
+                    startedAt: upload.createdAt.toISOString(),
+                    reservedBytes: upload.reservedBytes.toString(),
+                }))}
+                isTeam={scope.organizationId !== null}
+                canDeleteUploads={!scope.organizationId || meetsMinRole(scope.role, "admin")}
+            />
         </div>
     )
 }

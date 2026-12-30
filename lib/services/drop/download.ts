@@ -66,7 +66,7 @@ export async function downloadDropFile(
     fileId: string,
     recipientToken: string | null,
     options: { isResumeRange: boolean },
-): Promise<Refusal | { ok: true; url: string; counted: boolean; recipientId: string | null }> {
+): Promise<Refusal | { ok: true; url: string; recipientId: string | null }> {
     const file = await prisma.dropFile.findUnique({
         where: { id: fileId },
         select: { storageKey: true, drop: { select: DROP_ACCESS_SELECT } },
@@ -85,5 +85,5 @@ export async function downloadDropFile(
     if (counted && !(await DropService.consumeDownload(dropId, access.recipientId))) {
         return { ok: false, reason: "limit_reached" }
     }
-    return { ok: true, url, counted, recipientId: access.recipientId }
+    return { ok: true, url, recipientId: access.recipientId }
 }

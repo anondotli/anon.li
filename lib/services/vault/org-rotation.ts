@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma"
 import { audit } from "@/lib/services/audit"
 import { requireOrgKeyManager } from "@/lib/services/vault/org-keys"
 import { hashNullableCiphertext } from "@/lib/vault/ciphertext-hash"
-import type { VaultUser } from "@/lib/vault/org-access"
+import { getOrgKeyGeneration, type VaultUser } from "@/lib/vault/org-access"
 
 /**
  * Team key rotation (docs/architecture/org-e2ee.md).
@@ -22,6 +22,10 @@ import type { VaultUser } from "@/lib/vault/org-access"
  * rotation with a retryable ROTATION_DATA_CHANGED instead of being reverted or
  * left under the old key. A field without a new value (a legacy label still
  * under its author's personal key) is left as-is.
+ *
+ * Only owner keys at the generation being replaced take part. Keys below it are
+ * sealed to a team key nobody holds any more (see seedOrgKey); requiring those
+ * would make rotation impossible for the team.
  */
 
 const aliasesWithMetadata = (organizationId: string) =>
@@ -33,10 +37,11 @@ const aliasesWithMetadata = (organizationId: string) =>
 /** Everything wrapped to the current team key: owner keys and alias metadata. */
 export async function listRotationMaterial(user: VaultUser, organizationId: string) {
     await requireOrgKeyManager(user, organizationId)
+    const current = { organizationId, orgKeyGeneration: await getOrgKeyGeneration(organizationId) }
 
     const [dropKeys, formKeys, aliasMetadata] = await Promise.all([
-        prisma.dropOwnerKey.findMany({ where: { organizationId }, select: { dropId: true, wrappedKey: true } }),
-        prisma.formOwnerKey.findMany({ where: { organizationId }, select: { formId: true, wrappedKey: true } }),
+        prisma.dropOwnerKey.findMany({ where: current, select: { dropId: true, wrappedKey: true } }),
+        prisma.formOwnerKey.findMany({ where: current, select: { formId: true, wrappedKey: true } }),
         prisma.alias.findMany(aliasesWithMetadata(organizationId)),
     ])
 
@@ -104,12 +109,13 @@ function assertExactIds(expectedIds: Iterable<string>, payloadIds: string[]): vo
 export async function rotateOrgKey(user: VaultUser, rotation: OrgKeyRotation) {
     const { organizationId, orgKeyGeneration, memberGrants, dropKeys, formKeys, aliasMetadata } = rotation
     await requireOrgKeyManager(user, organizationId, { write: true })
+    const replacedGeneration = orgKeyGeneration - 1
 
     try {
         await prisma.$transaction(
             async (tx) => {
                 const bumped = await tx.organization.updateMany({
-                    where: { id: organizationId, orgKeyGeneration: orgKeyGeneration - 1 },
+                    where: { id: organizationId, orgKeyGeneration: replacedGeneration },
                     data: { orgKeyGeneration, keyRotationRecommendedAt: null },
                 })
                 if (bumped.count !== 1) throw new StaleGenerationError()
@@ -125,8 +131,14 @@ export async function rotateOrgKey(user: VaultUser, rotation: OrgKeyRotation) {
                         where: { organizationId, user: { security: { identityPublicKey: { not: null } } } },
                         select: { userId: true },
                     }),
-                    tx.dropOwnerKey.findMany({ where: { organizationId }, select: { dropId: true } }),
-                    tx.formOwnerKey.findMany({ where: { organizationId }, select: { formId: true } }),
+                    tx.dropOwnerKey.findMany({
+                        where: { organizationId, orgKeyGeneration: replacedGeneration },
+                        select: { dropId: true },
+                    }),
+                    tx.formOwnerKey.findMany({
+                        where: { organizationId, orgKeyGeneration: replacedGeneration },
+                        select: { formId: true },
+                    }),
                 ])
                 assertExactIds(
                     members.map((m) => m.userId),
@@ -203,18 +215,27 @@ export async function rotateOrgKey(user: VaultUser, rotation: OrgKeyRotation) {
                     if (updated.count !== 1) throw new RotationPayloadMismatchError()
                 }
             },
-            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+            // One statement per member, key and alias: a large team needs far more
+            // than Prisma's 5 s default. Stays under Cloudflare's 100 s response limit.
+            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 60_000, maxWait: 10_000 },
         )
     } catch (error) {
+        const writeConflict = error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034"
         if (
-            error instanceof StaleGenerationError ||
-            (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034")
+            error instanceof RotationPayloadMismatchError ||
+            // A new Drop, Form or alias writes the org row to stop a rotation that
+            // doesn't include it; the generation is then still the old one.
+            (writeConflict && (await getOrgKeyGeneration(organizationId)) === replacedGeneration)
         ) {
-            throw new ConflictError("Concurrent rotation; refresh and retry")
-        }
-        if (error instanceof RotationPayloadMismatchError) {
             // Retryable: nothing was committed; re-prepare from fresh data.
             throw new ConflictError("Rotation data changed; refresh and retry", "ROTATION_DATA_CHANGED")
+        }
+        if (writeConflict || error instanceof StaleGenerationError) {
+            throw new ConflictError("Concurrent rotation; refresh and retry")
+        }
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2028") {
+            // Ran out of time, so the database rolled everything back.
+            throw new ConflictError("The rotation took too long and was not applied; try again")
         }
         throw error
     }

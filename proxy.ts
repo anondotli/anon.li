@@ -27,8 +27,9 @@ const NEXT_THEMES_SCRIPT_SHA256 = "n46vPwSWuMC0W703pBofImv82Z26xo4LXymv0E9caPk="
 
 // Paths that render per-request and need a strict nonce-based CSP.
 // Everything else (marketing, blog, docs) is treated as static-eligible and
-// receives a relaxed-but-scoped CSP without nonce so the HTML can be cached at
-// the edge.
+// receives a relaxed-but-scoped CSP without nonce so the HTML can be prerendered
+// and served from Next's own cache. (Cloudflare does not cache HTML without a
+// cache rule, so these pages still reach the origin.)
 // The public Drop (/d) and Form (/f, /embed/f) pages handle key material held
 // in the URL fragment, so they get the strict policy too. They already render
 // per request (route group app/(public) is force-dynamic), so a per-request
@@ -44,7 +45,7 @@ const STRICT_CSP_PATH_PREFIXES = [
     "/2fa",
     "/verify-recipient",
     "/email-change",
-    "/workspace",
+    "/accept-invitation",
     "/oauth",
     "/d",
     "/f",
@@ -75,7 +76,7 @@ function buildCsp(nonce: string | null, allowEmbed: boolean, strict: boolean) {
     // are pinned by SHA-256 hash so they survive without a nonce attribute —
     // adding a nonce there would force the whole shared layout dynamic.
     // Relaxed mode: 'unsafe-inline' for static-eligible marketing/public pages
-    // so the HTML can be edge-cached (a per-request nonce would force dynamic
+    // so the HTML can be prerendered (a per-request nonce would force dynamic
     // rendering on every request). A hash cannot coexist with 'unsafe-inline'
     // — once any hash is in script-src, browsers ignore 'unsafe-inline' and
     // block Next.js's own framework inline scripts (e.g. __next_f.push).
@@ -135,19 +136,20 @@ function hasPendingTwoFactorCookie(req: NextRequest) {
     return TWO_FACTOR_COOKIE_NAMES.some((name) => Boolean(req.cookies.get(name)?.value))
 }
 
-// An encoded backslash (`%5C`) never names a real route, but on Vercel the
-// Next launcher still tries to load it as a Pages Router module
-// (`.next/server/pages/alias%5C.js`) and logs MODULE_NOT_FOUND. Answer 404
-// here before the request reaches the router.
+// An encoded backslash (`%5C`) never names a real route. Answer 404 here before
+// the request reaches the router.
 const ENCODED_BACKSLASH = /%5c/i
 
 const ANALYTICS_PATH_PREFIX = "/ingest/"
 
+// Credentials, the page URL (it can name a private page) and the visitor's
+// address and location, which Cloudflare adds as cf-* headers.
+const NOT_FOR_ANALYTICS = /^(?:cookie|authorization|referer|forwarded|x-forwarded-for|x-real-ip|true-client-ip|cf-.*)$/
+
 // Reverse-proxy PostHog (EU) so analytics ingestion is first-party; posthog-js
 // points api_host at /ingest. The browser attaches our cookies to these
 // same-origin requests, so forwarding them unchanged (as a next.config rewrite
-// does) would hand the session token to a third party. The Referer is dropped
-// for the same reason: it can name a private page.
+// does) would hand the session token to a third party.
 function proxyAnalytics(req: NextRequest) {
     const path = req.nextUrl.pathname.slice(ANALYTICS_PATH_PREFIX.length)
     const isAsset = path.startsWith("static/") || path.startsWith("array/")
@@ -156,7 +158,7 @@ function proxyAnalytics(req: NextRequest) {
     target.search = req.nextUrl.search
 
     const headers = new Headers(req.headers)
-    for (const name of ["cookie", "authorization", "referer"]) headers.delete(name)
+    for (const name of [...headers.keys()]) if (NOT_FOR_ANALYTICS.test(name)) headers.delete(name)
 
     return NextResponse.rewrite(target, { request: { headers } })
 }
@@ -198,7 +200,7 @@ export default async function proxy(req: NextRequest) {
     const strictCsp = pathNeedsStrictCsp(pathname)
     // Only generate a nonce when the route renders dynamically. Static-eligible
     // marketing pages would have to render per-request to embed a unique nonce,
-    // which defeats edge caching.
+    // which defeats prerendering.
     const nonce = strictCsp ? crypto.randomBytes(16).toString("base64") : null
     const allowEmbed = isEmbeddablePath(pathname)
     const csp = buildCsp(nonce, allowEmbed, strictCsp)
@@ -306,6 +308,6 @@ export default async function proxy(req: NextRequest) {
 // Vary, markdown negotiation and ?ref= capture.
 export const config = {
     matcher: [
-        "/((?!_next/static|_next/image|_next/data|favicon\\.ico|favicon-\\d+x\\d+\\.png|apple-touch-icon\\.png|android-chrome-\\d+x\\d+\\.png|icon-\\d+\\.png|og-image\\.png|noise\\.svg|(?:black|white)-square\\.svg|anonli\\.lottie|site\\.webmanifest|canary\\.json|robots\\.txt|llms\\.txt|sitemap\\.xml|sitemap-\\d+\\.xml|fonts/.*|videos/.*|cli/install\\.(?:sh|ps1)|docs/context7\\.json|\\.well-known/.*|api/health).*)",
+        "/((?!_next/static|_next/image|_next/data|favicon\\.ico|favicon-\\d+x\\d+\\.png|apple-touch-icon\\.png|icon-\\d+\\.png|og-image\\.png|noise\\.svg|(?:black|white)-square\\.svg|site\\.webmanifest|canary\\.json|robots\\.txt|llms\\.txt|sitemap\\.xml|sitemap-\\d+\\.xml|fonts/.*|videos/.*|cli/install\\.(?:sh|ps1)|docs/context7\\.json|\\.well-known/.*|api/health).*)",
     ],
 }

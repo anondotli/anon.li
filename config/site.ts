@@ -2,12 +2,10 @@ export type ProductContext = "alias" | "drop" | "form" | "default"
 
 interface SiteConfig {
     name: string
-    shortName: string
     productName: string | null // "Alias" or "Drop" - null for default
     description: string
     url: string
     pricingLink: string
-    ctaLink: string
     metadata?: {
         title?: string | { default: string; template: string }
         description?: string
@@ -25,13 +23,11 @@ interface SiteConfig {
 export const siteConfig: Record<ProductContext | "pricing" | "about" | "security" | "faq", SiteConfig> = {
     default: {
         name: "anon.li",
-        shortName: "anon.li",
         productName: null,
         description:
             "Protect your identity with private email aliases, end-to-end encrypted file sharing, and confidential forms. Sign up free, forward email without exposing your personal address, share files with client-side encryption, and collect responses only you can decrypt.",
         url: "https://anon.li",
         pricingLink: "/pricing",
-        ctaLink: "/register",
         metadata: {
             title: {
                 default: "anon.li - Privacy-First Email Aliases, Encrypted File Sharing & Forms",
@@ -68,12 +64,10 @@ export const siteConfig: Record<ProductContext | "pricing" | "about" | "security
     },
     alias: {
         name: "anon.li Alias",
-        shortName: "Alias",
         productName: "Alias",
         description: "Privacy-First Email Aliases & Forwarding",
         url: "https://anon.li/alias",
         pricingLink: "/pricing?alias",
-        ctaLink: "/register",
         metadata: {
             title: "Privacy-First Email Aliases",
             keywords: ["email alias", "private email", "forwarding", "privacy"],
@@ -81,12 +75,10 @@ export const siteConfig: Record<ProductContext | "pricing" | "about" | "security
     },
     drop: {
         name: "anon.li Drop",
-        shortName: "Drop",
         productName: "Drop",
         description: "End-to-End Encrypted File Sharing",
         url: "https://anon.li/drop",
         pricingLink: "/pricing?drop",
-        ctaLink: "/register",
         metadata: {
             title: "End-to-end Encrypted File Sharing",
             keywords: ["file sharing", "encrypted transfer", "secure upload", "privacy", "drop"],
@@ -94,12 +86,10 @@ export const siteConfig: Record<ProductContext | "pricing" | "about" | "security
     },
     form: {
         name: "anon.li Form",
-        shortName: "Form",
         productName: "Form",
         description: "Private, end-to-end encrypted forms for confidential intake.",
         url: "https://anon.li/form",
         pricingLink: "/pricing?form",
-        ctaLink: "/register",
         metadata: {
             title: "Private E2EE Forms",
             keywords: ["encrypted forms", "whistleblowing", "confidential intake", "privacy", "form"],
@@ -107,12 +97,10 @@ export const siteConfig: Record<ProductContext | "pricing" | "about" | "security
     },
     pricing: {
         name: "Pricing",
-        shortName: "Pricing",
         productName: null,
         description: "Simple, transparent pricing. Free for everyone, upgrades for power users.",
         url: "https://anon.li/pricing",
         pricingLink: "/pricing",
-        ctaLink: "/register",
         metadata: {
             title: "Pricing",
             description:
@@ -121,12 +109,10 @@ export const siteConfig: Record<ProductContext | "pricing" | "about" | "security
     },
     about: {
         name: "About",
-        shortName: "About",
         productName: null,
         description: "About anon.li - Our mission to reclaim privacy.",
         url: "https://anon.li/about",
         pricingLink: "/pricing",
-        ctaLink: "/register",
         metadata: {
             title: "About Us",
             description:
@@ -135,12 +121,10 @@ export const siteConfig: Record<ProductContext | "pricing" | "about" | "security
     },
     security: {
         name: "Security",
-        shortName: "Security",
         productName: null,
         description: "Security Architecture - How we protect your data.",
         url: "https://anon.li/security",
         pricingLink: "/pricing",
-        ctaLink: "/register",
         metadata: {
             title: "Security Architecture",
             description:
@@ -149,12 +133,10 @@ export const siteConfig: Record<ProductContext | "pricing" | "about" | "security
     },
     faq: {
         name: "FAQ",
-        shortName: "FAQ",
         productName: null,
         description: "Frequently Asked Questions",
         url: "https://anon.li/faq",
         pricingLink: "/pricing",
-        ctaLink: "/register",
         metadata: {
             title: "FAQ",
             description: "Answers to common questions about anon.li email aliases and file sharing.",

@@ -42,8 +42,6 @@ function validRow(overrides: Record<string, unknown> = {}) {
     return {
         id: "rec-1",
         dropId: "drop-123",
-        email: "a@example.com",
-        requireVerification: false,
         revokedAt: null,
         expiresAt: null,
         maxDownloads: null,
@@ -84,10 +82,7 @@ describe("validateRecipientAccess", () => {
 
     it("accepts a valid, eligible recipient", async () => {
         recipientFindUnique.mockResolvedValue(validRow())
-        expect(await validateRecipientAccess("drop-123", RAW_TOKEN)).toMatchObject({
-            id: "rec-1",
-            dropId: "drop-123",
-        })
+        expect(await validateRecipientAccess("drop-123", RAW_TOKEN)).toEqual({ id: "rec-1" })
     })
 
     it("rejects unknown tokens", async () => {

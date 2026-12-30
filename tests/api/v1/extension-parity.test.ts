@@ -25,7 +25,7 @@ const prisma = {
 }
 
 const getEffectiveTier = vi.fn()
-const getDisplayPlanLimits = vi.fn()
+const getPlanLimits = vi.fn()
 const getDropLimits = vi.fn()
 const getProductFromPriceId = vi.fn()
 const persistOwnedDropKey = vi.fn()
@@ -47,7 +47,6 @@ const mockPolicyContext: {
     apiKeyId?: string
     organizationId: string | null
     orgRole: "member" | "admin" | "owner" | null
-    rateLimitHeaders: Headers | null
 } = {
     userId: "user-123",
     requestId: "req-test",
@@ -58,7 +57,6 @@ const mockPolicyContext: {
     apiKeyId: "api-key-123",
     organizationId: null,
     orgRole: null,
-    rateLimitHeaders: null,
 }
 
 vi.mock("@/lib/api/route-policy", async () =>
@@ -72,7 +70,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/billing/limits", () => ({
     effectiveStorageLimit: (plan: number, column?: bigint | number | null) => Math.max(plan, Number(column ?? 0)),
     getEffectiveTier,
-    getDisplayPlanLimits,
+    getPlanLimits,
     getDropLimits,
     getProductFromPriceId,
     getProductTier: () => "plus",
@@ -122,7 +120,7 @@ describe("extension parity routes", () => {
         mockPolicyContext.orgRole = null
 
         getEffectiveTier.mockReturnValue("plus")
-        getDisplayPlanLimits.mockReturnValue({
+        getPlanLimits.mockReturnValue({
             random: 50,
             custom: 25,
             domains: 5,
@@ -213,7 +211,6 @@ describe("extension parity routes", () => {
                 select: expect.objectContaining({
                     _count: {
                         select: {
-                            aliases: { where: { organizationId: null } },
                             drops: { where: { organizationId: null, deletedAt: null } },
                             domains: { where: { organizationId: null } },
                             recipients: { where: { organizationId: null } },

@@ -10,8 +10,9 @@ import { env } from "@/lib/env"
  * Each cron endpoint has its own derived secret:
  *   derivedSecret = HMAC-SHA256(CRON_SECRET, "cron:<scope>")
  *
- * Vercel sends the base CRON_SECRET automatically. Operators may also use a
- * scope-specific derived token for manual runs without exposing the base secret.
+ * The timers (deploy/vps/cron.sh) and the daily aggregator send the base
+ * CRON_SECRET. Operators may also use a scope-specific derived token for manual
+ * runs without exposing the base secret.
  *
  * Scope examples: "cleanup", "domains", "billing"
  */
@@ -37,7 +38,7 @@ export function validateCronAuth(req: Request, scope: string): boolean {
         return true
     }
 
-    // Vercel-managed cron invocations use the base CRON_SECRET.
+    // Scheduled runs use the base CRON_SECRET.
     const baseHash = crypto.createHash("sha256").update(secret).digest()
     return crypto.timingSafeEqual(providedHash, baseHash)
 }

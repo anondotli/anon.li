@@ -39,9 +39,9 @@ export default function SecurityPage() {
         <div className="container max-w-4xl space-y-20 py-16 md:py-24">
             {/* Hero */}
             <section className="space-y-6 text-center">
-                <div className="inline-flex items-center rounded-full border border-green-500/20 bg-green-500/10 px-4 py-1.5 text-sm">
-                    <Shield className="mr-2 h-4 w-4 text-green-600" />
-                    <span className="text-green-700 dark:text-green-400">Security First Design</span>
+                <div className="inline-flex items-center rounded-full border border-success/20 bg-success/10 px-4 py-1.5 text-sm">
+                    <Shield className="mr-2 h-4 w-4 text-success" />
+                    <span className="text-success">Security First Design</span>
                 </div>
                 <h1 className="font-serif text-4xl font-medium tracking-tight md:text-5xl lg:text-6xl">
                     Security You Can Verify
@@ -65,7 +65,7 @@ export default function SecurityPage() {
                 </div>
 
                 <div className="grid gap-6 md:grid-cols-2">
-                    <Card id="two-factor-authentication-totp" className="border-border/40">
+                    <Card className="border-border/40">
                         <CardHeader>
                             <div className="mb-2 w-fit rounded-xl bg-primary/10 p-3 text-primary">
                                 <Lock className="h-6 w-6" />
@@ -78,7 +78,7 @@ export default function SecurityPage() {
                                 • Files are encrypted <strong className="text-foreground">in your browser</strong>{" "}
                                 before upload
                             </p>
-                            <p>• AES-256-GCM encryption with unique keys per file</p>
+                            <p>• AES-256-GCM encryption with a unique key per drop and a unique IV per file</p>
                             <p>• Keys are embedded in the URL fragment (never sent to our servers)</p>
                             <p>• Even filenames are encrypted</p>
                             <p>• Recipients decrypt in their browser</p>
@@ -109,7 +109,7 @@ export default function SecurityPage() {
                         </CardContent>
                     </Card>
 
-                    <Card className="border-border/40">
+                    <Card id="two-factor-authentication-totp" className="scroll-mt-24 border-border/40">
                         <CardHeader>
                             <div className="mb-2 w-fit rounded-xl bg-primary/10 p-3 text-primary">
                                 <Shield className="h-6 w-6" />
@@ -137,8 +137,9 @@ export default function SecurityPage() {
                         <CardContent className="space-y-3 text-sm text-muted-foreground">
                             <p>• Export a personal-workspace data summary in JSON</p>
                             <p>• Permanent account deletion on request</p>
-                            <p>• Removes all aliases, drops, and domains</p>
+                            <p>• Removes your aliases, drops, forms, and domains</p>
                             <p>• Live account data purged immediately on deletion</p>
+                            <p>• Keeps a keyed hash of each deleted anon.li address, so nobody else can take it</p>
                             <p>• Self-service from your dashboard settings</p>
                         </CardContent>
                     </Card>
@@ -376,8 +377,8 @@ function ClaimTransparencySection() {
             <div className="space-y-4 text-center">
                 <h2 className="font-serif text-3xl font-medium">Claim Transparency</h2>
                 <p className="mx-auto max-w-2xl text-muted-foreground">
-                    We classify every security claim by how it can be verified. Some are backed by published source
-                    across our app and mail repositories. A smaller set still depends on runtime infrastructure you must
+                    We classify every security claim by how it can be verified. Most can be checked in this app&apos;s
+                    published source. The rest depend on running infrastructure, like the mail server, that you must
                     trust separately.
                 </p>
             </div>
@@ -391,9 +392,8 @@ function ClaimTransparencySection() {
                         Verified in source
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                        {verifiedClaims.length} claims are directly tied to published source files across the web app
-                        and mail stack, including Drop encryption, reply-by-alias flows, PGP forwarding, 2FA, and
-                        download-limit enforcement.
+                        {verifiedClaims.length} claims are directly tied to published source files of the web app,
+                        including Drop encryption, 2FA, and download-limit enforcement.
                     </p>
                 </div>
 
@@ -403,8 +403,9 @@ function ClaimTransparencySection() {
                         Depends on deployed systems
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                        {infraClaims.length} claims still rely on runtime infrastructure, such as log retention policy
-                        and whether the hosted deployment exactly matches the published source.
+                        {infraClaims.length} claims rely on running systems, such as log retention or replies by alias
+                        and PGP forwarding on the mail server. You also have to trust that the hosted app matches the
+                        published source.
                     </p>
                 </div>
             </div>

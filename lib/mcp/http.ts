@@ -15,8 +15,8 @@
  *     origin — the agent app's own origin, never anon.li's.
  *  3. `GET` (server→client SSE stream) and `DELETE` (terminate session) are
  *     answered with 405 instead of being fed to the transport. In stateless
- *     mode the transport would open an SSE stream that never ends, pinning a
- *     serverless function for its whole `maxDuration` on every connect.
+ *     mode the transport would open an SSE stream that never ends, holding a
+ *     connection open for every client that connects.
  *  4. `tools/call` `arguments` is optional in the protocol, but the SDK
  *     validates the *provided* value against the tool's input schema, so an
  *     omitted `arguments` fails with -32602 ("expected object, received

@@ -14,12 +14,12 @@ const { getVaultSession, enforceVaultRequestGuards, prisma } = vi.hoisted(() => 
     prisma: {
         userSecurity: {
             findUnique: vi.fn(),
-            update: vi.fn(),
+            updateMany: vi.fn(),
         },
         organizationMemberKey: {
             deleteMany: vi.fn(),
         },
-        $transaction: vi.fn(async (ops: Promise<unknown>[]) => Promise.all(ops)),
+        $transaction: vi.fn(),
     },
 }))
 
@@ -56,6 +56,8 @@ const validPayload = {
 beforeEach(() => {
     vi.clearAllMocks()
     enforceVaultRequestGuards.mockResolvedValue(null) // not blocked
+    prisma.$transaction.mockImplementation(async (run: (tx: typeof prisma) => unknown) => run(prisma))
+    prisma.userSecurity.updateMany.mockResolvedValue({ count: 1 })
 })
 
 describe("POST /api/vault/identity (publish own identity keypair)", () => {
@@ -80,31 +82,30 @@ describe("POST /api/vault/identity (publish own identity keypair)", () => {
         getVaultSession.mockResolvedValue({ user: { id: "u1" } })
         prisma.userSecurity.findUnique.mockResolvedValue(null)
         expect((await POST(postReq(validPayload))).status).toBe(404)
-        expect(prisma.userSecurity.update).not.toHaveBeenCalled()
+        expect(prisma.userSecurity.updateMany).not.toHaveBeenCalled()
     })
 
     it("409 on vault identity (vaultId) mismatch", async () => {
         getVaultSession.mockResolvedValue({ user: { id: "u1" } })
         prisma.userSecurity.findUnique.mockResolvedValue({ id: "clDIFFERENT0000qzrmn831i7r", vaultGeneration: 3 })
         expect((await POST(postReq(validPayload))).status).toBe(409)
-        expect(prisma.userSecurity.update).not.toHaveBeenCalled()
+        expect(prisma.userSecurity.updateMany).not.toHaveBeenCalled()
     })
 
     it("409 on vault generation mismatch (stale vault key) — does not persist", async () => {
         getVaultSession.mockResolvedValue({ user: { id: "u1" } })
         prisma.userSecurity.findUnique.mockResolvedValue({ id: VAULT_ID, vaultGeneration: 5 })
         expect((await POST(postReq(validPayload))).status).toBe(409)
-        expect(prisma.userSecurity.update).not.toHaveBeenCalled()
+        expect(prisma.userSecurity.updateMany).not.toHaveBeenCalled()
     })
 
     it("persists the keypair bound to the current generation when identity matches", async () => {
         getVaultSession.mockResolvedValue({ user: { id: "u1" } })
         prisma.userSecurity.findUnique.mockResolvedValue({ id: VAULT_ID, vaultGeneration: 3 })
-        prisma.userSecurity.update.mockResolvedValue({})
         const res = await POST(postReq(validPayload))
         expect(res.status).toBe(200)
-        expect(prisma.userSecurity.update).toHaveBeenCalledWith({
-            where: { userId: "u1" },
+        expect(prisma.userSecurity.updateMany).toHaveBeenCalledWith({
+            where: expect.objectContaining({ userId: "u1", vaultGeneration: 3 }),
             data: {
                 identityPublicKey: PUBKEY,
                 wrappedIdentityPrivateKey: WRAPPED,
@@ -122,12 +123,26 @@ describe("POST /api/vault/identity — org member key invalidation", () => {
             vaultGeneration: 3,
             identityPublicKey: PUBKEY,
         })
-        prisma.userSecurity.update.mockResolvedValue({})
         const res = await POST(postReq(validPayload))
         expect(res.status).toBe(200)
-        expect(prisma.userSecurity.update).toHaveBeenCalledOnce()
+        expect(prisma.userSecurity.updateMany).toHaveBeenCalledOnce()
         expect(prisma.organizationMemberKey.deleteMany).not.toHaveBeenCalled()
-        expect(prisma.$transaction).not.toHaveBeenCalled()
+    })
+
+    it("409 when another tab published a pair for this generation first, and keeps org grants", async () => {
+        getVaultSession.mockResolvedValue({ user: { id: "u1" } })
+        // Read before the other tab's write, so only the write can notice it.
+        prisma.userSecurity.findUnique.mockResolvedValue({ id: VAULT_ID, vaultGeneration: 3, identityPublicKey: null })
+        prisma.userSecurity.updateMany.mockResolvedValue({ count: 0 })
+
+        expect((await POST(postReq(validPayload))).status).toBe(409)
+        expect(prisma.userSecurity.updateMany.mock.calls[0]![0].where.OR).toEqual([
+            { identityPublicKey: null },
+            { identityPublicKey: PUBKEY },
+            { identityKeyGeneration: null },
+            { identityKeyGeneration: { not: 3 } },
+        ])
+        expect(prisma.organizationMemberKey.deleteMany).not.toHaveBeenCalled()
     })
 
     it("a CHANGED public key atomically drops grants sealed to the old key", async () => {
@@ -137,7 +152,6 @@ describe("POST /api/vault/identity — org member key invalidation", () => {
             vaultGeneration: 3,
             identityPublicKey: "C".repeat(88),
         })
-        prisma.userSecurity.update.mockResolvedValue({})
         prisma.organizationMemberKey.deleteMany.mockResolvedValue({ count: 2 })
         const res = await POST(postReq(validPayload))
         expect(res.status).toBe(200)

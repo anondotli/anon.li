@@ -1,10 +1,29 @@
+import { AUTO_BAN_STRIKES } from "@/lib/constants"
+
 import type { DropDetails } from "./types"
+
+export const STATUS_LABELS: Record<string, string> = {
+    reviewed: "Reviewed",
+    resolved: "Resolved",
+    dismissed: "Dismissed",
+}
+
+export const ACTION_LABELS: Record<string, string> = {
+    none: "No action",
+    warning: "Warning issued",
+    takedown: "Content taken down",
+    ban: "User banned",
+}
 
 export const ACTION_DESCRIPTIONS: Record<string, string> = {
     none: "No policy violation found",
     warning: "User notified of policy concern",
     takedown: "Content disabled and user notified",
-    ban: "Account restricted from uploads",
+}
+
+/** What the "ban" action blocks: the upload ban of drop and form reports covers both. */
+export function getBanScope(serviceType: string): string {
+    return serviceType === "alias" ? "creating aliases" : "uploading files and creating forms"
 }
 
 export const TAKEDOWN_SUGGESTIONS: Record<string, string> = {
@@ -25,25 +44,25 @@ export function getDropStatus(drop: DropDetails) {
 }
 
 export function getStrikesBadge(violations: number) {
-    if (violations === 0) return { className: "bg-green-500/10 text-green-500 border-green-500/20", label: "0 Strikes" }
-    if (violations <= 2)
+    if (violations === 0) return { className: "bg-success/10 text-success border-success/20", label: "0 Strikes" }
+    if (violations < AUTO_BAN_STRIKES)
         return {
-            className: "bg-yellow-500/10 text-yellow-500 border-yellow-500/20",
+            className: "bg-warning/10 text-warning border-warning/20",
             label: `${violations} Strike${violations > 1 ? "s" : ""}`,
         }
-    return { className: "bg-red-500/10 text-red-500 border-red-500/20", label: `${violations} Strikes` }
+    return { className: "bg-destructive/10 text-destructive border-destructive/20", label: `${violations} Strikes` }
 }
 
 export function getReasonBadgeClass(reason: string) {
     switch (reason) {
         case "illegal":
         case "malware":
-            return "bg-red-500/10 text-red-500 border-red-500/20"
+            return "bg-destructive/10 text-destructive border-destructive/20"
         case "copyright":
         case "harassment":
-            return "bg-orange-500/10 text-orange-500 border-orange-500/20"
+            return "bg-orange-500/10 text-orange-700 border-orange-500/20 dark:text-orange-400"
         case "spam":
-            return "bg-yellow-500/10 text-yellow-500 border-yellow-500/20"
+            return "bg-yellow-500/10 text-yellow-700 border-yellow-500/20 dark:text-yellow-400"
         default:
             return ""
     }

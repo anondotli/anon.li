@@ -78,7 +78,9 @@ export const LinearScaleField = forwardRef<LinearScaleHandle, Props>(function Li
                 })}
             </div>
             {field.minLabel || field.maxLabel ? (
-                <div className={cn("flex justify-between gap-3 text-xs text-muted-foreground", spotlight && "max-w-md")}>
+                <div
+                    className={cn("flex justify-between gap-3 text-xs text-muted-foreground", spotlight && "max-w-md")}
+                >
                     <span>{field.minLabel}</span>
                     <span>{field.maxLabel}</span>
                 </div>

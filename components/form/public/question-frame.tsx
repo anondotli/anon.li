@@ -5,7 +5,6 @@ import { forwardRef, useImperativeHandle, useRef } from "react"
 
 import { Button } from "@/components/ui/button"
 import type { FormField } from "@/lib/form/schema"
-import { cn } from "@/lib/utils"
 
 import { FieldInput, type FieldHandle, getFieldBehavior } from "./fields"
 import { PressEnterHint, KeyboardHint, Kbd } from "./keyboard-hint"
@@ -20,7 +19,6 @@ interface Props {
     value: unknown
     onChange: (next: unknown) => void
     onAdvance: () => void
-    presentation?: "spotlight" | "compact"
     disabled?: boolean
     error?: string | null
     /** 1-based position of this question among all visible. */
@@ -31,30 +29,10 @@ interface Props {
     submitLabel?: string
     /** When true, this is the final question and the button should say submit. */
     isLast?: boolean
-    /** When false, hides the question number prefix. Useful for the welcome card. */
-    showIndex?: boolean
-    /** Replaces the inline label/help with custom JSX (used by the builder for inline editing). */
-    overrideLabel?: React.ReactNode
-    overrideHelp?: React.ReactNode
 }
 
 export const QuestionFrame = forwardRef<QuestionFrameHandle, Props>(function QuestionFrame(
-    {
-        field,
-        value,
-        onChange,
-        onAdvance,
-        presentation = "spotlight",
-        disabled,
-        error,
-        index,
-        total,
-        submitLabel,
-        isLast,
-        showIndex = true,
-        overrideLabel,
-        overrideHelp,
-    },
+    { field, value, onChange, onAdvance, disabled, error, index, total, submitLabel, isLast },
     ref,
 ) {
     const fieldRef = useRef<FieldHandle>(null)
@@ -81,48 +59,32 @@ export const QuestionFrame = forwardRef<QuestionFrameHandle, Props>(function Que
     // and the last question never auto-advances, so it always shows Submit.
     const showOk = !behavior.autoAdvances || !field.required || isLast
     const padded = String(index).padStart(String(total).length, "0")
-    const spotlight = presentation === "spotlight"
     const helpId = field.helpText ? `${field.id}-help` : null
     const errorId = error ? `${field.id}-error` : null
     const describedBy = [helpId, errorId].filter(Boolean).join(" ") || undefined
 
     return (
-        <div ref={wrapperRef} className={cn(spotlight && "w-full max-w-2xl")}>
-            {showIndex && spotlight ? (
-                <div className="mb-4 flex items-center gap-2 font-mono text-xs text-muted-foreground">
-                    <span>{padded}</span>
-                    <ArrowRight className="h-3 w-3" />
-                </div>
+        <div ref={wrapperRef} className="w-full max-w-2xl">
+            <div className="mb-4 flex items-center gap-2 font-mono text-xs text-muted-foreground">
+                <span>{padded}</span>
+                <ArrowRight className="h-3 w-3" />
+            </div>
+
+            <label
+                htmlFor={field.id}
+                className="block font-serif text-3xl leading-[1.1] font-medium tracking-tight sm:text-4xl md:text-5xl"
+            >
+                {field.label}
+                {field.required ? <span className="ml-1.5 text-destructive">*</span> : null}
+            </label>
+
+            {field.helpText ? (
+                <p id={helpId ?? undefined} className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground">
+                    {field.helpText}
+                </p>
             ) : null}
 
-            {overrideLabel ?? (
-                <label
-                    htmlFor={field.id}
-                    className={cn(
-                        spotlight
-                            ? "block font-serif font-medium leading-[1.1] tracking-tight text-3xl sm:text-4xl md:text-5xl"
-                            : "block text-base font-medium",
-                    )}
-                >
-                    {field.label}
-                    {field.required ? <span className="ml-1.5 text-destructive">*</span> : null}
-                </label>
-            )}
-
-            {overrideHelp ??
-                (field.helpText ? (
-                    <p
-                        id={helpId ?? undefined}
-                        className={cn(
-                            "text-muted-foreground",
-                            spotlight ? "mt-3 max-w-xl text-base leading-relaxed" : "mt-1 text-xs",
-                        )}
-                    >
-                        {field.helpText}
-                    </p>
-                ) : null)}
-
-            <div className={cn(spotlight ? "mt-8" : "mt-2")}>
+            <div className="mt-8">
                 <FieldInput
                     ref={fieldRef}
                     field={field}
@@ -131,9 +93,9 @@ export const QuestionFrame = forwardRef<QuestionFrameHandle, Props>(function Que
                     // Picking a choice on the last question must not submit the
                     // form by itself; the respondent confirms with Submit.
                     onAdvance={isLast && behavior.autoAdvances ? undefined : onAdvance}
-                    presentation={presentation}
+                    presentation="spotlight"
                     disabled={disabled}
-                    autoFocus={spotlight}
+                    autoFocus
                     invalid={Boolean(error)}
                     describedBy={describedBy}
                 />
@@ -150,7 +112,7 @@ export const QuestionFrame = forwardRef<QuestionFrameHandle, Props>(function Que
                 </div>
             ) : null}
 
-            {spotlight && showOk ? (
+            {showOk ? (
                 <div className="mt-8 flex flex-wrap items-center gap-4">
                     <Button
                         type="button"

@@ -29,7 +29,7 @@ Aliases: `anonli alias create`
 | `--recipient <email>` | Forward to the recipient with this email address |
 | `--recipient-id <id>` | Forward to this recipient ID (repeat for multiple, max 10) |
 
-Custom alias names must match `^[a-z0-9][a-z0-9._+\-]{0,61}[a-z0-9]$` (2–63 characters, alphanumeric with `.`, `_`, `+`, `-`).
+Custom alias names are up to 64 lowercase letters and digits, with single dots between them (`^[a-z0-9]+(\.[a-z0-9]+)*$`).
 
 Alias labels and notes are encrypted with your vault. When you pass `--label` or `--note`, the CLI prompts for your vault password, encrypts the metadata locally, and sends only encrypted metadata envelopes to the API.
 

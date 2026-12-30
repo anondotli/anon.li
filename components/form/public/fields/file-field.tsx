@@ -4,13 +4,14 @@ import { Upload, X } from "lucide-react"
 import { forwardRef, useImperativeHandle, useRef, useState, useEffect } from "react"
 
 import { Button } from "@/components/ui/button"
+import { safeUploadMimeType } from "@/lib/drop/mime"
+import { isFile, mimeAllowed } from "@/lib/form/file-types"
 import type { FormField } from "@/lib/form/schema"
 import { formatBytes } from "@/lib/format"
 import { getFileIcon } from "@/lib/ui/file-icons"
 import { cn } from "@/lib/utils"
 
 import type { FieldAccessibilityProps, FieldPresentation } from "./types"
-
 
 interface FileHandle {
     focus: () => void
@@ -23,21 +24,6 @@ interface Props extends FieldAccessibilityProps {
     presentation: FieldPresentation
     disabled?: boolean
     autoFocus?: boolean
-}
-
-function isFile(v: unknown): v is File {
-    return typeof File !== "undefined" && v instanceof File
-}
-
-function mimeAllowed(mimeType: string, accepted?: string[]): boolean {
-    if (!accepted || accepted.length === 0) return true
-    const m = mimeType.toLowerCase()
-    return accepted.some((p) => {
-        const pat = p.trim().toLowerCase()
-        if (!pat) return false
-        if (pat.endsWith("/*")) return m.startsWith(pat.slice(0, -1))
-        return m === pat
-    })
 }
 
 export const FileField = forwardRef<FileHandle, Props>(function FileField(
@@ -59,23 +45,21 @@ export const FileField = forwardRef<FileHandle, Props>(function FileField(
     const accept = field.acceptedMimeTypes?.join(",")
 
     const addFiles = (incoming: File[]) => {
-        const valid = incoming.filter((file) => (
-            file.size > 0
-            && mimeAllowed(file.type || "application/octet-stream", field.acceptedMimeTypes)
-            && (!field.maxFileSize || file.size <= field.maxFileSize)
-        ))
+        const valid = incoming.filter(
+            (file) =>
+                file.size > 0 &&
+                mimeAllowed(safeUploadMimeType(file), field.acceptedMimeTypes) &&
+                (!field.maxFileSize || file.size <= field.maxFileSize),
+        )
         const accepted = valid.slice(0, remaining)
         const rejected = incoming.length - accepted.length
         if (accepted.length > 0) onChange([...files, ...accepted])
         if (rejected > 0) {
             const hasEmpty = incoming.some((file) => file.size === 0)
-            const hasWrongType = incoming.some((file) => !mimeAllowed(
-                file.type || "application/octet-stream",
-                field.acceptedMimeTypes,
-            ))
-            const hasOversized = incoming.some((file) => Boolean(
-                field.maxFileSize && file.size > field.maxFileSize,
-            ))
+            const hasWrongType = incoming.some(
+                (file) => !mimeAllowed(safeUploadMimeType(file), field.acceptedMimeTypes),
+            )
+            const hasOversized = incoming.some((file) => Boolean(field.maxFileSize && file.size > field.maxFileSize))
             setSelectionError(
                 hasEmpty
                     ? "Empty files cannot be attached."

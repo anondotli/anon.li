@@ -54,17 +54,16 @@ export const GET = withPolicy<RouteParams>(
 
         // Counting model (intentional): this route spends one download per file
         // fetched; POST /api/v1/drop/:id/download ("download all") spends one
-        // for the whole drop.
-        if (download.counted) {
-            void recordAccessEvent({
-                dropId,
-                recipientId: download.recipientId,
-                fileId,
-                eventType: "download",
-                ip: await getClientIp(),
-                userAgent: request.headers.get("user-agent"),
-            })
-        }
+        // for the whole drop. A resumed Range request may go uncounted, but the
+        // URL still covers the whole object, so the owner's log always shows it.
+        void recordAccessEvent({
+            dropId,
+            recipientId: download.recipientId,
+            fileId,
+            eventType: "download",
+            ip: await getClientIp(),
+            userAgent: request.headers.get("user-agent"),
+        })
 
         // The browser client asks for JSON so it can make a fresh, credential-
         // free request to storage: a cross-origin redirect could otherwise

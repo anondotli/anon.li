@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
     organizationFindMany: vi.fn(),
     userDelete: vi.fn(),
     aliasDeleteMany: vi.fn(),
+    aliasFindMany: vi.fn(),
+    executeRaw: vi.fn(),
     domainDeleteMany: vi.fn(),
     formDeleteMany: vi.fn(),
     dropDeleteMany: vi.fn(),
@@ -31,8 +33,8 @@ const mocks = vi.hoisted(() => ({
     eraseUserDrops: vi.fn(),
 }))
 
-vi.mock("@/lib/prisma", () => ({
-    prisma: {
+vi.mock("@/lib/prisma", () => {
+    const prisma = {
         deletionRequest: {
             findUnique: mocks.deletionRequestFindUnique,
             update: mocks.deletionRequestUpdate,
@@ -43,7 +45,7 @@ vi.mock("@/lib/prisma", () => ({
         member: { findMany: mocks.memberFindMany },
         organization: { findMany: mocks.organizationFindMany },
         user: { delete: mocks.userDelete },
-        alias: { deleteMany: mocks.aliasDeleteMany },
+        alias: { deleteMany: mocks.aliasDeleteMany, findMany: mocks.aliasFindMany },
         domain: { deleteMany: mocks.domainDeleteMany },
         form: { deleteMany: mocks.formDeleteMany },
         drop: { deleteMany: mocks.dropDeleteMany },
@@ -61,9 +63,12 @@ vi.mock("@/lib/prisma", () => ({
         },
         formOwnerKey: { deleteMany: mocks.formOwnerKeyDeleteMany },
         organizationMemberKey: { deleteMany: mocks.organizationMemberKeyDeleteMany },
-        $transaction: mocks.transaction,
-    },
-}))
+        $executeRaw: mocks.executeRaw,
+        $transaction: (arg: unknown, options?: unknown) =>
+            mocks.transaction(typeof arg === "function" ? arg(prisma) : arg, options),
+    }
+    return { prisma }
+})
 
 vi.mock("@/lib/billing/stripe", () => ({
     stripe: {
@@ -94,6 +99,7 @@ describe("DeletionService", () => {
         mocks.deletionRequestDelete.mockResolvedValue(undefined)
         mocks.userDelete.mockResolvedValue(undefined)
         mocks.aliasDeleteMany.mockResolvedValue({ count: 0 })
+        mocks.aliasFindMany.mockResolvedValue([])
         mocks.domainDeleteMany.mockResolvedValue({ count: 0 })
         mocks.formDeleteMany.mockResolvedValue({ count: 0 })
         mocks.dropDeleteMany.mockResolvedValue({ count: 0 })
@@ -111,7 +117,7 @@ describe("DeletionService", () => {
         mocks.organizationMemberKeyDeleteMany.mockResolvedValue({ count: 0 })
         mocks.stripeCancel.mockResolvedValue({ status: "canceled" })
         mocks.stripeRetrieve.mockResolvedValue({ status: "active" })
-        mocks.transaction.mockImplementation(async (operations: Promise<unknown>[]) => Promise.all(operations))
+        mocks.transaction.mockImplementation(async (work: unknown) => (Array.isArray(work) ? Promise.all(work) : work))
     })
 
     it("deletes auth material and marks active systems deleted", async () => {
@@ -126,8 +132,19 @@ describe("DeletionService", () => {
             dropsDeleted: false,
             sessionsDeleted: false,
         })
+        mocks.aliasFindMany.mockResolvedValue([
+            { email: "shop@anon.li", userId: "user_123", organizationId: null, takenDownAt: null },
+        ])
 
         await DeletionService.processDeletion("dr_123")
+
+        // The deleted addresses must not become available to other accounts.
+        expect(mocks.executeRaw).toHaveBeenCalledWith(expect.anything(), [expect.any(String)], ["user_123"], [null])
+        expect(mocks.aliasFindMany.mock.invocationCallOrder[0]).toBeLessThan(
+            mocks.aliasDeleteMany.mock.invocationCallOrder[0]!,
+        )
+        // An account with many aliases does not fit into Prisma's default of 5 seconds.
+        expect(mocks.transaction).toHaveBeenNthCalledWith(1, expect.anything(), { timeout: 120_000, maxWait: 10_000 })
 
         expect(mocks.accountDeleteMany).toHaveBeenCalledWith({ where: { userId: "user_123" } })
         expect(mocks.twoFactorDeleteMany).toHaveBeenCalledWith({ where: { userId: "user_123" } })

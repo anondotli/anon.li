@@ -66,7 +66,3 @@ export async function getValidUploadTokenForRequest(
     if (!raw) return null
     return getValidUploadToken(raw, dropId)
 }
-
-export async function revokeUploadTokens(dropId: string): Promise<void> {
-    await prisma.uploadToken.deleteMany({ where: { dropId } })
-}

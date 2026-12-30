@@ -4,6 +4,7 @@ import { Shield } from "lucide-react"
 import Link from "next/link"
 
 import { Icons } from "@/components/shared/icons"
+import { cn } from "@/lib/utils"
 
 interface PageWrapperProps {
     children: React.ReactNode
@@ -32,7 +33,13 @@ export function PageWrapper({ children, showBranding = true }: PageWrapperProps)
                 </Link>
             )}
 
-            <main className="flex flex-1 items-center justify-center p-6">{children}</main>
+            {/* On small screens the logo sits above the content, not beside it. */}
+            <main
+                id="main-content"
+                className={cn("flex flex-1 items-center justify-center p-6", showBranding && "pt-24 sm:pt-6")}
+            >
+                {children}
+            </main>
 
             {/* Footer — branded recipient pages double as an acquisition surface. */}
             {showBranding && (

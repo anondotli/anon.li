@@ -1,6 +1,5 @@
 import "server-only"
 
-import { env } from "@/lib/env"
 import { publicEnv } from "@/lib/public-env"
 
 import { siteConfig } from "../../config/site"
@@ -43,20 +42,6 @@ export function getAppOrigin(): string {
  */
 export function getMcpIssuer(): string {
     return getAppOrigin()
-}
-
-/**
- * JWKS URL `/api/mcp` verifies access tokens against, or undefined for the
- * default (`${origin}/api/auth/jwks`). On Vercel previews behind Deployment
- * Protection that self-fetch is blocked, so append Vercel's automation bypass
- * token when one is configured. Server-side only; never sent to clients.
- */
-export function getMcpJwksUrl(): string | undefined {
-    const bypass = env.VERCEL_AUTOMATION_BYPASS_SECRET
-    if (process.env.VERCEL_ENV !== "preview" || !bypass) return undefined
-    const url = new URL("/api/auth/jwks", getAppOrigin())
-    url.searchParams.set("x-vercel-protection-bypass", bypass)
-    return url.toString()
 }
 
 /** Canonical protected-resource identifier every MCP access token is bound to. */

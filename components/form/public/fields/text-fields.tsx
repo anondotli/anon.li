@@ -5,13 +5,13 @@ import { Textarea } from "@/components/ui/textarea"
 import { textAnswerMaxLength, type FormField } from "@/lib/form/schema"
 import { cn } from "@/lib/utils"
 
-import { type FieldAccessibilityProps, type FieldPresentation , asString } from "./types"
+import { type FieldAccessibilityProps, type FieldPresentation, asString } from "./types"
 
 const SPOTLIGHT_INPUT =
-    "h-14 rounded-none border-0 border-b-2 border-border/50 bg-transparent px-0 text-2xl shadow-none placeholder:text-muted-foreground/40 focus-visible:border-foreground focus-visible:ring-0 sm:h-16 sm:text-3xl"
+    "h-14 rounded-none border-0 border-b-2 border-border/50 bg-transparent px-0 text-2xl shadow-none placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:ring-0 sm:h-16 sm:text-3xl"
 
 const SPOTLIGHT_TEXTAREA =
-    "min-h-[8rem] rounded-none border-0 border-b-2 border-border/50 bg-transparent px-0 py-2 text-xl leading-relaxed shadow-none placeholder:text-muted-foreground/40 focus-visible:border-foreground focus-visible:ring-0 resize-none"
+    "min-h-[8rem] rounded-none border-0 border-b-2 border-border/50 bg-transparent px-0 py-2 text-xl leading-relaxed shadow-none placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:ring-0 resize-none"
 
 interface SingleLineProps extends FieldAccessibilityProps {
     field: Extract<FormField, { type: "short_text" | "email" | "number" | "phone" | "date" }>
@@ -47,8 +47,10 @@ function classFor(type: SingleLineProps["field"]["type"], presentation: FieldPre
 }
 
 function placeholderFor(field: SingleLineProps["field"]): string | undefined {
-    if (field.type === "email") return "placeholder" in field && field.placeholder ? field.placeholder : "you@example.com"
-    if (field.type === "phone") return "placeholder" in field && field.placeholder ? field.placeholder : "+1 555 123 4567"
+    if (field.type === "email")
+        return "placeholder" in field && field.placeholder ? field.placeholder : "you@example.com"
+    if (field.type === "phone")
+        return "placeholder" in field && field.placeholder ? field.placeholder : "+1 555 123 4567"
     if ("placeholder" in field && field.placeholder) return field.placeholder
     return undefined
 }
@@ -67,11 +69,15 @@ export const SingleLineField = forwardRef<FieldHandle, SingleLineProps>(function
     }
 
     const inputType =
-        field.type === "email" ? "email" :
-        field.type === "number" ? "number" :
-        field.type === "phone" ? "tel" :
-        field.type === "date" ? "date" :
-        "text"
+        field.type === "email"
+            ? "email"
+            : field.type === "number"
+              ? "number"
+              : field.type === "phone"
+                ? "tel"
+                : field.type === "date"
+                  ? "date"
+                  : "text"
 
     return (
         <Input
@@ -79,7 +85,9 @@ export const SingleLineField = forwardRef<FieldHandle, SingleLineProps>(function
             id={field.id}
             type={inputType}
             inputMode={field.type === "number" ? "decimal" : field.type === "phone" ? "tel" : undefined}
-            value={asString(value)}
+            // Numbers stay numbers: React then compares by value and leaves a
+            // half-typed "1.0" alone, where the string "1" would replace it.
+            value={typeof value === "number" ? value : asString(value)}
             onChange={(e) => {
                 if (field.type === "number") {
                     onChange(e.target.value === "" ? "" : Number(e.target.value))

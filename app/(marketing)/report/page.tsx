@@ -3,6 +3,8 @@ import type { Metadata } from "next"
 import { ReportAbuseFormClient } from "@/components/shared/report-abuse-form-client"
 import { buildOpenGraph } from "@/config/open-graph"
 
+import { ReportStatusForm } from "./report-status-form"
+
 export const metadata: Metadata = {
     title: "Report Abuse",
     description: "Report abusive content or misuse of anon.li services. Help us keep the platform safe.",
@@ -23,10 +25,28 @@ export default function ReportAbusePage() {
                     Help us maintain a safe environment. If you&apos;ve encountered content that violates our terms of
                     service or applicable laws, please let us know.
                 </p>
+                <p className="text-sm text-muted-foreground">
+                    Already filed a report?{" "}
+                    <a href="#report-status" className="text-primary hover:underline">
+                        Check its status
+                    </a>
+                </p>
             </section>
 
             {/* Form */}
             <ReportAbuseFormClient />
+
+            {/* Status lookup */}
+            <section id="report-status" className="scroll-mt-24 space-y-4 pt-8">
+                <div className="space-y-2 text-center">
+                    <h2 className="text-xl font-medium">Check the status of a report</h2>
+                    <p className="mx-auto max-w-xl text-sm text-muted-foreground">
+                        Enter the tracking token you got when you filed the report. If you left your email address, the
+                        token is also in our confirmation email.
+                    </p>
+                </div>
+                <ReportStatusForm />
+            </section>
 
             {/* Additional Info */}
             <section className="space-y-4 pt-8 text-center">

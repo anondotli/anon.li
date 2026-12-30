@@ -16,6 +16,13 @@ describe("analytics proxy", () => {
                     cookie: "__Secure-better-auth.session_token=secret",
                     authorization: "Bearer ak_secret",
                     referer: "https://anon.li/d/abc12345",
+                    "cf-connecting-ip": "203.0.113.7",
+                    "cf-ipcountry": "DE",
+                    "cf-iplongitude": "13.4",
+                    "true-client-ip": "203.0.113.7",
+                    "x-real-ip": "203.0.113.7",
+                    "x-forwarded-for": "203.0.113.7",
+                    forwarded: "for=203.0.113.7",
                     "content-type": "text/plain",
                 },
             }),
@@ -33,11 +40,10 @@ describe("analytics proxy", () => {
     })
 
     // Next.js drops every request header missing from this list.
-    it("keeps the session, API keys and the page URL from PostHog", async () => {
+    it("keeps the session, API keys, the page URL and the visitor's address from PostHog", async () => {
         const forwarded = (await send("/ingest/e/")).headers.get("x-middleware-override-headers")!.split(",")
 
-        expect(forwarded).toContain("content-type")
-        for (const name of ["cookie", "authorization", "referer"]) expect(forwarded).not.toContain(name)
+        expect(forwarded).toEqual(["content-type"])
     })
 })
 
@@ -195,9 +201,9 @@ describe("proxy strict CSP for public Drop/Form pages", () => {
     )
 })
 
-describe("proxy strict CSP for the email-change landing page", () => {
-    it("applies a nonce-based CSP to /email-change", async () => {
-        const response = await proxy(new NextRequest("http://localhost/email-change?step=complete"))
+describe("proxy strict CSP for signed-in landing pages", () => {
+    it.each(["/email-change?step=complete", "/accept-invitation/inv_123"])("applies a nonce to %s", async (path) => {
+        const response = await proxy(new NextRequest(`http://localhost${path}`))
         const nonce = response.headers.get("x-middleware-request-x-nonce")
 
         expect(nonce).toBeTruthy()

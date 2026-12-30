@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 
-const { sendDropTakedownEmail, clearReservedAliasCache } = vi.hoisted(() => ({
+const { sendAliasTakedownEmail, sendDropTakedownEmail, clearReservedAliasCache } = vi.hoisted(() => ({
+    sendAliasTakedownEmail: vi.fn(),
     sendDropTakedownEmail: vi.fn(),
     clearReservedAliasCache: vi.fn(),
 }))
 
 vi.mock("@/lib/email/send", () => ({
+    sendAliasTakedownEmail,
     sendDropTakedownEmail,
     sendFormTakedownEmail: vi.fn(),
     sendAbuseWarningEmail: vi.fn(),
@@ -158,11 +160,11 @@ describe("AdminService — takedowns are idempotent (one strike per takedown)", 
     })
 
     it("alias: strikes once per takedown, keyed on the takedown marker", async () => {
-        db.alias.findFirst.mockResolvedValue({ id: "alias_1", userId: "user_1", user: owner })
+        db.alias.findFirst.mockResolvedValue({ id: "alias_1", email: "a@anon.li", user: owner })
         db.alias.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 })
 
-        await AdminService.takedownAlias("a@anon.li")
-        const repeat = await AdminService.takedownAlias("a@anon.li")
+        await AdminService.takedownAlias("a@anon.li", "Phishing")
+        const repeat = await AdminService.takedownAlias("a@anon.li", "Phishing")
 
         expect(firstArg(db.alias.updateMany)).toEqual({
             where: { id: "alias_1", takenDownAt: null },
@@ -172,6 +174,24 @@ describe("AdminService — takedowns are idempotent (one strike per takedown)", 
         expect(db.$queryRaw).toHaveBeenCalledTimes(1)
         // A repeat still forces the alias off (e.g. owner re-enabled it).
         expect(db.alias.update).toHaveBeenCalledWith({ where: { id: "alias_1" }, data: { active: false } })
+        expect(sendAliasTakedownEmail).toHaveBeenCalledExactlyOnceWith("owner@example.com", {
+            aliasEmail: "a@anon.li",
+            reason: "Phishing",
+            strikeCount: 2,
+            isBanned: false,
+        })
+    })
+
+    it("alias: has nobody to strike or email when a team alias lost its creator", async () => {
+        db.alias.findFirst.mockResolvedValue({ id: "alias_1", email: "a@anon.li", user: null })
+        db.alias.updateMany.mockResolvedValue({ count: 1 })
+
+        await expect(AdminService.takedownAlias("a@anon.li", "Phishing")).resolves.toEqual({
+            violations: 0,
+            banned: false,
+        })
+        expect(db.$queryRaw).not.toHaveBeenCalled()
+        expect(sendAliasTakedownEmail).not.toHaveBeenCalled()
     })
 
     it("alias: an owner pausing the alias beforehand does not dodge the strike", async () => {
@@ -184,7 +204,7 @@ describe("AdminService — takedowns are idempotent (one strike per takedown)", 
         })
         db.alias.updateMany.mockResolvedValue({ count: 1 })
 
-        const result = await AdminService.takedownAlias("a@anon.li")
+        const result = await AdminService.takedownAlias("a@anon.li", "Phishing")
 
         expect(result).toEqual({ violations: 2, banned: false })
         expect(db.$queryRaw).toHaveBeenCalledTimes(1)

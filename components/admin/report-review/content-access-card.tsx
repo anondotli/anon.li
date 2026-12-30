@@ -41,7 +41,12 @@ export function ContentAccessCard({ report, drop }: ContentAccessCardProps) {
                         <code className="flex-1 truncate rounded bg-muted p-2 font-mono text-sm">
                             {report.decryptionKey}
                         </code>
-                        <Button variant="outline" size="sm" onClick={() => handleCopy(report.decryptionKey!, "Key")}>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleCopy(report.decryptionKey!, "Key")}
+                            aria-label="Copy decryption key"
+                        >
                             <Copy className="h-4 w-4" />
                         </Button>
                         <Button
@@ -63,7 +68,7 @@ export function ContentAccessCard({ report, drop }: ContentAccessCardProps) {
                     </div>
                 </div>
                 {drop?.customKey && (
-                    <div className="flex items-center gap-2 rounded bg-yellow-500/10 p-2 text-sm text-yellow-600">
+                    <div className="flex items-center gap-2 rounded bg-warning/10 p-2 text-sm text-warning">
                         <Lock className="h-4 w-4" />
                         Password Protected - Viewing requires additional password
                     </div>

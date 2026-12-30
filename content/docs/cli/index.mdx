@@ -23,9 +23,13 @@ Verify the installation:
 anonli --version
 ```
 
+<Callout type="warning" title="Versions 1.1.0 and older">
+These versions use an earlier version of the API. They can't create or download drops, they can't create forms, and they lack some of the commands and options documented here. Run `anonli update` to get the latest version. If there is no newer version yet, use the [dashboard](/dashboard) or the [REST API](/docs/api) for these tasks.
+</Callout>
+
 ## Quick Start
 
-<Step step={1} title="Authenticate">
+<Step step="1" title="Authenticate">
 
 Log in with an API key from your anon.li dashboard:
 
@@ -41,7 +45,7 @@ anonli login --token ak_your_api_key
 
 </Step>
 
-<Step step={2} title="Create an alias">
+<Step step="2" title="Create an alias">
 
 ```bash
 anonli alias new --custom myalias
@@ -49,10 +53,10 @@ anonli alias new --custom myalias
 
 </Step>
 
-<Step step={3} title="Upload an encrypted file">
+<Step step="3" title="Upload an encrypted file">
 
 ```bash
-anonli drop upload ./secret.pdf --expiry 7
+anonli drop upload ./secret.pdf --expiry 3
 ```
 
 The CLI encrypts the file locally with AES-256-GCM, prompts for your vault password to store a recoverable owner key, uploads it, and returns a share link with the decryption key in the URL fragment.

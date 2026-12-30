@@ -4,7 +4,7 @@
  * transition must surface that as a toast instead of an unhandled rejection,
  * and rows rendering personal addresses must opt out of PostHog autocapture.
  */
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
     resendVerificationAction: vi.fn(),
     addRecipientAction: vi.fn(),
     setPgpEncryptSubjectAction: vi.fn(),
+    setPgpKeyAction: vi.fn(),
+    removePgpKeyAction: vi.fn(),
 }))
 
 vi.mock("sonner", () => ({ toast: mocks.toast }))
@@ -28,6 +30,8 @@ vi.mock("@/actions/recipient", () => ({
     deleteRecipientAction: vi.fn(),
     addRecipientAction: mocks.addRecipientAction,
     setPgpEncryptSubjectAction: mocks.setPgpEncryptSubjectAction,
+    setPgpKeyAction: mocks.setPgpKeyAction,
+    removePgpKeyAction: mocks.removePgpKeyAction,
 }))
 vi.mock("@/components/vault/vault-provider", () => ({
     useVault: () => ({ status: "unlocked", getVaultKey: () => ({}) }),
@@ -43,7 +47,7 @@ const alias = {
     id: "alias-1",
     email: "secret@anon.li",
     recipientId: "r1",
-    recipient: { id: "r1", email: "me@example.com", pgpPublicKey: null },
+    recipient: { id: "r1", email: "me@example.com", pgpFingerprint: null },
     active: true,
     emailsReceived: 0,
     emailsBlocked: 0,
@@ -103,6 +107,45 @@ describe("transition error handling", () => {
         })
 
         expect(mocks.toast.error).toHaveBeenCalledWith("Failed to add recipient. Please try again.")
+    })
+
+    describe("PGP key dialog", () => {
+        const armored = "-----BEGIN PGP PUBLIC KEY BLOCK-----\nkey\n-----END PGP PUBLIC KEY BLOCK-----"
+        const onOpenChange = vi.fn()
+        const renderDialog = async (pgpPublicKey: string | null) => {
+            const { RecipientPgpDialog } = await vi.importActual<
+                typeof import("@/components/recipients/recipient-pgp-dialog")
+            >("@/components/recipients/recipient-pgp-dialog")
+            render(<RecipientPgpDialog recipient={{ ...recipient, pgpPublicKey }} open onOpenChange={onOpenChange} />)
+        }
+
+        it("keeps the pasted key when saving throws", async () => {
+            mocks.setPgpKeyAction.mockRejectedValueOnce(new Error("network"))
+            await renderDialog(null)
+            const field = screen.getByLabelText<HTMLTextAreaElement>("PGP Public Key")
+            fireEvent.change(field, { target: { value: armored } })
+
+            await act(async () => {
+                fireEvent.click(screen.getByRole("button", { name: "Save Key" }))
+            })
+
+            expect(mocks.toast.error).toHaveBeenCalledWith("Couldn't reach the server. Please try again.")
+            expect(field.value).toBe(armored)
+            expect(onOpenChange).not.toHaveBeenCalled()
+        })
+
+        it("stays open when removing throws", async () => {
+            mocks.removePgpKeyAction.mockRejectedValueOnce(new Error("network"))
+            await renderDialog(armored)
+            fireEvent.click(screen.getByRole("button", { name: "Remove Key" }))
+
+            await act(async () => {
+                fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove Key" }))
+            })
+
+            expect(mocks.toast.error).toHaveBeenCalledWith("Couldn't reach the server. Please try again.")
+            expect(onOpenChange).not.toHaveBeenCalled()
+        })
     })
 })
 

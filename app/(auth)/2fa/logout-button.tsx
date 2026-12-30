@@ -10,7 +10,7 @@ export function LogoutButton() {
     return (
         <button
             onClick={() => {
-                signOutWithVaultCleanup("2fa-logout")
+                void signOutWithVaultCleanup("2fa-logout")
             }}
             className={cn(
                 buttonVariants({ variant: "ghost" }),

@@ -216,7 +216,7 @@ export function DropDownloadView({
                                 <div className="space-y-2">
                                     <p className="text-sm text-muted-foreground">Or download individually:</p>
                                     {isLimitedDrop && (
-                                        <p className="text-xs text-amber-600 dark:text-amber-500">
+                                        <p className="text-xs text-warning">
                                             Each individual file download counts toward this link&apos;s download limit.
                                         </p>
                                     )}
@@ -295,7 +295,7 @@ export function DropDownloadView({
 
                     {/* Trust messaging */}
                     <div className="border-t border-border/50 pt-4">
-                        <p className="text-center text-xs leading-relaxed text-muted-foreground/70">
+                        <p className="text-center text-xs leading-relaxed text-muted-foreground">
                             This file is decrypted in your browser. The key never reaches our servers - only someone
                             with the key can decrypt it.
                         </p>
@@ -307,7 +307,7 @@ export function DropDownloadView({
                     <Link
                         href={`/report?service=drop&id=${drop.id}`}
                         prefetch={false}
-                        className="inline-flex items-center gap-1 text-xs text-muted-foreground/60 transition-colors hover:text-destructive"
+                        className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-destructive"
                     >
                         <AlertTriangle className="h-3 w-3" />
                         Report abuse

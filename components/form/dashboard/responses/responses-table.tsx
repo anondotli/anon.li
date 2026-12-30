@@ -131,7 +131,7 @@ export function ResponsesTable({
 }
 
 function FileCell({ count }: { count: number }) {
-    if (count === 0) return <span className="text-muted-foreground/50">—</span>
+    if (count === 0) return <span className="text-muted-foreground">—</span>
     return (
         <span className="inline-flex items-center gap-1.5 text-muted-foreground">
             <Paperclip className="h-3.5 w-3.5" />

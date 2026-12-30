@@ -26,22 +26,12 @@ describe("getClientIp trusted proxy handling", () => {
             UPSTASH_REDIS_REST_URL: "https://redis.invalid",
             UPSTASH_REDIS_REST_TOKEN: "test-token",
         }
-        vi.stubEnv("VERCEL", undefined)
         vi.stubEnv("TRUSTED_PROXY_PROVIDER", undefined)
     })
 
     afterEach(() => {
         process.env = originalEnv
         vi.resetModules()
-    })
-
-    it("prefers Vercel's edge-owned header over a spoofable Cloudflare header", async () => {
-        vi.stubEnv("VERCEL", "1")
-        headerValues.set("x-vercel-forwarded-for", "203.0.113.8")
-        headerValues.set("cf-connecting-ip", "198.51.100.99")
-
-        const getClientIp = await loadClientIp()
-        await expect(getClientIp()).resolves.toBe("203.0.113.8")
     })
 
     it("accepts Cloudflare's header only after explicit proxy configuration", async () => {
@@ -54,6 +44,16 @@ describe("getClientIp trusted proxy handling", () => {
 
     it("fails closed when production has no trusted proxy configuration", async () => {
         headerValues.set("cf-connecting-ip", "203.0.113.9")
+        headerValues.set("x-forwarded-for", "203.0.113.10")
+
+        const getClientIp = await loadClientIp()
+        await expect(getClientIp()).rejects.toThrow("trusted proxy")
+    })
+
+    it("does not fall back to another header when the configured edge sent none", async () => {
+        vi.stubEnv("TRUSTED_PROXY_PROVIDER", "cloudflare")
+        vi.stubEnv("VERCEL", "1")
+        headerValues.set("x-vercel-forwarded-for", "203.0.113.8")
         headerValues.set("x-forwarded-for", "203.0.113.10")
 
         const getClientIp = await loadClientIp()

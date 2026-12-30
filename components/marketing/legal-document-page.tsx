@@ -4,6 +4,7 @@ import { ClaimCards } from "@/components/marketing/claim-cards"
 import { MDXContent } from "@/components/shared/mdx-content"
 import { Badge } from "@/components/ui/badge"
 import type { Claim } from "@/config/claims"
+import { formatContentDate } from "@/lib/format"
 
 interface LegalDocumentPageProps {
     title: string
@@ -40,7 +41,7 @@ export function LegalDocumentPage({
                 <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground">
                     {lastUpdated && (
                         <Badge variant="outline" className="rounded-full px-4 py-1.5">
-                            Last updated {formatDate(lastUpdated)}
+                            Last updated {formatContentDate(lastUpdated)}
                         </Badge>
                     )}
                     <a
@@ -69,18 +70,10 @@ export function LegalDocumentPage({
             )}
 
             <section className="rounded-[2rem] border border-border/50 bg-card/70 p-6 shadow-sm md:p-10">
-                <div className="prose prose-lg dark:prose-invert prose-headings:font-serif prose-headings:font-medium prose-headings:scroll-mt-24 prose-p:font-light prose-p:leading-relaxed prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-code:before:content-none prose-code:after:content-none max-w-none">
+                <div>
                     <MDXContent source={source} />
                 </div>
             </section>
         </div>
     )
-}
-
-function formatDate(value: string) {
-    return new Intl.DateTimeFormat("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-    }).format(new Date(`${value}T00:00:00Z`))
 }

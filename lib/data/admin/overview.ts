@@ -3,7 +3,7 @@ import "server-only"
 import { getUsdToEurRate } from "@/lib/billing/fx"
 import { monthlyListPriceUsd } from "@/lib/billing/mrr"
 import { ENTITLING_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-entitlement"
-import { DAY_MS } from "@/lib/constants"
+import { DAY_MS, HOUR_MS } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 
 import { type SearchParams, parsePage, getStringParam, getPageMetadata, ADMIN_PAGE_SIZE } from "./shared"
@@ -70,7 +70,9 @@ export async function getAdminDashboardStats() {
         prisma.abuseReport.count({ where: { status: "pending" } }),
         prisma.abuseReport.count({ where: { status: "pending", priority: { in: ["urgent", "high"] } } }),
         prisma.deletionRequest.count(),
-        prisma.orphanedFile.count(),
+        // Every file deletion is recorded here until storage confirms it. Count
+        // only what a full daily cleanup has already failed to remove.
+        prisma.orphanedFile.count({ where: { createdAt: { lt: new Date(now.getTime() - 26 * HOUR_MS) } } }),
         prisma.subscription.count({
             where: { status: { in: [...ENTITLING_SUBSCRIPTION_STATUSES] }, ...notAdminOwned },
         }),
@@ -140,12 +142,6 @@ export async function getAdminDashboardStats() {
             drops: delta(newDrops, prevDrops),
             aliases: delta(newAliases, prevAliases),
             forms: delta(newForms, prevForms),
-        },
-        newThisPeriod: {
-            users: newUsers,
-            drops: newDrops,
-            aliases: newAliases,
-            forms: newForms,
         },
     }
 }

@@ -5,11 +5,22 @@ vi.mock("@/lib/prisma", () => ({
         $executeRaw: vi.fn(),
         $queryRaw: vi.fn(),
         $transaction: vi.fn(),
+        orphanedFile: { createMany: vi.fn(), deleteMany: vi.fn() },
     },
 }))
+vi.mock("@/lib/infra/storage", () => ({
+    abortMultipartUpload: vi.fn(),
+    deleteObject: vi.fn(),
+    deleteObjects: vi.fn(),
+}))
+vi.mock("@/lib/logger", () => ({
+    createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }),
+}))
 
+import { abortMultipartUpload, deleteObject, deleteObjects } from "@/lib/infra/storage"
 import { prisma } from "@/lib/prisma"
 import {
+    deleteClaimedStorage,
     deleteDropFileAndReleaseQuota,
     deleteDropFilesAndReleaseQuota,
     deletePendingDropFileAndReleaseQuota,
@@ -55,6 +66,20 @@ describe("deleteDropFileAndReleaseQuota", () => {
         expect(sql).toContain('owner."id" = parent."userId"')
         expect(sql).toContain('UPDATE "organizations" AS owner')
         expect(sql).toContain('owner."id" = parent."organizationId"')
+    })
+
+    it.each([
+        ["any file", deleteDropFileAndReleaseQuota],
+        ["a pending file", deletePendingDropFileAndReleaseQuota],
+    ])("records the storage key as an orphan in the statement that deletes %s", async (_name, claimFile) => {
+        ;(prisma.$queryRaw as ReturnType<typeof vi.fn>).mockResolvedValue([])
+
+        await claimFile("file-1")
+
+        const sql = ((prisma.$queryRaw as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as TemplateStringsArray).join(
+            "?",
+        )
+        expect(sql).toMatch(/INSERT INTO "orphaned_files" \("id", "storageKey"\)\s+SELECT [^\n]+\s+FROM deleted_file/)
     })
 })
 
@@ -115,6 +140,11 @@ describe("deleteDropFilesAndReleaseQuota", () => {
         expect(childSql).toContain('DELETE FROM "drop_files"')
         expect(childSql).toContain('RETURNING "storageKey", "s3UploadId", "size"')
         expect(prisma.$executeRaw).toHaveBeenCalledTimes(1)
+        // The keys are recorded in the claim's own transaction, so a crash
+        // before the storage deletion cannot lose them.
+        expect(prisma.orphanedFile.createMany).toHaveBeenCalledExactlyOnceWith({
+            data: [{ storageKey: "key-1" }, { storageKey: "key-2" }],
+        })
         expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "ReadCommitted" })
     })
 
@@ -153,11 +183,7 @@ describe("deleteStaleUploadFilesAndReleaseQuota", () => {
         ;(prisma.$queryRaw as ReturnType<typeof vi.fn>).mockResolvedValue([])
 
         await expect(
-            deleteStaleUploadFilesAndReleaseQuota(
-                "staging-drop",
-                new Date("2026-07-15T00:00:00.000Z"),
-                new Date("2026-07-15T06:00:00.000Z"),
-            ),
+            deleteStaleUploadFilesAndReleaseQuota("staging-drop", new Date("2026-07-15T06:00:00.000Z")),
         ).resolves.toBeNull()
 
         const call = (prisma.$queryRaw as ReturnType<typeof vi.fn>).mock.calls[0]
@@ -167,5 +193,53 @@ describe("deleteStaleUploadFilesAndReleaseQuota", () => {
         expect(guardSql).toContain('FROM "form_submissions" AS submission')
         expect(guardSql).toContain('submission."attachedDropId" = target."id"')
         expect(guardSql).toContain('token."expiresAt" >')
+    })
+
+    it("allows an unfinished drop time for its reserved bytes, up to the life of its upload URLs", async () => {
+        ;(prisma.$queryRaw as ReturnType<typeof vi.fn>).mockResolvedValue([])
+
+        await deleteStaleUploadFilesAndReleaseQuota("large-drop", new Date("2026-07-15T06:00:00.000Z"))
+
+        const guard = (prisma.$queryRaw as ReturnType<typeof vi.fn>).mock.calls[0]?.[2] as { strings: string[] }
+        const guardSql = guard.strings.join("?").replace(/\s+/g, " ")
+        expect(guardSql).toContain(`target."createdAt" + LEAST( INTERVAL '7 days', INTERVAL '6 hours' +`)
+        expect(guardSql).toContain('SELECT COALESCE(SUM(file."size"), 0)')
+        expect(guardSql).toContain('WHERE file."dropId" = target."id"')
+    })
+})
+
+describe("deleteClaimedStorage", () => {
+    const files = [
+        { storageKey: "key-1", s3UploadId: "upload-1", size: BigInt(1) },
+        { storageKey: "key-2", s3UploadId: null, size: BigInt(2) },
+    ]
+
+    it("clears the orphan records of deleted objects only", async () => {
+        vi.mocked(deleteObjects).mockResolvedValue(["key-2"])
+
+        await expect(deleteClaimedStorage(files)).resolves.toEqual(["key-2"])
+
+        expect(abortMultipartUpload).toHaveBeenCalledExactlyOnceWith("key-1", "upload-1")
+        expect(prisma.orphanedFile.deleteMany).toHaveBeenCalledExactlyOnceWith({
+            where: { storageKey: { in: ["key-1"] } },
+        })
+    })
+
+    it("falls back to single deletes and keeps the record of what still fails", async () => {
+        vi.mocked(deleteObjects).mockRejectedValue(new Error("R2 unavailable"))
+        vi.mocked(deleteObject).mockRejectedValueOnce(new Error("R2 unavailable")).mockResolvedValueOnce(undefined)
+
+        await expect(deleteClaimedStorage(files)).resolves.toEqual(["key-1"])
+
+        expect(prisma.orphanedFile.deleteMany).toHaveBeenCalledExactlyOnceWith({
+            where: { storageKey: { in: ["key-2"] } },
+        })
+    })
+
+    it("does not fail a finished deletion because the records could not be cleared", async () => {
+        vi.mocked(deleteObjects).mockResolvedValue([])
+        ;(prisma.orphanedFile.deleteMany as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("database down"))
+
+        await expect(deleteClaimedStorage(files)).resolves.toEqual([])
     })
 })

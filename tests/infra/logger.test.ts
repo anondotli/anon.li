@@ -58,6 +58,43 @@ describe("logger redaction", () => {
         expect(output).not.toContain("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef")
     })
 
+    it("keeps record ids under known id keys, so a failure can be traced", () => {
+        const cuid = "cmb1x2y3z0000abcd1234efgh"
+        const authId = "Vb3kQ9sLmN7pR2tX8wY4zA6cD1eF5gHj"
+
+        createLogger("test").info("revoke failed", {
+            userId: cuid,
+            organizationId: authId,
+            team_id: cuid,
+            mcp_client: authId,
+        })
+
+        expect(JSON.parse(lastInfoMessage().split("Data: ")[1]!)).toEqual({
+            userId: cuid,
+            organizationId: authId,
+            team_id: cuid,
+            mcp_client: authId,
+        })
+    })
+
+    it("still redacts opaque values under other keys, secrets, and id keys holding something else", () => {
+        const opaque = "cmb1x2y3z0000abcd1234efgh"
+
+        createLogger("test").info("mixed", {
+            reference: opaque,
+            sessionId: opaque,
+            apiKey: opaque,
+            token: opaque,
+            userId: "someone@example.com",
+            dropId: "A".repeat(64),
+        })
+
+        const output = lastInfoMessage()
+        expect(output).not.toContain(opaque)
+        expect(output).not.toContain("someone@example.com")
+        expect(output).not.toContain("A".repeat(64))
+    })
+
     it("limits recursive sanitization depth", () => {
         let deep: Record<string, unknown> = { value: "leaf" }
         for (let i = 0; i < 15; i++) {
@@ -89,6 +126,12 @@ describe("logger redaction", () => {
         expect(output).not.toContain("query-secret")
         expect(output).not.toContain("stack-secret")
         expect(output).not.toContain("user@example.com")
+    })
+
+    it("leaves the customer's domain out of a DNS error", () => {
+        const error = Object.assign(new Error("queryTxt ETIMEOUT customer.example"), { code: "ETIMEOUT" })
+
+        expect(sanitizeError(error, false)).toMatchObject({ message: "queryTxt ETIMEOUT [REDACTED]", code: "ETIMEOUT" })
     })
 
     it("sanitizes secrets interpolated directly into log messages", () => {

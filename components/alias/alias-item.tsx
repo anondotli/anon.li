@@ -53,7 +53,7 @@ interface Recipient {
     email: string
     verified: boolean
     isDefault: boolean
-    pgpPublicKey: string | null
+    pgpFingerprint: string | null
 }
 
 interface AliasItemProps {
@@ -64,7 +64,7 @@ interface AliasItemProps {
         recipient?: {
             id: string
             email: string
-            pgpPublicKey: string | null
+            pgpFingerprint: string | null
         } | null
         active: boolean
         legacyLabel?: string | null
@@ -82,7 +82,7 @@ interface AliasItemProps {
         /** Full forwarding list (join table), ordered; primary first. */
         aliasRecipients?: {
             isPrimary: boolean
-            recipient: { id: string; email: string; pgpPublicKey: string | null }
+            recipient: { id: string; email: string; pgpFingerprint: string | null }
         }[]
     }
     metadata: {
@@ -92,7 +92,7 @@ interface AliasItemProps {
         noteStatus: "empty" | "decrypted" | "legacy" | "error"
     }
     recipients?: Recipient[]
-    /** False for plain team members: changing forwarding is admin+ on the server. */
+    /** False for plain team members: pausing, deleting and changing forwarding are admin+ on the server. */
     canManage?: boolean
 }
 
@@ -204,10 +204,7 @@ export function AliasItem({ alias, metadata, recipients = [], canManage = true }
             })
         } catch (error) {
             return {
-                error:
-                    error instanceof AliasMetadataKeyError
-                        ? error.message
-                        : "Unlock your vault to update labels and notes",
+                error: error instanceof AliasMetadataKeyError ? error.message : "Couldn't save. Please try again.",
             }
         }
     }
@@ -317,12 +314,12 @@ export function AliasItem({ alias, metadata, recipients = [], canManage = true }
                             {isTakenDown && (
                                 <p id={takenDownId} className="mt-1 text-xs text-destructive">
                                     This alias was disabled by anon.li for violating our terms of service and can&apos;t
-                                    be re-enabled.
+                                    be re-enabled or deleted.
                                 </p>
                             )}
                             <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground sm:gap-3 sm:text-sm">
                                 {!hasRecipient && alias.active ? (
-                                    <span className="flex items-center gap-1 text-amber-600 dark:text-amber-500">
+                                    <span className="flex items-center gap-1 text-warning">
                                         <AlertTriangle className="h-3 w-3 shrink-0" />
                                         No recipient - emails won&apos;t be forwarded
                                     </span>
@@ -330,7 +327,7 @@ export function AliasItem({ alias, metadata, recipients = [], canManage = true }
                                     <span className="flex max-w-[150px] items-center gap-1 truncate sm:max-w-none">
                                         <Forward className="h-3 w-3 shrink-0" />
                                         <span className="truncate">{recipientEmail}</span>
-                                        {currentRecipient?.pgpPublicKey && (
+                                        {currentRecipient?.pgpFingerprint && (
                                             <ShieldCheck className="h-3 w-3 shrink-0 text-green-600" />
                                         )}
                                         {extraRecipientCount > 0 && (
@@ -361,7 +358,7 @@ export function AliasItem({ alias, metadata, recipients = [], canManage = true }
                                 <Switch
                                     checked={alias.active}
                                     onCheckedChange={handleToggle}
-                                    disabled={isPending || (isTakenDown && !alias.active)}
+                                    disabled={isPending || !canManage || (isTakenDown && !alias.active)}
                                     aria-label={alias.active ? "Pause alias" : "Activate alias"}
                                     aria-describedby={isTakenDown ? takenDownId : undefined}
                                 />
@@ -371,7 +368,7 @@ export function AliasItem({ alias, metadata, recipients = [], canManage = true }
                             <Switch
                                 checked={alias.active}
                                 onCheckedChange={handleToggle}
-                                disabled={isPending || (isTakenDown && !alias.active)}
+                                disabled={isPending || !canManage || (isTakenDown && !alias.active)}
                                 aria-label={alias.active ? "Pause alias" : "Activate alias"}
                                 aria-describedby={isTakenDown ? takenDownId : undefined}
                                 className="sm:hidden"
@@ -412,14 +409,18 @@ export function AliasItem({ alias, metadata, recipients = [], canManage = true }
                                             Change forwarding
                                         </DropdownMenuItem>
                                     )}
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem
-                                        className="text-destructive focus:text-destructive"
-                                        onClick={() => setShowDeleteDialog(true)}
-                                    >
-                                        <Trash2 className="mr-2 h-4 w-4" />
-                                        Delete
-                                    </DropdownMenuItem>
+                                    {canManage && !isTakenDown && (
+                                        <>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuItem
+                                                className="text-destructive focus:text-destructive"
+                                                onClick={() => setShowDeleteDialog(true)}
+                                            >
+                                                <Trash2 className="mr-2 h-4 w-4" />
+                                                Delete
+                                            </DropdownMenuItem>
+                                        </>
+                                    )}
                                 </DropdownMenuContent>
                             </DropdownMenu>
 
@@ -529,7 +530,7 @@ export function AliasItem({ alias, metadata, recipients = [], canManage = true }
                                                 {r.isDefault && (
                                                     <span className="text-xs text-muted-foreground">(Default)</span>
                                                 )}
-                                                {r.pgpPublicKey && (
+                                                {r.pgpFingerprint && (
                                                     <ShieldCheck className="h-3 w-3 shrink-0 text-green-600" />
                                                 )}
                                                 {position === 0 && (
@@ -600,8 +601,8 @@ export function AliasItem({ alias, metadata, recipients = [], canManage = true }
                                                         Primary
                                                     </Badge>
                                                 )}
-                                                {r.pgpPublicKey && (
-                                                    <Badge variant="secondary" className="text-xs text-green-600">
+                                                {r.pgpFingerprint && (
+                                                    <Badge variant="secondary" className="text-xs text-success">
                                                         <ShieldCheck className="mr-1 h-3 w-3" />
                                                         PGP Encrypted
                                                     </Badge>
@@ -623,7 +624,7 @@ export function AliasItem({ alias, metadata, recipients = [], canManage = true }
                             </div>
                             {!canManage && (
                                 <p className="mt-1 text-xs text-muted-foreground">
-                                    Only team admins can change where this alias forwards.
+                                    Only team admins can pause or delete this alias, or change where it forwards.
                                 </p>
                             )}
                         </div>
@@ -639,6 +640,9 @@ export function AliasItem({ alias, metadata, recipients = [], canManage = true }
                         <DialogDescription>
                             This action cannot be undone. This will permanently delete
                             <span className="font-semibold text-foreground"> {alias.email}</span>.
+                            {/* Shared-domain addresses stay reserved for whoever deleted them. */}
+                            {alias.email.endsWith("@anon.li") &&
+                                ` Only ${alias.organizationId ? "your team" : "you"} can create this address again.`}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

@@ -46,16 +46,31 @@ function resolveUrl(href: string, baseUrl: string) {
     }
 }
 
+// The entities React writes when it escapes text and attributes.
+const HTML_ENTITIES: Record<string, string> = {
+    "&amp;": "&",
+    "&lt;": "<",
+    "&gt;": ">",
+    "&quot;": '"',
+    "&#x27;": "'",
+    "&#39;": "'",
+}
+
+function plainText(html: string | undefined) {
+    return html
+        ?.replace(/&(?:amp|lt|gt|quot|#x27|#39);/g, (entity) => HTML_ENTITIES[entity] ?? entity)
+        .replace(/\s+/g, " ")
+        .trim()
+}
+
 function extractTitle(html: string) {
-    const match = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)
-    return match?.[1]?.replace(/\s+/g, " ").trim()
+    return plainText(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1])
 }
 
 function extractDescription(html: string) {
     const metaTag = html.match(/<meta\b[^>]*>/gi)?.find((tag) => /name=["']description["']/i.test(tag))
-    const content = metaTag?.match(/content=["']([\s\S]*?)["']/i)?.[1]
 
-    return content?.replace(/\s+/g, " ").trim()
+    return plainText(metaTag?.match(/content=["']([\s\S]*?)["']/i)?.[1])
 }
 
 const convertHtmlToMarkdown = compile({
@@ -125,6 +140,12 @@ const convertHtmlToMarkdown = compile({
         { selector: "h6", format: "markdownHeading", options: { level: 6 } },
         { selector: "pre", format: "markdownPre" },
         { selector: "ul", options: { itemPrefix: "- " } },
+        // The default joins a row's cells without a separator.
+        {
+            selector: "table",
+            format: "dataTable",
+            options: { uppercaseHeaderCells: false, maxColumnWidth: 500 },
+        },
     ],
     wordwrap: false,
 })

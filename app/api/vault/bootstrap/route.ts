@@ -18,7 +18,7 @@ export async function POST(request: Request) {
         const clientIp = await getClientIp()
         const ipRateLimited = await rateLimit("vaultBootstrap", clientIp)
         if (ipRateLimited) {
-            logVaultWarn(ROUTE_NAME, "Vault bootstrap rate limited", { requestId, data: { clientIp } })
+            logVaultWarn(ROUTE_NAME, "Vault bootstrap rate limited", { requestId })
             return withNoStore(ipRateLimited)
         }
 

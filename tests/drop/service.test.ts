@@ -41,7 +41,7 @@ vi.mock("@/lib/prisma", () => ({
             count: vi.fn(),
         },
         orphanedFile: {
-            create: vi.fn(),
+            deleteMany: vi.fn(),
         },
     },
 }))
@@ -52,6 +52,7 @@ vi.mock("@/lib/infra/storage", () => ({
     getPresignedDownloadUrl: vi.fn(),
     getObjectMetadata: vi.fn(),
     deleteObject: vi.fn(),
+    deleteObjects: vi.fn(),
     generateStorageKey: vi.fn(),
     initiateMultipartUpload: vi.fn(),
 }))
@@ -127,11 +128,13 @@ describe("DropService.completeFileUpload", () => {
             return { id: state.id }
         })
         const executeRaw = vi.fn().mockResolvedValue(1)
+        const recordOrphan = vi.fn().mockResolvedValue({ id: "orphan-1" })
         const tx = {
             $queryRaw: queryRaw,
             $executeRaw: executeRaw,
             uploadChunk: { findMany },
             dropFile: { update, delete: remove },
+            orphanedFile: { create: recordOrphan },
         }
 
         let lockTail = Promise.resolve()
@@ -152,7 +155,7 @@ describe("DropService.completeFileUpload", () => {
             },
         )
 
-        return { queryRaw, findMany, update, remove, executeRaw }
+        return { queryRaw, findMany, update, remove, executeRaw, recordOrphan }
     }
 
     beforeEach(() => {
@@ -163,7 +166,7 @@ describe("DropService.completeFileUpload", () => {
             contentType: "application/octet-stream",
         })
         ;(storage.abortMultipartUpload as ReturnType<typeof vi.fn>).mockResolvedValue(undefined)
-        ;(storage.deleteObject as ReturnType<typeof vi.fn>).mockResolvedValue(undefined)
+        ;(storage.deleteObjects as ReturnType<typeof vi.fn>).mockResolvedValue([])
     })
 
     it("commits success once and makes a sequential retry a no-op", async () => {
@@ -178,12 +181,12 @@ describe("DropService.completeFileUpload", () => {
         expect(harness.update).toHaveBeenCalledTimes(1)
         expect(harness.update).toHaveBeenCalledWith({
             where: { id: state.id },
-            data: { uploadComplete: true, size: BigInt(1024) },
+            data: { uploadComplete: true, size: BigInt(1024), s3UploadId: null },
         })
         expect(harness.executeRaw).not.toHaveBeenCalled()
         expect(harness.remove).not.toHaveBeenCalled()
         expect(storage.abortMultipartUpload).not.toHaveBeenCalled()
-        expect(storage.deleteObject).not.toHaveBeenCalled()
+        expect(storage.deleteObjects).not.toHaveBeenCalled()
         expect(prisma.$transaction).toHaveBeenCalledWith(
             expect.any(Function),
             expect.objectContaining({ timeout: 120_000 }),
@@ -227,7 +230,7 @@ describe("DropService.completeFileUpload", () => {
         expect(storage.getObjectMetadata).toHaveBeenCalledTimes(1)
         expect(harness.update).toHaveBeenCalledTimes(1)
         expect(harness.remove).not.toHaveBeenCalled()
-        expect(storage.deleteObject).not.toHaveBeenCalled()
+        expect(storage.deleteObjects).not.toHaveBeenCalled()
     })
 
     it("preserves pending state when reconciliation is transient", async () => {
@@ -243,7 +246,7 @@ describe("DropService.completeFileUpload", () => {
         expect(harness.remove).not.toHaveBeenCalled()
         expect(harness.executeRaw).not.toHaveBeenCalled()
         expect(storage.abortMultipartUpload).not.toHaveBeenCalled()
-        expect(storage.deleteObject).not.toHaveBeenCalled()
+        expect(storage.deleteObjects).not.toHaveBeenCalled()
     })
 
     it("rejects an undersized org object and credits the team's full reservation", async () => {
@@ -269,7 +272,7 @@ describe("DropService.completeFileUpload", () => {
         expect(harness.executeRaw.mock.calls[0]?.[2]).toBe("org-1")
         expect(harness.update).not.toHaveBeenCalled()
         expect(storage.abortMultipartUpload).toHaveBeenCalledWith("d/fi/org-file", "upload-123")
-        expect(storage.deleteObject).toHaveBeenCalledWith("d/fi/org-file")
+        expect(storage.deleteObjects).toHaveBeenCalledWith(["d/fi/org-file"])
     })
 
     it("rejects even a one-byte short small object", async () => {
@@ -306,8 +309,49 @@ describe("DropService.completeFileUpload", () => {
             (storage.abortMultipartUpload as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]!,
         )
         expect(storage.abortMultipartUpload).toHaveBeenCalledWith("d/fi/file-oversized", "upload-123")
-        expect(storage.deleteObject).toHaveBeenCalledWith("d/fi/file-oversized")
+        expect(storage.deleteObjects).toHaveBeenCalledWith(["d/fi/file-oversized"])
         expect(harness.update).not.toHaveBeenCalled()
+        // The key is recorded with the row's deletion and cleared once R2 is done.
+        expect(harness.recordOrphan).toHaveBeenCalledWith({ data: { storageKey: "d/fi/file-oversized" } })
+        expect(prisma.orphanedFile.deleteMany).toHaveBeenCalledWith({
+            where: { storageKey: { in: ["d/fi/file-oversized"] } },
+        })
+    })
+
+    it("keeps slow finalizations from taking more than four database connections", async () => {
+        let open = 0
+        let mostOpen = 0
+        const finish: (() => void)[] = []
+        ;(prisma.$transaction as unknown as ReturnType<typeof vi.fn>).mockImplementation(async () => {
+            open++
+            mostOpen = Math.max(mostOpen, open)
+            await new Promise<void>((resolve) => finish.push(resolve))
+            open--
+            return { status: "completed" }
+        })
+
+        const finalizations = Array.from({ length: 10 }, (_, index) =>
+            DropService.completeFileUpload(`file-${index}`, personalScope("user-123")),
+        )
+        for (let done = 0; done < 10; done++) {
+            await vi.waitFor(() => expect(finish.length).toBeGreaterThan(done))
+            finish[done]!()
+        }
+
+        await Promise.all(finalizations)
+        expect(prisma.$transaction).toHaveBeenCalledTimes(10)
+        expect(mostOpen).toBe(4)
+    })
+
+    it("frees its slot when a finalization fails", async () => {
+        ;(prisma.$transaction as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("R2 unavailable"))
+        for (let attempt = 0; attempt < 5; attempt++) {
+            await expect(DropService.completeFileUpload("file-1", personalScope("user-123"))).rejects.toThrow(
+                "R2 unavailable",
+            )
+        }
+        ;(prisma.$transaction as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ status: "completed" })
+        await expect(DropService.completeFileUpload("file-1", personalScope("user-123"))).resolves.toBeUndefined()
     })
 })
 
@@ -499,6 +543,7 @@ describe("DropService.addFile incomplete-drop guard", () => {
                 id: { not: "drop-current" },
                 uploadComplete: false,
                 deletedAt: null,
+                files: { some: {} },
                 formSubmission: null,
                 formStagingId: null,
                 uploadTokens: { none: { formId: { not: null } } },

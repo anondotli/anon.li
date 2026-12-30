@@ -199,14 +199,29 @@ describe("vault password setup", () => {
 
     it("offers sign-in-again instead of the form for a stale session", async () => {
         const { SetupPasswordPageContent } = await import("@/app/(auth)/setup/setup-password-content")
-        render(<SetupPasswordPageContent callbackUrl="/dashboard" hasCredentialPassword={false} sessionFresh={false} />)
+        render(
+            <SetupPasswordPageContent
+                callbackUrl="/accept-invitation/inv_1"
+                hasCredentialPassword={false}
+                sessionFresh={false}
+            />,
+        )
 
         expect(screen.queryByLabelText("Vault password")).toBeNull()
         fireEvent.click(screen.getByRole("button", { name: "Sign in again" }))
         expect(mocks.signOutWithVaultCleanup).toHaveBeenCalledWith(
             "setup-password-reauth",
-            `/login?callbackUrl=${encodeURIComponent("/setup?callbackUrl=%2Fdashboard")}`,
+            // /setup itself is not an allowed callback, so naming it would lose the destination.
+            `/login?callbackUrl=${encodeURIComponent("/accept-invitation/inv_1")}`,
         )
+    })
+
+    it("announces a failed setup", async () => {
+        mocks.readVaultApiData.mockRejectedValueOnce(new Error("Current password is wrong"))
+
+        await submitSetup(false)
+
+        expect((await screen.findByRole("alert")).textContent).toBe("Current password is wrong")
     })
 
     it("switches to sign-in-again when the server reports SESSION_NOT_FRESH", async () => {

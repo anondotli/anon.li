@@ -133,6 +133,15 @@ describe("FormService.recordSubmission atomic acceptance", () => {
         })
     })
 
+    it("resolves the owner's plan before the transaction holds a pool connection", async () => {
+        await FormService.recordSubmission("form-1", payload)
+
+        expect(getFormOwnerEntitlements).toHaveBeenCalledTimes(1)
+        expect(getFormOwnerEntitlements.mock.invocationCallOrder[0]!).toBeLessThan(
+            prisma.$transaction.mock.invocationCallOrder[0]!,
+        )
+    })
+
     it("rejects a password enabled by a concurrent builder edit before incrementing", async () => {
         tx.form.findUnique.mockResolvedValue(
             formRow({
