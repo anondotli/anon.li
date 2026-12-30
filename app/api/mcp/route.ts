@@ -55,8 +55,8 @@ function buildServer(session: McpSession): McpServer {
     //  - context/enableConversationId/captureModel off: each injects an extra
     //    parameter (a *required* `context`, `conversation_id`, `llm_model`)
     //    into every tool's inputSchema.
-    //  - $mcp_parameters/$mcp_response are dropped: tool arguments and results
-    //    hold alias addresses and recipient emails.
+    //  - captureParameters/captureResponses off: tool arguments and results hold
+    //    alias addresses and recipient emails.
     const posthog = getPostHogClient()
     if (posthog) {
         instrument(server, posthog, {
@@ -64,6 +64,8 @@ function buildServer(session: McpSession): McpServer {
             context: false,
             enableConversationId: false,
             captureModel: false,
+            captureParameters: false,
+            captureResponses: false,
             // Not `*_client_id`: the logger's redaction blanks any key matching /auth/.
             eventProperties: () => ({ mcp_client: session.clientId }),
             beforeSend: scrubMcpAnalyticsEvent,

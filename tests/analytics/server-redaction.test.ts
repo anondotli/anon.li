@@ -46,15 +46,15 @@ describe("PostHog server redaction", () => {
         })
 
         expect(postHog.captureException).toHaveBeenCalledTimes(1)
-        const [safeError, distinctId, properties] = postHog.captureException.mock.calls[0]!
+        const [safeError, context] = postHog.captureException.mock.calls[0]!
         expect(safeError).toBeInstanceOf(Error)
-        expect(distinctId).toBe("server")
+        expect(context).toMatchObject({ distinctId: "server", properties: { logger_context: "billing" } })
 
         const payload = JSON.stringify({
             name: (safeError as Error).name,
             message: (safeError as Error).message,
             stack: (safeError as Error).stack,
-            properties,
+            context,
         })
 
         expect(payload).toContain("[REDACTED]")

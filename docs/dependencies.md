@@ -22,7 +22,8 @@ when the reason below no longer holds.
 |---|---|---|
 | `eslint` | 10 | The plugins bundled by `eslint-config-next` (`react`, `import`, `jsx-a11y`) declare peer ranges that end at ESLint 9. |
 | `typescript` | 7 | `typescript-eslint` declares a peer range below 6.1. |
-| `@better-auth/utils` | 0.5 | Imported directly by `lib/services/two-factor.ts` (`createOTP`) to verify existing TOTP enrolments; better-auth 1.7 carries its own 0.5.x copy. An upgrade must be verified against existing stored TOTP secrets before it ships. |
+| `@better-auth/utils` | the version better-auth pins | `lib/services/two-factor.ts` uses it to encode the 2FA setup key and URI; better-auth verifies the codes with its own copy. The two must agree, so this is pinned to the exact version `better-auth` depends on and moves only with it. `tests/auth/two-factor-setup-key.test.ts` guards the setup-key format. |
+| `prisma`, `@prisma/client`, `@prisma/adapter-pg` | 8 | The Prisma 8 CLI is published, but the latest `@prisma/client` is 7.x and better-auth's peer range ends at 7. The three must stay on one major. |
 | `@types/node` | next major | The runtime is pinned to Node 24 (`.node-version`, `engines`); type definitions must not describe APIs the runtime lacks. Bump together with the runtime. |
 
 ## Overrides
@@ -35,7 +36,9 @@ override, run `bun install --lockfile-only --ignore-scripts && bun audit`.
 
 | Package | Range | Reason |
 |---|---|---|
-| `minimatch` (under `@typescript-eslint/typescript-estree`) | `^11.0.5` | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) (glob-parts DoS, `>=7 <11.0.1`). `typescript-estree` still depends on `^10.2.2` and minimatch has no fixed 10.x. Scoped to that one dependent: the ESLint core and plugins depend on minimatch 3 (outside the advisory range), whose default-export API minimatch 11 removed. |
+| `domutils` | `^4.1.2` | Six advisories fixed in 4.1.0. Reached through `html-to-text` > `htmlparser2`, which still selects 3.x. Its output for our emails is identical with 4.x. |
+| `effect` | `^3.22.6` | [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw). `@prisma/config` pins 3.20.0 exactly. |
+| `mysql2` | `^3.27.0` | [GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9). `prisma` pins 3.24.4 exactly; the driver is never loaded, because the app uses PostgreSQL. |
 
 ## Audit
 

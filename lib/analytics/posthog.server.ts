@@ -103,7 +103,7 @@ export function initPostHogServer(): void {
         if (sanitizedError.stack) safe.stack = sanitizedError.stack
         const props = sanitizeObject({ logger_context: context, message, data }) as Record<string, unknown>
         try {
-            ph.captureException(safe, "server", props)
+            ph.captureException(safe, { distinctId: "server", properties: props })
         } catch {
             // never break logging
         }

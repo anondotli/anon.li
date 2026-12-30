@@ -27,8 +27,13 @@ updates:
         versions: [">= 10"]
       - dependency-name: typescript
         versions: [">= 7"]
+      # Moves only together with better-auth, which pins the same version.
       - dependency-name: "@better-auth/utils"
-        versions: [">= 0.5.0"]
+      # No @prisma/client 8 yet, and better-auth supports Prisma up to 7.
+      - dependency-name: prisma
+        versions: [">= 8"]
+      - dependency-name: "@prisma/*"
+        versions: [">= 8"]
       # The runtime is pinned to Node 24 (.node-version, engines); type
       # definitions must not describe APIs the runtime doesn't have.
       - dependency-name: "@types/node"
